@@ -812,3 +812,31 @@ Commits are made only when the owner asks. A wave over about 25 changed files, d
 | §8 the quit reason | Accepted: `terminateLater` + `willPowerOffNotification` |
 | §8 runtime source against oracle | Resolved: the fixtures are test oracles |
 | §8 `LinkRefusal` placement | Accepted: in `CoreTypes.swift` |
+
+---
+
+## 14. Guideline amendment (draft for the owner)
+
+What the app does where `notes/design.html` is silent or says otherwise. It is written from wave 1 as built; the owner accepts it, and `notes/design.html` is then changed to match.
+
+**Glass (D6, spike W1-S2): candidate A.** One material at two depths: `.ultraThinMaterial` under the guideline's black fill (rgb 10 8 7 at 80%, rgb 7 5 5 at 90% where there is evidence to read), solid black under Reduce Transparency. No sheen, no painted edge, no Liquid Glass on a reading surface. The three candidates were drawn to PNG over the guideline's backdrop (`glass-candidate-a.png`, `-b.png`, `-c.png`, `-c-drawn-by-appkit.png`), and chosen by this plan's criteria:
+- **A** reads as the guideline's warm black: the backdrop is felt and not read, the type is crisp, and it is the same on macOS 15 and 26. It is pure SwiftUI, so it needs no exception to the rule that views name no AppKit type, and no `#available` at all.
+- **B** (Liquid Glass tinted black) let the backdrop through so strongly that the text over the statue could not be read. Liquid Glass is made for controls; on a reading surface it fails the first criterion. It would also differ between 15 and 26.
+- **C** (`NSVisualEffectView`, `.hudWindow`) cannot be drawn by `ImageRenderer` at all, so no screen on it could ever be reviewed from a PNG; drawn through AppKit it is a cold, neutral black that loses the marble warmth, and it needs a named exception file.
+- Caveat for the owner: a PNG draws the material over the backdrop inside the image, not over a real desktop behind the window. The choice should be confirmed once on the device, over a busy desktop, on 26.5 and on 15.
+
+**Buttons (spike W1-S3): native.** The primary is `.borderedProminent` tinted Marble; on macOS 26 the system already sets its title in near-black, and `onMarble` is given explicitly for 15. The quiet action is `.bordered`. The text action is a plain button in `onGlassSecondary`, as the guideline's `btn.text` (no background, regular weight). No custom button style exists. The design's 10 pt and the site's 7 pt button corners are not used by the app: the system's controls keep their own shape.
+
+**Window.** The corner and shadow are the system's, not 22 pt. One width per flow: 720 pt for the invitation flow, 500 pt for a screen that stands alone (no invitation, a refused link, removal) and for sheets. The title bar is the system's, with the screen's title.
+
+**The mark on the first screen** is the mark in Ember, as `site/assets/mark-on-glass.png` already shows it on glass: the mark's own orange is too dark on black, by the guideline's own rule.
+
+**Two text styles taken from the designed screens.** `heading` (sans semibold 12.5, Marble at 62%) for the headings of the two columns on the invitation, and `listItem` (sans 13.5) for their items, as in the guideline's `.cols`.
+
+**Increase Contrast, proposed and not built.** Secondary text at 80% and tertiary at 62% (from 62% and 38%), and hairlines at 22% (from 10%). The owner sets the values.
+
+**Logo and service marks (D11).** The company logo in its own colours at 28 pt beside the asker line on the invitation, getting ready and the report; service marks as Marble templates at 22 pt beside the service's name in the evidence, never alone.
+
+**The menu bar glyph** is the guideline's four ridges as vector templates: 55% alpha baked in when there is no session, full when a session runs, and one non-template Ember glyph for something not covered that was not there in the first second. In the PNG the baked alpha survives templating; it is still to be checked in the real menu bar.
+
+**Wording that changed on the site.** The refused-link sentence for an unknown version reads "This invitation was made for a different version of Sapiens." on the join page too, so the app and the page say the same sentence (it said "from the one this page understands", which is wrong inside the app).
