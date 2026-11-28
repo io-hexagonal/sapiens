@@ -131,7 +131,7 @@ fn check_evidence_this_second_reports_every_mismatch_in_words() {
 }
 
 fn judged(scenario: &Scenario) -> EvidenceJudge {
-    let mut judge = EvidenceJudge::new();
+    let mut judge = EvidenceJudge::at(scenario.opening.level());
     for frame in scenario.frames() {
         let evidence = judge.observe(&frame.snapshot, &frame.environment);
         judge.learn(evidence.origins_wanted.into_iter().map(|app| (app.clone(), scenario.origin_of(&app))));

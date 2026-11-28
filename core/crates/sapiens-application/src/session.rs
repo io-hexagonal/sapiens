@@ -23,7 +23,8 @@ impl EvidenceSession for JudgeSession {
     }
 
     fn begin(&mut self, opening: SessionOpening) {
-        *self = JudgeSession { opening: Some(opening), judge: EvidenceJudge::new() };
+        let judge = EvidenceJudge::at(opening.level());
+        *self = JudgeSession { opening: Some(opening), judge };
     }
 
     fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {

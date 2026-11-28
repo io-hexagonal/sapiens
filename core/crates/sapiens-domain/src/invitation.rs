@@ -72,6 +72,10 @@ impl Invitation {
     pub fn policy(&self) -> Policy {
         self.policy
     }
+
+    pub fn level(&self) -> ObservationLevel {
+        self.level
+    }
 }
 
 impl TryFrom<InvitationFields> for Invitation {

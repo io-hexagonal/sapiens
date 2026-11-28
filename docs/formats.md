@@ -131,7 +131,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `session.endedBy` | `schedule` when the time ran out, `candidate` when the candidate ended it. |
 | `session.isRehearsal` | A rehearsal is never sent to anyone. A report viewer shows it only as a rehearsal. |
 | `session.secondsCovered` | How many seconds were observed. |
-| `notCovered` | What could not be seen. `what` names it in a few words; `detail` is one sentence. Empty when everything was in view. |
+| `notCovered` | What could not be seen. `what` names it in a few words; `detail` is one sentence. Empty when everything was in view. A session at the `standard` level, and a rehearsal with no invitation, which runs at that level, does not observe the network: its `Network connections` line says `Not observed at the Standard level.`, a fact of the level rather than a loss. |
 | `apps` | Every app seen, most actively used first. |
 | `apps[].secondsByUsage` | The app's use over the whole session: the seconds it spent in each kind of use, `activeUse`, `passiveUse`, `background` or `idle`, most active kind first. A kind it spent no second in is left out. `label` is the kind in words. |
 | `apps[].usageAtTheEnd` | The kind of use the app was in during the last second observed. It says how the app stood when the session ended and nothing about the time before: an app in active use for most of a session and quiet in its last minutes is `idle` here. An app that had been quiet long enough to be forgotten is `idle`. |

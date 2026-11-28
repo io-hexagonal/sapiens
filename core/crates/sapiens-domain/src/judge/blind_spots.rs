@@ -2,8 +2,11 @@
 use std::collections::BTreeMap;
 
 use crate::blind_spot::BlindSpot;
+use crate::observation_level::ObservationLevel;
 use crate::snapshot::Environment;
 use crate::wording::short_duration;
+
+const NOT_OBSERVED_AT_THE_STANDARD_LEVEL: &str = "Not observed at the Standard level.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
@@ -16,6 +19,7 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct BlindSpots {
+    is_network_left_out_by_the_level: bool,
     in_the_latest_second: Vec<Kind>,
     seconds_by_kind: BTreeMap<Kind, u32>,
     display_count_in_the_latest_second: u32,
@@ -23,6 +27,10 @@ pub(super) struct BlindSpots {
 }
 
 impl BlindSpots {
+    pub fn at(level: ObservationLevel) -> Self {
+        BlindSpots { is_network_left_out_by_the_level: level == ObservationLevel::Standard, ..Self::default() }
+    }
+
     pub fn record(&mut self, environment: &Environment, is_network_visible: bool) {
         let applies = [
             (Kind::Network, !is_network_visible),
@@ -61,6 +69,7 @@ impl BlindSpots {
     fn as_it_stands(&self, kind: Kind) -> BlindSpot {
         let displays = self.display_count_in_the_latest_second;
         let detail = match kind {
+            Kind::Network if self.is_network_left_out_by_the_level => NOT_OBSERVED_AT_THE_STANDARD_LEVEL.to_string(),
             Kind::Network => {
                 "Connections cannot be observed right now, so contact with AI services cannot be seen.".to_string()
             }
@@ -81,6 +90,7 @@ impl BlindSpots {
     fn as_it_was(&self, kind: Kind, how_long: &str) -> BlindSpot {
         let displays = self.most_displays_at_once;
         let detail = match kind {
+            Kind::Network if self.is_network_left_out_by_the_level => NOT_OBSERVED_AT_THE_STANDARD_LEVEL.to_string(),
             Kind::Network => format!(
                 "Connections could not be observed {how_long}, so contact with AI services in that time was not seen."
             ),
@@ -257,6 +267,33 @@ mod tests {
                 "A virtual machine: Sapiens ran inside one throughout, so programs on the host computer were out of \
                  view.",
             ]
+        );
+    }
+
+    #[test]
+    fn at_the_standard_level_the_network_is_said_to_be_left_out_by_the_level_live_and_over_the_session() {
+        let mut blind_spots = BlindSpots::at(ObservationLevel::Standard);
+        for _ in 0..10 {
+            blind_spots.record(&everything_in_view(), false);
+        }
+        let live = the_only(blind_spots.right_now());
+        assert_eq!(
+            (live.what.as_str(), live.detail.as_str()),
+            ("Network connections", "Not observed at the Standard level.")
+        );
+        let over_the_session = the_only(blind_spots.over_the_session(10));
+        assert_eq!(over_the_session, live);
+    }
+
+    #[test]
+    fn at_the_full_level_a_network_out_of_view_is_a_loss_said_with_how_long_it_lasted() {
+        let mut blind_spots = BlindSpots::at(ObservationLevel::Full);
+        for _ in 0..10 {
+            blind_spots.record(&everything_in_view(), false);
+        }
+        assert_eq!(
+            the_only(blind_spots.over_the_session(10)).detail,
+            "Connections could not be observed throughout, so contact with AI services in that time was not seen."
         );
     }
 
