@@ -323,6 +323,16 @@ final class SessionEngineTests: XCTestCase {
         guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
     }
 
+    func testANewLinkPutsAwayTheFailureOfTheSessionBefore() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        session.reset()
+        engine.endSession()
+        XCTAssertNotNil(engine.failure)
+        try receive(.example(title: "Another interview"))
+        XCTAssertNil(engine.failure)
+    }
+
     func testAReportThatCannotBeSavedIsStillHeldAndTheFailureIsSaid() throws {
         let fileWhereTheFolderShouldBe = directory.appendingPathComponent("occupied")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

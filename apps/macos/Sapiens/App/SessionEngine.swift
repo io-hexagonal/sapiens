@@ -95,6 +95,7 @@ final class SessionEngine {
         } catch {
             try? state.refuseLink(LinkRefusal(reason: .unreadable, problems: [Self.reason(of: error)]))
         }
+        failure = nil
     }
 
     func dismissRefusedLink() {
