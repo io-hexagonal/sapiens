@@ -55,9 +55,9 @@ struct SapiensApp: App {
         .restorationBehavior(.disabled)
 
         MenuBarExtra {
-            MenuBarView()
-                .environment(objects.engine)
-                .environment(objects.observation.store)
+            SessionPanel(screen: screen, live: objects.observation.evidence.live)
+                .environment(objects.sessionEndQuestion)
+                .environment(objects.actions)
         } label: {
             MenuBarLabel(state: glyph)
                 .opensTheSessionWindow(on: objects.windowRequests, activating: objects.actions.activate)
