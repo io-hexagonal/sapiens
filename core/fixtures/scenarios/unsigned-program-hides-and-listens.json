@@ -24,13 +24,13 @@
             "height": 800
           }
         ],
-        "recordingApps": [
+        "microphoneApps": [
           "Helper"
         ],
         "connections": {
           "Helper": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "203.0.113.9"
             ]
           }
@@ -42,7 +42,7 @@
     "apps": [
       {
         "app": "Helper",
-        "ai": "suspected",
+        "finding": "suspected",
         "evidenceContains": [
           {
             "seen": "bare addresses"

@@ -78,7 +78,7 @@
     "apps": [
       {
         "app": "Helper",
-        "ai": "suspected",
+        "finding": "suspected",
         "evidenceContains": [
           {
             "seen": "rose just after typing or clicking"
@@ -93,7 +93,7 @@
       },
       {
         "app": "Editor",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

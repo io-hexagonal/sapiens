@@ -36,14 +36,11 @@
         "connections": {
           "Browser": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "chatgpt.com"
             ]
           }
-        },
-        "bundledApps": [
-          "Browser"
-        ]
+        }
       }
     }
   ],
@@ -51,10 +48,10 @@
     "apps": [
       {
         "app": "Browser",
-        "ai": "aiUse"
+        "finding": "aiUse"
       }
     ],
-    "report": {
+    "sessionReport": {
       "hasInvitation": true,
       "isRehearsal": false,
       "endedBy": "schedule",

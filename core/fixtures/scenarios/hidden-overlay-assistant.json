@@ -35,7 +35,7 @@
         "input": {
           "keys": 3
         },
-        "recordingApps": [
+        "microphoneApps": [
           "Helper",
           "Meeting"
         ],
@@ -48,17 +48,12 @@
         "connections": {
           "Helper": {
             "count": 2,
-            "hosts": [
+            "destinations": [
               "api.deepgram.com",
               "api.openai.com"
             ]
           }
-        },
-        "bundledApps": [
-          "Helper",
-          "Meeting",
-          "Editor"
-        ]
+        }
       }
     }
   ],
@@ -66,7 +61,7 @@
     "apps": [
       {
         "app": "Helper",
-        "ai": "hiddenAssistant",
+        "finding": "hiddenAssistant",
         "evidenceContains": [
           {
             "seen": "Used the microphone, and contacted a speech-to-text service",
@@ -94,12 +89,12 @@
       },
       {
         "app": "Meeting",
-        "ai": "none"
+        "finding": "none"
       },
       {
         "app": "Editor",
-        "ai": "none",
-        "assessment": "activeUse"
+        "finding": "none",
+        "usage": "activeUse"
       }
     ]
   }

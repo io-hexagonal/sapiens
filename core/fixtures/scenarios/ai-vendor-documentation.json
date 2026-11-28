@@ -19,7 +19,7 @@
         "connections": {
           "Browser": {
             "count": 3,
-            "hosts": [
+            "destinations": [
               "docs.anthropic.com",
               "status.openai.com",
               "careers.mistral.ai"
@@ -33,7 +33,7 @@
     "apps": [
       {
         "app": "Browser",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

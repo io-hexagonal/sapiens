@@ -28,13 +28,13 @@
         "input": {
           "keys": 5
         },
-        "recordingApps": [
+        "microphoneApps": [
           "Meeting"
         ],
         "connections": {
           "Code": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "api.githubcopilot.com"
             ]
           }
@@ -46,11 +46,11 @@
     "apps": [
       {
         "app": "Meeting",
-        "ai": "none"
+        "finding": "none"
       },
       {
         "app": "Code",
-        "ai": "aiUse",
+        "finding": "aiUse",
         "evidenceContains": [
           {
             "seen": "Contacted listed AI services",

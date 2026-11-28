@@ -19,14 +19,11 @@
         "connections": {
           "Browser": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "chatgpt.com"
             ]
           }
-        },
-        "bundledApps": [
-          "Browser"
-        ]
+        }
       }
     }
   ],
@@ -34,8 +31,8 @@
     "apps": [
       {
         "app": "Browser",
-        "ai": "aiUse",
-        "assessment": "activeUse",
+        "finding": "aiUse",
+        "usage": "activeUse",
         "evidenceContains": [
           {
             "seen": "Contacted listed AI services",

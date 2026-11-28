@@ -52,7 +52,7 @@
         "input": {
           "keys": 3
         },
-        "recordingApps": [
+        "microphoneApps": [
           "Helper",
           "Meeting"
         ],
@@ -65,17 +65,12 @@
         "connections": {
           "Helper": {
             "count": 2,
-            "hosts": [
+            "destinations": [
               "api.deepgram.com",
               "api.openai.com"
             ]
           }
-        },
-        "bundledApps": [
-          "Helper",
-          "Meeting",
-          "Editor"
-        ]
+        }
       }
     }
   ],
@@ -83,10 +78,10 @@
     "apps": [
       {
         "app": "Helper",
-        "ai": "hiddenAssistant"
+        "finding": "hiddenAssistant"
       }
     ],
-    "report": {
+    "sessionReport": {
       "apps": [
         {
           "app": "Helper",

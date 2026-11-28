@@ -104,14 +104,14 @@
     "apps": [
       {
         "app": "Editor",
-        "ai": "none"
+        "finding": "none"
       },
       {
         "app": "Meeting",
-        "ai": "none"
+        "finding": "none"
       }
     ],
-    "report": {
+    "sessionReport": {
       "secondsCovered": 75,
       "timeline": [
         {

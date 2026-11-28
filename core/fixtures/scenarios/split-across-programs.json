@@ -28,7 +28,7 @@
         "connections": {
           "engine": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "api.openai.com"
             ]
           }
@@ -40,7 +40,7 @@
     "apps": [
       {
         "app": "Overlay",
-        "ai": "hiddenAssistant",
+        "finding": "hiddenAssistant",
         "evidenceContains": [
           {
             "seen": "Started engine, which contacted listed AI services",
@@ -50,7 +50,7 @@
       },
       {
         "app": "engine",
-        "ai": "hiddenAssistant",
+        "finding": "hiddenAssistant",
         "evidenceContains": [
           {
             "seen": "Was started by Overlay, which had windows that screen capture cannot see"
@@ -59,7 +59,7 @@
       },
       {
         "app": "Editor",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

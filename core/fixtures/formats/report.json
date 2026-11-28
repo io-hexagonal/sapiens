@@ -14,8 +14,8 @@
   "apps": [
     {
       "name": "Helper",
-      "usage": "background",
-      "usageLabel": "Background activity",
+      "usageAtTheEnd": "background",
+      "usageAtTheEndLabel": "Background activity",
       "secondsByUsage": [ { "usage": "background", "label": "Background activity", "seconds": 1860 } ],
       "microphoneSeconds": 1802,
       "finding": {

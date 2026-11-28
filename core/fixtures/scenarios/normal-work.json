@@ -25,11 +25,7 @@
         },
         "cpuByApp": {
           "Editor": 6.0
-        },
-        "bundledApps": [
-          "Editor",
-          "Browser"
-        ]
+        }
       }
     },
     {
@@ -54,7 +50,7 @@
         "connections": {
           "Browser": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "docs.example.org"
             ]
           }
@@ -67,12 +63,12 @@
     "apps": [
       {
         "app": "Editor",
-        "ai": "none",
-        "assessment": "activeUse"
+        "finding": "none",
+        "usage": "activeUse"
       },
       {
         "app": "Browser",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

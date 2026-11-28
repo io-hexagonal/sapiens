@@ -1,6 +1,6 @@
 # Scenarios
 
-A scenario is a recorded session with the verdict it must end on. Scenarios are how Sapiens' behaviour is specified: they read as a description, they run as a test, and they run on every host.
+A scenario is a recorded session with the evidence it must end on. Scenarios are how Sapiens' behaviour is specified: they read as a description, they run as a test, and they run on every host.
 
 They live in [`core/fixtures/scenarios/`](../core/fixtures/scenarios/), one JSON file each.
 
@@ -11,7 +11,7 @@ This is `video-call-with-hidden-toolbar`, shortened a little.
 ```json
 {
   "name": "video-call-with-hidden-toolbar",
-  "description": "A video call app keeps its floating toolbar out of screen capture, uses the microphone and plays audio for ten minutes while the candidate types in an editor. This is what an honest remote interview looks like: privacy flags, and no AI verdict.",
+  "description": "A video call app keeps its floating toolbar out of screen capture, uses the microphone and plays audio for ten minutes while the candidate types in an editor. This is what an honest remote interview looks like: privacy flags, and no AI finding.",
   "steps": [
     {
       "repeat": 600,
@@ -23,15 +23,15 @@ This is `video-call-with-hidden-toolbar`, shortened a little.
         ],
         "focusedApp": "Editor",
         "input": { "keys": 4 },
-        "recordingApps": ["Meeting"],
+        "microphoneApps": ["Meeting"],
         "playingApps": ["Meeting"]
       }
     }
   ],
   "expect": {
     "apps": [
-      { "app": "Meeting", "ai": "none", "flagsContain": ["Used the microphone", "hidden from screen capture"] },
-      { "app": "Editor", "ai": "none" }
+      { "app": "Meeting", "finding": "none", "flagsContain": ["Used the microphone", "hidden from screen capture"] },
+      { "app": "Editor", "finding": "none" }
     ]
   }
 }
@@ -42,29 +42,33 @@ This is `video-call-with-hidden-toolbar`, shortened a little.
 | Field | Meaning |
 |---|---|
 | `name` | Must equal the file name. |
-| `description` | What the situation is and why the verdict is right. Write it for a person. |
-| `steps` | The session, in order. Each step is one snapshot, played `repeat` times (default 1), with an optional `context`. |
+| `description` | What the situation is and why the expected evidence is right. Write it for a person. |
+| `steps` | The session, in order. Each step is one `snapshot`, played `repeat` times (default 1), with an optional `environment`. |
 | `loops` | Plays the whole list of steps this many times, for sessions with a rhythm (default 1). |
 | `origins` | Where named apps come from. An app not listed is an ordinary one: signed by a developer, installed normally, started by nothing in particular. |
 | `session.begin` | How the session begins, exactly as a host says it: `invitation` (an [invitation](formats.md#the-invitation) or `null`), `startedAt` and `isRehearsal`. Left out, the scenario runs as a rehearsal with no invitation. |
 | `session.conclude` | How the session is concluded: `endedAt` and `endedBy`. Left out, it ends on schedule. |
-| `expect.apps` | What the verdicts of the last second must say about each named app. |
+| `expect.apps` | What the evidence of the last second must say about each named app. |
 | `expect.notCovered` | What the last second must list as not covered: the `what` of each blind spot, in order. |
-| `expect.report` | What [the report](formats.md#the-report) of the concluded session must say. |
+| `expect.sessionReport` | What [the report](formats.md#the-report) of the concluded session must say. |
 
-A `snapshot` is one second: the fields of [`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs), in camelCase. Everything defaults to "nothing seen", so a snapshot lists only what happened.
+A `snapshot` is one second: the fields of [`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs), in camelCase. Everything in it defaults to "nothing seen", so a snapshot lists only what happened.
+
+An `environment` is the reading of the machine that goes with the snapshot: the fields of `Environment`, in the same file.
+
+The coverage facts are the one place where a scenario is shorter than what a host sends. A host must state `isNetworkVisible` and all four fields of the environment with every second, and the core refuses a request without them. A scenario states only the ones that differ from a machine with everything in view: connections observable, keyboard focus readable, one display, no mirroring, no virtual machine. The players fill in the rest before the core sees the step: `adapter-replay` for the two Rust ways, and the Swift scenario test for the third.
 
 An expectation checks only what it names:
 
 | Field | Checks |
 |---|---|
-| `ai` | `"none"`, `"aiUse"`, `"suspected"` or `"hiddenAssistant"` |
-| `assessment` | `"activeUse"`, `"passiveUse"`, `"background"` or `"idle"` |
+| `finding` | `"none"`, `"aiUse"`, `"suspected"` or `"hiddenAssistant"` |
+| `usage` | `"activeUse"`, `"passiveUse"`, `"background"` or `"idle"`: how the app is being used in the last second |
 | `evidenceContains` | Each entry matches a line of the AI evidence: `seen` appears in the line's `seen`, and `measure`, when stated, equals the line's `measure` |
 | `flagsContain` | Each text appears somewhere in the privacy flags |
-| `absent` | The app is not in the report at all |
+| `isAbsent` | The app is not in the evidence of the last second at all |
 
-What can be expected of the report:
+What can be expected of the report, under `expect.sessionReport`:
 
 | Field | Checks |
 |---|---|
@@ -89,7 +93,7 @@ Every scenario runs three ways:
 2. Through the C interface, as a foreign host would call it.
 3. Through the macOS app's Swift bridge.
 
-Ways 1 and 2 must produce identical verdicts and an identical report of the session, and both are checked against the scenario's expectations by the same code. Way 3 checks the same expectations with a checker of its own, written in Swift, so a new kind of expectation has to be added in both places.
+Ways 1 and 2 must produce identical evidence for the last second and an identical report of the session, byte for byte, and both are checked against the scenario's expectations by the same code. Way 3 checks the same expectations with a checker of its own, written in Swift, so a new kind of expectation has to be added in both places.
 
 ```sh
 cargo test -p sapiens-core --test scenarios   # ways 1 and 2
@@ -146,7 +150,7 @@ sh scripts/check.sh                           # all three
 
 ## Adding one
 
-1. Write the situation as a file in `core/fixtures/scenarios/`, with a description that says why the verdict is right.
+1. Write the situation as a file in `core/fixtures/scenarios/`, with a description that says why the expected evidence is right.
 2. Run `cargo test -p sapiens-core --test scenarios`. It will fail if the rules disagree.
 3. Change the rules, or change your mind, until it passes for the right reason.
 4. Add its line to the tables above.

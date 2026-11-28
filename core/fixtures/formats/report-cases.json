@@ -97,6 +97,31 @@
     "isAccepted": false
   },
   {
+    "case": "a finding the policy table places within the policy, written as outside it",
+    "set": {
+      "/invitation/policy": "allowed",
+      "/apps/0/finding/level": "aiUse",
+      "/apps/0/finding/label": "Uses AI services"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a finding the policy table places outside the policy, written as within it",
+    "set": {
+      "/apps/0/finding/isWithinPolicy": true
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a finding written as within the policy in a rehearsal with no invitation",
+    "set": {
+      "/invitation": null,
+      "/session/isRehearsal": true,
+      "/apps/0/finding/isWithinPolicy": true
+    },
+    "isAccepted": false
+  },
+  {
     "case": "ended by the candidate",
     "set": {
       "/session/endedBy": "candidate"
@@ -113,7 +138,7 @@
   {
     "case": "a use that does not exist",
     "set": {
-      "/apps/0/usage": "sleeping"
+      "/apps/0/usageAtTheEnd": "sleeping"
     },
     "isAccepted": false
   },

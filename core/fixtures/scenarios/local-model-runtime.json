@@ -27,7 +27,7 @@
     "apps": [
       {
         "app": "ollama",
-        "ai": "aiUse",
+        "finding": "aiUse",
         "evidenceContains": [
           {
             "seen": "on this computer"
@@ -36,7 +36,7 @@
       },
       {
         "app": "Realm Studio",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

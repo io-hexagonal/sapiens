@@ -23,7 +23,7 @@
         "connections": {
           "Helper": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "api.groq.com"
             ]
           }
@@ -35,7 +35,7 @@
     "apps": [
       {
         "app": "Helper",
-        "ai": "suspected",
+        "finding": "suspected",
         "evidenceContains": [
           {
             "seen": "which were not on screen"

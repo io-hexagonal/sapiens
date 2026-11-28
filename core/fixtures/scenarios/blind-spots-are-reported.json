@@ -14,7 +14,7 @@
         ],
         "isNetworkVisible": false
       },
-      "context": {
+      "environment": {
         "displayCount": 2
       }
     }
@@ -27,10 +27,10 @@
     "apps": [
       {
         "app": "Editor",
-        "ai": "none"
+        "finding": "none"
       }
     ],
-    "report": {
+    "sessionReport": {
       "notCovered": [
         "Network connections",
         "A second display"

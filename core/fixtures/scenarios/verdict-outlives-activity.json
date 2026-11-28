@@ -22,7 +22,7 @@
         "connections": {
           "Helper": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "api.openai.com"
             ]
           }
@@ -50,8 +50,8 @@
     "apps": [
       {
         "app": "Helper",
-        "ai": "hiddenAssistant",
-        "assessment": "idle",
+        "finding": "hiddenAssistant",
+        "usage": "idle",
         "evidenceContains": [
           {
             "seen": "Windows that screen capture cannot see were last on screen",
@@ -61,7 +61,7 @@
       },
       {
         "app": "Editor",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

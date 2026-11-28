@@ -19,7 +19,7 @@
         "connections": {
           "Browser": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "chatgpt.com"
             ]
           }
@@ -67,8 +67,8 @@
     "apps": [
       {
         "app": "Browser",
-        "ai": "aiUse",
-        "assessment": "activeUse"
+        "finding": "aiUse",
+        "usage": "activeUse"
       }
     ]
   }

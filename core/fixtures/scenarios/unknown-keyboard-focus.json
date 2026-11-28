@@ -28,7 +28,7 @@
           "keys": 6
         }
       },
-      "context": {
+      "environment": {
         "canReadKeyboardFocus": false
       }
     },
@@ -53,7 +53,7 @@
           "Notes": 30.0
         }
       },
-      "context": {
+      "environment": {
         "canReadKeyboardFocus": false
       }
     },
@@ -75,7 +75,7 @@
           }
         ]
       },
-      "context": {
+      "environment": {
         "canReadKeyboardFocus": false
       }
     }
@@ -87,7 +87,7 @@
     "apps": [
       {
         "app": "Notes",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

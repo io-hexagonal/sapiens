@@ -22,13 +22,13 @@
         "input": {
           "keys": 1
         },
-        "recordingApps": [
+        "microphoneApps": [
           "Dictation"
         ],
         "connections": {
           "Dictation": {
             "count": 1,
-            "hosts": [
+            "destinations": [
               "api.openai.com"
             ]
           }
@@ -40,11 +40,11 @@
     "apps": [
       {
         "app": "Dictation",
-        "ai": "aiUse"
+        "finding": "aiUse"
       },
       {
         "app": "Editor",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

@@ -28,7 +28,7 @@
         "input": {
           "keys": 4
         },
-        "recordingApps": [
+        "microphoneApps": [
           "Meeting"
         ],
         "playingApps": [
@@ -40,7 +40,7 @@
         "connections": {
           "Meeting": {
             "count": 2,
-            "hosts": [
+            "destinations": [
               "media.meeting.example",
               "198.51.100.7"
             ]
@@ -53,8 +53,8 @@
     "apps": [
       {
         "app": "Meeting",
-        "ai": "none",
-        "assessment": "passiveUse",
+        "finding": "none",
+        "usage": "passiveUse",
         "flagsContain": [
           "Used the microphone",
           "hidden from screen capture"
@@ -62,7 +62,7 @@
       },
       {
         "app": "Editor",
-        "ai": "none"
+        "finding": "none"
       }
     ]
   }

@@ -49,11 +49,11 @@
     "apps": [
       {
         "app": "Editor",
-        "ai": "none",
-        "assessment": "activeUse"
+        "finding": "none",
+        "usage": "activeUse"
       }
     ],
-    "report": {
+    "sessionReport": {
       "endedBy": "candidate",
       "secondsCovered": 20,
       "notCovered": []
