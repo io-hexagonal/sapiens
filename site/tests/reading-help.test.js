@@ -36,8 +36,8 @@ test("a rehearsal is compared with nothing, because it was sent to nobody", () =
   assert.match(helpFor({ level: "hiddenAssistant", isWithinPolicy: false, policy: "notAllowed", isRehearsal: true }).comparison, /^This was a rehearsal, sent to nobody\./);
 });
 
-test("a session with no invitation has no policy to compare with", () => {
-  assert.match(helpFor({ level: "aiUse", isWithinPolicy: false, policy: null }).comparison, /no policy to compare it with/);
+test("a rehearsal with no invitation is compared with nothing either", () => {
+  assert.match(helpFor({ level: "aiUse", isWithinPolicy: false, policy: null, isRehearsal: true }).comparison, /^This was a rehearsal, sent to nobody\./);
 });
 
 test("every reading says that a finding is evidence and not proof", () => {

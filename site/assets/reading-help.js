@@ -6,11 +6,8 @@ const WITHIN_POLICY_IN_WORDS = {
   allowed: "Your policy allows AI tools, so this is within it.",
 };
 
-const OUTSIDE_POLICY_IN_WORDS = {
-  aiUse: "Your policy does not allow AI tools, so this is outside it if it is what it looks like.",
-  suspected: "A tool kept out of sight is never within policy, so this is outside yours if it is what it looks like.",
-  hiddenAssistant: "A tool kept out of sight is never within policy, so this is outside yours if it is what it looks like.",
-};
+const AI_USE_OUTSIDE_POLICY = "Your policy does not allow AI tools, so this is outside it if it is what it looks like.";
+const A_TOOL_KEPT_OUT_OF_SIGHT = "A tool kept out of sight is never within policy, so this is outside yours if it is what it looks like.";
 
 export function readingHelp({ appName, finding, policy, isRehearsal }) {
   return {
@@ -24,13 +21,10 @@ function comparisonWithPolicy(finding, policy, isRehearsal) {
   if (isRehearsal) {
     return "This was a rehearsal, sent to nobody. It shows what a session would have reported.";
   }
-  if (policy === null) {
-    return "This session ran with no invitation, so there is no policy to compare it with.";
+  if (finding.isWithinPolicy) {
+    return WITHIN_POLICY_IN_WORDS[policy];
   }
-  if (!finding.isWithinPolicy) {
-    return OUTSIDE_POLICY_IN_WORDS[finding.level];
-  }
-  return WITHIN_POLICY_IN_WORDS[policy];
+  return finding.level === "aiUse" ? AI_USE_OUTSIDE_POLICY : A_TOOL_KEPT_OUT_OF_SIGHT;
 }
 
 function questionToAsk(appName, finding, policy) {

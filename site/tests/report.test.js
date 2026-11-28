@@ -22,6 +22,7 @@ function reportWithSession(changes) {
 }
 
 const VALUES_THAT_ARE_NOT_A_COUNT_OF_SECONDS = [-1, 1.5, "60", null, Number.MAX_SAFE_INTEGER + 1];
+const MOST_IN_UNSIGNED_32_BITS = 4294967295;
 
 test("the report in the specification is accepted", () => {
   assert.deepEqual(problemsWithReport(sampleReport()), []);
@@ -52,8 +53,19 @@ test("the version must be the number 1", () => {
   assert.ok(isRefused(sampleReport({ version: "1" })));
 });
 
-test("a report with no invitation is accepted", () => {
-  assert.deepEqual(problemsWithReport(sampleReport({ invitation: null })), []);
+test("a rehearsal with no invitation is accepted", () => {
+  const rehearsal = sampleReport({ invitation: null, session: sampleSession({ isRehearsal: true }), apps: [] });
+  assert.deepEqual(problemsWithReport(rehearsal), []);
+});
+
+test("a rehearsal that ran under an invitation is accepted", () => {
+  assert.deepEqual(problemsWithReport(reportWithSession({ isRehearsal: true })), []);
+});
+
+test("a session that was not a rehearsal is refused when it has no invitation", () => {
+  assert.deepEqual(problemsWithReport(sampleReport({ invitation: null, apps: [] })), [
+    "report.invitation must be an invitation, because only a rehearsal runs without one.",
+  ]);
 });
 
 test("the invitation inside a report is held to the invitation format", () => {
@@ -149,6 +161,24 @@ test("the seconds in each kind of use are a kind, a label and a count", () => {
   assert.ok(isRefused(reportWithApp({ secondsByUsage: [without(entry, "seconds")] })));
 });
 
+test("the seconds of one app are counted in unsigned 32 bits, as the app counts them", () => {
+  const entry = { usage: "idle", label: "Idle", seconds: MOST_IN_UNSIGNED_32_BITS };
+  assert.ok(!isRefused(reportWithApp({ secondsByUsage: [entry] })));
+  assert.ok(!isRefused(reportWithApp({ microphoneSeconds: MOST_IN_UNSIGNED_32_BITS })));
+  assert.deepEqual(problemsWithReport(reportWithApp({ secondsByUsage: [{ ...entry, seconds: MOST_IN_UNSIGNED_32_BITS + 1 }] })), [
+    "report.apps[0].secondsByUsage[0].seconds must be a whole number of seconds from 0 to 4294967295.",
+  ]);
+  assert.deepEqual(problemsWithReport(reportWithApp({ microphoneSeconds: MOST_IN_UNSIGNED_32_BITS + 1 })), [
+    "report.apps[0].microphoneSeconds must be a whole number of seconds from 0 to 4294967295.",
+  ]);
+});
+
+test("the seconds of a session and of its timeline may pass what 32 bits hold", () => {
+  const longStretch = { app: "Meeting", fromSecond: MOST_IN_UNSIGNED_32_BITS, toSecond: MOST_IN_UNSIGNED_32_BITS + 1 };
+  assert.ok(!isRefused(reportWithSession({ secondsCovered: MOST_IN_UNSIGNED_32_BITS + 1 })));
+  assert.ok(!isRefused(sampleReport({ timeline: [longStretch] })));
+});
+
 test("the seconds an app used the microphone are a whole number, 0 or more", () => {
   assert.ok(!isRefused(reportWithApp({ microphoneSeconds: 0 })));
   for (const value of VALUES_THAT_ARE_NOT_A_COUNT_OF_SECONDS) {
@@ -207,12 +237,26 @@ test("the timeline is a list of an app and the seconds between which it had focu
   }
 });
 
+test("a stretch of the timeline must end after it starts", () => {
+  const stretch = (fromSecond, toSecond) => sampleReport({ timeline: [{ app: "Meeting", fromSecond: 0, toSecond: 131 }, { app: "Editor", fromSecond, toSecond }] });
+  assert.deepEqual(problemsWithReport(stretch(131, 132)), []);
+  assert.deepEqual(problemsWithReport(stretch(131, 131)), ["report.timeline[1].toSecond must be more than fromSecond."]);
+  assert.deepEqual(problemsWithReport(stretch(131, 9)), ["report.timeline[1].toSecond must be more than fromSecond."]);
+});
+
 test("a report file that follows the format is read", () => {
   assert.deepEqual(readReport(JSON.stringify(sampleReport())), { report: sampleReport(), refusal: null });
 });
 
-test("a file that is not JSON is refused", () => {
-  assert.deepEqual(readReport("not a report"), { report: null, refusal: { reason: "notJson", problems: [] } });
+test("a file that is not JSON is refused as unreadable", () => {
+  assert.deepEqual(readReport("not a report"), { report: null, refusal: { reason: "unreadable", problems: [] } });
+});
+
+test("a report file with its invitation taken out is refused", () => {
+  assert.deepEqual(readReport(JSON.stringify(sampleReport({ invitation: null }))).refusal, {
+    reason: "invalid",
+    problems: ["report.invitation must be an invitation, because only a rehearsal runs without one."],
+  });
 });
 
 test("a report of a version this page does not know is refused as an unknown version", () => {
@@ -248,9 +292,14 @@ for (const { level, policy, isWithinPolicy } of PLACE_IN_THE_POLICY_TABLE) {
   });
 }
 
-test("a finding in a session with no invitation is never within policy", () => {
+test("a finding in a rehearsal with no invitation is never within policy", () => {
   for (const level of ["aiUse", "suspected", "hiddenAssistant"]) {
-    const report = (isWithinPolicy) => sampleReport({ invitation: null, apps: [sampleApp({ finding: sampleFinding({ level, isWithinPolicy }) })] });
+    const report = (isWithinPolicy) =>
+      sampleReport({
+        invitation: null,
+        session: sampleSession({ isRehearsal: true }),
+        apps: [sampleApp({ finding: sampleFinding({ level, isWithinPolicy }) })],
+      });
     assert.deepEqual(problemsWithReport(report(false)), [], level);
     assert.deepEqual(problemsWithReport(report(true)), ["report.apps[0].finding.isWithinPolicy must be false, by the policy table."], level);
   }

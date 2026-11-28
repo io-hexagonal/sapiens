@@ -71,9 +71,11 @@ export function wholeNumberBetween(smallest, largest) {
       : [`${path} must be a whole number from ${smallest} to ${largest}.`];
 }
 
-export function countOfSeconds() {
+export function countOfSeconds(mostSeconds) {
   return (value, path) =>
-    Number.isSafeInteger(value) && value >= 0 ? [] : [`${path} must be a whole number of seconds, 0 or more.`];
+    Number.isSafeInteger(value) && value >= 0 && value <= mostSeconds
+      ? []
+      : [`${path} must be a whole number of seconds from 0 to ${mostSeconds}.`];
 }
 
 export function trueOrFalse() {
