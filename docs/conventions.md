@@ -25,6 +25,15 @@ What the architecture test does, exactly:
 - It reads each crate's dependencies from `cargo metadata` and compares them with a list of what that crate may depend on. Dependencies used only by tests are not checked, so a test may use the replay adapter from any layer.
 - It checks every non-test dependency that is not ours against the reviewed third-party list.
 - It scans the sources of the three inner crates for `std::fs`, `std::process`, `std::env`, `std::net`, `std::os`, `std::io` and grouped `std::{…}` imports. This catches the obvious ways of reaching the machine, not every way: it would not notice a clock read through `std::time`, for instance.
+- It reads the root `Cargo.toml` and fails unless both profiles say `panic = "unwind"`. The C interface turns a failure inside the rules into an error reply, which only works when panics unwind; the setting is the default, so without the test it would look redundant and could be removed.
+
+Three more tests hold what crosses a boundary:
+
+| Test | Holds |
+|---|---|
+| [C header test](../core/crates/sapiens-core/tests/c_header.rs) | `sapiens_core.h` declares exactly the functions the library exports, each with as many parameters. It does not compare parameter types. |
+| [Formats page test](../core/crates/sapiens-core/tests/formats_page.rs) | The JSON examples in [Formats](formats.md) are, value for value, the two files in `core/fixtures/formats/` that the Rust and site tests read. |
+| Shared format cases ([core](../core/crates/sapiens-domain/tests/formats.rs), [site](../site/tests/shared-formats.test.js)) | The core and the site accept and refuse the same invitations and reports, and place every finding in the policy table the same way. |
 
 ## zoner
 
@@ -70,20 +79,20 @@ What a comment would have said goes where it cannot drift from the code:
 
 **Rust**
 
-- `cargo fmt` with the repository's `rustfmt.toml`; `cargo clippy` with pedantic lints and warnings as errors. The lints that are allowed are listed in the root `Cargo.toml`. Enforced by `scripts/check.sh`.
-- `unsafe` appears only in `sapiens-ffi` and `sapiens-core`. Review.
+- `cargo fmt` with the repository's `rustfmt.toml`; `cargo clippy` with pedantic lints and warnings as errors. The lints that are allowed are listed in the root `Cargo.toml`. Two of them need their reason said: the two cast lints (`cast_possible_truncation`, `cast_precision_loss`) are allowed because evidence text is built from many small counts, and those casts are bounded by the sizes of the windows the rules look back over; `struct_excessive_bools` is allowed because the records that cross the boundary are plain facts about a window, an app or a machine. Enforced by `scripts/check.sh`.
+- `unsafe` appears only in `sapiens-ffi` and `sapiens-core`, the two crates that speak the C interface. Compiler: `sapiens-domain`, `sapiens-ports`, `sapiens-application`, `adapter-replay` and both roots of the Windows host (`apps/windows/src/lib.rs` and `main.rs`) carry `#![forbid(unsafe_code)]`. `adapter-windows` does not carry it yet, and holds no `unsafe` today: whether an operating-system adapter may use `unsafe` for system calls, or must go through a safe binding crate, is to be decided before its first reading is written.
 - No `unwrap`, `expect` or `todo!` outside tests. A function that cannot fail has no way to; one that can returns a `Result` or an honest default. Review.
 - Counts that come from a host are added with saturating arithmetic. A host can send anything. Tests.
 - A tuning number is a named constant at the top of the file that uses it.
 
 **Swift**
 
-- The types in `Core/CoreTypes.swift` mirror the core's JSON field for field. Change them together with the Rust types, in one change. The core refuses fields it does not know, which catches a renamed field; a field added on the Rust side is not caught and has to be added in Swift by hand.
+- The types in `Core/CoreTypes.swift` mirror the core's JSON field for field, under the core's names. The one exception is the core's `Environment`, which is `MachineEnvironment` in Swift because SwiftUI already has an `Environment`. Change them together with the Rust types, in one change. The core refuses fields it does not know, which catches a renamed field; a field added on the Rust side is not caught and has to be added in Swift by hand.
 
 **Naming**
 
-- A boolean reads as a statement: `is_`, `has_` or `can_` in Rust, `is`, `has` or `can` in Swift.
-- One concept has one name, in Rust, in Swift and on the wire.
+- A boolean reads as a statement: `is_`, `has_` or `can_` in Rust, `is`, `has` or `can` in Swift. A trait the rules derive about an app may instead be a verb in the third person (`uses_ai`, `listens`, `reacts`), which reads as a statement too.
+- One concept has one name, in Rust, in Swift, in JavaScript and on the wire. A wire name is the camelCase form of the Rust field, written by the `rename_all` attribute and never by a rename of one field.
 - A file holds one thing and is named after it.
 - A test is named as a sentence that states the behaviour: `a_call_app_with_a_hidden_toolbar_and_a_microphone_gets_privacy_flags_and_no_ai_finding`.
 
@@ -111,7 +120,7 @@ A wrong accusation is the worst failure. Any change that widens what is flagged 
 
 These conventions describe where the code is going. It is not all there, and it is better to say so than to let the page mislead.
 
-- **Comments.** The Swift code, the Rust code and the C header follow the rule: the Rust code and the header carry no comment other than the licence line and the `# Errors` and `# Safety` sections the linter requires. The scripts and the project configuration (`Cargo.toml`, `project.yml`, the `.xcconfig` files) were written before the rule and still carry explanatory comments. They are being removed as those files are made to explain themselves.
+- **Comments.** The Swift code, the Rust code, the C header and the site follow the rule: they carry no comment other than the licence line and, in Rust, the `# Errors` and `# Safety` sections the linter requires. The `Cargo.toml` files carry no comments. The scripts, `project.yml` and the `.xcconfig` files were written before the rule and still carry explanatory comments. They are being removed as those files are made to explain themselves.
 - **Views on macOS read the Mac in places**, and some readings of the Mac live outside `System/`. [Architecture](architecture.md#where-the-macos-app-does-not-match-this-yet) lists them.
-- **Naming is not yet consistent.** Some concepts have two names (the place an app comes from is both "origin" and "provenance"), some names cover several things ("session", "verdict", "host"), and a few booleans lack their prefix.
+- **Some names still cover several things.** "Session" is the session a candidate runs, the object a host holds for it, and the part of the report that says when it ran; "verdict" is used in these pages for what the rules conclude about an app, which in the code is evidence and a finding; "host" is the program that links the core. Where a connection goes is a destination, never a host.
 - **Several files hold more than one thing.**

@@ -54,13 +54,13 @@ A word on "core": in this project it means the Rust library a host links, and by
 
 | Crate | Role | Depends on |
 |---|---|---|
-| `sapiens-domain` | The rules. One second of observations in, a verdict per app out; at the end, the evidence of the whole session, which together with the invitation makes the report. Reads nothing. | nothing of ours |
+| `sapiens-domain` | The rules. One second of observations in, the evidence for every app that second out; at the end, the evidence of the whole session, which together with the invitation makes the report. Reads nothing. | nothing of ours |
 | `sapiens-ports` | The two sides of the rules, as traits: what a host may ask (driving) and what the rules need from a machine (driven). | domain |
 | `sapiens-application` | The session that runs the rules, and the poller that fills a snapshot from the driven ports. | domain, ports |
 | `sapiens-ffi` | Driving adapter: a session as JSON over a C interface, for hosts not written in Rust. | domain, ports |
 | `adapter-replay` | Driven adapter: plays a recorded session back through the ports. Used by tests. | domain, ports |
 | `adapter-windows` | Driven adapter: Windows. [At its starting point](porting-to-windows.md). | domain, ports |
-| `sapiens-core` | Composition root for foreign hosts: the static library the macOS app links. | application, ffi |
+| `sapiens-core` | Composition root for foreign hosts: the static library the macOS app links. It is also built as an ordinary Rust library, so that its tests call the same functions a foreign host does. | application, ffi |
 | `sapiens-windows` (in `apps/windows`) | Composition root for Windows: wires the Windows adapters to a poller. | application, adapter-windows |
 
 This table is not a convention to remember. It is [a test](../core/crates/sapiens-core/tests/architecture.rs) that reads the dependencies from Cargo and fails when a crate reaches where it may not. [Conventions](conventions.md) says exactly what that test does and does not check.
@@ -75,13 +75,14 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/input` | Where did the user's input go? |
 | `judge/history` | What has each app done all session? |
 | `judge/usage` | How is the app being used? |
+| `judge/standing` | How does an app stand after this second: its use, the reason, its flags and its surfaces? |
 | `judge/reaction` | Does its activity follow the user's input? |
 | `judge/family` | Which apps started which? |
 | `judge/ai` | Does it look like AI tooling, and how sure are we? |
 | `judge/blind_spots` | What could not be seen, right now and over the session? |
 | `judge/timeline` | Which app had focus, and when? |
 | `judge/conclusion` | What evidence did the whole session produce? |
-| `signatures` | Which hosts are AI services, and which names are known tools? |
+| `listed_ai_tools` | Which destinations are AI services, and which names are known tools? |
 
 Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version` and `utc_timestamp`, each of which refuses a value the format does not allow), `invitation_link` and `base64url` for the link an invitation travels as, `session_opening` and `session_closing` for what a host says at the start and the end, `session_evidence` for what the judge saw over a session, and `session_report`, which is made from an opening, a closing and that evidence.
 
@@ -96,11 +97,11 @@ What the rules need from a machine. Each is a small trait in [`sapiens-ports/src
 | Port | Supplies |
 |---|---|
 | `WindowSource` | Windows on screen, front to back, without the system's own menu bar, dock or taskbar, and windows that hide from capture while off screen |
-| `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from. Reading where an app comes from may be slow the first time |
+| `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from. Reading where an app comes from may be slow the first time. `reset` is called when a session starts, so that the first second counts only processor time used after it |
 | `InputSource` | Running totals of keys, clicks and scrolls |
 | `AudioSource` | Which apps are using the microphone and which are playing audio. On or off only: an adapter must not open the devices |
 | `FocusSource` | The process the user is really interacting with, or nothing while the user is idle |
-| `NetworkFeed` | New connections by app, and whether connections can be observed at all |
+| `NetworkFeed` | New connections by app since the last time it was asked, and whether connections can be observed at all. It is drained once when a session starts, so that connections opened before the session are not counted in it |
 | `EnvironmentSource` | Displays, mirroring, virtual machine, whether keyboard focus can be read |
 
 One rule binds them together: **an app has one name, and every adapter uses it.** Windows, connections, audio and processor use only add up if they land on the same app.
@@ -111,7 +112,7 @@ An adapter reads the machine and translates what it finds into the facts a port 
 
 A host reaches the rules in one of two ways.
 
-**A host written in Rust** implements the driven ports and hands them to a `Poller`. `begin()` starts a session, each `tick()` reads every port, builds the snapshot and returns the verdicts, and `conclude()` returns the report of the session. This is how the Windows host works.
+**A host written in Rust** implements the driven ports and hands them to a `Poller`. `begin()` begins a session under its opening, each `tick()` reads every port, builds the snapshot and returns the evidence of that second, and `conclude()` returns the report of the session. The poller has a second way to start, `start_without_an_opening()`: it takes the same starting readings and observes, but the session it leaves has no invitation and no start time, so it cannot be concluded and produces no report. The Windows host uses that one today: it starts without an opening and prints the evidence of each second. It does not yet begin or conclude a session.
 
 **A host written in anything else** links `sapiens-core` and speaks JSON through the C functions in [`sapiens_core.h`](../core/crates/sapiens-core/include/sapiens_core.h). It builds the snapshot itself. This is how the macOS app works, from Swift.
 
@@ -120,26 +121,26 @@ sequenceDiagram
     participant Host
     participant Core as sapiens-core
     Host->>Core: begin {"invitation": … or null, "startedAt": …, "isRehearsal": …}
-    Core-->>Host: {"session": …}
+    Core-->>Host: {"opening": …}
     loop once a second
-        Host->>Core: observe {"snapshot": …, "context": …}
-        Core-->>Host: {"report": {apps, notCovered, wantsOrigin}}
-        opt wantsOrigin is not empty
+        Host->>Core: observe {"snapshot": …, "environment": …}
+        Core-->>Host: {"evidenceThisSecond": {apps, notCovered, originsWanted}}
+        opt originsWanted is not empty
             Host->>Core: learn {"origins": {"App": …}}
-            Core-->>Host: {"report": …}
+            Core-->>Host: {"evidenceThisSecond": …}
         end
     end
     Host->>Core: conclude {"endedAt": …, "endedBy": "schedule" or "candidate"}
-    Core-->>Host: {"sessionReport": …}
+    Core-->>Host: the report itself
 ```
 
 | C function | Request | Reply |
 |---|---|---|
 | `sapiens_session_new` | none | A session, to pass to the functions below |
-| `sapiens_session_begin` | `{"invitation": Invitation or null, "startedAt": time, "isRehearsal": bool}` | `{"session": …}`, the request as it was accepted |
-| `sapiens_session_observe` | `{"snapshot": SecondSnapshot, "context": SessionContext}` | `{"report": Report}` |
-| `sapiens_session_learn` | `{"origins": {"App name": Provenance}}` | `{"report": Report}` |
-| `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | `{"sessionReport": …}`, [the report](formats.md#the-report) |
+| `sapiens_session_begin` | `{"invitation": Invitation or null, "startedAt": time, "isRehearsal": bool}` | `{"opening": SessionOpening}`, the request as it was accepted |
+| `sapiens_session_observe` | `{"snapshot": SecondSnapshot, "environment": Environment}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
+| `sapiens_session_learn` | `{"origins": {"App name": Origin}}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
+| `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | [The report](formats.md#the-report) itself, with nothing around it: the reply is the document a host saves |
 | `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}` |
 | any of the five that take a request, on failure | | `{"error": "what went wrong"}` |
 | `sapiens_session_reset` | a session | None. The session forgets its history and its opening |
@@ -152,10 +153,12 @@ A request is passed as two arguments, `request_utf8_json` and `request_byte_coun
 Properties of the protocol worth knowing:
 
 - **Unknown fields are refused.** A misspelt field name is an error, not a silent "nothing seen".
+- **What was in view is always stated.** `observe` refuses a request that leaves out `environment`, any of its four fields, or the snapshot's `isNetworkVisible`. The other fields of a snapshot may be left out and then mean "nothing seen"; a coverage fact left out would mean "everything was in view", and the core does not assume that for a host.
+- **The reply to `conclude` is the report, byte for byte.** A host saves the reply as it arrived and does not write the report again, so the file is what the core wrote. A refusal is still `{"error": …}`: a report has no field named `error`, and a reader of reports refuses a document with one.
 - **`learn` does not move time.** Only `observe` adds a second, so asking again never counts anything twice.
 - **The core does not read a clock.** The host says when the session started and ended; the core counts the seconds it was shown.
-- **`begin` forgets the session before it, and `conclude` ends the session.** A session that is not a rehearsal needs an invitation. Concluding a session that was not begun is an error, and so is concluding while `wantsOrigin` is not empty: the host answers with `learn` and concludes again. After `conclude` the core keeps nothing of the session.
-- **Observing without `begin` still gives verdicts**, as it did before sessions had a beginning. Such a session cannot be concluded.
+- **`begin` forgets the session before it, and `conclude` ends the session.** A session that is not a rehearsal needs an invitation. Concluding a session that was not begun is an error, and so is concluding while `originsWanted` is not empty: the host answers with `learn` and concludes again. After `conclude` the core keeps nothing of the session.
+- **Observing without `begin` still gives the evidence of each second**, as it did before sessions had a beginning. Such a session cannot be concluded.
 - **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until `sapiens_session_reset` is called on it. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
 
 And of the C interface:
@@ -179,9 +182,15 @@ In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)
 - **`windows` are listed front to back**, without the system's own menu bar, dock or taskbar.
 - **A window's `alpha` runs from 0, fully transparent, to 1, solid.**
 - **`offScreenHiddenApps` has one entry per window**, not per app: an app with two such windows is named twice.
-- **A connection burst's `hosts` holds only the destinations that had a name or an address.** `count` is every new connection, so it can be larger than the number of hosts.
+- **A connection burst's `destinations` holds only the destinations that had a name or an address.** `count` is every new connection, so it can be larger than the number of destinations.
+- **`microphoneApps` are the apps using the microphone, and `playingApps` those with audio output running.** On or off only; nothing says that sound was kept.
+- **`isNetworkVisible` is whether connections could be observed this second.** It has no default: a host that cannot observe connections says `false`, and the rules report it as not covered.
 
-In an origin ([`Provenance`](../core/crates/sapiens-domain/src/provenance.rs)):
+In an environment ([`Environment`](../core/crates/sapiens-domain/src/snapshot.rs)), which is a reading of the machine sent with every `observe`, not a fact about the session:
+
+- **All four fields are required**: `canReadKeyboardFocus`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as the Windows adapter does for keyboard focus.
+
+In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
 
 - **`location` is shortened for display.** The rules show it and do not interpret it.
 - **`launcher` is set only when the app that started this one is known and is a different app.**
@@ -189,12 +198,15 @@ In an origin ([`Provenance`](../core/crates/sapiens-domain/src/provenance.rs)):
 
 And in the reply to `observe` and `learn`:
 
+- **`usage` is how the app is being used now**, judged over the last minute, and `secondsByUsage` is the time it has spent in each kind of use since it was first seen. `surfaces` are the six things an app can be active on, each with `isActive` and a detail.
+- **`finding` is the AI finding, or `null`.** While `originsWanted` is not empty every `finding` is `null`: the rules give none until they know where those apps come from.
 - **`isUserFacing` means the app had a window, focus or audio** (playing or using the microphone) in the last minute.
+- **The rules do not say which apps are worth listing.** They report every app they follow. Whether a row is shown is the host's choice, made from facts the host already holds (the macOS app shows apps installed as app bundles and hides bare helper processes with nothing to say).
 - **An app can leave the list.** One that has been quiet for two minutes and never did anything that bears on an AI finding is forgotten, and counted afresh if it returns. Its seconds are kept for the report of the session. [How it works](how-it-works.md#what-the-rules-remember) has the rule.
 
 ### What the tests hold the two ways to
 
-Every [recorded scenario](scenarios.md) is begun, run and concluded through the driven ports and through the C interface, and the two must give identical verdicts and an identical report of the session. The macOS app's tests run the same scenarios through its Swift bridge (`CoreSession`).
+Every [recorded scenario](scenarios.md) is begun, run and concluded through the driven ports and through the C interface, and the two must give identical evidence for the last second and an identical report of the session, down to the bytes the C interface answers `conclude` with. The macOS app's tests run the same scenarios through its Swift bridge (`CoreSession`).
 
 What they do not cover: the code in the macOS app that reads the Mac and fills the snapshot. That part has no automated test.
 
@@ -202,18 +214,18 @@ What they do not cover: the code in the macOS app that reads the Mac and fills t
 
 ```
 apps/macos/Sapiens/
-  App/        the entry point, and the engine that starts and stops a session
+  App/        the entry point, which creates the session and wires everything; the engine that begins and concludes a session; the states a session moves through
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
   System/     readings of the Mac (windows, processes, input, focus, permissions, …)
-  Observing/  the collectors, and the monitor that asks the core once a second
-  Storage/    the session record and its types
+  Observing/  the collectors, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, and the session's settings
+  Storage/    the session record and its types, and the report files
   Support/    small helpers
   UI/         SwiftUI views
 ```
 
-`Observing/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the report to the views. It is given its session by `App/SessionEngine.swift`, which owns it for as long as the app runs and resets it each time a session starts, as a Rust host gives the `Poller` its session.
+`Observing/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the evidence of that second to the views, together with the names of the apps seen inside an app bundle, which the evidence view uses to decide which rows to show. `App/SapiensApp.swift` creates the one `CoreSession` and gives it to the monitor and to `App/SessionEngine.swift`. The engine begins the session through the core when the candidate starts it, with the invitation and the start time, and concludes it when the candidate ends it or the invitation's minutes run out. It then hands the report, as the bytes the core answered with, to `Storage/ReportFiles.swift`, which writes them to a file unchanged.
 
-`Core/` is split by what a caller needs: `CoreCall.swift` makes one call to the core and reads its reply or its refusal, `CoreSession.swift` wraps a session, `CoreTypes.swift` mirrors the JSON types, `Invitation+Link.swift` reads an invitation from its link, `CoreVersion.swift` gives the version of the rules, and `ExpressibleInJSON.swift` says which numbers can be sent at all (a size or a processor reading that is not finite is left out of the snapshot).
+`Core/` is split by what a caller needs: `CoreCall.swift` makes one call to the core and reads its reply or its refusal, `CoreSession.swift` wraps a session, `CoreTypes.swift` mirrors the JSON types under the names the core gives them (with one exception: the core's `Environment` is `MachineEnvironment` in Swift, because SwiftUI already has an `Environment`), `Invitation+Link.swift` reads an invitation from its link, `CoreVersion.swift` gives the version of the rules, and `ExpressibleInJSON.swift` says which numbers can be sent at all (a size or a processor reading that is not finite is left out of the snapshot).
 
 The intended direction of use between these folders:
 
@@ -234,7 +246,7 @@ Three readings in `System/` rest on decisions that are worth knowing before chan
 
 **One name per app.** Windows, connections, audio and processor time are read through different system interfaces, and they must land on the same row. `AppIdentity` is the one rule every reading uses: a process is named after the outermost `.app` in its path, so a helper process counts as its parent app, and a program outside any app bundle is named after its executable. There are two special cases. The WebKit helper processes are shared by Safari and every other WebKit app, so they are grouped under one name of their own ([Limitations](limitations.md#how-the-macos-app-reads-things)). And because a file name can spell the same letters in two Unicode forms, composed or not, every name is put into the composed form, so that a name is the same text everywhere it is compared.
 
-**Who owns a connection.** The network extension is sandboxed and cannot read programs installed outside `/Applications` and the system folders, so the signing identifier and location it reports can be empty. It always reports the process id, and the app, which is not sandboxed, looks the location up from that. The extension reports only to the app that has registered with it, which the app does when a session starts, and it disconnects when the session ends; connections seen while no app is registered are dropped, not stored. It accepts a connection only from the Sapiens app signed by the same team as the extension itself.
+**Who owns a connection.** The network extension is sandboxed and cannot read programs installed outside `/Applications` and the system folders, so the signing identifier and location it reports can be empty. It always reports the process id, and the app, which is not sandboxed, looks the location up from that. The extension reports only to the app that has registered with it. The app registers when a session or a rehearsal starts under an invitation at the `full` level, and not at all at the `standard` level or in a rehearsal with no invitation; it disconnects when the session ends; connections seen while no app is registered are dropped, not stored. It accepts a connection only from the Sapiens app signed by the same team as the extension itself.
 
 ### Where the macOS app does not match this yet
 
@@ -244,6 +256,10 @@ Only the evidence path runs through the core, and the Swift side is not held to 
 - **Some readings of the Mac live in `Observing/`.** Audio and camera state are read by a collector, and the evidence monitor takes its focus and network inputs from the collectors that write the session record.
 - **Collectors are also what the views observe**, which is what lets views reach through them.
 - **The session record is not behind a port.** The timeline, the input counts and the device and network logs are written straight to the store by the collectors, and the store's collections can be changed by anything. This part predates the core.
-- **The macOS app does not begin or conclude a session through the core yet.** `CoreSession` can do both, and the tests do, but the app only resets the session and observes, so it holds no invitation and produces no report of the session.
 - **The macOS app assembles the snapshot itself**, in Swift, parallel to what the Rust poller does for a Rust host.
 - **The wire format is fixed on the domain's own types.** The domain uses no JSON library, but the attributes that set the field names and refuse unknown fields sit on its types.
+
+### Where the Windows host does not match this yet
+
+- **It does not begin or conclude a session.** It calls `start_without_an_opening()` and observes, so it holds no invitation and produces no report. When it gains a session of its own it will call `begin()` and `conclude()`, and `start_without_an_opening()` can go.
+- **Its adapters do not read Windows.** Each answers that it could not observe. [Porting to Windows](porting-to-windows.md) has the work.

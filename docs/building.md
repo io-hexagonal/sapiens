@@ -104,4 +104,6 @@ It builds and runs on any system today, because its adapters do not read Windows
 | `target/` | Rust build output |
 | `target/apple/libsapiens_core.a` | The core, as the macOS app links it |
 | `apps/macos/build/` | Xcode build output |
-| `~/Library/Application Support/Sapiens` | The session record, on the Mac where the app runs |
+| `~/Library/Application Support/Sapiens/store.json` | The session record, on the Mac where the app runs |
+| `~/Library/Application Support/Sapiens/Reports/` | The report of each session run under an invitation, one `.sapiens.json` file each |
+| `~/Library/Application Support/Sapiens/Rehearsals/` | The report of each rehearsal |

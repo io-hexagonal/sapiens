@@ -11,7 +11,7 @@ This page is for whoever picks that up. The same steps apply to any other system
 | The rules | `core/crates/sapiens-domain` | Done. Identical on every system. |
 | The ports | `core/crates/sapiens-ports` | Done. This is the contract an adapter fulfils. |
 | Windows adapters | `core/crates/adapter-windows` | One type per port, each returning "nothing could be observed" |
-| Windows host | `apps/windows` | Wires the adapters to a poller and prints each report as a line of JSON |
+| Windows host | `apps/windows` | Wires the adapters to a poller, starts it without an opening and prints the evidence of each second as a line of JSON. It does not yet begin or conclude a session, so it produces no report |
 | A user interface | | Not started |
 
 Because every adapter answers honestly that it cannot see yet, the host already runs, and already tells the truth:
@@ -21,7 +21,7 @@ cargo run -p sapiens-windows
 ```
 
 ```json
-{"apps":[],"notCovered":[{"what":"Network connections","detail":"Connections cannot be observed right now, so contact with AI services cannot be seen."},{"what":"Keyboard focus","detail":"Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."}],"wantsOrigin":[]}
+{"apps":[],"notCovered":[{"what":"Network connections","detail":"Connections cannot be observed right now, so contact with AI services cannot be seen."},{"what":"Keyboard focus","detail":"Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."}],"originsWanted":[]}
 ```
 
 A host that cannot see says so. It never reports a clean machine it did not look at. Keep that property as you go: an adapter that is half written should report less, not guess.
@@ -82,12 +82,15 @@ The traits are in [`sapiens-ports/src/driven`](../core/crates/sapiens-ports/src/
 - **Processor use is a percentage of one core**, since the previous call.
 - **Input totals only ever grow.** The poller subtracts; a total that goes backwards counts as nothing new.
 - **Audio is status only.** Never open a device.
-- **Provenance defaults to "not known".** Leave a field at its default when you cannot read it. The rules never hold "unknown" against an app, but they do act on "unsigned".
+- **Coverage has no default.** `NetworkFeed::is_network_visible` and every field of the `Environment` that `EnvironmentSource::facts` returns must be stated; there is no value to fall back on. Until a reading is written, answer with the value that reports a blind spot (connections not observable, keyboard focus not readable), as the adapters do today.
+- **`ProcessSource::reset` and one `NetworkFeed::drain` are called when a session starts**, so that processor time and connections from before the session are not counted in its first second.
+- **The rules are not told which apps are installed applications and which are bare executables.** They report every app they follow, and a user interface decides which rows to show from what the host knows.
+- **An origin defaults to "not known".** Leave a field of `Origin` at its default when you cannot read it. The rules never hold "unknown" against an app, but they do act on "unsigned".
 - **Every port is asked once a second from one thread**, so it must answer quickly. Cache what is slow.
 
 ## What must not go in an adapter
 
-Nothing about verdicts. No thresholds, no lists of known names, no "this looks like an assistant". An adapter reports what the machine says; the rules, which are the same everywhere, decide what it means. If a Windows-specific fact seems to need a rule, it needs a new field on the snapshot instead, and a scenario to go with it.
+Nothing that judges. No thresholds, no lists of known names, no "this looks like an assistant". An adapter reports what the machine says; the rules, which are the same everywhere, decide what it means. If a Windows-specific fact seems to need a rule, it needs a new field on the snapshot instead, and a scenario to go with it.
 
 ## Proving it works
 
@@ -95,4 +98,4 @@ The rules are already proven by the [scenarios](scenarios.md), on every system. 
 
 ## The user interface
 
-`apps/windows` is a library with one function, `poller()`, and a small program that prints reports. A user interface is built on that library and shows what `tick()` returns. It should not talk to the adapters or the rules directly, and it should show the blind-spot notes as prominently as the findings.
+`apps/windows` is a library with one function, `poller()`, and a small program that prints the evidence of each second. A user interface is built on that library and shows what `tick()` returns. It should not talk to the adapters or the rules directly, and it should show the blind-spot notes as prominently as the findings.

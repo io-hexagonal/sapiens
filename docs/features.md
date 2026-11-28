@@ -4,15 +4,15 @@ What Sapiens does today. The macOS app is the only finished host; its interface 
 
 ## The session
 
-Nothing is read or recorded until the person at the computer **starts a session**, and everything stops when they end it. A menu bar item is always visible and shows whether a session is running, so the person being observed can always tell.
+Nothing is read or recorded until the person at the computer **starts a session**, and everything stops when they end it, or when the minutes of the invitation run out. When it stops, the report of the session is saved as a file on their computer. A menu bar item is always visible and shows whether a session is running, so the person being observed can always tell.
 
 ## App evidence
 
 The heart of Sapiens. While a session is on, every running app is listed with:
 
-- **An assessment of use**, judged over the last minute:
+- **How it is being used**, judged over the last minute:
 
-  | Assessment | Means |
+  | Use | Means |
   |---|---|
   | In active use | You typed, clicked or scrolled in it while it had focus. |
   | In passive use | No input reached it, but it has focus, plays audio, uses the microphone, or is on top and working. |
@@ -22,7 +22,7 @@ The heart of Sapiens. While a session is on, every running app is listed with:
 - **Its six surfaces**, each marked active or quiet with a short detail: display, focus and input, processor, network, audio, microphone.
 - **Privacy flags** for things worth a second look regardless of AI: a window hidden from screen capture, microphone use, work with no window on screen, activity that follows your typing in another app.
 - **An AI finding**, only when the evidence supports one, with the evidence written out. See [How it works](how-it-works.md).
-- **Time in each assessment** since the app was first seen in the session.
+- **Time in each kind of use** since the app was first seen in the session.
 
 Apps with a finding are listed first, most serious first.
 
@@ -48,7 +48,7 @@ Beside the evidence, the macOS app keeps a record of the session: which app was 
 | Audio & Camera | When each app used the microphone or played audio, and when the camera was on. |
 | Network | Which app connected to which host and port, in which direction, and how often. Installing and removing the network extension. |
 | What's observed | Every kind of data collected, and the permission it depends on. |
-| Settings | The idle threshold, where the record is stored, and deleting everything. |
+| Settings | The idle threshold, where the record and the report files are stored, and deleting the record. Report files are deleted in that folder. |
 
 ## What Sapiens does not do
 

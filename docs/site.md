@@ -14,7 +14,7 @@ The hiring lead and the interviewer never install anything. Everything they do h
 
 The invitation and the report follow [Formats](formats.md) exactly. Each page refuses anything that does not, and says what was wrong in plain words. The pages refuse what the app refuses, so the join page never shows an invitation the app would then turn away. The invitation page names a problem by the label of the answer it is about. The join page tells the candidate what is wrong and what to do, and nothing more. The report page also lists each field that broke the format, since the interviewer may pass that on.
 
-The report page refuses a report with no invitation unless the session was a rehearsal, a stretch of the timeline that does not end after it starts, and a count of one app's seconds that does not fit in 32 bits, as the app does. In one place it is stricter than the app: a count of seconds must be a number JavaScript holds exactly (up to 2^53 - 1), and it also refuses a report whose findings are not placed as the policy table places them.
+The report page refuses a report with no invitation unless the session was a rehearsal, a stretch of the timeline that does not end after it starts, and a count of one app's seconds that does not fit in 32 bits, as the app does. It refuses a report whose findings are not placed as the policy table places them, as the app does. In one place it is stricter than the app: a count of seconds must be a number JavaScript holds exactly (up to 2^53 - 1).
 
 That the pages and the app agree is a test on both sides. [`core/fixtures/formats/`](../core/fixtures/formats) holds the invitation and the report as specified, a list of changes to each with whether the result is accepted, and the policy table. `site/tests/shared-formats.test.js` reads those files and so does a test of the core, and each asserts the same verdict for every case. The samples the other site tests use are read from the same two specified files.
 
@@ -40,7 +40,7 @@ Use goes one way. The modules that touch the page (`dom.js`, the two form compon
 | `invitation-refusal.js` | What the join page tells the candidate for each reason an invitation is refused. |
 | `report.js` | Checking and reading a report file, including that each finding is placed within or outside the policy as the table in Formats places it. |
 | `report-refusal.js` | What the report page tells the interviewer for each reason a file is refused, including a file that could not be opened. |
-| `report-summary.js` | The words and values the report page derives: the title and summary, the coverage, each app's use, whether nothing was found, durations, findings in order of seriousness, the lanes of focus and how a lane is said aloud. |
+| `report-summary.js` | The words and values the report page derives: the title and summary, the coverage, each app's use over the session and, said apart from it, how the app stood when the session ended, whether nothing was found, durations, findings in order of seriousness, the lanes of focus and how a lane is said aloud. |
 | `strict-json.js` | Reading JSON as strictly as the app does: a whole number is written without a fraction or an exponent, and no object writes a field twice. |
 | `reading-help.js` | The words shown to the interviewer under a finding. |
 | `policy.js` | The three policies and the table that says whether a finding is within one. |

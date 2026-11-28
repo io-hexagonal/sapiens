@@ -4,7 +4,7 @@ Sapiens watches what apps do, not what they are called. This page explains the r
 
 ## One second at a time
 
-Once a second, the host describes what it saw on the machine in a single snapshot, and the rules answer with a verdict for every app.
+Once a second, the host describes what it saw on the machine in a single snapshot, and the rules answer with the evidence for every app.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
     S --> R[The rules]
     R -->|"where does this app come from?"| H[Host]
     H -->|signature, location, launcher| R
-    R --> V[Report<br/>one verdict per app<br/>+ what could not be seen]
+    R --> V[Evidence this second<br/>every app: its use, flags, finding<br/>+ what could not be seen]
 ```
 
 The rules keep the history themselves: the last two minutes second by second, and running totals for the whole session.
@@ -112,7 +112,7 @@ Each of these is pinned by a [recorded scenario](scenarios.md) that must keep pa
 
 **The last two minutes are kept second by second; the session is kept as totals.** How long an app hid windows, listened, or reacted is counted for the whole session, which is why a finding outlives the behaviour.
 
-**A quiet app with nothing to keep is forgotten.** An app that shows nothing at all for two minutes, and never did anything that bears on an AI finding, is dropped from the verdicts given each second. If it comes back it is counted afresh there, so its time totals start again. An app that hid a window, used the microphone, reacted to input, contacted a listed service or carries a listed name is never dropped during a session. The seconds a forgotten app was used are kept aside, so the report of the session still lists it.
+**A quiet app with nothing to keep is forgotten.** An app that shows nothing at all for two minutes, and never did anything that bears on an AI finding, is dropped from the evidence given each second. If it comes back it is counted afresh there, so its time totals start again. An app that hid a window, used the microphone, reacted to input, contacted a listed service or carries a listed name is never dropped during a session. The seconds a forgotten app was used are kept aside, so the report of the session still lists it.
 
 ## The session and its report
 
@@ -120,10 +120,12 @@ A session begins when the host says so, with the [invitation](formats.md#the-inv
 
 Concluding a session produces [the report](formats.md#the-report). It is assembled by the rules from what they counted:
 
-- **Every app seen**, most actively used over the session first, with the seconds it spent in each kind of use and the seconds it used the microphone.
+- **Every app seen**, most actively used over the session first, with the seconds it spent in each kind of use and the seconds it used the microphone. It also says how the app stood in the last second observed, under a name that says so (`usageAtTheEnd`), because that is one second and not a summary: an app in active use for most of an interview and quiet at the end is idle there.
 - **Each finding, held against the policy.** The rules give the same findings whatever the invitation says. The policy only decides whether a finding is within what the interviewer allowed: AI in plain view is within a policy that allows AI, and a tool kept out of sight is never within any. A rehearsal with no invitation has no policy, so nothing in it is within one.
 - **What was not covered**, at any time in the session, with how long it lasted. A second display that was connected for ten minutes of an hour is in the report even if it was unplugged before the end.
 - **The timeline**: which app had focus, in seconds from the start. Consecutive seconds in the same app are one stretch, and seconds with no app in focus are left out.
+
+The report is written once, by the rules, and a host saves those bytes unchanged.
 
 Two refusals protect the report. A session that was never begun cannot be concluded. And a session is not concluded while the rules are still waiting to learn where an app comes from, because findings are withheld until then and a report written at that moment would silently leave them out; the host answers and concludes again.
 
@@ -131,11 +133,11 @@ Once a session is concluded, the rules keep nothing of it.
 
 ## The list
 
-The list of AI services is the weaker half of the finding and is kept deliberately narrow. A host is listed when traffic to it means the service itself is in use: its API or its chat site. A vendor's website, documentation or status page is not listed, so reading the docs is not "using AI".
+The list of AI services is the weaker half of the finding and is kept deliberately narrow. A destination is listed when traffic to it means the service itself is in use: its API or its chat site. A vendor's website, documentation or status page is not listed, so reading the docs is not "using AI".
 
 App names are matched whole. An app called "Realm Studio" is not a local model runtime because its name contains the letters of one.
 
-The list lives in one file, [`signatures.rs`](../core/crates/sapiens-domain/src/signatures.rs), and is meant to be kept current by contributors.
+The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain/src/listed_ai_tools.rs), and is meant to be kept current by contributors.
 
 ## The numbers, in one place
 
