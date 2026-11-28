@@ -17,6 +17,10 @@ The rules contributions are held to. Each one says how it is enforced: by the co
 | The domain, ports and application do not read files, processes, the environment or the network. | Architecture test, partly: see below |
 | An adapter reports facts and holds no verdict logic: no thresholds, no lists of known names. | Review |
 | On macOS, views show what they are given and read nothing; `System/` reads the Mac and translates it into the facts the core asks for, with no judgement about what they mean. | Review. `scripts/check.sh` checks only that views import interface frameworks and nothing else |
+| On macOS, `Wording/` imports Foundation and nothing else, so its words can be tested without the interface or the Mac. | `scripts/check.sh` |
+| On macOS, every colour, typeface, size, corner and the glass live in `UI/Design/`, with values from the design guideline (`notes/design.html`). No other view writes a colour, a system font or a numeric corner. `site/assets/sapiens.css` is the web copy of the same guideline, kept by hand. | `scripts/check.sh`, which still lists the views from before the design system until they are removed |
+| On macOS, asking whether the app runs on macOS 26 is done in one place, the glass (`UI/Design/WindowGlass.swift`), and nowhere else. | `scripts/check.sh` |
+| The Mac app takes no third-party dependencies. | Review |
 
 Because each layer is its own crate, the dependency rules are not a lint that can be silenced: a crate cannot use what its manifest does not list.
 

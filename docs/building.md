@@ -65,6 +65,29 @@ The app asks for a permission only when you press its button, and each is option
 | Network extension (System Settings, once) | Which app opened which connection |
 | Accessibility | Which app has keyboard focus, so that focus moving to a panel or overlay is seen |
 
+### The site's address
+
+The app links to the site, for instance "Read how it works" on the invitation. It reads the address from the `SapiensSiteAddress` key of its `Info.plist`, which is set from the `SAPIENS_SITE_ADDRESS` build setting in `apps/macos/project.yml`. It is `http://127.0.0.1:8765` by default, for a site served on your own Mac:
+
+```sh
+cd site
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+A release build sets `SAPIENS_SITE_ADDRESS` to the address where the site is published, for example `xcodebuild … SAPIENS_SITE_ADDRESS=https://example.github.io/sapiens`.
+
+### Looking at every screen
+
+Each screen of the app can be drawn to a PNG, one file for each screen and state, with the fixtures in `apps/macos/Sapiens/Preview Content/`. The tests in `apps/macos/ScreenTests` do it when `SAPIENS_RENDER_SCREENS` names a folder, and skip otherwise:
+
+```sh
+cd apps/macos
+TEST_RUNNER_SAPIENS_RENDER_SCREENS=/tmp/sapiens-screens xcodebuild -project Sapiens.xcodeproj -scheme Sapiens \
+    -derivedDataPath build test -only-testing:SapiensScreenTests
+```
+
+`xcodebuild` passes a variable to the tests without its `TEST_RUNNER_` prefix. The images are drawn by SwiftUI's `ImageRenderer`, over the backdrop image in `docs/assets/`. They show the layout, the words and the colours. They do not show the glass as it looks over a real desktop: the renderer draws the material over the backdrop inside the image, not over what is behind the window.
+
 ### Changing the network extension
 
 macOS keeps running the old copy of a system extension until its version changes. After editing anything in `apps/macos/NetworkExtension`, raise `CURRENT_PROJECT_VERSION` for the extension in `apps/macos/project.yml`.
@@ -79,7 +102,9 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 | Signing uses a development team, never ad hoc | macOS will not load a network extension that is signed ad hoc. |
 | The extension's version is part of its service name | When macOS swaps in a new version of an extension, the old one still owns its name for a moment, and a new one with the same name cannot claim it until a restart. A name that changes with the version avoids that. |
 | Script sandboxing is off for the build | The build runs `cargo`, which reads and writes outside Xcode's build folder. |
-| The test target compiles `Sapiens/Core` and one file from `Sapiens/System` | The tests exercise the bridge to the core and nothing else, so they build without the rest of the app. |
+| The test target `SapiensCoreTests` compiles `Sapiens/Core`, `Sapiens/Wording` and the few files of the engine and its states, and one file from `Sapiens/System` | The tests exercise the bridge to the core, the session's lifecycle and the words, and build without the rest of the app. |
+| The test target `SapiensScreenTests` compiles the whole app except its entry point | It draws the screens, which need the app's views, its asset catalog and the objects the views are given. It is not hosted by the app, so testing never opens the app. |
+| `Preview Content` is a development asset path, and its Swift file is built only for debugging | The fixtures it reads come from the repository by their path on the Mac that builds, so they must never reach a release. |
 
 ## Everything at once
 

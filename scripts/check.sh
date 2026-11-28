@@ -49,6 +49,36 @@ if [ -n "$reaching" ]; then
     exit 1
 fi
 
+step "App: wording imports Foundation only"
+importing=$(grep -rnE '^[[:space:]]*import[[:space:]]+' apps/macos/Sapiens/Wording --include='*.swift' \
+    | grep -vE 'import[[:space:]]+Foundation[[:space:]]*$' || true)
+if [ -n "$importing" ]; then
+    echo "$importing"
+    echo "error: files in apps/macos/Sapiens/Wording may import Foundation only." >&2
+    exit 1
+fi
+
+views_from_before_the_design_system='AppEvidenceView|DashboardView|DevicesView|LiveView|MenuBarView|NetworkView|OverviewView|PrivacyView|SettingsView|TimelineListView'
+step "App: colours, fonts and corners come from the design system"
+untokened=$(grep -rnE 'Color\(red:|\.(red|green|accentColor)([^A-Za-z0-9_]|$)|\.font\(\.system\(|cornerRadius:[[:space:]]*[0-9]' \
+        apps/macos/Sapiens/UI --include='*.swift' \
+    | grep -v '^apps/macos/Sapiens/UI/Design/' \
+    | grep -vE "^apps/macos/Sapiens/UI/($views_from_before_the_design_system)\.swift:" || true)
+if [ -n "$untokened" ]; then
+    echo "$untokened"
+    echo "error: outside apps/macos/Sapiens/UI/Design, a view takes its colours, fonts and corners from the design system." >&2
+    exit 1
+fi
+
+step "App: the one check of the system's version is the glass"
+checking=$(grep -rn '#available(macOS 26' apps/macos/Sapiens --include='*.swift' \
+    | grep -v '^apps/macos/Sapiens/UI/Design/WindowGlass.swift:' || true)
+if [ -n "$checking" ]; then
+    echo "$checking"
+    echo "error: only apps/macos/Sapiens/UI/Design/WindowGlass.swift may ask whether it runs on macOS 26." >&2
+    exit 1
+fi
+
 step "App: build and tests"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
