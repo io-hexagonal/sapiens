@@ -17,6 +17,10 @@ struct GettingReadyScreen: View {
                 .padding(.bottom, Spacing.betweenRows)
             ScreenHeading(display: "Getting ready", sub: "About two minutes. You can stop and come back.")
             PreviousWindowLine(whatIsDoneThere: "Permissions are still set up in the previous window.")
+            if let failure, let wording = FailureWording.panel(for: failure, under: invitation) {
+                FailurePanel(wording: wording, reason: failure.reason, dismiss: engine.dismissFailure)
+                    .padding(.top, Spacing.betweenRows)
+            }
         }
     }
 }

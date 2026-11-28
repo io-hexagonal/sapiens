@@ -17,7 +17,9 @@ final class GettingReadyScreenRenders: XCTestCase {
 
     func testGettingReadyAfterAFailure() throws {
         try render(PreviewFixtures.invitation(), failure: PreviewFixtures.sessionNotBegun, named: "getting-ready-session-not-begun")
-        try render(PreviewFixtures.invitation(), failure: .sessionEndedWithoutReport(reason: "no report"),
+        try render(PreviewFixtures.invitation(), failure: .sessionEndedWithoutReport(reason: PreviewFixtures.rehearsalEndedWithoutReport.reason),
                    named: "getting-ready-session-ended-without-report")
+        try render(PreviewFixtures.invitation(), failure: PreviewFixtures.rehearsalEndedWithoutReport,
+                   named: "getting-ready-rehearsal-ended-without-report")
     }
 }

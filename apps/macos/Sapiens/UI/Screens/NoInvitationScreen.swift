@@ -33,11 +33,8 @@ struct NoInvitationScreen: View {
                 }
                 .padding(.bottom, Spacing.underTheSub)
             }
-            if let failure {
-                StatementPanel(leadIn: FailureWording.rehearsalEndedWithoutReport.leadIn,
-                               statement: FailureWording.rehearsalEndedWithoutReport.statement)
-                DetailsDisclosure(details: [failure.reason])
-                    .padding(.top, Spacing.unit)
+            if let failure, let wording = FailureWording.panel(for: failure, under: nil) {
+                FailurePanel(wording: wording, reason: failure.reason, dismiss: engine.dismissFailure)
             }
         }
     }
