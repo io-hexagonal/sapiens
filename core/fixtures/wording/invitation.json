@@ -1,0 +1,49 @@
+{
+  "forTheInvitationIn": "core/fixtures/formats/invitation.json",
+  "whatIsObserved": {
+    "standard": [
+      "Which apps are running and in use",
+      "Windows that hide from screen sharing",
+      "Which apps use the microphone",
+      "How much you type and click, as counts"
+    ],
+    "full": [
+      "Which apps are running and in use",
+      "Windows that hide from screen sharing",
+      "Which apps use the microphone",
+      "How much you type and click, as counts",
+      "Which services apps contact, once you approve it with your password"
+    ]
+  },
+  "whatIsNeverRead": [
+    "Your screen, or anything in a window",
+    "What you type or say",
+    "Window titles or web addresses",
+    "Anything outside the session"
+  ],
+  "policyInWords": {
+    "notAllowed": "AI tools are not allowed.",
+    "allowedIfDisclosed": "AI tools are allowed if they are disclosed.",
+    "allowed": "AI tools are allowed."
+  },
+  "howTheReportTravels": "When the session ends, Sapiens saves a report as a file on your computer. You read it first, and then you send it to Dana Okafor. Nothing is sent while the session runs.",
+  "declineAdvice": "Reply to Dana Okafor before the interview and say so. What happens instead is for Northwind to decide with you.",
+  "linkRefusals": {
+    "missing": {
+      "whatIsWrong": "This page shows an invitation, and the link that brought you here did not carry one.",
+      "whatToDo": "Open the whole link from the message or calendar invite you were sent. If it still does not open, ask the person who invited you to send it again."
+    },
+    "unreadable": {
+      "whatIsWrong": "The invitation in this link could not be read. Part of the link may be missing or changed.",
+      "whatToDo": "Open the whole link from the message or calendar invite you were sent. If it still does not open, ask the person who invited you to send it again."
+    },
+    "unknownVersion": {
+      "whatIsWrong": "This invitation was made for a different version of Sapiens.",
+      "whatToDo": "Ask the person who invited you to make a new invitation and send it again."
+    },
+    "invalid": {
+      "whatIsWrong": "The invitation in this link does not follow the format Sapiens expects, so it was refused.",
+      "whatToDo": "Ask the person who invited you to make a new invitation and send it again."
+    }
+  }
+}

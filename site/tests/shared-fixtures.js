@@ -2,9 +2,14 @@
 import { readFileSync } from "node:fs";
 
 const FORMAT_FIXTURES_SHARED_WITH_THE_CORE = new URL("../../core/fixtures/formats/", import.meta.url);
+const WORDING_FIXTURES_SHARED_WITH_THE_APP = new URL("../../core/fixtures/wording/", import.meta.url);
 
 export function sharedFormatFixture(fileName) {
   return JSON.parse(readFileSync(new URL(fileName, FORMAT_FIXTURES_SHARED_WITH_THE_CORE), "utf8"));
+}
+
+export function sharedWordingFixture(fileName) {
+  return JSON.parse(readFileSync(new URL(fileName, WORDING_FIXTURES_SHARED_WITH_THE_APP), "utf8"));
 }
 
 export function documentOfCase({ set = {}, remove = [] }, asSpecified) {

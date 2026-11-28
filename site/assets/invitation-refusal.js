@@ -12,7 +12,7 @@ const REFUSAL_IN_WORDS = {
     whatToDo: SEND_IT_AGAIN,
   },
   unknownVersion: {
-    whatIsWrong: "This invitation was made for a different version of Sapiens from the one this page understands.",
+    whatIsWrong: "This invitation was made for a different version of Sapiens.",
     whatToDo: MAKE_A_NEW_ONE,
   },
   invalid: {

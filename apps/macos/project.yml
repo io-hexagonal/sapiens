@@ -72,6 +72,7 @@ targets:
     sources:
       - Tests
       - Sapiens/Core
+      - Sapiens/Wording
       - Sapiens/System/InputCounters.swift
       - Sapiens/App/SessionEngine.swift
       - Sapiens/App/SessionState.swift
