@@ -1294,16 +1294,15 @@ dialog.glass .glass-content {
 }
 
 .reading-help {
-  display: grid;
-  grid-template-columns: 7.5rem 1fr;
-  gap: 24px;
   margin: 1.1rem 0 1rem;
 }
 
 .reading-help .who {
-  padding-top: 2px;
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--on-glass-2);
   font-size: 0.8125rem;
-  color: var(--on-glass-3);
+  font-weight: 500;
 }
 
 .reading-help p {
@@ -1318,6 +1317,10 @@ dialog.glass .glass-content {
 
 .reading-help .ask {
   color: var(--on-glass);
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-style: italic;
+  line-height: 1.4;
 }
 
 .rows {
@@ -1545,11 +1548,6 @@ dialog.glass .glass-content {
 
   .glass-content {
     padding: 1.25rem 1.25rem 1.5rem;
-  }
-
-  .reading-help {
-    grid-template-columns: 1fr;
-    gap: 0.4rem;
   }
 
   .app-row {
