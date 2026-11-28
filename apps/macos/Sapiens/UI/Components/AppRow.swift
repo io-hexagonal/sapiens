@@ -5,7 +5,7 @@ struct AppRow<Below: View>: View {
     let name: String
     var use: String?
     var isInAReport = false
-    let status: StatusLabel
+    var status: StatusLabel?
     @ViewBuilder var below: Below
 
     var body: some View {
@@ -18,7 +18,7 @@ struct AppRow<Below: View>: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                status
+                if let status { status }
             }
             below
         }
