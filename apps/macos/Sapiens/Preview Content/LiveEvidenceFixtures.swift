@@ -40,7 +40,7 @@ extension PreviewFixtures {
         snapshot.cpuByApp = ["Code": 18]
         snapshot.microphoneApps = ["Meeting"]
         snapshot.playingApps = ["Meeting", "Music"]
-        snapshot.connections = ["Code": ConnectionBurst(count: 1, destinations: ["api.githubcopilot.com"])]
+        if isNetworkVisible { snapshot.connections = ["Code": ConnectionBurst(count: 1, destinations: ["api.githubcopilot.com"])] }
         return snapshot
     }
 
