@@ -5,7 +5,7 @@ struct ServiceMarkRow: View {
     private static let overlapOfTheMarksClearSpace: CGFloat = 6
 
     let services: [String]
-    var side: CGFloat = 22
+    var side = ImageSize.serviceMark
 
     var body: some View {
         HStack(spacing: -Self.overlapOfTheMarksClearSpace) {
@@ -17,3 +17,9 @@ struct ServiceMarkRow: View {
         .accessibilityLabel(services.joined(separator: ", "))
     }
 }
+
+#if DEBUG
+#Preview {
+    OnGlass { ServiceMarkRow(services: ["OpenAI", "Deepgram", "A service with no mark"]) }
+}
+#endif

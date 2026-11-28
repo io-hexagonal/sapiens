@@ -7,7 +7,7 @@ struct ServiceMark: View {
     private static let shareOfThePlainMarkItsLetterFills = 0.62
 
     let service: String
-    var side: CGFloat = 22
+    var side = ImageSize.serviceMark
 
     var body: some View {
         mark
@@ -19,17 +19,19 @@ struct ServiceMark: View {
 
     @ViewBuilder private var mark: some View {
         let imageName = "\(Self.folderInTheAssetCatalog)/\(service)"
-        if NSImage(named: imageName) != nil {
-            Image(imageName)
+        if AssetCatalog.holdsAnImage(named: imageName) {
+            AssetCatalog.image(imageName)
                 .renderingMode(.template)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
+                .foregroundStyle(Palette.onGlass)
         } else {
             let plainSide = side * Self.shareOfTheBoxAPlainMarkFills
-            Text(monogram)
-                .font(.system(size: plainSide * Self.shareOfThePlainMarkItsLetterFills, weight: .semibold))
+            Text(verbatim: monogram)
+                .font(.monogram(height: plainSide * Self.shareOfThePlainMarkItsLetterFills))
+                .foregroundStyle(Palette.onGlass)
                 .frame(width: plainSide, height: plainSide)
-                .overlay(Circle().strokeBorder(.secondary, lineWidth: 1))
+                .overlay(Circle().strokeBorder(Palette.glassLine, lineWidth: MarkSize.hairline))
         }
     }
 
@@ -37,3 +39,9 @@ struct ServiceMark: View {
         service.first { $0.isLetter || $0.isNumber }.map { String($0).uppercased() } ?? "?"
     }
 }
+
+#if DEBUG
+#Preview {
+    OnGlass { ServiceMark(service: "GitHub Copilot") }
+}
+#endif
