@@ -20,6 +20,7 @@ struct SapiensApp: App {
         Window("Sapiens", id: WindowRequests.idOfTheSessionWindow) {
             SessionWindow(screen: screen, readiness: objects.readiness.facts, live: objects.observation.evidence.live)
                 .environment(objects.engine)
+                .environment(objects.sessionEndQuestion)
                 .environment(objects.readiness)
                 .environment(objects.actions)
                 .environment(objects.removal)

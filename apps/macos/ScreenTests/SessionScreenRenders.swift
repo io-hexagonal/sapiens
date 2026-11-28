@@ -4,20 +4,28 @@ import XCTest
 
 @MainActor
 final class SessionScreenRenders: XCTestCase {
-    private func render(hasALinkSetAside: Bool, named name: String) throws {
+    private func render(hasALinkSetAside: Bool, live: LiveEvidence, named name: String) throws {
         let screen = Screen.session(PreviewFixtures.invitation(), startedAt: PreviewFixtures.startedAt, endsAt: PreviewFixtures.endsAt,
                                     hasALinkSetAside: hasALinkSetAside)
-        try ScreenRendering.render(SessionWindow(screen: screen, readiness: PreviewFixtures.readiness, live: PreviewFixtures.live),
-                                   named: name)
+        try ScreenRendering.render(SessionWindow(screen: screen, readiness: PreviewFixtures.readiness, live: live), named: name)
     }
 
-    func testSession() throws {
-        try render(hasALinkSetAside: false, named: "session")
-        try render(hasALinkSetAside: true, named: "session-with-a-link-set-aside")
+    func testSessionWhenASecondDisplayIsPluggedIn() throws {
+        try render(hasALinkSetAside: false, live: PreviewFixtures.liveWhenASecondDisplayIsPluggedIn, named: "session")
+    }
+
+    func testSessionWithALinkSetAside() throws {
+        try render(hasALinkSetAside: true, live: PreviewFixtures.liveWhenASecondDisplayIsPluggedIn, named: "session-with-a-link-set-aside")
+    }
+
+    func testSessionBeforeTheFirstApps() throws {
+        try render(hasALinkSetAside: false, live: PreviewFixtures.live, named: "session-before-the-first-apps")
     }
 
     func testTheConfirmations() throws {
-        try ScreenRendering.render(EndSessionConfirmation(), named: "session-end-confirmation")
-        try ScreenRendering.render(QuitConfirmation(endSessionAndQuit: {}, keepTheSession: {}), named: "session-quit-confirmation")
+        try ScreenRendering.render(EndSessionConfirmation(occasion: .endingNow, endTheSession: {}, keepTheSession: {}),
+                                   named: "session-end-confirmation")
+        try ScreenRendering.render(EndSessionConfirmation(occasion: .quitting, endTheSession: {}, keepTheSession: {}),
+                                   named: "session-quit-confirmation")
     }
 }

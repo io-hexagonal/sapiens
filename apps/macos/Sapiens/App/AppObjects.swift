@@ -4,6 +4,7 @@ import Foundation
 final class AppObjects {
     let observation: MacObservation
     let engine: SessionEngine
+    let sessionEndQuestion: SessionEndQuestion
     let readiness = Readiness()
     let windowRequests = WindowRequests()
     let actions: AppActions
@@ -16,5 +17,6 @@ final class AppObjects {
         actions = AppActions(reports: reports)
         engine = SessionEngine(session: session, observation: observation, networkCollection: observation.network,
                                reports: reports, heldInvitation: HeldInvitation())
+        sessionEndQuestion = SessionEndQuestion(engine: engine)
     }
 }
