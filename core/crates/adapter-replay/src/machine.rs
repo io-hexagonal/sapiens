@@ -9,20 +9,20 @@ use sapiens_ports::driven::{
     NetworkFeed, ObservedWindow, Pid, ProcessSource, WindowSource,
 };
 
-use crate::scenario::{Frame, Scenario};
+use crate::scenario::{origin_as_told, Frame, Scenario};
 
 /// Stands in for the operating system, answering every driven port from a scenario.
 ///
 /// Clone it once per port: the clones share one position in the scenario. Call
 /// [`advance`](Self::advance) to move to the next second before each reading.
 #[derive(Clone)]
-#[allow(missing_debug_implementations)] // Its state is a whole scenario; printing it helps nobody.
+#[allow(missing_debug_implementations)]
 pub struct ReplayMachine {
     state: Rc<RefCell<State>>,
 }
 
 struct State {
-    scenario: Scenario,
+    origins: BTreeMap<String, Provenance>,
     frames: Vec<Frame>,
     /// The second being shown, or `None` before the first `advance`.
     position: Option<usize>,
@@ -52,7 +52,7 @@ impl ReplayMachine {
     pub fn new(scenario: Scenario) -> Self {
         let frames = scenario.frames();
         let state = State {
-            scenario,
+            origins: scenario.origins,
             frames,
             position: None,
             apps: Vec::new(),
@@ -139,7 +139,7 @@ impl ProcessSource for ReplayMachine {
     }
 
     fn provenance(&mut self, app: &str) -> Provenance {
-        self.state.borrow().scenario.origin_of(app)
+        origin_as_told(&self.state.borrow().origins, app)
     }
 }
 

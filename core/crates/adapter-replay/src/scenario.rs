@@ -122,8 +122,7 @@ impl Scenario {
 
     /// Where an app comes from, as this scenario tells it.
     pub fn origin_of(&self, app: &str) -> Provenance {
-        let ordinary = || Provenance { signature: Signature::Developer, ..Provenance::default() };
-        self.origins.get(app).cloned().unwrap_or_else(ordinary)
+        origin_as_told(&self.origins, app)
     }
 
     pub fn check(&self, report: &Report) -> Vec<String> {
@@ -133,4 +132,8 @@ impl Scenario {
     pub fn check_concluded(&self, report: &SessionReport) -> Vec<String> {
         self.expect.report.unmet_by(report)
     }
+}
+pub(crate) fn origin_as_told(origins: &BTreeMap<String, Provenance>, app: &str) -> Provenance {
+    let ordinary = || Provenance { signature: Signature::Developer, ..Provenance::default() };
+    origins.get(app).cloned().unwrap_or_else(ordinary)
 }
