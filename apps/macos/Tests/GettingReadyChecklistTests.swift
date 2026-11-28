@@ -45,14 +45,14 @@ final class GettingReadyChecklistTests: XCTestCase {
         XCTAssertFalse(row.reason.contains("System Settings"))
     }
 
-    func testOnceAskedAccessibilitySaysWhereToTurnItOnAndReservesThatHeightFromTheStart() {
+    func testOnceAskedAccessibilitySaysWhereToTurnItOnAndReservesRoomForItFromTheStart() {
         let before = Checklist.rows(at: .standard, from: facts { $0.canReadKeyboardFocus = false })[0]
         let after = Checklist.rows(at: .standard, from: facts {
             $0.canReadKeyboardFocus = false
             $0.hasAskedForAccessibility = true
         })[0]
         XCTAssertTrue(after.reason.hasSuffix("In System Settings › Privacy & Security › Accessibility, turn on Sapiens."))
-        XCTAssertEqual(before.longestReason, after.reason)
+        XCTAssertEqual(before.everyReasonItMayShow, [before.reason, after.reason])
     }
 
     func testEachNetworkObserverStateHasItsMarkStateAndAddition() throws {
@@ -77,14 +77,13 @@ final class GettingReadyChecklistTests: XCTestCase {
         }
     }
 
-    func testEveryNetworkObserverStateReservesTheSameHeight() throws {
+    func testEveryNetworkObserverStateReservesRoomForTheReasonOfEveryOther() throws {
         let states: [NetworkObserverState] = [.checking, .notSetUp, .awaitingApproval, .awaitingFilterConsent, .on, .switchedOff, .refused,
                                               .awaitingRestart, .cannotBeSetUp(.unexpected(domain: "NEFilterErrorDomain", code: 6))]
-        let longestReasons = try Set(states.map { try networkRow($0).longestReason })
-        XCTAssertEqual(longestReasons.count, 1)
-        let longest = try XCTUnwrap(longestReasons.first ?? nil)
-        for state in states {
-            XCTAssertLessThanOrEqual(try networkRow(state).reason.count, longest.count, "\(state)")
+        let rows = try states.map(networkRow)
+        let reasons = Set(rows.map(\.reason))
+        for row in rows {
+            XCTAssertEqual(Set(row.everyReasonItMayShow), reasons, "\(row.state)")
         }
     }
 

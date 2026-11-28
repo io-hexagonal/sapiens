@@ -15,7 +15,7 @@ enum GettingReadyChecklist {
         let mark: ChecklistMarkKind
         let subject: String
         let reason: String
-        var longestReason: String?
+        var everyReasonItMayShow: [String] = []
         let state: State
         var details: [String] = []
 
@@ -63,14 +63,14 @@ enum GettingReadyChecklist {
             return Row(mark: .done, subject: "Accessibility", reason: whyAccessibility, state: .said("Granted"))
         }
         return Row(mark: .toDo, subject: "Accessibility", reason: facts.hasAskedForAccessibility ? reasonOnceAsked : whyAccessibility,
-                   longestReason: reasonOnceAsked, state: .action("Grant", .askForAccessibility))
+                   everyReasonItMayShow: [whyAccessibility, reasonOnceAsked], state: .action("Grant", .askForAccessibility))
     }
 
     private static func networkObserver(_ state: NetworkObserverState) -> Row {
-        let longestReason = everythingAddedToWhyTheNetworkObserver.map { "\(whyTheNetworkObserver) \($0)" }.max { $0.count < $1.count }
+        let everyReason = [whyTheNetworkObserver] + everythingAddedToWhyTheNetworkObserver.map { "\(whyTheNetworkObserver) \($0)" }
         func row(_ mark: ChecklistMarkKind, _ state: State, adding addition: String? = nil, details: [String] = []) -> Row {
             Row(mark: mark, subject: "Network observer", reason: [whyTheNetworkObserver, addition].compactMap { $0 }.joined(separator: " "),
-                longestReason: longestReason, state: state, details: details)
+                everyReasonItMayShow: everyReason, state: state, details: details)
         }
         switch state {
         case .checking: return row(.toDo, .said("Checking"))

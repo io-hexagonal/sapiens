@@ -10,7 +10,7 @@ struct ChecklistRow: View {
     let mark: ChecklistMarkKind
     let subject: String
     let reason: String
-    var longestReason: String?
+    var everyReasonItMayShow: [String] = []
     let state: State
     var details: [String] = []
 
@@ -22,7 +22,7 @@ struct ChecklistRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: subject).textStyle(.body)
                 ZStack(alignment: .topLeading) {
-                    if let longestReason { Text(verbatim: longestReason).hidden() }
+                    ForEach(everyReasonItMayShow, id: \.self) { Text(verbatim: $0).hidden() }
                     Text(verbatim: reason)
                 }
                 .textStyle(.reason)
