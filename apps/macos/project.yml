@@ -46,6 +46,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSAppleEventsUsageDescription: "Sapiens reads the address of the page open in your browser while you are clocked in."
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Development signing (the network extension can't run ad-hoc signed). The team comes
         # from Config/Signing.xcconfig.
         # No sandbox: Accessibility on other apps needs it off.
