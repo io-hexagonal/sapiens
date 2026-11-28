@@ -1,14 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import XCTest
 
-/// The Swift bridge itself: that every field the app sends is one the core knows, that every
-/// field has an effect, and that failures come back as errors.
-///
-/// The core refuses any field it does not know. So a test that sends a field with a value,
-/// and gets a report back, proves that Swift and Rust agree on that field's name.
 final class CoreSessionTests: XCTestCase {
-    /// A snapshot with every field set, so a field the core does not know cannot hide.
-    private func fullSnapshot() -> SecondSnapshot {
+    private func snapshotWithEveryFieldSet() -> SecondSnapshot {
         var snapshot = SecondSnapshot()
         snapshot.cpuByApp = ["Helper": 40, "Editor": 5]
         snapshot.windows = [
@@ -26,21 +20,20 @@ final class CoreSessionTests: XCTestCase {
         return snapshot
     }
 
-    private func fullContext() -> SessionContext {
+    private func contextWithEveryFieldSet() -> SessionContext {
         SessionContext(canReadKeyboardFocus: false, displayCount: 2, isMirrored: true, isVirtualMachine: true)
     }
 
-    /// An origin with every field set to something other than its default.
-    private func fullOrigin(_ signature: Signature = .selfSigned) -> Provenance {
+    private func originWithEveryFieldSet(_ signature: Signature = .selfSigned) -> Provenance {
         Provenance(location: "~/Downloads/Helper.app", signature: signature, isInUnusualPlace: true, launcher: "Launcher",
                    hasNameTwin: true)
     }
 
-    /// Plays the same second several times, answering the core's questions, and returns the last report.
-    private func observe(seconds: Int, origin: Provenance, in session: CoreSession = CoreSession()) throws -> Report {
+    private func lastReport(afterSeconds seconds: Int, answeringOriginsWith origin: Provenance,
+                            in session: CoreSession = CoreSession()) throws -> Report {
         var report = Report(apps: [], notes: [], wantsOrigin: [])
         for _ in 0..<seconds {
-            report = try session.observe(fullSnapshot(), context: fullContext())
+            report = try session.observe(snapshotWithEveryFieldSet(), context: contextWithEveryFieldSet())
             if !report.wantsOrigin.isEmpty {
                 report = try session.learn(Dictionary(uniqueKeysWithValues: report.wantsOrigin.map { ($0, origin) }))
             }
@@ -49,7 +42,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testEveryFieldTheAppSendsIsUnderstoodAndHasAnEffect() throws {
-        let report = try observe(seconds: 12, origin: fullOrigin())
+        let report = try lastReport(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet())
         XCTAssertEqual(report.wantsOrigin, [])
         XCTAssertEqual(report.notes.count, 5, "the network, keyboard focus, displays, mirroring and the virtual machine")
 
@@ -82,7 +75,7 @@ final class CoreSessionTests: XCTestCase {
 
     func testEveryKindOfSignatureIsUnderstood() throws {
         let line = { (signature: Signature) -> [String] in
-            let report = try self.observe(seconds: 12, origin: self.fullOrigin(signature))
+            let report = try self.lastReport(afterSeconds: 12, answeringOriginsWith: self.originWithEveryFieldSet(signature))
             let evidence = try XCTUnwrap(report.apps.first { $0.name == "Helper" }?.ai?.evidence)
             return evidence.filter { $0.localizedCaseInsensitiveContains("signed") }
         }
@@ -93,13 +86,13 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testAnOriginWithNothingKnownIsAccepted() throws {
-        let report = try observe(seconds: 12, origin: Provenance())
+        let report = try lastReport(afterSeconds: 12, answeringOriginsWith: Provenance())
         XCTAssertEqual(report.apps.first { $0.name == "Helper" }?.ai?.level, .hiddenAssistant)
     }
 
     func testResetStartsANewSession() throws {
         let session = CoreSession()
-        _ = try observe(seconds: 12, origin: fullOrigin(), in: session)
+        _ = try lastReport(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
         session.reset()
         let report = try session.observe(SecondSnapshot(), context: SessionContext())
         XCTAssertEqual(report.apps.count, 0)

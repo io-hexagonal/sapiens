@@ -1,21 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import AppKit
 
-/// Tracks the app in use, its window title, the browser URL and idle time.
-/// Produces `ActivitySegment`s: a new one starts whenever any of those change.
-/// Time per application is derived from these segments.
 final class ActivityCollector: Collector {
     private let store: ActivityStore
     private let settings: TrackingSettings
     private let browser = BrowserURLReader()
     private let focus = FocusResolver()
     private var timer: Timer?
-    /// True while the last segment in the store is the one being extended.
-    private var hasOpenSegment = false
+    private var isExtendingLastSegment = false
 
-    /// How the current app was detected, for the Live screen.
     var detectionSummary: String { focus.summary }
-    /// The process currently in use, or nil while idle or clocked out.
     private(set) var focusedPID: pid_t?
 
     init(store: ActivityStore, settings: TrackingSettings) {
@@ -24,10 +18,10 @@ final class ActivityCollector: Collector {
     }
 
     func start() {
-        hasOpenSegment = false
+        isExtendingLastSegment = false
         focus.start()
-        timer = Timer.repeating(every: 1) { [weak self] in self?.tick() }
-        tick()
+        timer = Timer.repeating(every: 1) { [weak self] in self?.recordOneSecond() }
+        recordOneSecond()
     }
 
     func stop() {
@@ -35,30 +29,29 @@ final class ActivityCollector: Collector {
         timer = nil
         focus.stop()
         focusedPID = nil
-        hasOpenSegment = false
+        isExtendingLastSegment = false
     }
 
-    private func tick() {
+    private func recordOneSecond() {
         let now = Date()
         let idleSeconds = IdleMonitor.secondsSinceLastInput
 
-        if idleSeconds >= settings.idleThreshold {
+        if idleSeconds >= settings.secondsWithoutInputBeforeIdle {
             focusedPID = nil
-            // Idle began when input stopped, not when the threshold was crossed.
+            let momentInputStopped = now.addingTimeInterval(-idleSeconds)
             record(kind: .idle, appName: "Idle", bundleID: "", title: "", url: nil,
-                   now: now, startedAt: now.addingTimeInterval(-idleSeconds))
+                   now: now, startedAt: momentInputStopped)
             return
         }
 
-        // Which app is really being used (not just what macOS calls frontmost).
         guard let target = focus.resolve() else {
             focusedPID = nil
             return
         }
         focusedPID = target.pid
-        // Don't track our own dashboard.
-        guard target.pid != ProcessInfo.processInfo.processIdentifier else {
-            hasOpenSegment = false
+        let isThisAppsOwnWindow = target.pid == ProcessInfo.processInfo.processIdentifier
+        guard !isThisAppsOwnWindow else {
+            isExtendingLastSegment = false
             return
         }
         let url = browser.currentURL(bundleID: target.identity, window: target.window, windowTitle: target.windowTitle)
@@ -67,24 +60,22 @@ final class ActivityCollector: Collector {
                title: target.windowTitle, url: url, now: now, startedAt: now)
     }
 
-    /// Extends the open segment if nothing changed, otherwise starts a new one.
     private func record(kind: ActivitySegment.Kind, appName: String, bundleID: String, title: String,
                         url: String?, now: Date, startedAt: Date) {
-        if hasOpenSegment, let index = store.segments.indices.last {
+        if isExtendingLastSegment, let index = store.segments.indices.last {
             let last = store.segments[index]
             if last.kind == kind, last.bundleID == bundleID, last.windowTitle == title, last.url == url {
                 store.segments[index].end = now
                 return
             }
-            // Close the previous segment where the new one begins.
-            let boundary = max(last.start, min(startedAt, now))
-            store.segments[index].end = boundary
-            store.segments.append(ActivitySegment(kind: kind, start: boundary, end: now, appName: appName,
-                                                  bundleID: bundleID, windowTitle: title, url: url))
+            let boundaryBetweenSegments = max(last.start, min(startedAt, now))
+            store.segments[index].end = boundaryBetweenSegments
+            store.segments.append(ActivitySegment(kind: kind, start: boundaryBetweenSegments, end: now,
+                                                  appName: appName, bundleID: bundleID, windowTitle: title, url: url))
             return
         }
         store.segments.append(ActivitySegment(kind: kind, start: now, end: now, appName: appName,
                                               bundleID: bundleID, windowTitle: title, url: url))
-        hasOpenSegment = true
+        isExtendingLastSegment = true
     }
 }

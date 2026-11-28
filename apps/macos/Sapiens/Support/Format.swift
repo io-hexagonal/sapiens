@@ -2,7 +2,6 @@
 import Foundation
 
 enum Format {
-    /// "1h 05m", "12m 30s" or "8s".
     static func duration(_ interval: TimeInterval) -> String {
         let total = max(0, Int(interval))
         let hours = total / 3600, minutes = (total % 3600) / 60, seconds = total % 60

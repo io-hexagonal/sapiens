@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import AppKit
 
-/// Finds the URL of the page open in the frontmost browser window.
-/// First tries the window's Accessibility "document" attribute (no extra permission),
-/// then falls back to asking the browser over AppleScript (prompts for Automation once per browser).
 final class BrowserURLReader {
     private static let safari = "com.apple.Safari"
     private static let chromium: Set<String> = [
@@ -12,27 +9,32 @@ final class BrowserURLReader {
     ]
     private static let accessibilityOnly: Set<String> = ["org.mozilla.firefox"]
 
-    // AppleScript is slow, so only ask again when the window title changes.
-    private var cacheKey = ""
-    private var cachedURL: String?
+    private var windowLastAskedOverAppleScript = ""
+    private var urlLastAnsweredOverAppleScript: String?
 
     func currentURL(bundleID: String, window: AXUIElement?, windowTitle: String) -> String? {
         let scriptable = bundleID == Self.safari || Self.chromium.contains(bundleID)
         guard scriptable || Self.accessibilityOnly.contains(bundleID) else { return nil }
 
-        if let window, let url = WindowInspector.string(window, attribute: "AXDocument"), url.hasPrefix("http") {
-            return url
-        }
+        if let url = urlFromAccessibility(window) { return url }
         guard scriptable else { return nil }
-
-        let key = bundleID + "|" + windowTitle
-        if key == cacheKey { return cachedURL }
-        cacheKey = key
-        cachedURL = viaAppleScript(bundleID: bundleID)
-        return cachedURL
+        return urlFromAppleScriptAskedOncePerWindowTitle(bundleID: bundleID, windowTitle: windowTitle)
     }
 
-    private func viaAppleScript(bundleID: String) -> String? {
+    private func urlFromAccessibility(_ window: AXUIElement?) -> String? {
+        guard let window, let url = WindowInspector.string(window, attribute: "AXDocument"), url.hasPrefix("http") else { return nil }
+        return url
+    }
+
+    private func urlFromAppleScriptAskedOncePerWindowTitle(bundleID: String, windowTitle: String) -> String? {
+        let window = bundleID + "|" + windowTitle
+        if window == windowLastAskedOverAppleScript { return urlLastAnsweredOverAppleScript }
+        windowLastAskedOverAppleScript = window
+        urlLastAnsweredOverAppleScript = urlFromAppleScript(bundleID: bundleID)
+        return urlLastAnsweredOverAppleScript
+    }
+
+    private func urlFromAppleScript(bundleID: String) -> String? {
         let source = bundleID == Self.safari
             ? "tell application id \"\(bundleID)\" to return URL of front document"
             : "tell application id \"\(bundleID)\" to return URL of active tab of front window"

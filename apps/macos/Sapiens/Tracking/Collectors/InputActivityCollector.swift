@@ -2,11 +2,8 @@
 import CoreGraphics
 import Foundation
 
-/// Counts mouse and keyboard events in short windows.
-/// Reads the system's running event counters, so it sees how many events happened
-/// but never which keys were pressed or where the pointer was. Needs no permission.
 final class InputActivityCollector: Collector {
-    private static let sampleInterval: TimeInterval = 10
+    private static let secondsPerSample: TimeInterval = 10
 
     private struct Counters {
         var keys: UInt32, clicks: UInt32, moves: UInt32, scrolls: UInt32
@@ -36,7 +33,7 @@ final class InputActivityCollector: Collector {
     func start() {
         previous = Counters.read()
         windowStart = Date()
-        timer = Timer.repeating(every: Self.sampleInterval) { [weak self] in self?.sample() }
+        timer = Timer.repeating(every: Self.secondsPerSample) { [weak self] in self?.sample() }
     }
 
     func stop() {

@@ -26,6 +26,8 @@ The rules are the same on every system, but each host decides how it reads the m
 - **Focus stops being reported while you are idle.** After the idle time chosen in Settings (two minutes unless changed), no app is reported as having focus until you touch the keyboard or mouse again. The setting was made for the activity timeline and also affects what the rules see.
 - **Safari's web content appears as one shared entry.** Safari and other WebKit apps do their network and audio work through shared system helpers, which Sapiens lists as "Web content (Safari / WebKit)" and cannot attribute to a single app.
 - **One system process is left out of microphone use:** the one that listens for the voice assistant's wake phrase, which holds the microphone without anyone using it.
+- **"Playing audio" means an app has an audio output running.** A few apps keep one open while silent, and are reported as playing.
+- **The camera is on or off for the whole Mac.** macOS lists which app uses the microphone or plays audio, but not which app uses the camera.
 - **A program whose location cannot be read may appear under more than one name.** Its windows, audio and connections are then listed on separate rows and are not added up.
 
 ## What it does not measure

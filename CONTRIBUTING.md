@@ -27,7 +27,7 @@ It must pass. It covers formatting, lints with warnings as errors, the tests in 
 
 - It does one thing.
 - New behaviour has a test that fails without it.
-- The code explains itself through its names and structure. It carries no explanatory comments: see [Conventions](docs/conventions.md#comments).
+- The code explains itself through its names and structure. It carries no comments except the three kinds [Conventions](docs/conventions.md#comments) lists.
 - Evidence text states only what was observed, in the past tense, with how long it lasted. No wording that reads as proof.
 - It adds no third-party dependency without saying why in the pull request. The architecture test holds a reviewed list.
 

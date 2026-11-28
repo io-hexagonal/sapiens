@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// When apps used the microphone or played audio, and when the camera was on, today.
-/// Status only: no audio or video is captured.
 struct DevicesView: View {
     @Environment(ActivityStore.self) private var store
 

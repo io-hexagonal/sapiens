@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// Every tracked data point, whether it is being captured right now, and its current value.
 struct LiveView: View {
     @Environment(TrackingEngine.self) private var engine
     @Environment(ActivityStore.self) private var store
@@ -56,8 +55,10 @@ struct LiveView: View {
 
     private func rows(now: Date) -> [Row] {
         let on = engine.isTracking
-        // The open segment, unless it has gone stale (e.g. this dashboard is in front).
-        let current = on ? store.segments.last.flatMap { now.timeIntervalSince($0.end) < 3 ? $0 : nil } : nil
+        let secondsBeforeTheOpenSegmentCountsAsStale: TimeInterval = 3
+        let current = on ? store.segments.last.flatMap {
+            now.timeIntervalSince($0.end) < secondsBeforeTheOpenSegmentCountsAsStale ? $0 : nil
+        } : nil
         let sample = on ? store.inputSamples.last : nil
         let waiting = "Waiting for the first sample…"
         let ownApp = "Sapiens is in front (not recorded)"
@@ -91,11 +92,11 @@ struct LiveView: View {
             Row(name: "Keyboard activity", status: status(),
                 value: live(sample.map { "\($0.keyPresses) key presses in the last \(Int($0.seconds)) s" } ?? waiting)),
             Row(name: "Idle time", status: status(),
-                value: live(idleSeconds >= settings.idleThreshold
+                value: live(idleSeconds >= settings.secondsWithoutInputBeforeIdle
                             ? "Idle for \(Format.duration(idleSeconds))"
-                            : "Active (last input \(Int(idleSeconds)) s ago, idle after \(Format.duration(settings.idleThreshold)))")),
+                            : "Active (last input \(Int(idleSeconds)) s ago, idle after \(Format.duration(settings.secondsWithoutInputBeforeIdle)))")),
             Row(name: "Screenshots", status: status(needs: "Screen Recording", granted: permissions.screenRecording),
-                value: live("\(shots.count) today, last at \(shots.last.map { Format.time($0.takenAt) } ?? "—"), every \(Format.duration(settings.screenshotInterval))\(settings.eventScreenshots ? " and on app change or typing" : "")")),
+                value: live("\(shots.count) today, last at \(shots.last.map { Format.time($0.takenAt) } ?? "—"), every \(Format.duration(settings.secondsBetweenScreenshots))\(settings.eventScreenshots ? " and on app change or typing" : "")")),
             Row(name: "Multiple monitors", status: status(needs: "Screen Recording", granted: permissions.screenRecording),
                 value: live("\(NSScreen.screens.count) display(s) connected")),
             Row(name: "Continuous screen recording", status: recordingStatus,

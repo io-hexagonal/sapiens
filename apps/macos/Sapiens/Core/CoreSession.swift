@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-/// One session of the evidence rules. The rules live in the Rust core (core/), which the app
-/// links as a static library; this class owns a session there and speaks its JSON protocol.
-///
-/// Not thread-safe: use one session from one thread, as the core requires.
 final class CoreSession {
     enum Failure: Error, CustomStringConvertible {
-        /// The core refused the request and said why.
         case refused(String)
-        /// The reply was not the JSON the core promises. This would be a bug in the bridge.
         case unreadableReply(String)
 
         var description: String {
@@ -20,7 +14,6 @@ final class CoreSession {
         }
     }
 
-    /// The two requests the core understands.
     enum Request {
         case observe, learn
     }
@@ -43,7 +36,6 @@ final class CoreSession {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    /// The version of the rules this app was built with.
     static var coreVersion: String { String(cString: sapiens_core_version()) }
 
     init() {
@@ -54,23 +46,18 @@ final class CoreSession {
         sapiens_session_free(handle)
     }
 
-    /// Forgets the session's history: call at clock-in.
     func reset() {
         sapiens_session_reset(handle)
     }
 
-    /// Takes in one second of observations and returns the verdict for every app.
     func observe(_ snapshot: SecondSnapshot, context: SessionContext) throws -> Report {
         try send(.observe, json: encoder.encode(ObserveBody(snapshot: snapshot, context: context)))
     }
 
-    /// Says where apps come from and returns the verdicts again. Time does not move.
     func learn(_ origins: [String: Provenance]) throws -> Report {
         try send(.learn, json: encoder.encode(LearnBody(origins: origins)))
     }
 
-    /// Sends a request that is already JSON. `observe` and `learn` are the typed way in;
-    /// this is for callers that hold JSON already, such as recorded scenarios.
     func send(_ request: Request, json: Data) throws -> Report {
         let pointer = json.withUnsafeBytes { bytes -> UnsafeMutablePointer<CChar>? in
             let start = bytes.bindMemory(to: UInt8.self).baseAddress

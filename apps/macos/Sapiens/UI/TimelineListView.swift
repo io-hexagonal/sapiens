@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// Every activity segment recorded today, newest first.
 struct TimelineListView: View {
     @Environment(ActivityStore.self) private var store
 

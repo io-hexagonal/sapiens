@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// Entry point: a dashboard window plus a menu bar item that is always visible,
-/// so the person being tracked can always see whether tracking is on.
 @main
 struct SapiensApp: App {
     @State private var engine = TrackingEngine()

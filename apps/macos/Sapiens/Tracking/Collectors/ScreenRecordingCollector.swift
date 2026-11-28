@@ -2,11 +2,8 @@
 import AppKit
 import ScreenCaptureKit
 
-/// Continuous screen recording of the main display, written as short video segments.
-/// Only runs when enabled in settings. Needs the Screen Recording permission.
-/// Prototype limits: main display only, low frame rate, setting applies from the next clock-in.
 final class ScreenRecordingCollector: NSObject, Collector, SCRecordingOutputDelegate {
-    private static let segmentLength: TimeInterval = 300
+    private static let secondsPerSegment: TimeInterval = 300
     private static let framesPerSecond: Int32 = 2
 
     private let store: ActivityStore
@@ -22,9 +19,10 @@ final class ScreenRecordingCollector: NSObject, Collector, SCRecordingOutputDele
     }
 
     func start() {
-        guard settings.recordingEnabled else { return }
+        let isEnabledAtClockIn = settings.recordingEnabled
+        guard isEnabledAtClockIn else { return }
         Task { @MainActor in await beginSegment() }
-        rotateTimer = Timer.repeating(every: Self.segmentLength) { [weak self] in
+        rotateTimer = Timer.repeating(every: Self.secondsPerSegment) { [weak self] in
             Task { @MainActor in
                 await self?.endSegment()
                 await self?.beginSegment()
@@ -43,11 +41,11 @@ final class ScreenRecordingCollector: NSObject, Collector, SCRecordingOutputDele
         guard stream == nil, CGPreflightScreenCaptureAccess() else { return }
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            guard let display = content.displays.first else { return }
+            guard let mainDisplay = content.displays.first else { return }
 
             let config = SCStreamConfiguration()
-            config.width = display.width
-            config.height = display.height
+            config.width = mainDisplay.width
+            config.height = mainDisplay.height
             config.minimumFrameInterval = CMTime(value: 1, timescale: Self.framesPerSecond)
 
             let start = Date()
@@ -57,7 +55,7 @@ final class ScreenRecordingCollector: NSObject, Collector, SCRecordingOutputDele
             outputConfig.videoCodecType = .hevc
             outputConfig.outputFileType = .mp4
 
-            let stream = SCStream(filter: SCContentFilter(display: display, excludingWindows: []),
+            let stream = SCStream(filter: SCContentFilter(display: mainDisplay, excludingWindows: []),
                                   configuration: config, delegate: nil)
             let output = SCRecordingOutput(configuration: outputConfig, delegate: self)
             try stream.addRecordingOutput(output)

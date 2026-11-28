@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import XCTest
 
-/// End to end, from Swift: every recorded scenario in core/fixtures/scenarios is played
-/// through the real static library and the same bridge the app uses, and must end on the
-/// verdict the scenario states. The Rust tests run the same files, so the two sides of the
-/// boundary are held to the same answers.
 final class ScenarioTests: XCTestCase {
-    /// The parts of a scenario this test needs. The core reads the snapshots themselves.
     private struct Scenario {
         let name: String
-        /// One JSON request per second, already expanded from the scenario's steps and loops.
-        let requests: [Data]
+        let oneRequestPerSecond: [Data]
         let origins: [String: Any]
         let expectedApps: [[String: Any]]
         let expectedNotes: Int?
@@ -34,17 +28,15 @@ final class ScenarioTests: XCTestCase {
                     requests += Array(repeating: request, count: step["repeat"] as? Int ?? 1)
                 }
             }
-            self.requests = requests
+            oneRequestPerSecond = requests
         }
     }
 
-    /// An app the scenario says nothing about: signed by a developer and installed normally.
-    private static let ordinaryOrigin: [String: Any] = ["signature": "developer"]
+    private static let originWhenTheScenarioGivesNone: [String: Any] = ["signature": "developer"]
 
-    /// core/fixtures/scenarios, found from this file's place in the repository (apps/macos/Tests).
-    private static let scenarioFolder = URL(fileURLWithPath: #filePath)
+    private static let repositoryRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("core/fixtures/scenarios")
+    private static let scenarioFolder = repositoryRoot.appendingPathComponent("core/fixtures/scenarios")
 
     private func scenarios() throws -> [Scenario] {
         let files = try FileManager.default.contentsOfDirectory(at: Self.scenarioFolder, includingPropertiesForKeys: nil)
@@ -54,14 +46,13 @@ final class ScenarioTests: XCTestCase {
         return try files.map(Scenario.init(file:))
     }
 
-    /// Plays a scenario the way the app does: one request per second, answering questions about origins.
     private func play(_ scenario: Scenario) throws -> Report {
         let session = CoreSession()
         var report = Report(apps: [], notes: [], wantsOrigin: [])
-        for request in scenario.requests {
+        for request in scenario.oneRequestPerSecond {
             report = try session.send(.observe, json: request)
             if !report.wantsOrigin.isEmpty {
-                let answers = report.wantsOrigin.map { ($0, scenario.origins[$0] ?? Self.ordinaryOrigin) }
+                let answers = report.wantsOrigin.map { ($0, scenario.origins[$0] ?? Self.originWhenTheScenarioGivesNone) }
                 let origins = Dictionary(answers, uniquingKeysWith: { first, _ in first })
                 report = try session.send(.learn, json: JSONSerialization.data(withJSONObject: ["origins": origins]))
             }

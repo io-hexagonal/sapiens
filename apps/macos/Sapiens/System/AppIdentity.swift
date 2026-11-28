@@ -2,20 +2,25 @@
 import Darwin
 import Foundation
 
-/// One naming rule for "which app does this process belong to", used by every collector
-/// so that windows, network, audio and processor evidence land on the same app.
 enum AppIdentity {
-    /// The outermost ".app" in the path, so helper processes count as their parent app.
-    /// Programs outside any app bundle are named after their executable.
+    static let nameOfSharedWebKitHelpers = "Web content (Safari / WebKit)"
+    private static let longestProcessPath = 4 * Int(MAXPATHLEN)
+
     static func name(forPath path: String) -> String? {
         guard !path.isEmpty else { return nil }
+        if isSharedWebKitHelper(path: path) { return nameOfSharedWebKitHelpers }
         let components = path.split(separator: "/").map(String.init)
-        // Safari and other WebKit apps do their network and audio through shared system helpers.
-        if path.contains("WebKit.framework") { return "Web content (Safari / WebKit)" }
-        let name = components.first { $0.hasSuffix(".app") }.map { String($0.dropLast(4)) } ?? components.last
-        // File names can spell the same letters in two ways (composed or not). Settle on one,
-        // so that a name is the same text everywhere it is compared.
-        return name?.precomposedStringWithCanonicalMapping
+        let outermostAppBundle = components.first { $0.hasSuffix(".app") }.map { String($0.dropLast(4)) }
+        let executable = components.last
+        return (outermostAppBundle ?? executable).map(spelledInOneUnicodeForm)
+    }
+
+    private static func isSharedWebKitHelper(path: String) -> Bool {
+        path.contains("WebKit.framework")
+    }
+
+    private static func spelledInOneUnicodeForm(_ name: String) -> String {
+        name.precomposedStringWithCanonicalMapping
     }
 
     static func isAppBundle(path: String) -> Bool {
@@ -23,7 +28,7 @@ enum AppIdentity {
     }
 
     static func path(pid: pid_t) -> String {
-        var buffer = [CChar](repeating: 0, count: 4096)
+        var buffer = [CChar](repeating: 0, count: longestProcessPath)
         return proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : ""
     }
 
@@ -31,7 +36,6 @@ enum AppIdentity {
         name(forPath: path(pid: pid))
     }
 
-    /// The app bundle a program lives in, or the program itself when it is not in one.
     static func root(forPath path: String) -> String {
         guard let range = path.range(of: ".app/") else { return path }
         return String(path[..<range.lowerBound]) + ".app"

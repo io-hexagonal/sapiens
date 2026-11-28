@@ -3,12 +3,9 @@ import AppKit
 import ApplicationServices
 import Observation
 
-/// The macOS privacy permissions the collectors depend on.
 @Observable
 final class Permissions {
-    /// Needed for window titles and browser URLs.
     private(set) var accessibility = false
-    /// Needed for screenshots and screen recording.
     private(set) var screenRecording = false
 
     init() { refresh() }

@@ -49,7 +49,7 @@ Sapiens grew out of a session recorder, and the macOS app still keeps the wider 
 | Audio & Camera | When each app used the microphone or played audio, and when the camera was on. |
 | Network | Which app connected to which host, and how often. |
 | What's tracked | Every kind of data collected, and the permissions it depends on. |
-| Settings | Screenshot interval, idle threshold, screen recording (off unless switched on), and deleting everything. |
+| Settings | Screenshot interval, idle threshold, screen recording (off unless switched on), and deleting everything. A change to the screenshot interval or to screen recording applies from the next clock-in. |
 
 ## What Sapiens does not do
 

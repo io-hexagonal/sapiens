@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CoreGraphics
 
-/// Running totals of input events for the whole system. Counts only; needs no permission.
 struct InputCounters {
     var keys: UInt32
     var clicks: UInt32
@@ -16,10 +15,11 @@ struct InputCounters {
                              scrolls: count(.scrollWheel))
     }
 
-    /// How many events happened since an earlier reading. A total that went backwards was
-    /// restarted by the system, which counts as nothing new, not as billions of events.
     func since(_ earlier: InputCounters) -> InputCounts {
-        func grown(_ now: UInt32, from before: UInt32) -> UInt32 { now >= before ? now - before : 0 }
+        func grown(_ now: UInt32, from before: UInt32) -> UInt32 {
+            let wasRestartedBySystem = now < before
+            return wasRestartedBySystem ? 0 : now - before
+        }
         return InputCounts(keys: grown(keys, from: earlier.keys), clicks: grown(clicks, from: earlier.clicks),
                            scrolls: grown(scrolls, from: earlier.scrolls))
     }

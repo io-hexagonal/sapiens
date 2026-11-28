@@ -48,14 +48,23 @@ Preset: `hexagonal`. Adapters are independent of each other. No baseline: the co
 
 The code explains itself through its names and its structure. It is not explained in comments.
 
-When something seems to need a comment, change the code until it does not: give the value a name that carries its unit and meaning, extract the step into a function named for what it does, make the state a type, or pin the behaviour with a test whose name states it.
+Three kinds of comment are allowed. Every other comment is not.
 
-Two kinds of comment remain:
+1. **The licence identifier.** Every source file (Rust, Swift, the C header, shell scripts) carries the line `SPDX-License-Identifier: AGPL-3.0-only` in the comment syntax of its language, for example `// SPDX-License-Identifier: AGPL-3.0-only`. It is the first line of the file; in a shell script it is the second, directly after the shebang.
+2. **Comments about proprietary intellectual property.** Their wording and rules are to be defined by the maintainers.
+3. **What a tool requires in order to work or to pass the checks.** In this repository today, that is exactly:
+   - the `# Safety` section the Rust linter requires on every public `unsafe` function, and the `# Errors` section it requires on every public function that returns a `Result`. Each holds what the linter asks for and nothing more;
+   - the shebang line of a shell script (`#!/bin/sh`), and shellcheck directives (`# shellcheck disable=…`);
+   - the preprocessor lines of the C header (`#ifndef`, `#define`, `#include`, `#ifdef`, `#endif`).
 
-- **The licence identifier** on the first line of every source file.
-- **What a tool requires**: the safety sections the linter demands on `unsafe` functions, and directives that other tools read.
+Nothing else: no explanatory comments, no documentation comments (`///`, `//!`, `/** */`), no section dividers (`// MARK:` included), no commented-out code, no TODO or FIXME notes.
 
-Design explanations belong in `docs/`, where they can be read without opening the code.
+What a comment would have said goes where it cannot drift from the code:
+
+- **A name.** A value's name carries its unit and meaning (`secondsBetweenAutosaves`, not `interval`); a function is named for what it does; a boolean reads as a statement.
+- **Structure.** A step that needed a heading becomes a function; a group of members that needed a divider becomes an extension or a type; a flag or a magic value becomes an enum or a named constant.
+- **A test.** A behaviour that must not be simplified away is pinned by a test whose name states it.
+- **`docs/`.** A design explanation that no name can carry is written in the page a reader would look in, where it can be read without opening the code. Work that is still to be done goes in the issue tracker.
 
 ## Code
 
@@ -102,7 +111,7 @@ A wrong accusation is the worst failure. Any change that widens what is flagged 
 
 These conventions describe where the code is going. It is not all there, and it is better to say so than to let the page mislead.
 
-- **Comments.** The existing code was written before the no-comments rule and still carries explanatory comments throughout. They are being removed as the code is made to explain itself.
+- **Comments.** The Swift code follows the rule. The Rust code, the C header, the scripts and the project configuration (`Cargo.toml`, `project.yml`, the `.xcconfig` files) were written before it and still carry explanatory comments. They are being removed as that code is made to explain itself.
 - **Views on macOS read the Mac in places**, and some readings of the Mac live outside `System/`. [Architecture](architecture.md#where-the-macos-app-does-not-match-this-yet) lists them.
 - **Naming is not yet consistent.** Some concepts have two names (the place an app comes from is both "origin" and "provenance"), some names cover several things ("session", "verdict", "host"), a few booleans lack their prefix, and the macOS app still uses words from the session recorder it grew out of ("clock in").
 - **Several files hold more than one thing.**

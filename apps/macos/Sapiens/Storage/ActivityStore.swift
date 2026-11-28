@@ -2,8 +2,6 @@
 import Foundation
 import Observation
 
-/// Everything the app has captured. Kept in memory and written to one JSON file.
-/// Prototype storage: swap for SQLite or a server sync later.
 @Observable
 final class ActivityStore {
     var sessions: [WorkSession] = []
@@ -14,26 +12,30 @@ final class ActivityStore {
     var deviceUsage: [DeviceUsage] = []
     var networkConnections: [NetworkConnection] = []
 
-    /// ~/Library/Application Support/Sapiens
     static let directory: URL = {
         let files = FileManager.default
         let base = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("Sapiens", isDirectory: true)
-        // The app was called TimeTracker before it was released. Carry that data over once.
-        let former = base.appendingPathComponent("TimeTracker", isDirectory: true)
-        if !files.fileExists(atPath: dir.path), files.fileExists(atPath: former.path) {
-            try? files.moveItem(at: former, to: dir)
-        }
+        adoptDataKeptUnderTheAppsFormerName(in: base, as: dir)
         try? files.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
 
-    /// Screenshots and recordings.
+    private static func adoptDataKeptUnderTheAppsFormerName(in base: URL, as directory: URL) {
+        let files = FileManager.default
+        let formerDirectory = base.appendingPathComponent("TimeTracker", isDirectory: true)
+        if !files.fileExists(atPath: directory.path), files.fileExists(atPath: formerDirectory.path) {
+            try? files.moveItem(at: formerDirectory, to: directory)
+        }
+    }
+
     static let mediaDirectory: URL = {
         let dir = directory.appendingPathComponent("Media", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
+
+    private static let secondsBetweenAutosaves: TimeInterval = 15
 
     @ObservationIgnored private let fileURL = ActivityStore.directory.appendingPathComponent("store.json")
     @ObservationIgnored private var autosaveTimer: Timer?
@@ -45,13 +47,12 @@ final class ActivityStore {
         var screenshots: [Screenshot]
         var recordings: [Recording]
         var deviceUsage: [DeviceUsage]
-        /// Optional so store files written before network tracking still load.
         var networkConnections: [NetworkConnection]?
     }
 
     init() {
         load()
-        autosaveTimer = Timer.repeating(every: 15) { [weak self] in self?.save() }
+        autosaveTimer = Timer.repeating(every: Self.secondsBetweenAutosaves) { [weak self] in self?.save() }
     }
 
     func mediaURL(_ fileName: String) -> URL {
@@ -81,7 +82,6 @@ final class ActivityStore {
         networkConnections = snapshot.networkConnections ?? []
     }
 
-    /// Deletes all captured data, including media files.
     func clearAll() {
         sessions = []
         segments = []

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// Every app as a node with its six surfaces, and the verdict from reading them together.
 struct AppEvidenceView: View {
     @Environment(TrackingEngine.self) private var engine
     @Environment(EvidenceMonitor.self) private var monitor
@@ -9,7 +8,7 @@ struct AppEvidenceView: View {
     @State private var expanded: Set<String> = []
 
     var body: some View {
-        let apps = flaggedFirst(monitor.apps.filter {
+        let apps = mostSeriousFindingFirst(monitor.apps.filter {
             showBackground || $0.isUserFacing || $0.isBundledApp || !$0.flags.isEmpty || $0.ai != nil
         })
         VStack(alignment: .leading, spacing: 0) {
@@ -96,8 +95,7 @@ struct AppEvidenceView: View {
                 set: { if $0 { expanded.insert(id) } else { expanded.remove(id) } })
     }
 
-    /// Apps with an AI verdict first, most serious first; the core's order is kept within each group.
-    private func flaggedFirst(_ apps: [AppEvidence]) -> [AppEvidence] {
+    private func mostSeriousFindingFirst(_ apps: [AppEvidence]) -> [AppEvidence] {
         let rank = { (app: AppEvidence) in app.ai?.level.rank ?? Int.max }
         return apps.enumerated()
             .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }

@@ -2,18 +2,11 @@
 import AppKit
 import ScreenCaptureKit
 
-/// Takes a screenshot of every connected display:
-///  - on a fixed interval, and
-///  - (optional) on events: the app or window changes, or a burst of typing ends.
-/// Event captures are rate-limited so a busy minute can't flood the disk.
-/// Needs the Screen Recording permission.
 final class ScreenshotCollector: Collector {
-    /// Minimum gap between event-triggered captures. A trigger that lands inside the gap waits for it to end.
-    private static let eventCooldown: TimeInterval = 10
-    /// Typing counts as finished after this long without a key press (the debounce).
-    private static let typingPause: TimeInterval = 2
-    /// During non-stop typing, capture anyway after this long.
-    private static let typingMaxWait: TimeInterval = 30
+    private static let cooldownSecondsBetweenEventCaptures: TimeInterval = 10
+    private static let secondsOfPauseThatEndTyping: TimeInterval = 2
+    private static let maxSecondsOfTypingBeforeCapture: TimeInterval = 30
+    private static let jpegQuality = 0.5
 
     private let store: ActivityStore
     private let settings: TrackingSettings
@@ -21,7 +14,7 @@ final class ScreenshotCollector: Collector {
     private var eventTimer: Timer?
 
     private var lastCaptureAt = Date.distantPast
-    private var pending: Screenshot.Trigger?
+    private var waitingTrigger: Screenshot.Trigger?
     private var lastSegmentID: UUID?
     private var lastKeyCount: UInt32 = 0
     private var typingStartedAt: Date?
@@ -33,10 +26,10 @@ final class ScreenshotCollector: Collector {
     }
 
     func start() {
-        // The interval is read at clock-in; changes apply from the next clock-in.
-        intervalTimer = Timer.repeating(every: settings.screenshotInterval) { [weak self] in self?.captureNow(.interval) }
+        let secondsBetweenScreenshotsAtClockIn = settings.secondsBetweenScreenshots
+        intervalTimer = Timer.repeating(every: secondsBetweenScreenshotsAtClockIn) { [weak self] in self?.captureNow(.interval) }
 
-        pending = nil
+        waitingTrigger = nil
         typingStartedAt = nil
         lastSegmentID = store.segments.last?.id
         lastKeyCount = Self.keyPressCount
@@ -56,33 +49,35 @@ final class ScreenshotCollector: Collector {
         lastCaptureAt = Date()
         Task { @MainActor in await capture(trigger) }
     }
+}
 
-    // MARK: Event triggers
-
-    private static var keyPressCount: UInt32 {
+private extension ScreenshotCollector {
+    static var keyPressCount: UInt32 {
         CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown)
     }
 
-    /// Runs once a second while clocked in.
-    private func checkEvents() {
+    func checkEvents() {
         guard settings.eventScreenshots else {
-            pending = nil
+            waitingTrigger = nil
             return
         }
         let now = Date()
+        noteAnAppOrWindowChange()
+        noteTypingOnceItPausesOrGoesOnTooLong(now: now)
+        captureWaitingTriggerAfterCooldown(now: now)
+    }
 
-        // App / window / URL change: the activity collector starts a new segment for each.
-        if let latest = store.segments.last, latest.id != lastSegmentID {
-            lastSegmentID = latest.id
-            if latest.kind == .active {
-                let previous = store.segments.dropLast().last
-                let sameApp = previous?.bundleID == latest.bundleID
-                // An app change outranks a window change that is still waiting.
-                pending = (sameApp && pending != .appChange) ? .windowChange : .appChange
-            }
-        }
+    func noteAnAppOrWindowChange() {
+        guard let newestSegment = store.segments.last, newestSegment.id != lastSegmentID else { return }
+        lastSegmentID = newestSegment.id
+        guard newestSegment.kind == .active else { return }
+        let previous = store.segments.dropLast().last
+        let isSameApp = previous?.bundleID == newestSegment.bundleID
+        let anAppChangeIsAlreadyWaiting = waitingTrigger == .appChange
+        waitingTrigger = (isSameApp && !anAppChangeIsAlreadyWaiting) ? .windowChange : .appChange
+    }
 
-        // Typing, debounced: wait for a pause instead of capturing on every key.
+    func noteTypingOnceItPausesOrGoesOnTooLong(now: Date) {
         let keys = Self.keyPressCount
         if keys != lastKeyCount {
             lastKeyCount = keys
@@ -90,21 +85,25 @@ final class ScreenshotCollector: Collector {
             if typingStartedAt == nil { typingStartedAt = now }
         }
         if let started = typingStartedAt, let lastKey = lastKeyAt,
-           now.timeIntervalSince(lastKey) >= Self.typingPause || now.timeIntervalSince(started) >= Self.typingMaxWait {
+           now.timeIntervalSince(lastKey) >= Self.secondsOfPauseThatEndTyping
+            || now.timeIntervalSince(started) >= Self.maxSecondsOfTypingBeforeCapture {
             typingStartedAt = nil
-            if pending == nil { pending = .typing }
-        }
-
-        if let trigger = pending, now.timeIntervalSince(lastCaptureAt) >= Self.eventCooldown {
-            pending = nil
-            captureNow(trigger)
+            if waitingTrigger == nil { waitingTrigger = .typing }
         }
     }
 
-    // MARK: Capture
+    func captureWaitingTriggerAfterCooldown(now: Date) {
+        if let trigger = waitingTrigger,
+           now.timeIntervalSince(lastCaptureAt) >= Self.cooldownSecondsBetweenEventCaptures {
+            waitingTrigger = nil
+            captureNow(trigger)
+        }
+    }
+}
 
+private extension ScreenshotCollector {
     @MainActor
-    private func capture(_ trigger: Screenshot.Trigger) async {
+    func capture(_ trigger: Screenshot.Trigger) async {
         guard CGPreflightScreenCaptureAccess() else { return }
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
@@ -113,14 +112,10 @@ final class ScreenshotCollector: Collector {
 
             for (index, display) in content.displays.enumerated() {
                 let filter = SCContentFilter(display: display, excludingWindows: [])
-                let config = SCStreamConfiguration()
-                // Point size (not Retina pixels) keeps files small.
-                config.width = display.width
-                config.height = display.height
-
-                let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+                let image = try await SCScreenshotManager.captureImage(contentFilter: filter,
+                                                                       configuration: Self.configurationInPointsNotRetinaPixels(for: display))
                 let rep = NSBitmapImageRep(cgImage: image)
-                guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.5]) else { continue }
+                guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: Self.jpegQuality]) else { continue }
 
                 let fileName = "shot-\(stamp)-display\(index + 1).jpg"
                 try data.write(to: store.mediaURL(fileName))
@@ -130,5 +125,12 @@ final class ScreenshotCollector: Collector {
         } catch {
             NSLog("Sapiens: screenshot failed: \(error)")
         }
+    }
+
+    static func configurationInPointsNotRetinaPixels(for display: SCDisplay) -> SCStreamConfiguration {
+        let configuration = SCStreamConfiguration()
+        configuration.width = display.width
+        configuration.height = display.height
+        return configuration
     }
 }

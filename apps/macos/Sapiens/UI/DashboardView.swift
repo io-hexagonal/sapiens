@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// Main window: a sidebar with one screen per kind of captured data.
 struct DashboardView: View {
     enum Section: String, CaseIterable, Identifiable {
         case live = "Live"

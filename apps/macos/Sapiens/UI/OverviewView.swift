@@ -2,7 +2,6 @@
 import Charts
 import SwiftUI
 
-/// Today's totals: tracked time, active vs idle, input activity, top apps and sites.
 struct OverviewView: View {
     @Environment(ActivityStore.self) private var store
     @Environment(Permissions.self) private var permissions
@@ -21,7 +20,7 @@ struct OverviewView: View {
                     StatTile(title: "Tracked today", value: Format.duration(store.trackedToday))
                     StatTile(title: "Active", value: Format.duration(store.timeToday(.active)))
                     StatTile(title: "Idle", value: Format.duration(store.timeToday(.idle)))
-                    StatTile(title: "Activity level", value: "\(Int((store.activityLevelToday * 100).rounded()))%")
+                    StatTile(title: "Activity level", value: "\(Int((store.shareOfSampledTimeWithInputToday * 100).rounded()))%")
                     StatTile(title: "Key presses", value: "\(samples.reduce(0) { $0 + $1.keyPresses })")
                     StatTile(title: "Mouse clicks", value: "\(samples.reduce(0) { $0 + $1.mouseClicks })")
                 }

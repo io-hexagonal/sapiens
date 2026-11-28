@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// Today's screenshots (one per display per capture) and any screen recordings.
 struct ScreenshotsView: View {
     @Environment(TrackingEngine.self) private var engine
     @Environment(ActivityStore.self) private var store

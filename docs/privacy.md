@@ -31,7 +31,7 @@ The macOS app keeps a wider record of a session, as described under [Features](f
 
 | Recorded | Contents captured? | Needs |
 |---|---|---|
-| App in use, window title, page address in a browser | Titles and addresses, yes | Accessibility permission |
+| App in use, window title, page address in a browser | Titles and addresses, yes | Accessibility permission. When a browser does not give the address that way, Sapiens asks the browser itself, and macOS asks you once per browser to allow that |
 | Input activity | No. Counts per ten seconds | Nothing |
 | Screenshots of every display | **Yes: images of your screen** | Screen Recording permission |
 | Screen recording | **Yes: video of your main display.** Off unless you switch it on | Screen Recording permission |

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// Tracking options and data management.
 struct SettingsView: View {
     @Environment(TrackingSettings.self) private var settings
     @Environment(ActivityStore.self) private var store
@@ -11,14 +10,14 @@ struct SettingsView: View {
         @Bindable var settings = settings
         Form {
             Section {
-                Picker("Screenshot every", selection: $settings.screenshotInterval) {
+                Picker("Screenshot every", selection: $settings.secondsBetweenScreenshots) {
                     Text("30 seconds").tag(30.0)
                     Text("1 minute").tag(60.0)
                     Text("5 minutes").tag(300.0)
                     Text("10 minutes").tag(600.0)
                 }
                 Toggle("Also screenshot on app or window change and after typing", isOn: $settings.eventScreenshots)
-                Picker("Count as idle after", selection: $settings.idleThreshold) {
+                Picker("Count as idle after", selection: $settings.secondsWithoutInputBeforeIdle) {
                     Text("30 seconds").tag(30.0)
                     Text("2 minutes").tag(120.0)
                     Text("5 minutes").tag(300.0)

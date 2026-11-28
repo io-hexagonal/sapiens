@@ -4,18 +4,14 @@ import NetworkExtension
 import Observation
 import SystemExtensions
 
-/// Records which apps open network connections, and to where.
-/// The data comes from the Sapiens network extension (a system extension the user
-/// installs and approves once). This class installs / removes that extension and,
-/// while clocked in, receives its reports and adds them to the store.
 @Observable
-final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDelegate, NetworkExtensionClient {
+final class NetworkCollector: NSObject, Collector {
     enum State: Equatable {
         case unknown
         case notInstalled
         case needsApproval
-        case installed            // filter is on, not clocked in
-        case receiving            // clocked in and connected to the extension
+        case filterOn
+        case receivingReports
         case failed(String)
 
         var label: String {
@@ -23,12 +19,14 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
             case .unknown: "Checking…"
             case .notInstalled: "Not installed"
             case .needsApproval: "Waiting for approval in System Settings"
-            case .installed: "Installed (records while clocked in)"
-            case .receiving: "Tracking"
+            case .filterOn: "Installed (records while clocked in)"
+            case .receivingReports: "Tracking"
             case .failed(let message): "Error: \(message)"
             }
         }
     }
+
+    private static let secondsBetweenConnectionAttempts: TimeInterval = 5
 
     private(set) var state: State = .unknown
 
@@ -37,12 +35,10 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
     @ObservationIgnored private var connection: NSXPCConnection?
     @ObservationIgnored private var retryTimer: Timer?
     @ObservationIgnored private var removing = false
-    @ObservationIgnored private var checkedForUpdate = false
-    /// Position in `store.networkConnections` for each app + destination.
-    @ObservationIgnored private var index: [String: Int] = [:]
+    @ObservationIgnored private var hasOfferedThisBuildsExtensionToTheSystem = false
+    @ObservationIgnored private var positionInStoreByConnectionKey: [String: Int] = [:]
     @ObservationIgnored private var appNames: [String: String] = [:]
-    /// Called for every connection while clocked in: (app name, destination).
-    @ObservationIgnored var onConnection: ((String, String) -> Void)?
+    @ObservationIgnored var onConnection: ((_ appName: String, _ host: String) -> Void)?
 
     init(store: ActivityStore) {
         self.store = store
@@ -50,16 +46,10 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
         refreshState()
     }
 
-    // MARK: Collector
-
     func start() {
         tracking = true
         connect()
-        // The extension may be installed or restarted mid-session; keep trying.
-        retryTimer = Timer.repeating(every: 5) { [weak self] in
-            guard let self, self.connection == nil else { return }
-            self.connect()
-        }
+        retryConnectingWhileTheExtensionIsAway()
     }
 
     func stop() {
@@ -70,9 +60,13 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
         refreshState()
     }
 
-    // MARK: Install / remove
+    private func retryConnectingWhileTheExtensionIsAway() {
+        retryTimer = Timer.repeating(every: Self.secondsBetweenConnectionAttempts) { [weak self] in
+            guard let self, self.connection == nil else { return }
+            self.connect()
+        }
+    }
 
-    /// Installs the extension (macOS asks the user to approve it), then turns the filter on.
     func install() {
         removing = false
         let request = OSSystemExtensionRequest.activationRequest(forExtensionWithIdentifier: NetworkIPC.extensionBundleID,
@@ -81,7 +75,6 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
         OSSystemExtensionManager.shared.submitRequest(request)
     }
 
-    /// Turns the filter off and uninstalls the extension.
     func remove() {
         removing = true
         disconnect()
@@ -101,14 +94,16 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
         manager.loadFromPreferences { [weak self] _ in
             DispatchQueue.main.async {
                 guard let self, self.state != .needsApproval, self.connection == nil else { return }
-                self.state = manager.isEnabled ? .installed : .notInstalled
-                // If the extension is in use, make sure the installed copy matches this build.
-                if manager.isEnabled, !self.checkedForUpdate {
-                    self.checkedForUpdate = true
-                    self.install()
-                }
+                self.state = manager.isEnabled ? .filterOn : .notInstalled
+                if manager.isEnabled { self.replaceTheInstalledExtensionOnceIfThisBuildDiffers() }
             }
         }
+    }
+
+    private func replaceTheInstalledExtensionOnceIfThisBuildDiffers() {
+        guard !hasOfferedThisBuildsExtensionToTheSystem else { return }
+        hasOfferedThisBuildsExtensionToTheSystem = true
+        install()
     }
 
     private func enableFilter() {
@@ -127,7 +122,7 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
                 DispatchQueue.main.async {
                     guard let self else { return }
                     if let error { return self.fail(error) }
-                    self.state = .installed
+                    self.state = .filterOn
                     if self.tracking { self.connect() }
                 }
             }
@@ -137,36 +132,6 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
     private func fail(_ error: Error) {
         DispatchQueue.main.async { self.state = .failed(error.localizedDescription) }
     }
-
-    // MARK: OSSystemExtensionRequestDelegate
-
-    func request(_ request: OSSystemExtensionRequest, actionForReplacingExtension existing: OSSystemExtensionProperties,
-                 withExtension ext: OSSystemExtensionProperties) -> OSSystemExtensionRequest.ReplacementAction {
-        // Only swap the installed extension when the bundled one is a different version.
-        existing.bundleVersion == ext.bundleVersion && existing.bundleShortVersion == ext.bundleShortVersion ? .cancel : .replace
-    }
-
-    func requestNeedsUserApproval(_ request: OSSystemExtensionRequest) {
-        state = .needsApproval
-    }
-
-    func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {
-        if removing {
-            removing = false
-            state = .notInstalled
-        } else {
-            enableFilter()
-        }
-    }
-
-    func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {
-        removing = false
-        // "Cancelled" is our own answer above: the installed version is already current.
-        if (error as? OSSystemExtensionError)?.code == .requestCanceled { return refreshState() }
-        state = .failed(error.localizedDescription)
-    }
-
-    // MARK: Link to the extension
 
     private func connect() {
         guard connection == nil else { return }
@@ -191,7 +156,7 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
         service?.register { [weak self, weak connection] _ in
             DispatchQueue.main.async {
                 guard let self, self.connection === connection else { return }
-                self.state = .receiving
+                self.state = .receivingReports
             }
         }
     }
@@ -202,48 +167,78 @@ final class NetworkCollector: NSObject, Collector, OSSystemExtensionRequestDeleg
         connection?.invalidate()
     }
 
-    // MARK: NetworkExtensionClient (called by the extension, off the main thread)
-
-    func newConnection(appID: String, appPath: String, pid: Int32, host: String, port: String, direction: String, transport: String) {
-        DispatchQueue.main.async {
-            guard self.tracking else { return }
-            // The app is not sandboxed, so it can find programs the extension could not read.
-            let path = appPath.isEmpty && pid > 0 ? AppIdentity.path(pid: pid) : appPath
-            self.record(appID: appID, appPath: path, host: host, port: port, direction: direction, transport: transport)
-        }
-    }
-
     private func record(appID: String, appPath: String, host: String, port: String, direction: String, transport: String) {
         let now = Date()
-        // Group by app name, so an app's helper processes count as the app.
         let name = appName(appID: appID, path: appPath)
         onConnection?(name, host)
         let key = [name, host, port, direction, transport].joined(separator: "|")
-        if let position = index[key], store.networkConnections.indices.contains(position),
+        if let position = positionInStoreByConnectionKey[key], store.networkConnections.indices.contains(position),
            store.networkConnections[position].appName == name, store.networkConnections[position].host == host {
-            store.networkConnections[position].count += 1
-            store.networkConnections[position].lastSeen = now
+            countOneMoreConnection(at: position, seenAt: now)
             return
         }
-        // New destination today, or the store was cleared or reloaded: find it or add it.
         let today = Calendar.current.startOfDay(for: now)
-        if let position = store.networkConnections.firstIndex(where: {
+        let positionOfTodaysRecordWhenTheIndexIsStale = store.networkConnections.firstIndex(where: {
             $0.appName == name && $0.host == host && $0.port == port && $0.direction == direction
                 && $0.transport == transport && $0.firstSeen >= today
-        }) {
-            store.networkConnections[position].count += 1
-            store.networkConnections[position].lastSeen = now
-            index[key] = position
+        })
+        if let position = positionOfTodaysRecordWhenTheIndexIsStale {
+            countOneMoreConnection(at: position, seenAt: now)
+            positionInStoreByConnectionKey[key] = position
             return
         }
         store.networkConnections.append(NetworkConnection(appID: appID, appName: name, host: host,
                                                           port: port, direction: direction, transport: transport,
                                                           count: 1, firstSeen: now, lastSeen: now))
-        index[key] = store.networkConnections.count - 1
+        positionInStoreByConnectionKey[key] = store.networkConnections.count - 1
     }
 
-    /// The app a connection belongs to, using the same naming rule as every other collector.
+    private func countOneMoreConnection(at position: Int, seenAt now: Date) {
+        store.networkConnections[position].count += 1
+        store.networkConnections[position].lastSeen = now
+    }
+
     private func appName(appID: String, path: String) -> String {
         AppIdentity.name(forPath: path) ?? appID
+    }
+}
+
+extension NetworkCollector: OSSystemExtensionRequestDelegate {
+    func request(_ request: OSSystemExtensionRequest, actionForReplacingExtension existing: OSSystemExtensionProperties,
+                 withExtension ext: OSSystemExtensionProperties) -> OSSystemExtensionRequest.ReplacementAction {
+        let installedVersionIsThisBuilds = existing.bundleVersion == ext.bundleVersion
+            && existing.bundleShortVersion == ext.bundleShortVersion
+        return installedVersionIsThisBuilds ? .cancel : .replace
+    }
+
+    func requestNeedsUserApproval(_ request: OSSystemExtensionRequest) {
+        state = .needsApproval
+    }
+
+    func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {
+        if removing {
+            removing = false
+            state = .notInstalled
+        } else {
+            enableFilter()
+        }
+    }
+
+    func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {
+        removing = false
+        let isOurOwnRefusalToReplaceACurrentExtension = (error as? OSSystemExtensionError)?.code == .requestCanceled
+        if isOurOwnRefusalToReplaceACurrentExtension { return refreshState() }
+        state = .failed(error.localizedDescription)
+    }
+}
+
+extension NetworkCollector: NetworkExtensionClient {
+    func newConnection(appID: String, appPath: String, pid: Int32, host: String, port: String, direction: String, transport: String) {
+        DispatchQueue.main.async {
+            guard self.tracking else { return }
+            let extensionSandboxCouldNotReadTheProgram = appPath.isEmpty && pid > 0
+            let path = extensionSandboxCouldNotReadTheProgram ? AppIdentity.path(pid: pid) : appPath
+            self.record(appID: appID, appPath: path, host: host, port: port, direction: direction, transport: transport)
+        }
     }
 }

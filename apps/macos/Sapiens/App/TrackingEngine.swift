@@ -2,14 +2,11 @@
 import AppKit
 import Observation
 
-/// A source of tracking data. Each collector writes its own records into the store.
 protocol Collector: AnyObject {
     func start()
     func stop()
 }
 
-/// Owns the collectors and the clock-in / clock-out state.
-/// Nothing is captured unless the user is clocked in.
 @Observable
 final class TrackingEngine {
     let store = ActivityStore()
@@ -31,15 +28,15 @@ final class TrackingEngine {
         activity = ActivityCollector(store: store, settings: settings)
         evidence = EvidenceMonitor(activity: activity, network: network)
         collectors = [
-            activity,                                                   // apps, window titles, URLs, idle
-            InputActivityCollector(store: store),                       // mouse and keyboard counts
-            screenshots,                                                // stills of every display
-            ScreenRecordingCollector(store: store, settings: settings), // continuous video (optional)
-            MediaDeviceCollector(store: store),                         // microphone and camera status
-            network,                                                    // connections per app (system extension)
-            evidence,                                                   // asks the core to judge the evidence per app
+            activity,
+            InputActivityCollector(store: store),
+            screenshots,
+            ScreenRecordingCollector(store: store, settings: settings),
+            MediaDeviceCollector(store: store),
+            network,
+            evidence,
         ]
-        closeDanglingRecords()
+        closeRecordsLeftOpenByAnUnexpectedQuit()
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -70,8 +67,7 @@ final class TrackingEngine {
         isTracking ? clockOut() : clockIn()
     }
 
-    /// If the app quit unexpectedly, records can be left open. Close them at their start time.
-    private func closeDanglingRecords() {
+    private func closeRecordsLeftOpenByAnUnexpectedQuit() {
         for index in store.sessions.indices where store.sessions[index].end == nil {
             let lastActivity = store.segments.last(where: { $0.start >= store.sessions[index].start })?.end
             store.sessions[index].end = lastActivity ?? store.sessions[index].start

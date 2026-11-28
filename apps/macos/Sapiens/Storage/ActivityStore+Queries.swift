@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-/// A named total, used by the dashboard charts and lists.
 struct UsageRow: Identifiable {
     let name: String
     let seconds: TimeInterval
     var id: String { name }
 }
 
-/// Read-side helpers for the dashboard. All of them cover "today".
 extension ActivityStore {
     private var startOfToday: Date { Calendar.current.startOfDay(for: Date()) }
 
@@ -18,7 +16,6 @@ extension ActivityStore {
     var todayScreenshots: [Screenshot] { screenshots.filter { $0.takenAt >= startOfToday } }
     var todayDeviceUsage: [DeviceUsage] { deviceUsage.filter { ($0.end ?? Date()) >= startOfToday } }
 
-    /// Clocked-in time today, including the session still running.
     var trackedToday: TimeInterval {
         todaySessions.reduce(0) { $0 + ($1.end ?? Date()).timeIntervalSince($1.start) }
     }
@@ -27,8 +24,7 @@ extension ActivityStore {
         todaySegments.filter { $0.kind == kind }.reduce(0) { $0 + $1.duration }
     }
 
-    /// Share of sampled time that had any mouse or keyboard input (0...1).
-    var activityLevelToday: Double {
+    var shareOfSampledTimeWithInputToday: Double {
         let samples = todaySamples
         let total = samples.reduce(0) { $0 + $1.seconds }
         guard total > 0 else { return 0 }

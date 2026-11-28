@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import SwiftUI
 
-/// The popover under the menu bar icon: status, clock in / out, shortcuts.
 struct MenuBarView: View {
     @Environment(TrackingEngine.self) private var engine
     @Environment(ActivityStore.self) private var store

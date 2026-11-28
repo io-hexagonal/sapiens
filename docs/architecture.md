@@ -168,6 +168,16 @@ The intended direction of use between these folders:
 | `System` | `Core` (for the types it fills in), `Support` |
 | `Storage` | `Support` |
 
+### How the Mac is read
+
+Three readings in `System/` rest on decisions that are worth knowing before changing them.
+
+**Which app the user is in.** Asking macOS for the frontmost application is not enough: menu bar apps, floating panels, launchers and overlays take clicks and typing without ever becoming frontmost. So `FocusResolver` watches three signals, and the most recent one wins: the frontmost app changed, a mouse click landed on a window (whoever owns it), or keyboard focus moved to another process (which needs the Accessibility permission). A signal is dropped once it stops being true; a click counts for as long as the clicked window stays on screen. The window title comes from Accessibility, and failing that from the window list, which gives titles only with the Screen Recording permission. Clicks on the menu bar and the Dock are ignored, because clicking them is not using the process that draws them.
+
+**One name per app.** Windows, connections, audio and processor time are read through different system interfaces, and they must land on the same row. `AppIdentity` is the one rule every reading uses: a process is named after the outermost `.app` in its path, so a helper process counts as its parent app, and a program outside any app bundle is named after its executable. There are two special cases. The WebKit helper processes are shared by Safari and every other WebKit app, so they are grouped under one name of their own ([Limitations](limitations.md#how-the-macos-app-reads-things)). And because a file name can spell the same letters in two Unicode forms, composed or not, every name is put into the composed form, so that a name is the same text everywhere it is compared.
+
+**Who owns a connection.** The network extension is sandboxed and cannot read programs installed outside `/Applications` and the system folders, so the signing identifier and location it reports can be empty. It always reports the process id, and the app, which is not sandboxed, looks the location up from that. The extension reports only to the app that has registered with it, which the app does at clock-in; connections seen while no app is registered are dropped, not stored. It accepts a connection only from the Sapiens app signed by the same team as the extension itself.
+
 ### Where the macOS app does not match this yet
 
 Only the evidence path runs through the core, and the Swift side is not held to the table above by any check. The known gaps, so nobody is surprised by them:

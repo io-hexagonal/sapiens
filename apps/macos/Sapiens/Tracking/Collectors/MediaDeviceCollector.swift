@@ -3,15 +3,10 @@ import AppKit
 import CoreAudio
 import CoreMediaIO
 
-/// Records when apps use the microphone, play audio, or when the camera is on.
-/// Only reads on/off status from the system. It never opens the devices, so it captures
-/// no audio or video and needs no permission.
-///  - Microphone and audio playback come from the system's per-app audio list, so each
-///    record names the app.
-///  - The camera has no per-app list; it is recorded as on/off for the whole machine.
 final class MediaDeviceCollector: Collector {
-    /// A short gap (a pause between songs, a notification sound) doesn't end a record.
-    private static let gracePeriod: TimeInterval = 6
+    private static let secondsOfSilenceThatDoNotEndARecord: TimeInterval = 6
+    private static let secondsBetweenPolls: TimeInterval = 2
+    private static let cameraOfTheWholeMachine = Key(device: .camera, appName: nil)
 
     private struct Key: Hashable {
         let device: DeviceUsage.Device
@@ -20,22 +15,21 @@ final class MediaDeviceCollector: Collector {
 
     private let store: ActivityStore
     private var timer: Timer?
-    /// Open `DeviceUsage` record per device + app, and when it was last seen active.
-    private var open: [Key: (id: UUID, lastActive: Date)] = [:]
+    private var openRecords: [Key: (id: UUID, lastActive: Date)] = [:]
 
     init(store: ActivityStore) {
         self.store = store
     }
 
     func start() {
-        timer = Timer.repeating(every: 2) { [weak self] in self?.poll() }
+        timer = Timer.repeating(every: Self.secondsBetweenPolls) { [weak self] in self?.poll() }
         poll()
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
-        open.keys.forEach { close($0) }
+        openRecords.keys.forEach { endRecordWhenItWasLastSeenActive($0) }
     }
 
     private func poll() {
@@ -43,43 +37,39 @@ final class MediaDeviceCollector: Collector {
         let audio = Self.audioActivity()
         var active = Set(audio.recording.map { Key(device: .microphone, appName: $0) })
         active.formUnion(audio.playing.map { Key(device: .audioOutput, appName: $0) })
-        if Self.cameraInUse { active.insert(Key(device: .camera, appName: nil)) }
+        if Self.cameraInUse { active.insert(Self.cameraOfTheWholeMachine) }
 
         for key in active {
-            if open[key] != nil {
-                open[key]?.lastActive = now
+            if openRecords[key] != nil {
+                openRecords[key]?.lastActive = now
             } else {
                 let usage = DeviceUsage(device: key.device, start: now, appName: key.appName)
                 store.deviceUsage.append(usage)
-                open[key] = (usage.id, now)
+                openRecords[key] = (usage.id, now)
             }
         }
-        for (key, record) in open where !active.contains(key) && now.timeIntervalSince(record.lastActive) >= Self.gracePeriod {
-            close(key)
+        for (key, record) in openRecords where !active.contains(key) && now.timeIntervalSince(record.lastActive) >= Self.secondsOfSilenceThatDoNotEndARecord {
+            endRecordWhenItWasLastSeenActive(key)
         }
     }
 
-    /// Ends the record at the moment the device was last seen active.
-    private func close(_ key: Key) {
-        guard let record = open.removeValue(forKey: key) else { return }
+    private func endRecordWhenItWasLastSeenActive(_ key: Key) {
+        guard let record = openRecords.removeValue(forKey: key) else { return }
         if let index = store.deviceUsage.firstIndex(where: { $0.id == record.id }) {
             store.deviceUsage[index].end = max(record.lastActive, store.deviceUsage[index].start)
         }
     }
+}
 
-    // MARK: Microphone and audio playback, per app (CoreAudio process list)
+extension MediaDeviceCollector {
+    private static let alwaysListeningSystemServices: Set<String> = ["corespeechd"]
 
-    /// System services that hold the microphone open without the user doing anything (e.g. "Hey Siri").
-    private static let ignoredRecorders: Set<String> = ["corespeechd"]
-
-    /// Names of the apps currently capturing from an input device, and of those with audio output running.
-    /// "Playing" means the app has an active output stream; a few apps keep one open while silent.
     static func audioActivity() -> (recording: [String], playing: [String]) {
         var recording = Set<String>(), playing = Set<String>()
         for process in audioObjectIDs(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyProcessObjectList) {
             let isRecording = audioFlag(process, kAudioProcessPropertyIsRunningInput)
-            let isPlaying = audioFlag(process, kAudioProcessPropertyIsRunningOutput)
-            guard isRecording || isPlaying else { continue }
+            let hasOutputStreamRunning = audioFlag(process, kAudioProcessPropertyIsRunningOutput)
+            guard isRecording || hasOutputStreamRunning else { continue }
 
             var address = audioAddress(kAudioProcessPropertyPID)
             var pid: pid_t = 0
@@ -87,8 +77,8 @@ final class MediaDeviceCollector: Collector {
             guard AudioObjectGetPropertyData(process, &address, 0, nil, &size, &pid) == noErr, pid > 0 else { continue }
 
             let name = appName(pid: pid)
-            if isRecording, !ignoredRecorders.contains(name) { recording.insert(name) }
-            if isPlaying { playing.insert(name) }
+            if isRecording, !alwaysListeningSystemServices.contains(name) { recording.insert(name) }
+            if hasOutputStreamRunning { playing.insert(name) }
         }
         return (recording.sorted(), playing.sorted())
     }
@@ -119,9 +109,9 @@ final class MediaDeviceCollector: Collector {
         var size = UInt32(MemoryLayout<UInt32>.size)
         return AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr && value != 0
     }
+}
 
-    // MARK: Camera (CoreMediaIO)
-
+extension MediaDeviceCollector {
     static var cameraInUse: Bool {
         cameraDeviceIDs().contains { cameraIsRunning($0) }
     }

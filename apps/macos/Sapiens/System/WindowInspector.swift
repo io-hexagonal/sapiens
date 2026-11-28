@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import ApplicationServices
 
-/// Reads window information through the Accessibility API. Needs the Accessibility permission.
 enum WindowInspector {
+    static let secondsToWaitForAHungApp: Float = 0.25
+
     static func focusedWindow(pid: pid_t) -> AXUIElement? {
         let app = AXUIElementCreateApplication(pid)
-        // Don't let a hung app stall our timer.
-        AXUIElementSetMessagingTimeout(app, 0.25)
+        AXUIElementSetMessagingTimeout(app, secondsToWaitForAHungApp)
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(app, "AXFocusedWindow" as CFString, &value) == .success,
               let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }

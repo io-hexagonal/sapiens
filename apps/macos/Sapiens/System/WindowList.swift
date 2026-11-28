@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CoreGraphics
 
-/// The windows currently on screen, front to back. Owner and position need no permission.
 enum WindowList {
     struct Window {
         let id: CGWindowID
@@ -11,11 +10,13 @@ enum WindowList {
         let layer: Int
         let bounds: CGRect
         let alpha: Double
-        /// True when the window excludes itself from screenshots and screen sharing.
         let isHiddenFromCapture: Bool
 
-        /// The menu bar and Dock: clicking them is not "using" the process that draws them.
-        var isSystemChrome: Bool {
+        var isNormalLevel: Bool {
+            layer == Int(CGWindowLevelForKey(.normalWindow))
+        }
+
+        var isMenuBarOrDock: Bool {
             layer == Int(CGWindowLevelForKey(.mainMenuWindow)) || ownerName == "Window Server" || ownerName == "Dock"
         }
     }
@@ -24,11 +25,9 @@ enum WindowList {
         list([.optionOnScreenOnly, .excludeDesktopElements])
     }
 
-    /// Windows that exclude themselves from capture and are not on screen right now
-    /// (minimised, on another desktop, or ordered out): kept ready rather than shown.
     static func hiddenFromCaptureOffScreen() -> [Window] {
         let visible = Set(onScreen().map(\.id))
-        return list([.optionAll]).filter { $0.isHiddenFromCapture && !visible.contains($0.id) && !$0.isSystemChrome }
+        return list([.optionAll]).filter { $0.isHiddenFromCapture && !visible.contains($0.id) && !$0.isMenuBarOrDock }
     }
 
     private static func list(_ options: CGWindowListOption) -> [Window] {
@@ -38,13 +37,14 @@ enum WindowList {
                   let pid = info[kCGWindowOwnerPID as String] as? pid_t,
                   let boundsInfo = info[kCGWindowBounds as String] as? [String: Any],
                   let bounds = CGRect(dictionaryRepresentation: boundsInfo as CFDictionary) else { return nil }
+            let sharingState = info[kCGWindowSharingState as String] as? Int
             return Window(id: id, pid: pid,
                           ownerName: info[kCGWindowOwnerName as String] as? String ?? "",
                           title: info[kCGWindowName as String] as? String,
                           layer: info[kCGWindowLayer as String] as? Int ?? 0,
                           bounds: bounds,
                           alpha: info[kCGWindowAlpha as String] as? Double ?? 1,
-                          isHiddenFromCapture: (info[kCGWindowSharingState as String] as? Int) == 0)
+                          isHiddenFromCapture: sharingState == Int(CGWindowSharingType.none.rawValue))
         }
     }
 }
