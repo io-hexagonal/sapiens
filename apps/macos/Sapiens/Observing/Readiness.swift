@@ -1,27 +1,88 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import Foundation
+import AppKit
+import NetworkExtension
 import Observation
 
 @Observable
 final class Readiness {
-    private(set) var facts: ReadinessFacts
+    private static let secondsBetweenReadings: TimeInterval = 1
+    private static let changesThatAreReadAtOnce: [Notification.Name] = [
+        NSApplication.didBecomeActiveNotification, NSApplication.didChangeScreenParametersNotification, .NEFilterConfigurationDidChange,
+    ]
 
-    init() {
-        facts = ReadinessFacts(isInTheApplicationsFolder: AppLocation.isInTheApplicationsFolder,
-                               isTranslocated: AppLocation.isTranslocated)
+    private var readings = ReadinessFacts()
+
+    @ObservationIgnored private let permissions: Permissions
+    @ObservationIgnored private let networkExtension: NetworkExtensionSetup
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    init(permissions: Permissions = Permissions(), networkExtension: NetworkExtensionSetup = NetworkExtensionSetup()) {
+        self.permissions = permissions
+        self.networkExtension = networkExtension
     }
 
-    func askForAccessibility() {}
+    deinit {
+        stopWatching()
+    }
 
-    func openAccessibilitySettings() {}
+    var facts: ReadinessFacts {
+        var facts = readings
+        facts.isInTheApplicationsFolder = AppLocation.isInTheApplicationsFolder
+        facts.isTranslocated = AppLocation.isTranslocated
+        facts.networkObserver = NetworkObserverState(facts: networkExtension.facts, isInTheApplicationsFolder: facts.isInTheApplicationsFolder,
+                                                     isTranslocated: facts.isTranslocated)
+        return facts
+    }
 
-    func setUpNetworkObserver() {}
+    func askForAccessibility() {
+        permissions.askForAccessibility()
+        readings.hasAskedForAccessibility = true
+    }
 
-    func openNetworkExtensionSettings() {}
+    func setUpNetworkObserver() {
+        networkExtension.setUp()
+    }
 
-    func removeNetworkObserver() {}
+    func openNetworkExtensionSettings() {
+        SystemSettingsPanes.open(.networkExtensions)
+    }
 
-    func startWatching() {}
+    func turnOnNetworkObserverAgain() {
+        if networkExtension.facts.isSwitchedOffInSystemSettings {
+            openNetworkExtensionSettings()
+        } else {
+            networkExtension.turnOnTheFilter()
+        }
+    }
 
-    func stopWatching() {}
+    func removeNetworkObserver() {
+        networkExtension.remove()
+    }
+
+    func startWatching() {
+        guard timer == nil else { return }
+        read()
+        timer = Timer.repeating(every: Self.secondsBetweenReadings) { [weak self] in self?.read() }
+        observers = Self.changesThatAreReadAtOnce.map { change in
+            NotificationCenter.default.addObserver(forName: change, object: nil, queue: .main) { [weak self] _ in self?.read() }
+        }
+    }
+
+    func stopWatching() {
+        timer?.invalidate()
+        timer = nil
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+    }
+
+    private func read() {
+        let machine = MacEnvironment.read()
+        var readings = readings
+        readings.canReadKeyboardFocus = machine.canReadKeyboardFocus
+        readings.isVirtualMachine = machine.isVirtualMachine
+        readings.notCoveredByTheMachine = (try? machine.notCoveredByTheMachine()) ?? []
+        if readings != self.readings { self.readings = readings }
+        networkExtension.read()
+    }
 }
