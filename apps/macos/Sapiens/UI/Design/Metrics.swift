@@ -29,6 +29,8 @@ enum Width {
     static let standingAlone: CGFloat = 500
     static let menuBarPanel: CGFloat = 336
     static let markColumn: CGFloat = 24
+    static let nameOfAFocusLane: CGFloat = 176
+    static let timeOfAFocusLane: CGFloat = 88
 }
 
 enum Radius {
@@ -43,6 +45,8 @@ enum MarkSize {
     static let dash: [CGFloat] = [3, 2]
     static let liveHalo: CGFloat = 3
     static let hairline: CGFloat = 1
+    static let focusTrack: CGFloat = 8
+    static let narrowestStretchInFocus: CGFloat = 2
 }
 
 enum LabelPadding {

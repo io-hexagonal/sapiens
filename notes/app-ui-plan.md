@@ -833,6 +833,8 @@ What the app does where `notes/design.html` is silent or says otherwise. It is w
 
 **Two text styles taken from the designed screens.** `heading` (sans semibold 12.5, Marble at 62%) for the headings of the two columns on the invitation, and `listItem` (sans 13.5) for their items, as in the guideline's `.cols`.
 
+**Focus lanes on the report (D9)**, taken from the report page's `.lanes`: the app's name in a 176 pt column, a track 8 pt high in `glassLine` with each stretch in Marble (never narrower than 2 pt), and the time in front in an 88 pt column, set in `measure`. The columns are 26 pt apart, like the invitation's columns.
+
 **Increase Contrast, proposed and not built.** Secondary text at 80% and tertiary at 62% (from 62% and 38%), and hairlines at 22% (from 10%). The owner sets the values.
 
 **Logo and service marks (D11).** The company logo in its own colours at 28 pt beside the asker line on the invitation, getting ready and the report; service marks as Marble templates at 22 pt beside the service's name in the evidence, never alone.
