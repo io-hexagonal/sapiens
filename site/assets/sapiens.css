@@ -4,6 +4,7 @@
   --marble-2: #efdfd6;
   --stone: #b8a69b;
   --stone-dark: #7d6c63;
+  --stone-ink: #6e5f57;
   --ink: #000000;
   --text: #2a2320;
   --orange: #ad3100;
@@ -479,28 +480,58 @@ main h1 {
   margin-top: 1.75rem;
 }
 
-.glance {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.passage.facing {
   margin-top: 2rem;
 }
 
-.glance > div + div {
-  border-left: 1px solid var(--hairline);
+.passage.facing h2 {
+  text-wrap: balance;
 }
 
-.said-large {
+.facing-rows {
   list-style: none;
-  margin: 0;
+  width: min(100%, 58rem);
+  margin: 0 auto;
   padding: 0;
-  color: var(--ink);
   font-family: var(--serif);
-  font-size: clamp(1.375rem, 2.3vw, 1.75rem);
+  font-size: clamp(1.25rem, 2.05vw, 1.625rem);
   line-height: 1.25;
 }
 
-.said-large li + li {
-  margin-top: 0.7rem;
+.facing-rows li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2rem;
+  align-items: baseline;
+  padding: 1.3rem 0;
+}
+
+.facing-rows li:first-child {
+  padding-top: 0.85rem;
+}
+
+.facing-rows li:last-child {
+  padding-bottom: 0.25rem;
+}
+
+.facing-rows li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.facing-rows .looked-at {
+  color: var(--ink);
+  text-align: right;
+  text-wrap: balance;
+}
+
+.facing-rows .never-read {
+  color: var(--stone-ink);
+  font-style: italic;
+  text-align: left;
+}
+
+.facing-rows .never-read em {
+  color: var(--ink);
 }
 
 .pairs {
@@ -1281,7 +1312,6 @@ dialog.glass .glass-content {
 @media (max-width: 52rem) {
   .hero,
   .columns,
-  .glance,
   .two,
   .when,
   .choices,
@@ -1291,6 +1321,25 @@ dialog.glass .glass-content {
 
   .hero {
     min-height: 0;
+  }
+
+  .facing-rows li {
+    grid-template-columns: 1fr;
+    row-gap: 0.4rem;
+    padding: 1.25rem 0;
+  }
+
+  .facing-rows li:first-child {
+    padding-top: 0.25rem;
+  }
+
+  .facing-rows li:last-child {
+    padding-bottom: 0.25rem;
+  }
+
+  .facing-rows .looked-at,
+  .facing-rows .never-read {
+    text-align: center;
   }
 
   .hero-words {
@@ -1378,6 +1427,12 @@ dialog.glass .glass-content {
   }
 }
 
+@media (max-width: 24rem) {
+  .facing-rows {
+    font-size: 1.125rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1385,14 +1440,5 @@ dialog.glass .glass-content {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-}
-
-@media (max-width: 52rem) {
-  .glance > div + div {
-    margin-top: 3rem;
-    padding-top: 3rem;
-    border-top: 1px solid var(--hairline);
-    border-left: 0;
   }
 }
