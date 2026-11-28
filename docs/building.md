@@ -58,13 +58,12 @@ ditto build/Build/Products/Debug/Sapiens.app /Applications/Sapiens.app
 open /Applications/Sapiens.app
 ```
 
-On first run, the app asks for what it needs, and each is optional in the sense that Sapiens reports what it cannot see without it:
+The app asks for a permission only when you press its button, and each is optional in the sense that Sapiens reports what it cannot see without it:
 
 | Permission | For |
 |---|---|
 | Network extension (System Settings, once) | Which app opened which connection |
-| Accessibility | Window titles, browser addresses, and keyboard focus moving to an overlay |
-| Screen Recording | Screenshots and screen recording |
+| Accessibility | Which app has keyboard focus, so that focus moving to a panel or overlay is seen |
 
 ### Changing the network extension
 
@@ -76,7 +75,7 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 
 | Setting | Reason |
 |---|---|
-| The app is not sandboxed | Reading other apps' windows through Accessibility is not possible from a sandboxed app. |
+| The app is not sandboxed | Reading which app has keyboard focus through Accessibility is not possible from a sandboxed app. |
 | Signing uses a development team, never ad hoc | macOS will not load a network extension that is signed ad hoc. |
 | The extension's version is part of its service name | When macOS swaps in a new version of an extension, the old one still owns its name for a moment, and a new one with the same name cannot claim it until a restart. A name that changes with the version avoids that. |
 | Script sandboxing is off for the build | The build runs `cargo`, which reads and writes outside Xcode's build folder. |

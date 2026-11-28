@@ -4,7 +4,7 @@ What Sapiens does today. The macOS app is the only finished host; its interface 
 
 ## The session
 
-Nothing is read or recorded until the person at the computer **clocks in**, and everything stops when they clock out. A menu bar item is always visible and shows whether a session is on, so the person being observed can always tell.
+Nothing is read or recorded until the person at the computer **starts a session**, and everything stops when they end it. A menu bar item is always visible and shows whether a session is running, so the person being observed can always tell.
 
 ## App evidence
 
@@ -38,18 +38,17 @@ Next to the evidence, Sapiens lists what it could not see, because "nothing foun
 
 ## The rest of the session record
 
-Sapiens grew out of a session recorder, and the macOS app still keeps the wider record of a session. All of it is local, and all of it is visible to the person being recorded on the **What's tracked** screen.
+Beside the evidence, the macOS app keeps a record of the session: which app was in use and when, counts of input, device use and network connections. It holds no screenshots, no screen recordings, no window titles and no web addresses. All of it is local, and all of it is visible to the person being observed on the **What's observed** screen.
 
 | Screen | Shows |
 |---|---|
 | Live | What is being detected right now, and how. |
-| Overview | Time tracked, active and idle time, activity level, time per app and site. |
-| Timeline | The sequence of apps, window titles and pages. |
-| Screenshots | Stills of every display, taken on a timer and when the app or window changes. |
+| Overview | Time in session today, active and idle time, activity level, counts of key presses and clicks, time per app. |
+| Timeline | The sequence of apps in use, by name, with when each started and for how long. |
 | Audio & Camera | When each app used the microphone or played audio, and when the camera was on. |
-| Network | Which app connected to which host, and how often. |
-| What's tracked | Every kind of data collected, and the permissions it depends on. |
-| Settings | Screenshot interval, idle threshold, screen recording (off unless switched on), and deleting everything. A change to the screenshot interval or to screen recording applies from the next clock-in. |
+| Network | Which app connected to which host and port, in which direction, and how often. Installing and removing the network extension. |
+| What's observed | Every kind of data collected, and the permission it depends on. |
+| Settings | The idle threshold, where the record is stored, and deleting everything. |
 
 ## What Sapiens does not do
 

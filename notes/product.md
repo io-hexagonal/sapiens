@@ -31,7 +31,7 @@ These were open questions in the first draft and are now settled.
 | Live or after | Live, over a direct connection between the candidate's app and the interviewer's page. No server of ours. |
 | Rehearsal | Yes. A candidate can run a practice session alone and see what would be reported. |
 | What only the interviewer sees | The interviewer's page adds help for reading the evidence. The candidate sees the evidence itself. |
-| The timeline | An app-level timeline stays: which apps were in use, and when. Window titles, page addresses, screenshots and recordings go. |
+| The timeline | An app-level timeline stays: which apps were in use, and when. Window titles, page addresses, screenshots and recordings go; they have been removed from the macOS app. |
 | Notarisation | Out of scope for now, because of a problem with the Apple developer account. |
 | The name on the build | An individual's, for now. |
 | How much to say about limits | Say them as specific facts in the report when they apply, not as general disclaimers. |
@@ -272,18 +272,18 @@ Standard is what most candidates will accept. It weakens the "uses AI" half of t
 
 ## What to take out of the app, and what to keep
 
-The macOS app grew out of a session recorder and still records things a candidate-side interview tool should not:
+The macOS app grew out of a session recorder, and it used to record things a candidate-side interview tool should not:
 
 - screenshots of every display, and optional screen recording;
 - window titles and the addresses of pages in the browser.
 
-None of this is needed for the findings, all of it is far more invasive than the evidence rules, and each item is a reason for a candidate to refuse and for a company's lawyer to object. These should be removed from the product entirely, not hidden behind a setting.
+None of this was needed for the findings, all of it was far more invasive than the evidence rules, and each item was a reason for a candidate to refuse and for a company's lawyer to object. All of it has been removed from the app entirely, not hidden behind a setting, together with the Screen Recording permission it needed. What the app keeps about activity is the app-level timeline, counts of input, a log of microphone, camera and audio use, and a log of network connections by host and port.
 
 **The timeline stays, at the level of apps.** Which apps were in use and when is useful to the interviewer: it gives the report its coverage line, shows what was happening around a finding, and is something the rules already work out. It names apps and nothing inside them.
 
 ## What the macOS app should become
 
-Today it is a nine-tab dashboard built around "clock in" and "clock out". As a product it has five moments, and each is one screen:
+Today it is a dashboard of eight sections, with a button that starts and ends a session. As a product it has five moments, and each is one screen. None of the five is built yet:
 
 | Moment | Screen | Purpose |
 |---|---|---|
@@ -296,7 +296,7 @@ Today it is a nine-tab dashboard built around "clock in" and "clock out". As a p
 Principles for the redesign:
 
 - **Calm, never accusatory.** The app is on the candidate's side of the table. Its tone is "here is what was seen", not "you were caught".
-- **The words change.** "Clock in", "work session" and "tracked today" belong to the old product. The words are *invitation*, *session*, *evidence*, *report*.
+- **The words change.** "Clock in", "work session" and "tracked today" belonged to the old product and are gone from the app, which now speaks of starting and ending a session. The words are *invitation*, *session*, *evidence*, *report*.
 - **The brand sets the look:** the warm off-white of the hero image, near-black serif lettering, the orange of the mark used sparingly for emphasis, a lot of space.
 - **A finding is always shown with its evidence and with what it does not prove.**
 - **Blind spots are as prominent as findings.**
@@ -308,7 +308,7 @@ A company-side app is not needed. The interviewer's whole experience is two stat
 Not legal advice, but the product has to be built so a careful company can use it.
 
 - **Consent must be real.** A candidate who feels they cannot say no has not consented in the sense several privacy laws require. The invitation flow should make the alternative visible, and the company should have one.
-- **Collect the minimum.** This is the strongest reason to remove screenshots and titles.
+- **Collect the minimum.** This was the strongest reason to remove screenshots and titles.
 - **The company decides what happens to a report, not us.** With no server we never hold candidate data, which is a real advantage and should be said loudly.
 - **No automated decisions.** Sapiens gives evidence to a person. The interviewer guidance should say that a finding is never, alone, a reason to reject someone.
 - **Accessibility tools must not be penalised.** Dictation, screen readers and similar tools are exactly the kind of software that listens, reacts to input, and floats above other windows. The scenarios should cover them, and the invitation should let a candidate disclose them in advance.
