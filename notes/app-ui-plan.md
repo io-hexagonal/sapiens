@@ -837,6 +837,8 @@ What the app does where `notes/design.html` is silent or says otherwise. It is w
 
 **Logo and service marks (D11).** The company logo in its own colours at 28 pt beside the asker line on the invitation, getting ready and the report; service marks as Marble templates at 22 pt beside the service's name in the evidence, never alone.
 
+**Services in the evidence ledger** are their marks followed by their names, 8 pt apart, in the `measure` style, so a mark is never alone (D11). The site's report shows the marks with the names as their spoken label.
+
 **The menu bar glyph** is the guideline's four ridges as vector templates: 55% alpha baked in when there is no session, full when a session runs, and one non-template Ember glyph for something not covered that was not there in the first second. In the PNG the baked alpha survives templating; it is still to be checked in the real menu bar.
 
 **Wording that changed on the site.** The refused-link sentence for an unknown version reads "This invitation was made for a different version of Sapiens." on the join page too, so the app and the page say the same sentence (it said "from the one this page understands", which is wrong inside the app).

@@ -22,6 +22,7 @@ enum Spacing {
     static let betweenALabelsDotAndText: CGFloat = 7
     static let aboveTheAskerLine: CGFloat = 0
     static let besideALogo: CGFloat = 10
+    static let besideAServiceMark: CGFloat = 8
 }
 
 enum Width {
