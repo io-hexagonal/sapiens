@@ -47,6 +47,10 @@ final class CoreSession {
         sapiens_session_reset(handle)
     }
 
+    func restartRules() {
+        sapiens_session_restart_rules(handle)
+    }
+
     @discardableResult
     func begin(invitation: Invitation?, startedAt: Date, isRehearsal: Bool) throws -> SessionOpening {
         let opening = SessionOpening(invitation: invitation, startedAt: Self.utcTimestamp(startedAt), isRehearsal: isRehearsal)
