@@ -7,11 +7,24 @@ extension Invitation {
     }
 
     private struct LinkReply: Decodable {
-        let invitation: Invitation
+        private enum CodingKeys: String, CodingKey {
+            case invitation, refusal
+        }
+
+        let answer: Result<Invitation, LinkRefusal>
+
+        init(from decoder: Decoder) throws {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            if let refusal = try fields.decodeIfPresent(LinkRefusal.self, forKey: .refusal) {
+                answer = .failure(refusal)
+            } else {
+                answer = .success(try fields.decode(Invitation.self, forKey: .invitation))
+            }
+        }
     }
 
     init(link: String) throws {
         let request = try JSONEncoder().encode(LinkRequest(link: link))
-        self = try CoreCall.reply(to: request) { sapiens_invitation_from_link($0, $1) }.read(LinkReply.self).invitation
+        self = try CoreCall.reply(to: request) { sapiens_invitation_from_link($0, $1) }.read(LinkReply.self).answer.get()
     }
 }

@@ -7,7 +7,7 @@ use sapiens_domain::{
 use sapiens_ports::driving::EvidenceSession;
 use serde::{Deserialize, Serialize};
 
-use crate::invitation_link::invitation_from_link;
+use crate::invitation_link::{invitation_from_link, LinkRefusal};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -36,6 +36,7 @@ enum Reply {
     EvidenceThisSecond(EvidenceThisSecond),
     Opening(SessionOpening),
     Invitation(Invitation),
+    Refusal(LinkRefusal),
     Error(String),
 }
 
@@ -91,7 +92,7 @@ pub fn invitation_from_link_json(request: &str) -> String {
     match serde_json::from_str::<InvitationLinkRequest>(request) {
         Ok(request) => match invitation_from_link(&request.link) {
             Ok(invitation) => Reply::Invitation(invitation).into_json(),
-            Err(refusal) => error_json(refusal),
+            Err(refusal) => Reply::Refusal(refusal).into_json(),
         },
         Err(refusal) => error_json(format!("the invitation link request is not valid: {refusal}")),
     }

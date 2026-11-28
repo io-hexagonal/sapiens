@@ -51,9 +51,7 @@ final class ScenarioTests: XCTestCase {
         ["invitation": NSNull(), "startedAt": "2026-12-04T10:00:00Z", "isRehearsal": true]
     private static let endOnSchedule: [String: Any] = ["endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule"]
 
-    private static let repositoryRoot = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    private static let scenarioFolder = repositoryRoot.appendingPathComponent("core/fixtures/scenarios")
+    private static let scenarioFolder = SharedFixtures.repositoryRoot.appendingPathComponent("core/fixtures/scenarios")
 
     private func scenarios() throws -> [Scenario] {
         let files = try FileManager.default.contentsOfDirectory(at: Self.scenarioFolder, includingPropertiesForKeys: nil)

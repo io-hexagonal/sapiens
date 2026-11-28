@@ -17,7 +17,9 @@ struct ChangedDocument {
     set: serde_json::Map<String, Value>,
     #[serde(default)]
     remove: Vec<String>,
+    link: Option<String>,
     is_accepted: bool,
+    refusal: Option<String>,
 }
 
 impl ChangedDocument {
@@ -38,6 +40,7 @@ impl ChangedDocument {
 
 fn wrongly_judged<Document: DeserializeOwned>(as_specified: &str, cases: &str) -> Vec<String> {
     let cases: Vec<ChangedDocument> = serde_json::from_str(cases).unwrap();
+    let cases: Vec<ChangedDocument> = cases.into_iter().filter(|case| case.link.is_none()).collect();
     assert!(cases.iter().any(|case| case.is_accepted) && cases.iter().any(|case| !case.is_accepted));
     cases
         .iter()
@@ -49,6 +52,13 @@ fn wrongly_judged<Document: DeserializeOwned>(as_specified: &str, cases: &str) -
 #[test]
 fn every_shared_invitation_case_is_accepted_or_refused_as_the_fixture_says() {
     assert_eq!(wrongly_judged::<Invitation>(INVITATION_AS_SPECIFIED, INVITATION_CASES), Vec::<String>::new());
+}
+
+#[test]
+fn every_shared_invitation_case_that_is_refused_says_why_and_every_accepted_one_does_not() {
+    let cases: Vec<ChangedDocument> = serde_json::from_str(INVITATION_CASES).unwrap();
+    let saying_wrongly = cases.iter().filter(|case| case.refusal.is_some() == case.is_accepted);
+    assert_eq!(saying_wrongly.map(|case| case.case.clone()).collect::<Vec<_>>(), Vec::<String>::new());
 }
 
 #[test]

@@ -284,15 +284,18 @@ final class CoreSessionTests: XCTestCase {
         }
     }
 
-    func testALinkThatDoesNotCarryAValidInvitationIsRefused() throws {
+    func testALinkThatDoesNotCarryAValidInvitationIsRefusedWithItsReasonAndProblems() throws {
         XCTAssertThrowsError(try Invitation(link: "https://example.com/")) { error in
-            guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
-            XCTAssertEqual(reason, "the link is not an invitation link")
+            XCTAssertEqual(error as? LinkRefusal, LinkRefusal(reason: .missing, problems: ["the link is not an invitation link"]))
         }
         XCTAssertThrowsError(try Invitation(link: Invitation.example(minutes: 481).asLink())) { error in
-            XCTAssertTrue(String(describing: error).contains("minutes must be 5 to 480"), "\(error)")
+            let refusal = error as? LinkRefusal
+            XCTAssertEqual(refusal?.reason, .invalid)
+            XCTAssertTrue(refusal?.problems.contains { $0.contains("minutes must be 5 to 480") } ?? false, "\(error)")
         }
-        XCTAssertThrowsError(try Invitation(link: Invitation.example(version: 2).asLink()))
+        XCTAssertThrowsError(try Invitation(link: Invitation.example(version: 2).asLink())) { error in
+            XCTAssertEqual((error as? LinkRefusal)?.reason, .unknownVersion)
+        }
     }
 
     func testEveryKindOfSignatureIsUnderstood() throws {

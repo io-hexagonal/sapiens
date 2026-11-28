@@ -58,6 +58,17 @@ The invitation travels as a link. The payload is the JSON above, encoded as UTF-
 
 The payload of the invitation above is 306 characters. A logo adds to it: one at the limit of 4,096 bytes makes the payload 7,619 characters, so the link a candidate receives is about 7,700 characters with the address of the site in front (7,659 at `https://example.github.io/sapiens/join/`). Browsers, chat apps and calendar files carry a link of that length. The mail draft the invitation page opens holds the suggested wording and the link, so it is about 2,000 characters without a logo and about 9,400 with one at the limit; some mail apps cut a `mailto:` draft at about 2,000 characters, and an interviewer whose draft arrives without the end of the link copies the link instead.
 
+A link that cannot be opened is refused for one of four reasons, which the join page and the app both use, each with the problems found:
+
+| Reason | When |
+|---|---|
+| `missing` | The link carries no invitation: it is neither form above, or nothing follows the `#` or `invite/`. |
+| `unreadable` | The payload is not base64url without padding, not UTF-8, or not JSON. |
+| `unknownVersion` | The JSON is an object whose `version` is not one this reader knows. |
+| `invalid` | Anything else this page says an invitation must be. |
+
+`core/fixtures/formats/invitation-cases.json` gives the reason for every refused case, and the core, the site and the app are each tested against it.
+
 ## What the policy means for a finding
 
 The rules produce the same findings whatever the policy. The policy decides whether a finding is within what the interviewer allowed.

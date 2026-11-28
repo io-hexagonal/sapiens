@@ -4,7 +4,7 @@ import Foundation
 enum SessionState: Equatable {
     case noInvitation
     case invited(Invitation)
-    case linkRefused(reason: String, earlierInvitation: Invitation?)
+    case linkRefused(LinkRefusal, earlierInvitation: Invitation?)
     case rehearsing(Invitation?)
     case inSession(Invitation, startedAt: Date)
     case finished(CoreSession.ConcludedSession)
@@ -27,9 +27,9 @@ enum SessionState: Equatable {
         self = .invited(invitation)
     }
 
-    mutating func refuseLink(because reason: String) throws {
+    mutating func refuseLink(_ refusal: LinkRefusal) throws {
         try refuseWhileObserving()
-        self = .linkRefused(reason: reason, earlierInvitation: invitationStillToBeUsed)
+        self = .linkRefused(refusal, earlierInvitation: invitationStillToBeUsed)
     }
 
     mutating func dismissRefusedLink() throws {

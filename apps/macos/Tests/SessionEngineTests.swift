@@ -78,19 +78,21 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(observation.timesStarted, 0, "an invitation alone starts nothing")
     }
 
-    func testALinkThatIsRefusedIsHeldWithTheCoresReasonAndTakesNothingAway() throws {
+    func testARefusedLinkCarriesItsReasonAndTakesNothingAway() throws {
         engine.receive(link: try XCTUnwrap(URL(string: "sapiens://invite/not-an-invitation")))
-        guard case .linkRefused(let reason, nil) = engine.state else { return XCTFail("\(engine.state)") }
-        XCTAssertFalse(reason.isEmpty)
+        guard case .linkRefused(let refusal, nil) = engine.state else { return XCTFail("\(engine.state)") }
+        XCTAssertEqual(refusal.reason, .unreadable)
 
         try receive(.example())
         engine.receive(link: try XCTUnwrap(URL(string: Invitation.example(minutes: 481).asLink())))
-        guard case .linkRefused(let reasonOfTheSecond, let earlierInvitation) = engine.state else { return XCTFail("\(engine.state)") }
-        XCTAssertTrue(reasonOfTheSecond.contains("minutes must be 5 to 480"), reasonOfTheSecond)
+        guard case .linkRefused(let refusalOfTheSecond, let earlierInvitation) = engine.state else { return XCTFail("\(engine.state)") }
+        XCTAssertEqual(refusalOfTheSecond.reason, .invalid)
+        XCTAssertTrue(refusalOfTheSecond.problems.contains { $0.contains("minutes must be 5 to 480") }, "\(refusalOfTheSecond)")
         XCTAssertEqual(earlierInvitation, .example())
 
         engine.receive(link: try XCTUnwrap(URL(string: "https://example.com/")))
-        XCTAssertEqual(engine.state, .linkRefused(reason: "the link is not an invitation link", earlierInvitation: .example()))
+        XCTAssertEqual(engine.state, .linkRefused(LinkRefusal(reason: .missing, problems: ["the link is not an invitation link"]),
+                                                  earlierInvitation: .example()))
 
         engine.dismissRefusedLink()
         XCTAssertEqual(engine.state, .invited(.example()))

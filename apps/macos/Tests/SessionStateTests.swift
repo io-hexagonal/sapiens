@@ -7,6 +7,8 @@ final class SessionStateTests: XCTestCase {
     private let invitation = Invitation.example()
     private let laterInvitation = Invitation.example(title: "Staff engineer interview")
     private let start = Date(timeIntervalSince1970: 0)
+    private let notALink = LinkRefusal(reason: .missing, problems: ["the link is not an invitation link"])
+    private let tooManyMinutes = LinkRefusal(reason: .invalid, problems: ["minutes must be 5 to 480"])
 
     private func concluded(under invitation: Invitation?, isRehearsal: Bool) throws -> CoreSession.ConcludedSession {
         let session = CoreSession()
@@ -18,7 +20,7 @@ final class SessionStateTests: XCTestCase {
         [
             .noInvitation,
             .invited(invitation),
-            .linkRefused(reason: "the link is not an invitation link", earlierInvitation: invitation),
+            .linkRefused(notALink, earlierInvitation: invitation),
             .rehearsing(nil),
             .rehearsing(invitation),
             .inSession(invitation, startedAt: start),
@@ -64,28 +66,28 @@ final class SessionStateTests: XCTestCase {
         let observing = try everyState().filter(isObserving)
         XCTAssertEqual(observing.count, 3)
         assertRefused({ try $0.receive(self.laterInvitation) }, from: observing)
-        assertRefused({ try $0.refuseLink(because: "the link is not an invitation link") }, from: observing)
+        assertRefused({ try $0.refuseLink(self.notALink) }, from: observing)
     }
 
-    func testARefusedLinkIsHeldWithItsReasonAndTheInvitationReceivedBeforeIt() throws {
-        let refuse: Transition = { try $0.refuseLink(because: "minutes must be 5 to 480") }
-        XCTAssertEqual(state(.noInvitation, after: refuse), .linkRefused(reason: "minutes must be 5 to 480", earlierInvitation: nil))
+    func testARefusedLinkIsHeldWithItsRefusalAndTheInvitationReceivedBeforeIt() throws {
+        let refuse: Transition = { try $0.refuseLink(self.tooManyMinutes) }
+        XCTAssertEqual(state(.noInvitation, after: refuse), .linkRefused(tooManyMinutes, earlierInvitation: nil))
         XCTAssertEqual(state(.invited(invitation), after: refuse),
-                       .linkRefused(reason: "minutes must be 5 to 480", earlierInvitation: invitation))
-        XCTAssertEqual(state(.linkRefused(reason: "the link is not an invitation link", earlierInvitation: invitation), after: refuse),
-                       .linkRefused(reason: "minutes must be 5 to 480", earlierInvitation: invitation))
+                       .linkRefused(tooManyMinutes, earlierInvitation: invitation))
+        XCTAssertEqual(state(.linkRefused(notALink, earlierInvitation: invitation), after: refuse),
+                       .linkRefused(tooManyMinutes, earlierInvitation: invitation))
     }
 
     func testARefusedLinkAfterAReportKeepsOnlyAnInvitationThatWasRehearsed() throws {
-        let refuse: Transition = { try $0.refuseLink(because: "the link is not an invitation link") }
+        let refuse: Transition = { try $0.refuseLink(self.notALink) }
         XCTAssertEqual(state(.finished(try concluded(under: invitation, isRehearsal: true)), after: refuse).invitation, invitation)
         XCTAssertNil(state(.finished(try concluded(under: invitation, isRehearsal: false)), after: refuse).invitation)
     }
 
     func testDismissingARefusedLinkGoesBackToWhatWasHeldBeforeIt() throws {
         let dismiss: Transition = { try $0.dismissRefusedLink() }
-        XCTAssertEqual(state(.linkRefused(reason: "no", earlierInvitation: invitation), after: dismiss), .invited(invitation))
-        XCTAssertEqual(state(.linkRefused(reason: "no", earlierInvitation: nil), after: dismiss), .noInvitation)
+        XCTAssertEqual(state(.linkRefused(notALink, earlierInvitation: invitation), after: dismiss), .invited(invitation))
+        XCTAssertEqual(state(.linkRefused(notALink, earlierInvitation: nil), after: dismiss), .noInvitation)
         assertRefused(dismiss, from: try everyState().filter { if case .linkRefused = $0 { false } else { true } })
     }
 

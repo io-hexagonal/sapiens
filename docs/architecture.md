@@ -141,7 +141,7 @@ sequenceDiagram
 | `sapiens_session_observe` | `{"snapshot": SecondSnapshot, "environment": Environment}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
 | `sapiens_session_learn` | `{"origins": {"App name": Origin}}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
 | `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | [The report](formats.md#the-report) itself, with nothing around it: the reply is the document a host saves |
-| `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}` |
+| `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}`, or `{"refusal": {"reason": …, "problems": […]}}` when the link carries no invitation it can read, for [the reasons the site gives](formats.md#as-a-link) |
 | any of the five that take a request, on failure | | `{"error": "what went wrong"}` |
 | `sapiens_session_reset` | a session | None. The session forgets its history and its opening |
 | `sapiens_session_free` | a session | None. The session is released |

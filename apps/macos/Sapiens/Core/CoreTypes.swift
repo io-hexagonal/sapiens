@@ -151,6 +151,15 @@ struct Invitation: Codable, Equatable {
     }
 }
 
+enum LinkRefusalReason: String, Decodable {
+    case missing, unreadable, unknownVersion, invalid
+}
+
+struct LinkRefusal: Decodable, Equatable, Error {
+    let reason: LinkRefusalReason
+    let problems: [String]
+}
+
 struct SessionOpening: Codable, Equatable {
     let invitation: Invitation?
     let startedAt: String

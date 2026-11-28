@@ -327,7 +327,7 @@ fn an_invitation_is_read_from_its_link_through_the_c_interface() {
         unsafe { take(sapiens_invitation_from_link(bytes.as_ptr(), bytes.len())) }
     };
     assert_eq!(read(&serde_json::json!({"link": link}))["invitation"], serde_json::to_value(invitation).unwrap());
-    assert!(read(&serde_json::json!({"link": "sapiens://invite/AAAA"}))["error"].is_string());
+    assert_eq!(read(&serde_json::json!({"link": "sapiens://invite/AAAA"}))["refusal"]["reason"], "unreadable");
     assert!(read(&serde_json::json!({"href": link}))["error"].is_string());
     assert!(unsafe { take(sapiens_invitation_from_link(std::ptr::null(), 0)) }["error"].is_string());
 }

@@ -4,7 +4,8 @@ mod json;
 mod raw;
 
 pub use invitation_link::{
-    invitation_from_link, invitation_link_that_opens_the_app, invitation_link_the_interviewer_sends,
+    invitation_from_link, invitation_link_that_opens_the_app, invitation_link_the_interviewer_sends, LinkRefusal,
+    LinkRefusalReason,
 };
 pub use json::{begin_json, conclude_json, invitation_from_link_json, learn_json, observe_json};
 pub use raw::{

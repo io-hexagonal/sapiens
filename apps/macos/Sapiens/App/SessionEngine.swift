@@ -63,8 +63,10 @@ final class SessionEngine {
         do {
             let invitation = try Invitation(link: link.absoluteString)
             try? state.receive(invitation)
+        } catch let refusal as LinkRefusal {
+            try? state.refuseLink(refusal)
         } catch {
-            try? state.refuseLink(because: Self.reason(of: error))
+            try? state.refuseLink(LinkRefusal(reason: .unreadable, problems: [Self.reason(of: error)]))
         }
     }
 
