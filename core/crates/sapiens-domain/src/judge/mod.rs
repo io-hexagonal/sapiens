@@ -2,6 +2,8 @@
 mod ai;
 mod blind_spots;
 mod conclusion;
+#[cfg(test)]
+mod examples;
 mod family;
 mod history;
 mod input;
@@ -13,9 +15,9 @@ mod usage;
 
 use std::collections::BTreeMap;
 
-use crate::evidence::{AiFinding, AppEvidence, Assessment, Report, TotalSeconds};
-use crate::provenance::Provenance;
-use crate::snapshot::{SecondSnapshot, SessionContext};
+use crate::evidence::{AiFinding, AppEvidence, EvidenceThisSecond, TotalSeconds, Usage};
+use crate::origin::Origin;
+use crate::snapshot::{Environment, SecondSnapshot};
 
 use blind_spots::BlindSpots;
 
@@ -28,11 +30,11 @@ use timeline::FocusTimeline;
 pub struct EvidenceJudge {
     history: BTreeMap<String, History>,
     recent_input: Vec<InputSecond>,
-    origins: BTreeMap<String, Provenance>,
+    origins: BTreeMap<String, Origin>,
     seconds_observed: u64,
     blind_spots: BlindSpots,
     timeline: FocusTimeline,
-    seconds_by_assessment_of_forgotten_apps: BTreeMap<String, BTreeMap<Assessment, u32>>,
+    seconds_by_usage_of_forgotten_apps: BTreeMap<String, BTreeMap<Usage, u32>>,
 }
 
 impl EvidenceJudge {
@@ -40,23 +42,19 @@ impl EvidenceJudge {
         Self::default()
     }
 
-    pub fn reset(&mut self) {
-        *self = Self::default();
-    }
-
-    pub fn observe(&mut self, snapshot: &SecondSnapshot, context: &SessionContext) -> Report {
-        self.blind_spots.record(context, snapshot.is_network_visible);
+    pub fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
+        self.blind_spots.record(environment, snapshot.is_network_visible);
         self.timeline.record(snapshot.focused_app.as_deref(), self.seconds_observed);
         self.seconds_observed = self.seconds_observed.saturating_add(1);
         self.record(snapshot);
-        self.report()
+        self.evidence_this_second()
     }
 
-    pub fn learn(&mut self, origins: impl IntoIterator<Item = (String, Provenance)>) -> Report {
+    pub fn learn(&mut self, origins: impl IntoIterator<Item = (String, Origin)>) -> EvidenceThisSecond {
         let history = &self.history;
         let is_asked_about = |app: &String| history.get(app).is_some_and(History::bears_on_ai);
         self.origins.extend(origins.into_iter().filter(|(app, _)| is_asked_about(app)));
-        self.report()
+        self.evidence_this_second()
     }
 
     fn record(&mut self, snapshot: &SecondSnapshot) {
@@ -98,16 +96,16 @@ impl EvidenceJudge {
             self.history.iter().filter(|(_, history)| history.is_forgettable()).map(|(app, _)| app.clone()).collect();
         for app in forgettable {
             if let Some(history) = self.history.remove(&app) {
-                let kept = self.seconds_by_assessment_of_forgotten_apps.entry(app).or_default();
-                add_seconds(kept, &history.seconds_by_assessment);
+                let kept = self.seconds_by_usage_of_forgotten_apps.entry(app).or_default();
+                add_seconds(kept, &history.seconds_by_usage);
             }
         }
     }
 
-    fn report(&self) -> Report {
-        let wants_origin = self.apps_whose_origin_is_wanted();
+    fn evidence_this_second(&self) -> EvidenceThisSecond {
+        let wants_origin = self.origins_wanted();
         let mut findings =
-            if wants_origin.is_empty() { self.ai_findings(ai::Read::WhileTheSessionRuns) } else { BTreeMap::new() };
+            if wants_origin.is_empty() { self.ai_findings(ai::Moment::WhileTheSessionRuns) } else { BTreeMap::new() };
         let mut apps: Vec<AppEvidence> = self
             .history
             .iter()
@@ -116,22 +114,22 @@ impl EvidenceJudge {
                 Some(AppEvidence {
                     name: name.clone(),
                     is_bundled_app: history.is_bundled,
-                    assessment: standing.assessment,
-                    assessment_label: standing.assessment.label().to_string(),
+                    assessment: standing.usage,
+                    assessment_label: standing.usage.label().to_string(),
                     reason: standing.reason.clone(),
                     flags: standing.flags.clone(),
                     ai: findings.remove(name.as_str()),
-                    leaves: standing.leaves.clone(),
-                    totals: totals(&history.seconds_by_assessment),
+                    leaves: standing.surfaces.clone(),
+                    totals: totals(&history.seconds_by_usage),
                     is_user_facing: standing.is_user_facing,
                 })
             })
             .collect();
         apps.sort_by_cached_key(|app| (app.assessment, app.name.to_lowercase()));
-        Report { apps, not_covered: self.blind_spots.right_now(), wants_origin }
+        EvidenceThisSecond { apps, not_covered: self.blind_spots.right_now(), wants_origin }
     }
 
-    fn apps_whose_origin_is_wanted(&self) -> Vec<String> {
+    fn origins_wanted(&self) -> Vec<String> {
         self.history
             .iter()
             .filter(|(app, history)| history.bears_on_ai() && !self.origins.contains_key(*app))
@@ -139,42 +137,45 @@ impl EvidenceJudge {
             .collect()
     }
 
-    fn ai_findings(&self, read: ai::Read) -> BTreeMap<&str, AiFinding> {
+    fn ai_findings(&self, moment: ai::Moment) -> BTreeMap<&str, AiFinding> {
         let local_model_runtimes: Vec<&str> = self
             .history
             .iter()
             .filter(|(_, history)| history.is_named_local_runtime)
             .map(|(app, _)| app.as_str())
             .collect();
-        let session =
-            ai::Session { seconds_observed: self.seconds_observed, local_model_runtimes: &local_model_runtimes, read };
+        let surroundings = ai::Surroundings {
+            seconds_observed: self.seconds_observed,
+            local_model_runtimes: &local_model_runtimes,
+            moment,
+        };
         self.history
             .iter()
-            .filter_map(|(name, history)| Some((name.as_str(), self.ai_finding(name, history, &session)?)))
+            .filter_map(|(name, history)| Some((name.as_str(), self.ai_finding(name, history, &surroundings)?)))
             .collect()
     }
 
-    fn ai_finding(&self, name: &str, seen: &History, session: &ai::Session) -> Option<AiFinding> {
+    fn ai_finding(&self, name: &str, history: &History, surroundings: &ai::Surroundings) -> Option<AiFinding> {
         let origin = self.origins.get(name)?;
         let relatives = family::relatives_of(name, &self.origins, &self.history);
-        ai::judge(&ai::Subject { seen, origin, relatives: &relatives }, session)
+        ai::judge(&ai::Subject { history, origin, relatives: &relatives }, surroundings)
     }
 }
 
-fn totals(seconds_by_assessment: &BTreeMap<Assessment, u32>) -> Vec<TotalSeconds> {
-    seconds_by_assessment
+fn totals(seconds_by_usage: &BTreeMap<Usage, u32>) -> Vec<TotalSeconds> {
+    seconds_by_usage
         .iter()
-        .map(|(assessment, seconds)| TotalSeconds {
-            assessment: *assessment,
-            label: assessment.label().to_string(),
+        .map(|(usage, seconds)| TotalSeconds {
+            assessment: *usage,
+            label: usage.label().to_string(),
             seconds: *seconds,
         })
         .collect()
 }
 
-fn add_seconds(sum: &mut BTreeMap<Assessment, u32>, more: &BTreeMap<Assessment, u32>) {
-    for (assessment, seconds) in more {
-        let total = sum.entry(*assessment).or_default();
+fn add_seconds(sum: &mut BTreeMap<Usage, u32>, more: &BTreeMap<Usage, u32>) {
+    for (usage, seconds) in more {
+        let total = sum.entry(*usage).or_default();
         *total = total.saturating_add(*seconds);
     }
 }

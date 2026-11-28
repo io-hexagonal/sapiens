@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use crate::evidence::{Assessment, EvidenceLeaf};
+use crate::evidence::{Surface, Usage};
 
 use super::history::History;
 use super::sample::Sample;
@@ -20,26 +20,26 @@ struct Tally {
     peak_cpu: f64,
     connections: u32,
     playing_seconds: u32,
-    recording_seconds: u32,
+    microphone_seconds: u32,
 }
 
 impl Tally {
-    fn of(recent: &[Sample]) -> Tally {
-        let seconds_where = |test: fn(&Sample) -> bool| recent.iter().filter(|sample| test(sample)).count() as u32;
-        let total = |count: fn(&Sample) -> u32| recent.iter().map(count).fold(0, u32::saturating_add);
+    fn of(samples: &[Sample]) -> Tally {
+        let seconds_where = |test: fn(&Sample) -> bool| samples.iter().filter(|sample| test(sample)).count() as u32;
+        let total = |count: fn(&Sample) -> u32| samples.iter().map(count).fold(0, u32::saturating_add);
         Tally {
-            seconds: recent.len() as u32,
-            focused_seconds: seconds_where(|sample| sample.focused),
+            seconds: samples.len() as u32,
+            focused_seconds: seconds_where(|sample| sample.is_focused),
             keys: total(|sample| sample.keys),
             clicks: total(|sample| sample.clicks),
             scrolls: total(|sample| sample.scrolls),
             window_seconds: seconds_where(|sample| sample.usable_windows > 0),
-            prominent_seconds: seconds_where(|sample| sample.in_front || sample.floating || sample.focused),
+            prominent_seconds: seconds_where(|sample| sample.is_in_front || sample.is_floating || sample.is_focused),
             busy_seconds: seconds_where(Sample::is_busy),
-            peak_cpu: recent.iter().map(|sample| sample.cpu).fold(0.0, f64::max),
+            peak_cpu: samples.iter().map(|sample| sample.cpu).fold(0.0, f64::max),
             connections: total(|sample| sample.connections),
-            playing_seconds: seconds_where(|sample| sample.playing),
-            recording_seconds: seconds_where(|sample| sample.recording),
+            playing_seconds: seconds_where(|sample| sample.is_playing),
+            microphone_seconds: seconds_where(|sample| sample.is_using_microphone),
         }
     }
 
@@ -64,61 +64,55 @@ impl Tally {
 }
 
 pub(super) fn judge(history: &History, reaction: Option<String>, is_network_visible: bool) -> Standing {
-    let tally = Tally::of(history.recent());
-    let last = history.recent().last().cloned().unwrap_or_default();
-    let (assessment, reason) = assess(&tally);
+    let tally = Tally::of(history.the_last_minute());
+    let last = history.the_last_minute().last().cloned().unwrap_or_default();
+    let (usage, reason) = assess(&tally);
     Standing {
-        assessment,
+        usage,
         reason,
         flags: privacy_flags(&tally, &last, reaction),
-        leaves: leaves(&tally, &last, &history.destinations_shown, is_network_visible),
+        surfaces: surfaces(&tally, &last, &history.destinations_shown, is_network_visible),
         is_user_facing: tally.window_seconds > 0
             || tally.focused_seconds > 0
             || tally.playing_seconds > 0
-            || tally.recording_seconds > 0,
+            || tally.microphone_seconds > 0,
     }
 }
 
-fn assess(tally: &Tally) -> (Assessment, String) {
+fn assess(tally: &Tally) -> (Usage, String) {
     let has_window = tally.window_seconds > 0;
     if tally.focused_seconds > 0 && tally.had_input() {
-        (Assessment::ActiveUse, "You typed, clicked or scrolled in it while it had focus.".into())
-    } else if tally.recording_seconds > 0 {
-        (Assessment::PassiveUse, "No input reached it, but it is using the microphone.".into())
+        (Usage::ActiveUse, "You typed, clicked or scrolled in it while it had focus.".into())
+    } else if tally.microphone_seconds > 0 {
+        (Usage::PassiveUse, "No input reached it, but it is using the microphone.".into())
     } else if tally.playing_seconds > 0 && has_window {
         (
-            Assessment::PassiveUse,
+            Usage::PassiveUse,
             "No input reached it, but it is playing audio with a window on screen: likely watching or listening."
                 .into(),
         )
     } else if tally.playing_seconds > 0 {
-        (Assessment::PassiveUse, "No window and no input, but it is playing audio: likely listening.".into())
+        (Usage::PassiveUse, "No window and no input, but it is playing audio: likely listening.".into())
     } else if tally.focused_seconds > 0 {
-        (Assessment::PassiveUse, "It has focus but received no typing or clicks: likely reading or watching.".into())
+        (Usage::PassiveUse, "It has focus but received no typing or clicks: likely reading or watching.".into())
     } else if tally.prominent_seconds > 0 && tally.is_working() {
         let work = tally.work();
         (
-            Assessment::PassiveUse,
+            Usage::PassiveUse,
             format!(
                 "No focus or input, but it is on top and working ({work}): its content is probably changing in view."
             ),
         )
     } else if tally.is_working() && has_window {
         let work = tally.work();
-        (
-            Assessment::Background,
-            format!("Its window is behind others and no input reached it, but it is working ({work})."),
-        )
+        (Usage::Background, format!("Its window is behind others and no input reached it, but it is working ({work})."))
     } else if tally.is_working() {
         let work = tally.work();
-        (
-            Assessment::Background,
-            format!("It has no window on screen and no input reached it, but it is working ({work})."),
-        )
+        (Usage::Background, format!("It has no window on screen and no input reached it, but it is working ({work})."))
     } else if has_window {
-        (Assessment::Idle, "Open on screen, but nothing is happening on any surface.".into())
+        (Usage::Idle, "Open on screen, but nothing is happening on any surface.".into())
     } else {
-        (Assessment::Idle, "Running, with every surface quiet.".into())
+        (Usage::Idle, "Running, with every surface quiet.".into())
     }
 }
 
@@ -131,7 +125,7 @@ fn privacy_flags(tally: &Tally, last: &Sample, reaction: Option<String>) -> Vec<
             last.hidden_on_screen_windows
         ));
     }
-    if tally.recording_seconds > 0 {
+    if tally.microphone_seconds > 0 {
         flags.push("Used the microphone in the last minute.".into());
     }
     if tally.is_working() && tally.window_seconds == 0 && tally.playing_seconds == 0 {
@@ -141,16 +135,16 @@ fn privacy_flags(tally: &Tally, last: &Sample, reaction: Option<String>) -> Vec<
     flags
 }
 
-fn leaves(tally: &Tally, last: &Sample, hosts: &[String], is_network_visible: bool) -> Vec<EvidenceLeaf> {
+fn surfaces(tally: &Tally, last: &Sample, destinations: &[String], is_network_visible: bool) -> Vec<Surface> {
     let seconds = tally.seconds;
-    let leaf = |name: &str, is_active: bool, active: String, quiet: &str| EvidenceLeaf {
+    let surface = |name: &str, is_active: bool, detail_when_active: String, detail_when_quiet: &str| Surface {
         name: name.to_string(),
         active: is_active,
-        detail: if is_active { active } else { quiet.to_string() },
+        detail: if is_active { detail_when_active } else { detail_when_quiet.to_string() },
     };
     vec![
-        EvidenceLeaf { name: "Display".into(), active: last.usable_windows > 0, detail: display(tally, last) },
-        leaf(
+        Surface { name: "Display".into(), active: last.usable_windows > 0, detail: display(tally, last) },
+        surface(
             "Focus and input",
             tally.focused_seconds > 0,
             format!(
@@ -159,28 +153,28 @@ fn leaves(tally: &Tally, last: &Sample, hosts: &[String], is_network_visible: bo
             ),
             "Not in focus; no input reached it",
         ),
-        leaf(
+        surface(
             "Processor",
             tally.busy_seconds > 0,
             format!("Busy {}s of the last {seconds}, peak {}% of a core", tally.busy_seconds, tally.peak_cpu.round()),
             "Quiet",
         ),
-        leaf(
+        surface(
             "Network",
             tally.connections > 0,
-            network(tally.connections, hosts),
+            network(tally.connections, destinations),
             if is_network_visible { "No new connections" } else { "Unknown: connections cannot be observed right now" },
         ),
-        leaf(
+        surface(
             "Audio",
             tally.playing_seconds > 0,
             format!("Playing {}s of the last {seconds}", tally.playing_seconds),
             "Silent",
         ),
-        leaf(
+        surface(
             "Microphone",
-            tally.recording_seconds > 0,
-            format!("In use {}s of the last {seconds}", tally.recording_seconds),
+            tally.microphone_seconds > 0,
+            format!("In use {}s of the last {seconds}", tally.microphone_seconds),
             "Not in use",
         ),
     ]
@@ -194,9 +188,9 @@ fn display(tally: &Tally, last: &Sample) -> String {
             "No window on screen".to_string()
         };
     }
-    let place = if last.in_front {
+    let place = if last.is_in_front {
         "in front"
-    } else if last.floating {
+    } else if last.is_floating {
         "floating above other apps"
     } else {
         "behind other windows"
@@ -208,11 +202,11 @@ fn display(tally: &Tally, last: &Sample) -> String {
     format!("{} window{}, {place}{hidden}", last.usable_windows, plural_suffix(last.usable_windows))
 }
 
-fn network(connections: u32, hosts: &[String]) -> String {
-    if hosts.is_empty() {
+fn network(connections: u32, destinations: &[String]) -> String {
+    if destinations.is_empty() {
         new_connections(connections)
     } else {
-        format!("{}: {}", new_connections(connections), hosts.join(", "))
+        format!("{}: {}", new_connections(connections), destinations.join(", "))
     }
 }
 
@@ -244,19 +238,19 @@ mod tests {
         Sample { cpu: 9.0, ..Sample::default() }
     }
 
-    fn leaf<'a>(standing: &'a Standing, name: &str) -> &'a EvidenceLeaf {
-        standing.leaves.iter().find(|leaf| leaf.name == name).unwrap()
+    fn surface<'a>(standing: &'a Standing, name: &str) -> &'a Surface {
+        standing.surfaces.iter().find(|surface| surface.name == name).unwrap()
     }
 
     #[test]
     fn input_while_focused_is_active_use_whichever_kind_of_input_it_was() {
         for sample in [
-            Sample { focused: true, keys: 1, ..Sample::default() },
-            Sample { focused: true, clicks: 1, ..Sample::default() },
-            Sample { focused: true, scrolls: 1, ..Sample::default() },
+            Sample { is_focused: true, keys: 1, ..Sample::default() },
+            Sample { is_focused: true, clicks: 1, ..Sample::default() },
+            Sample { is_focused: true, scrolls: 1, ..Sample::default() },
         ] {
             let standing = judged(vec![sample]);
-            assert_eq!(standing.assessment, Assessment::ActiveUse);
+            assert_eq!(standing.usage, Usage::ActiveUse);
             assert_eq!(standing.reason, "You typed, clicked or scrolled in it while it had focus.");
         }
     }
@@ -264,55 +258,59 @@ mod tests {
     #[test]
     fn each_kind_of_passive_use_is_told_apart() {
         let cases = [
-            (Sample { recording: true, ..Sample::default() }, "No input reached it, but it is using the microphone."),
             (
-                Sample { playing: true, ..windowed() },
+                Sample { is_using_microphone: true, ..Sample::default() },
+                "No input reached it, but it is using the microphone.",
+            ),
+            (
+                Sample { is_playing: true, ..windowed() },
                 "No input reached it, but it is playing audio with a window on screen: likely watching or listening.",
             ),
             (
-                Sample { playing: true, ..Sample::default() },
+                Sample { is_playing: true, ..Sample::default() },
                 "No window and no input, but it is playing audio: likely listening.",
             ),
             (
-                Sample { focused: true, ..Sample::default() },
+                Sample { is_focused: true, ..Sample::default() },
                 "It has focus but received no typing or clicks: likely reading or watching.",
             ),
             (
-                Sample { in_front: true, connections: 1, ..windowed() },
+                Sample { is_in_front: true, connections: 1, ..windowed() },
                 "No focus or input, but it is on top and working (1 new connection): its content is probably changing \
                  in view.",
             ),
             (
-                Sample { floating: true, connections: 2, ..windowed() },
+                Sample { is_floating: true, connections: 2, ..windowed() },
                 "No focus or input, but it is on top and working (2 new connections): its content is probably \
                  changing in view.",
             ),
         ];
         for (sample, reason) in cases {
             let standing = judged(vec![sample]);
-            assert_eq!((standing.assessment, standing.reason.as_str()), (Assessment::PassiveUse, reason));
+            assert_eq!((standing.usage, standing.reason.as_str()), (Usage::PassiveUse, reason));
         }
     }
 
     #[test]
     fn the_microphone_outranks_audio_and_audio_outranks_mere_focus() {
-        let both = judged(vec![Sample { recording: true, playing: true, focused: true, ..Sample::default() }]);
+        let both =
+            judged(vec![Sample { is_using_microphone: true, is_playing: true, is_focused: true, ..Sample::default() }]);
         assert!(both.reason.contains("microphone"));
-        let playing = judged(vec![Sample { playing: true, focused: true, ..Sample::default() }]);
+        let playing = judged(vec![Sample { is_playing: true, is_focused: true, ..Sample::default() }]);
         assert!(playing.reason.contains("playing audio"));
     }
 
     #[test]
     fn work_out_of_view_is_background_with_or_without_a_window() {
         let behind = judged(vec![Sample { connections: 1, ..windowed() }]);
-        assert_eq!(behind.assessment, Assessment::Background);
+        assert_eq!(behind.usage, Usage::Background);
         assert_eq!(
             behind.reason,
             "Its window is behind others and no input reached it, but it is working (1 new connection)."
         );
 
         let windowless = judged(vec![busy(); 5]);
-        assert_eq!(windowless.assessment, Assessment::Background);
+        assert_eq!(windowless.usage, Usage::Background);
         assert_eq!(
             windowless.reason,
             "It has no window on screen and no input reached it, but it is working (processor busy 5s)."
@@ -321,8 +319,8 @@ mod tests {
 
     #[test]
     fn working_takes_five_busy_seconds_or_any_connection() {
-        assert_eq!(judged(vec![busy(); 4]).assessment, Assessment::Idle);
-        assert_eq!(judged(vec![busy(); 5]).assessment, Assessment::Background);
+        assert_eq!(judged(vec![busy(); 4]).usage, Usage::Idle);
+        assert_eq!(judged(vec![busy(); 5]).usage, Usage::Background);
         let mut samples = vec![busy(); 6];
         samples[0].connections = 3;
         assert!(judged(samples).reason.contains("(processor busy 6s and 3 new connections)"));
@@ -331,10 +329,10 @@ mod tests {
     #[test]
     fn nothing_happening_is_idle_with_or_without_a_window() {
         let open = judged(vec![windowed()]);
-        assert_eq!(open.assessment, Assessment::Idle);
+        assert_eq!(open.usage, Usage::Idle);
         assert_eq!(open.reason, "Open on screen, but nothing is happening on any surface.");
         let running = judged(vec![Sample::default()]);
-        assert_eq!(running.assessment, Assessment::Idle);
+        assert_eq!(running.usage, Usage::Idle);
         assert_eq!(running.reason, "Running, with every surface quiet.");
     }
 
@@ -343,9 +341,9 @@ mod tests {
         assert!(!judged(vec![busy(); 9]).is_user_facing);
         for sample in [
             windowed(),
-            Sample { focused: true, ..Sample::default() },
-            Sample { playing: true, ..Sample::default() },
-            Sample { recording: true, ..Sample::default() },
+            Sample { is_focused: true, ..Sample::default() },
+            Sample { is_playing: true, ..Sample::default() },
+            Sample { is_using_microphone: true, ..Sample::default() },
         ] {
             assert!(judged(vec![sample]).is_user_facing);
         }
@@ -354,7 +352,7 @@ mod tests {
     #[test]
     fn huge_counts_from_the_host_are_added_without_overflowing() {
         let flood = Sample {
-            focused: true,
+            is_focused: true,
             keys: u32::MAX,
             clicks: u32::MAX,
             scrolls: u32::MAX,
@@ -362,8 +360,8 @@ mod tests {
             ..Sample::default()
         };
         let standing = judged(vec![flood; 3]);
-        assert_eq!(standing.assessment, Assessment::ActiveUse);
-        assert!(leaf(&standing, "Network").detail.starts_with("4294967295 new connections"));
+        assert_eq!(standing.usage, Usage::ActiveUse);
+        assert!(surface(&standing, "Network").detail.starts_with("4294967295 new connections"));
     }
 
     #[test]
@@ -385,10 +383,13 @@ mod tests {
     #[test]
     fn the_microphone_and_windowless_work_are_flagged() {
         let flags = |sample: Sample| judged(vec![sample]).flags;
-        assert_eq!(flags(Sample { recording: true, ..Sample::default() }), ["Used the microphone in the last minute."]);
+        assert_eq!(
+            flags(Sample { is_using_microphone: true, ..Sample::default() }),
+            ["Used the microphone in the last minute."]
+        );
         assert_eq!(flags(Sample { connections: 1, ..Sample::default() }), ["Working with no window on screen."]);
         assert_eq!(flags(Sample { connections: 1, ..windowed() }), Vec::<String>::new());
-        assert_eq!(flags(Sample { connections: 1, playing: true, ..Sample::default() }), Vec::<String>::new());
+        assert_eq!(flags(Sample { connections: 1, is_playing: true, ..Sample::default() }), Vec::<String>::new());
         assert_eq!(judged(vec![busy(); 4]).flags, Vec::<String>::new(), "not working yet");
     }
 
@@ -399,10 +400,13 @@ mod tests {
     }
 
     #[test]
-    fn there_are_always_the_same_six_leaves_and_quiet_ones_say_so() {
+    fn there_are_always_the_same_six_surfaces_and_quiet_ones_say_so() {
         let standing = judged(vec![Sample::default()]);
-        let details: Vec<(&str, bool, &str)> =
-            standing.leaves.iter().map(|leaf| (leaf.name.as_str(), leaf.active, leaf.detail.as_str())).collect();
+        let details: Vec<(&str, bool, &str)> = standing
+            .surfaces
+            .iter()
+            .map(|surface| (surface.name.as_str(), surface.active, surface.detail.as_str()))
+            .collect();
         assert_eq!(
             details,
             [
@@ -417,24 +421,24 @@ mod tests {
     }
 
     #[test]
-    fn active_leaves_say_how_much() {
+    fn active_surfaces_say_how_much() {
         let sample = Sample {
-            focused: true,
+            is_focused: true,
             keys: 7,
             clicks: 2,
             scrolls: 1,
             cpu: 41.6,
             connections: 2,
-            playing: true,
-            recording: true,
-            in_front: true,
+            is_playing: true,
+            is_using_microphone: true,
+            is_in_front: true,
             ..windowed()
         };
         let mut history = history_of(vec![sample.clone(), sample]);
         history.remember_destinations(&["a.example".to_string(), "b.example".to_string()]);
         let standing = judge(&history, None, true);
-        let details: Vec<&str> = standing.leaves.iter().map(|leaf| leaf.detail.as_str()).collect();
-        assert!(standing.leaves.iter().all(|leaf| leaf.active));
+        let details: Vec<&str> = standing.surfaces.iter().map(|surface| surface.detail.as_str()).collect();
+        assert!(standing.surfaces.iter().all(|surface| surface.active));
         assert_eq!(
             details,
             [
@@ -449,15 +453,15 @@ mod tests {
     }
 
     #[test]
-    fn the_display_leaf_says_where_the_windows_are() {
-        let display = |samples: Vec<Sample>| leaf(&judged(samples), "Display").detail.clone();
+    fn the_display_surface_says_where_the_windows_are() {
+        let display = |samples: Vec<Sample>| surface(&judged(samples), "Display").detail.clone();
         assert_eq!(
-            display(vec![Sample { floating: true, usable_windows: 2, ..Sample::default() }]),
+            display(vec![Sample { is_floating: true, usable_windows: 2, ..Sample::default() }]),
             "2 windows, floating above other apps"
         );
         assert_eq!(display(vec![windowed()]), "1 window, behind other windows");
         assert_eq!(
-            display(vec![Sample { hidden_on_screen_windows: 1, in_front: true, ..windowed() }]),
+            display(vec![Sample { hidden_on_screen_windows: 1, is_in_front: true, ..windowed() }]),
             "1 window, in front; 1 hidden from screen capture"
         );
         assert_eq!(
@@ -467,17 +471,26 @@ mod tests {
     }
 
     #[test]
-    fn the_network_leaf_tells_no_connections_from_no_view() {
+    fn the_network_surface_tells_no_connections_from_no_view() {
         let hidden = judge(&history_of(vec![Sample::default()]), None, false);
-        assert_eq!(leaf(&hidden, "Network").detail, "Unknown: connections cannot be observed right now");
+        assert_eq!(surface(&hidden, "Network").detail, "Unknown: connections cannot be observed right now");
         let one = judged(vec![Sample { connections: 1, ..Sample::default() }]);
-        assert_eq!(leaf(&one, "Network").detail, "1 new connection");
+        assert_eq!(surface(&one, "Network").detail, "1 new connection");
     }
 
     #[test]
     fn only_the_last_minute_counts() {
-        let mut samples = vec![Sample { focused: true, keys: 5, ..Sample::default() }];
+        let mut samples = vec![Sample { is_focused: true, keys: 5, ..Sample::default() }];
         samples.extend(vec![Sample::default(); 60]);
-        assert_eq!(judged(samples).assessment, Assessment::Idle);
+        assert_eq!(judged(samples).usage, Usage::Idle);
+    }
+
+    #[test]
+    fn the_last_minute_is_sixty_seconds_and_its_oldest_second_still_counts() {
+        let mut samples = vec![Sample { is_focused: true, keys: 5, ..Sample::default() }];
+        samples.extend(vec![Sample::default(); 59]);
+        let standing = judged(samples);
+        assert_eq!(standing.usage, Usage::ActiveUse);
+        assert!(surface(&standing, "Focus and input").detail.starts_with("In focus 1s of the last 60"));
     }
 }

@@ -9,10 +9,10 @@ use sapiens_core::{
     sapiens_session_free, sapiens_session_learn, sapiens_session_new, sapiens_session_observe, sapiens_session_reset,
     sapiens_string_free,
 };
-use sapiens_domain::{Report, SessionReport};
+use sapiens_domain::{EvidenceThisSecond, SessionReport};
 
 struct Outcome {
-    last_second: Report,
+    last_second: EvidenceThisSecond,
     concluded: SessionReport,
 }
 
@@ -68,18 +68,18 @@ unsafe fn ask(
     reply[answer_named].take()
 }
 
-fn report_in(answer: serde_json::Value) -> Report {
+fn report_in(answer: serde_json::Value) -> EvidenceThisSecond {
     serde_json::from_value(answer).unwrap()
 }
 
 fn through_the_c_interface(scenario: &Scenario) -> Outcome {
     let session = sapiens_session_new();
-    let mut last_second = Report::default();
+    let mut last_second = EvidenceThisSecond::default();
     unsafe {
         let begun = ask(sapiens_session_begin, session, &serde_json::to_value(&scenario.opening).unwrap(), "session");
         assert_eq!(begun, serde_json::to_value(&scenario.opening).unwrap());
         for frame in scenario.frames() {
-            let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.context});
+            let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.environment});
             last_second = report_in(ask(sapiens_session_observe, session, &request, "report"));
             if !last_second.wants_origin.is_empty() {
                 let origins: serde_json::Map<String, serde_json::Value> = last_second
@@ -100,7 +100,7 @@ fn through_the_c_interface(scenario: &Scenario) -> Outcome {
 }
 
 fn through_the_ports(scenario: &Scenario) -> Outcome {
-    let machine = ReplayMachine::new(scenario.clone());
+    let machine = ReplayMachine::new(scenario);
     let ports = Ports {
         processes: Box::new(machine.clone()),
         windows: Box::new(machine.clone()),
@@ -112,7 +112,7 @@ fn through_the_ports(scenario: &Scenario) -> Outcome {
     };
     let mut poller = Poller::new(Box::new(JudgeSession::new()), ports);
     poller.begin(scenario.opening.clone());
-    let mut last_second = Report::default();
+    let mut last_second = EvidenceThisSecond::default();
     while machine.advance() {
         last_second = poller.tick();
     }
@@ -123,7 +123,7 @@ fn through_the_ports(scenario: &Scenario) -> Outcome {
 #[test]
 fn every_scenario_gets_its_expected_verdict_through_the_c_interface() {
     for scenario in scenarios() {
-        let failures = scenario.check(&through_the_c_interface(&scenario).last_second);
+        let failures = scenario.check_evidence_this_second(&through_the_c_interface(&scenario).last_second);
         assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
     }
 }
@@ -131,7 +131,7 @@ fn every_scenario_gets_its_expected_verdict_through_the_c_interface() {
 #[test]
 fn every_scenario_gets_its_expected_verdict_through_the_ports() {
     for scenario in scenarios() {
-        let failures = scenario.check(&through_the_ports(&scenario).last_second);
+        let failures = scenario.check_evidence_this_second(&through_the_ports(&scenario).last_second);
         assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
     }
 }
@@ -148,7 +148,7 @@ fn both_ways_in_give_exactly_the_same_report() {
 #[test]
 fn every_scenario_concludes_with_its_expected_report_through_the_c_interface() {
     for scenario in scenarios() {
-        let failures = scenario.check_concluded(&through_the_c_interface(&scenario).concluded);
+        let failures = scenario.check_session_report(&through_the_c_interface(&scenario).concluded);
         assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
     }
 }
@@ -156,7 +156,7 @@ fn every_scenario_concludes_with_its_expected_report_through_the_c_interface() {
 #[test]
 fn every_scenario_concludes_with_its_expected_report_through_the_ports() {
     for scenario in scenarios() {
-        let failures = scenario.check_concluded(&through_the_ports(&scenario).concluded);
+        let failures = scenario.check_session_report(&through_the_ports(&scenario).concluded);
         assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
     }
 }
@@ -249,7 +249,7 @@ fn a_session_is_not_concluded_through_the_c_interface_while_an_origin_is_wanted(
     let session = sapiens_session_new();
     unsafe {
         reply_to(sapiens_session_begin, session, &serde_json::to_value(&scenario.opening).unwrap());
-        let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.context});
+        let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.environment});
         let report = report_in(ask(sapiens_session_observe, session, &request, "report"));
         assert!(report.wants_origin.contains(&"Helper".to_string()));
         let closing = serde_json::to_value(&scenario.closing).unwrap();
@@ -307,7 +307,7 @@ fn every_scenario_checks_something() {
 fn a_reset_session_behaves_like_a_new_one() {
     let scenario = scenarios().into_iter().find(|scenario| scenario.name == "hidden-overlay-assistant").unwrap();
     let frame = &scenario.frames()[0];
-    let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.context});
+    let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.environment});
     let session = sapiens_session_new();
     unsafe {
         let first = report_in(ask(sapiens_session_observe, session, &request, "report"));

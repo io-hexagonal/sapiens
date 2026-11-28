@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use crate::evidence::{Assessment, EvidenceLeaf};
+use crate::evidence::{Surface, Usage};
 
 #[derive(Debug, Clone)]
 pub(super) struct Standing {
-    pub assessment: Assessment,
+    pub usage: Usage,
     pub reason: String,
     pub flags: Vec<String>,
-    pub leaves: Vec<EvidenceLeaf>,
+    pub surfaces: Vec<Surface>,
     pub is_user_facing: bool,
 }

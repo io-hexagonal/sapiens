@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use crate::signatures::{is_bare_address, service_for_host};
+use crate::listed_ai_tools::{is_bare_address, service_for_destination};
 use crate::snapshot::{SecondSnapshot, WindowFact};
 
 const BUSY_FROM_PERCENT_OF_ONE_CORE: f64 = 2.0;
@@ -10,7 +10,7 @@ const MINIMUM_PROMINENT_SIDE_POINTS: f64 = 100.0;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Sample {
-    pub focused: bool,
+    pub is_focused: bool,
     pub keys: u32,
     pub clicks: u32,
     pub scrolls: u32,
@@ -18,14 +18,14 @@ pub(super) struct Sample {
     pub shown_windows: u32,
     pub hidden_on_screen_windows: u32,
     pub hidden_off_screen_windows: u32,
-    pub in_front: bool,
-    pub floating: bool,
+    pub is_in_front: bool,
+    pub is_floating: bool,
     pub cpu: f64,
     pub connections: u32,
     pub ai_connections: u32,
     pub bare_address_connections: u32,
-    pub playing: bool,
-    pub recording: bool,
+    pub is_playing: bool,
+    pub is_using_microphone: bool,
 }
 
 impl Sample {
@@ -38,13 +38,13 @@ impl Sample {
     }
 
     pub fn has_evidence(&self) -> bool {
-        self.focused
+        self.is_focused
             || self.usable_windows > 0
             || self.hidden_on_screen_windows > 0
             || self.hidden_off_screen_windows > 0
             || self.is_active()
-            || self.playing
-            || self.recording
+            || self.is_playing
+            || self.is_using_microphone
     }
 
     fn count_window(&mut self, window: &WindowFact, is_in_front_of_every_other: bool) {
@@ -59,9 +59,9 @@ impl Sample {
         }
         self.usable_windows += 1;
         if window.is_normal_level {
-            self.in_front |= is_in_front_of_every_other;
+            self.is_in_front |= is_in_front_of_every_other;
         } else if window.width >= MINIMUM_PROMINENT_SIDE_POINTS && window.height >= MINIMUM_PROMINENT_SIDE_POINTS {
-            self.floating = true;
+            self.is_floating = true;
         }
     }
 }
@@ -80,17 +80,17 @@ pub(super) fn per_app(snapshot: &SecondSnapshot) -> BTreeMap<String, Sample> {
     }
     if let Some(focused) = &snapshot.focused_app {
         samples.update(focused, |sample| {
-            sample.focused = true;
+            sample.is_focused = true;
             sample.keys = snapshot.input.keys;
             sample.clicks = snapshot.input.clicks;
             sample.scrolls = snapshot.input.scrolls;
         });
     }
     for app in &snapshot.playing_apps {
-        samples.update(app, |sample| sample.playing = true);
+        samples.update(app, |sample| sample.is_playing = true);
     }
     for app in &snapshot.recording_apps {
-        samples.update(app, |sample| sample.recording = true);
+        samples.update(app, |sample| sample.is_using_microphone = true);
     }
     for (app, burst) in &snapshot.connections {
         let named_destinations = count(&burst.hosts, |_| true);
@@ -98,7 +98,8 @@ pub(super) fn per_app(snapshot: &SecondSnapshot) -> BTreeMap<String, Sample> {
         if connections > 0 {
             samples.update(app, |sample| {
                 sample.connections = connections;
-                sample.ai_connections = count(&burst.hosts, |host| service_for_host(host).is_some());
+                sample.ai_connections =
+                    count(&burst.hosts, |destination| service_for_destination(destination).is_some());
                 sample.bare_address_connections = count(&burst.hosts, is_bare_address);
             });
         }
@@ -133,8 +134,8 @@ impl Samples {
     }
 }
 
-fn count(hosts: &[String], test: impl Fn(&str) -> bool) -> u32 {
-    u32::try_from(hosts.iter().filter(|host| test(host)).count()).unwrap_or(u32::MAX)
+fn count(destinations: &[String], test: impl Fn(&str) -> bool) -> u32 {
+    u32::try_from(destinations.iter().filter(|destination| test(destination)).count()).unwrap_or(u32::MAX)
 }
 
 #[cfg(test)]
@@ -171,14 +172,14 @@ mod tests {
     fn any_single_surface_is_evidence() {
         assert!(!Sample::default().has_evidence());
         let surfaces = [
-            Sample { focused: true, ..Sample::default() },
+            Sample { is_focused: true, ..Sample::default() },
             Sample { usable_windows: 1, ..Sample::default() },
             Sample { hidden_on_screen_windows: 1, ..Sample::default() },
             Sample { hidden_off_screen_windows: 1, ..Sample::default() },
             Sample { cpu: 2.0, ..Sample::default() },
             Sample { connections: 1, ..Sample::default() },
-            Sample { playing: true, ..Sample::default() },
-            Sample { recording: true, ..Sample::default() },
+            Sample { is_playing: true, ..Sample::default() },
+            Sample { is_using_microphone: true, ..Sample::default() },
         ];
         assert!(surfaces.iter().all(Sample::has_evidence));
     }
@@ -194,7 +195,7 @@ mod tests {
     #[test]
     fn a_fully_transparent_window_is_neither_usable_nor_shown() {
         let sample = counted(&[WindowFact { alpha: 0.0, ..window(800.0, 600.0) }]);
-        assert_eq!((sample.usable_windows, sample.shown_windows, sample.in_front), (0, 0, false));
+        assert_eq!((sample.usable_windows, sample.shown_windows, sample.is_in_front), (0, 0, false));
     }
 
     #[test]
@@ -212,16 +213,16 @@ mod tests {
         for app in ["First", "Second"] {
             samples.count_window(&WindowFact { app: app.into(), ..window(800.0, 600.0) });
         }
-        assert!(samples.by_app["First"].in_front && !samples.by_app["Second"].in_front);
+        assert!(samples.by_app["First"].is_in_front && !samples.by_app["Second"].is_in_front);
     }
 
     #[test]
     fn a_floating_window_is_prominent_from_one_hundred_points_and_never_in_front() {
         let floating = |width, height| WindowFact { is_normal_level: false, ..window(width, height) };
         let large = counted(&[floating(100.0, 100.0)]);
-        assert!(large.floating && !large.in_front);
-        assert!(!counted(&[floating(99.0, 300.0)]).floating);
-        assert!(!counted(&[floating(300.0, 99.0)]).floating);
+        assert!(large.is_floating && !large.is_in_front);
+        assert!(!counted(&[floating(99.0, 300.0)]).is_floating);
+        assert!(!counted(&[floating(300.0, 99.0)]).is_floating);
     }
 
     #[test]
@@ -233,7 +234,7 @@ mod tests {
             ..SecondSnapshot::default()
         });
         let editor = &samples["Editor"];
-        assert!(editor.focused);
+        assert!(editor.is_focused);
         assert_eq!((editor.keys, editor.clicks, editor.scrolls), (4, 2, 1));
         assert_eq!(samples["Notes"].keys, 0);
     }
@@ -286,7 +287,7 @@ mod tests {
             ..SecondSnapshot::default()
         });
         assert_eq!(samples["Helper"].hidden_off_screen_windows, 2);
-        assert!(samples["Player"].playing && !samples["Player"].recording);
-        assert!(samples["Call"].recording && !samples["Call"].playing);
+        assert!(samples["Player"].is_playing && !samples["Player"].is_using_microphone);
+        assert!(samples["Call"].is_using_microphone && !samples["Call"].is_playing);
     }
 }

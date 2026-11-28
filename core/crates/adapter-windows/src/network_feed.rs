@@ -14,7 +14,7 @@ impl WindowsNetworkFeed {
 }
 
 impl NetworkFeed for WindowsNetworkFeed {
-    fn is_receiving(&mut self) -> bool {
+    fn is_network_visible(&mut self) -> bool {
         false
     }
 

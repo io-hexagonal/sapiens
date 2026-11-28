@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use std::ffi::CStr;
+mod common;
+
+use common::{reply_read_then_freed, value};
 
 use sapiens_domain::{base64url, Invitation};
 use sapiens_ffi::{
-    free_string, invitation_from_link, invitation_from_link_json, invitation_from_link_raw,
-    invitation_link_that_opens_the_app, invitation_link_the_interviewer_sends,
+    invitation_from_link, invitation_from_link_json, invitation_from_link_raw, invitation_link_that_opens_the_app,
+    invitation_link_the_interviewer_sends,
 };
 
 const INVITATION: &str = r#"{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","company":"Nørthwind","interviewer":"Dana Okafor","title":"Senior engineer interview","startsAt":"2026-12-04T10:00:00Z","minutes":45,"policy":"notAllowed","level":"standard"}"#;
@@ -15,10 +17,6 @@ fn invitation() -> Invitation {
 
 fn link_carrying(json: &str) -> String {
     format!("sapiens://invite/{}", base64url::encode(json.as_bytes()))
-}
-
-fn value(json: &str) -> serde_json::Value {
-    serde_json::from_str(json).unwrap()
 }
 
 #[test]
@@ -81,20 +79,16 @@ fn the_json_call_answers_with_the_invitation_or_an_error() {
     assert!(misspelt["error"].as_str().unwrap().contains("the invitation link request is not valid"));
 }
 
-fn reply(pointer: *mut std::ffi::c_char) -> serde_json::Value {
-    assert!(!pointer.is_null(), "a reply is always returned");
-    let text = unsafe { CStr::from_ptr(pointer) }.to_str().unwrap().to_owned();
-    unsafe { free_string(pointer) };
-    value(&text)
-}
-
 #[test]
 fn the_raw_call_reads_a_link_and_answers_bad_pointers_and_bytes_with_an_error() {
     let request = serde_json::json!({"link": invitation_link_that_opens_the_app(&invitation())}).to_string();
     let not_utf8 = [0xff_u8, 0xfe];
     unsafe {
-        assert_eq!(reply(invitation_from_link_raw(request.as_ptr(), request.len()))["invitation"], value(INVITATION));
-        assert!(reply(invitation_from_link_raw(std::ptr::null(), 0))["error"].is_string());
-        assert!(reply(invitation_from_link_raw(not_utf8.as_ptr(), not_utf8.len()))["error"].is_string());
+        assert_eq!(
+            reply_read_then_freed(invitation_from_link_raw(request.as_ptr(), request.len()))["invitation"],
+            value(INVITATION)
+        );
+        assert!(reply_read_then_freed(invitation_from_link_raw(std::ptr::null(), 0))["error"].is_string());
+        assert!(reply_read_then_freed(invitation_from_link_raw(not_utf8.as_ptr(), not_utf8.len()))["error"].is_string());
     }
 }

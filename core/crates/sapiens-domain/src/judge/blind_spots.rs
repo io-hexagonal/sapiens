@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 
 use crate::blind_spot::BlindSpot;
-use crate::snapshot::SessionContext;
+use crate::snapshot::Environment;
 use crate::wording::short_duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -23,21 +23,21 @@ pub(super) struct BlindSpots {
 }
 
 impl BlindSpots {
-    pub fn record(&mut self, context: &SessionContext, is_network_visible: bool) {
+    pub fn record(&mut self, environment: &Environment, is_network_visible: bool) {
         let applies = [
             (Kind::Network, !is_network_visible),
-            (Kind::KeyboardFocus, !context.can_read_keyboard_focus),
-            (Kind::MoreDisplays, context.display_count > 1),
-            (Kind::Mirroring, context.is_mirrored),
-            (Kind::VirtualMachine, context.is_virtual_machine),
+            (Kind::KeyboardFocus, !environment.can_read_keyboard_focus),
+            (Kind::MoreDisplays, environment.display_count > 1),
+            (Kind::Mirroring, environment.is_mirrored),
+            (Kind::VirtualMachine, environment.is_virtual_machine),
         ];
         self.in_the_latest_second = applies.iter().filter(|(_, applies)| *applies).map(|(kind, _)| *kind).collect();
         for kind in &self.in_the_latest_second {
             let seconds = self.seconds_by_kind.entry(*kind).or_default();
             *seconds = seconds.saturating_add(1);
         }
-        self.display_count_in_the_latest_second = context.display_count;
-        self.most_displays_at_once = self.most_displays_at_once.max(context.display_count);
+        self.display_count_in_the_latest_second = environment.display_count;
+        self.most_displays_at_once = self.most_displays_at_once.max(environment.display_count);
     }
 
     pub fn right_now(&self) -> Vec<BlindSpot> {
@@ -120,14 +120,14 @@ fn name_of(kind: Kind, display_count: u32) -> String {
 mod tests {
     use super::*;
 
-    fn everything_in_view() -> SessionContext {
-        SessionContext::default()
+    fn everything_in_view() -> Environment {
+        Environment::default()
     }
 
-    fn after(seconds: u32, context: &SessionContext, is_network_visible: bool) -> BlindSpots {
+    fn after(seconds: u32, environment: &Environment, is_network_visible: bool) -> BlindSpots {
         let mut blind_spots = BlindSpots::default();
         for _ in 0..seconds {
-            blind_spots.record(context, is_network_visible);
+            blind_spots.record(environment, is_network_visible);
         }
         blind_spots
     }
@@ -146,8 +146,8 @@ mod tests {
 
     #[test]
     fn each_blind_spot_is_named_in_a_few_words_and_explained_in_the_present_while_it_lasts() {
-        let now = |context: SessionContext, is_network_visible: bool| {
-            let spot = the_only(after(1, &context, is_network_visible).right_now());
+        let now = |environment: Environment, is_network_visible: bool| {
+            let spot = the_only(after(1, &environment, is_network_visible).right_now());
             (spot.what, spot.detail)
         };
         let base = everything_in_view;
@@ -159,7 +159,7 @@ mod tests {
             )
         );
         assert_eq!(
-            now(SessionContext { can_read_keyboard_focus: false, ..base() }, true),
+            now(Environment { can_read_keyboard_focus: false, ..base() }, true),
             (
                 "Keyboard focus".into(),
                 "Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."
@@ -167,15 +167,15 @@ mod tests {
             )
         );
         assert_eq!(
-            now(SessionContext { display_count: 2, ..base() }, true),
+            now(Environment { display_count: 2, ..base() }, true),
             ("A second display".into(), "Connected. What it shows cannot be known.".into())
         );
         assert_eq!(
-            now(SessionContext { is_mirrored: true, ..base() }, true),
+            now(Environment { is_mirrored: true, ..base() }, true),
             ("Display mirroring".into(), "The main display is being mirrored to another screen or device.".into())
         );
         assert_eq!(
-            now(SessionContext { is_virtual_machine: true, ..base() }, true),
+            now(Environment { is_virtual_machine: true, ..base() }, true),
             (
                 "A virtual machine".into(),
                 "Sapiens is running inside one, so programs on the host computer are out of view.".into()
@@ -185,13 +185,13 @@ mod tests {
 
     #[test]
     fn a_single_display_or_none_reported_is_not_a_blind_spot() {
-        assert_eq!(after(1, &SessionContext { display_count: 0, ..everything_in_view() }, true).right_now(), []);
-        assert_eq!(after(1, &SessionContext { display_count: 1, ..everything_in_view() }, true).right_now(), []);
+        assert_eq!(after(1, &Environment { display_count: 0, ..everything_in_view() }, true).right_now(), []);
+        assert_eq!(after(1, &Environment { display_count: 1, ..everything_in_view() }, true).right_now(), []);
     }
 
     #[test]
     fn more_than_one_extra_display_is_counted() {
-        let three = SessionContext { display_count: 3, ..everything_in_view() };
+        let three = Environment { display_count: 3, ..everything_in_view() };
         let spot = the_only(after(1, &three, true).right_now());
         assert_eq!(spot.what, "2 more displays");
         assert_eq!(spot.detail, "Connected. What they show cannot be known.");
@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn a_blind_spot_that_lasted_every_second_is_described_as_throughout() {
-        let two_displays = SessionContext { display_count: 2, ..everything_in_view() };
+        let two_displays = Environment { display_count: 2, ..everything_in_view() };
         let all_but_one_second = {
             let mut blind_spots = after(59, &two_displays, true);
             blind_spots.record(&everything_in_view(), true);
@@ -234,7 +234,7 @@ mod tests {
 
     #[test]
     fn over_the_session_each_blind_spot_is_told_in_the_past() {
-        let everything_out_of_view = SessionContext {
+        let everything_out_of_view = Environment {
             can_read_keyboard_focus: false,
             display_count: 2,
             is_mirrored: true,
@@ -262,8 +262,8 @@ mod tests {
 
     #[test]
     fn the_session_names_the_most_displays_that_were_connected_at_once() {
-        let mut blind_spots = after(5, &SessionContext { display_count: 3, ..everything_in_view() }, true);
-        blind_spots.record(&SessionContext { display_count: 2, ..everything_in_view() }, true);
+        let mut blind_spots = after(5, &Environment { display_count: 3, ..everything_in_view() }, true);
+        blind_spots.record(&Environment { display_count: 2, ..everything_in_view() }, true);
         assert_eq!(the_only(blind_spots.right_now()).what, "A second display");
         assert_eq!(the_only(blind_spots.over_the_session(6)).what, "2 more displays");
     }

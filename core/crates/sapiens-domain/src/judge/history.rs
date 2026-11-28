@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use crate::evidence::Assessment;
-use crate::signatures::{is_known_assistant, is_local_model_runtime, service_for_host, Service};
+use crate::evidence::Usage;
+use crate::listed_ai_tools::{is_known_assistant, is_local_model_runtime, service_for_destination, Service};
 
 use super::sample::Sample;
 use super::standing::Standing;
 
-const RECENT_SECONDS: usize = 60;
+const SECONDS_IN_A_MINUTE: usize = 60;
 pub(super) const HISTORY_SECONDS: usize = 120;
-const DESTINATIONS_SHOWN: usize = 4;
+const MOST_DESTINATIONS_SHOWN: usize = 4;
 const TOGETHER_WITHIN_SECONDS: u64 = 300;
 
 #[derive(Debug, Default)]
@@ -17,7 +17,7 @@ pub(super) struct History {
     pub samples: Vec<Sample>,
     pub destinations_shown: Vec<String>,
     pub ai_services: Vec<Service>,
-    pub seconds_by_assessment: BTreeMap<Assessment, u32>,
+    pub seconds_by_usage: BTreeMap<Usage, u32>,
     pub standing: Option<Standing>,
     pub is_bundled: bool,
     pub is_named_assistant: bool,
@@ -26,13 +26,13 @@ pub(super) struct History {
     pub hidden_on_screen_seconds: u32,
     pub hidden_off_screen_seconds: u32,
     pub shown_seconds: u32,
-    pub listening_seconds: u32,
+    pub microphone_seconds: u32,
     pub reacting_seconds: u32,
     pub hidden_while_following_seconds: u32,
     pub unseen_ai_seconds: u32,
     pub bare_address_connections: u32,
     pub ai_connections: u32,
-    pub hid_around_ai_contact: bool,
+    pub has_hidden_around_ai_contact: bool,
     pub last_hidden_at_second: Option<u64>,
     last_ai_contact_at_second: Option<u64>,
 }
@@ -55,12 +55,12 @@ impl History {
             || self.is_named_local_runtime
             || !self.ai_services.is_empty()
             || self.hides_from_capture()
-            || self.listening_seconds > 0
+            || self.microphone_seconds > 0
             || self.reacting_seconds > 0
     }
 
-    pub fn recent(&self) -> &[Sample] {
-        &self.samples[self.samples.len().saturating_sub(RECENT_SECONDS)..]
+    pub fn the_last_minute(&self) -> &[Sample] {
+        &self.samples[self.samples.len().saturating_sub(SECONDS_IN_A_MINUTE)..]
     }
 
     pub fn is_forgettable(&self) -> bool {
@@ -71,43 +71,45 @@ impl History {
         let was_near =
             |earlier: Option<u64>| earlier.is_some_and(|at| second.saturating_sub(at) <= TOGETHER_WITHIN_SECONDS);
         if sample.ai_connections > 0 {
-            self.hid_around_ai_contact |= was_near(self.last_hidden_at_second);
+            self.has_hidden_around_ai_contact |= was_near(self.last_hidden_at_second);
             self.last_ai_contact_at_second = Some(second);
             self.unseen_ai_seconds += u32::from(sample.shown_windows == 0);
         }
         if sample.hidden_on_screen_windows > 0 {
-            self.hid_around_ai_contact |= was_near(self.last_ai_contact_at_second);
+            self.has_hidden_around_ai_contact |= was_near(self.last_ai_contact_at_second);
             self.last_hidden_at_second = Some(second);
             self.hidden_on_screen_seconds += 1;
         }
         self.hidden_off_screen_seconds += u32::from(sample.hidden_off_screen_windows > 0);
         self.shown_seconds += u32::from(sample.shown_windows > 0);
-        self.listening_seconds += u32::from(sample.recording);
+        self.microphone_seconds += u32::from(sample.is_using_microphone);
         self.bare_address_connections = self.bare_address_connections.saturating_add(sample.bare_address_connections);
         self.ai_connections = self.ai_connections.saturating_add(sample.ai_connections);
         self.samples.push(sample);
         keep_newest(&mut self.samples, HISTORY_SECONDS);
     }
 
-    pub fn remember_destinations(&mut self, hosts: &[String]) {
-        for host in hosts {
-            if !self.destinations_shown.contains(host) {
-                self.destinations_shown.push(host.clone());
+    pub fn remember_destinations(&mut self, destinations: &[String]) {
+        for destination in destinations {
+            if !self.destinations_shown.contains(destination) {
+                self.destinations_shown.push(destination.clone());
             }
-            if let Some(service) = service_for_host(host).filter(|service| !self.ai_services.contains(service)) {
+            if let Some(service) =
+                service_for_destination(destination).filter(|service| !self.ai_services.contains(service))
+            {
                 self.ai_services.push(service);
             }
         }
-        keep_newest(&mut self.destinations_shown, DESTINATIONS_SHOWN);
+        keep_newest(&mut self.destinations_shown, MOST_DESTINATIONS_SHOWN);
     }
 
     pub fn settle(&mut self, standing: Standing, reacts_to_input: bool) {
         let last = self.samples.last();
         let is_hiding = last.is_some_and(|sample| sample.hidden_on_screen_windows > 0);
-        let is_following = reacts_to_input || last.is_some_and(|sample| sample.recording);
+        let is_following = reacts_to_input || last.is_some_and(|sample| sample.is_using_microphone);
         self.hidden_while_following_seconds += u32::from(is_hiding && is_following);
         self.reacting_seconds += u32::from(reacts_to_input);
-        *self.seconds_by_assessment.entry(standing.assessment).or_default() += 1;
+        *self.seconds_by_usage.entry(standing.usage).or_default() += 1;
         self.standing = Some(standing);
     }
 }
@@ -119,21 +121,8 @@ pub(super) fn keep_newest<T>(items: &mut Vec<T>, length: usize) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::examples::{hiding, idle};
     use super::*;
-
-    fn idle() -> Standing {
-        Standing {
-            assessment: Assessment::Idle,
-            reason: String::new(),
-            flags: Vec::new(),
-            leaves: Vec::new(),
-            is_user_facing: false,
-        }
-    }
-
-    fn hiding() -> Sample {
-        Sample { hidden_on_screen_windows: 1, ..Sample::default() }
-    }
 
     fn contacting_ai() -> Sample {
         Sample { connections: 1, ai_connections: 1, ..Sample::default() }
@@ -156,14 +145,14 @@ mod tests {
         }
         assert_eq!(history.samples.len(), HISTORY_SECONDS);
         assert_eq!(history.samples[0].keys, 5);
-        assert_eq!(history.recent().len(), RECENT_SECONDS);
-        assert_eq!(history.recent()[0].keys, 65);
+        assert_eq!(history.the_last_minute().len(), SECONDS_IN_A_MINUTE);
+        assert_eq!(history.the_last_minute()[0].keys, 65);
     }
 
     #[test]
     fn each_kind_of_second_is_counted_once() {
         let mut history = History::default();
-        history.push(Sample { hidden_on_screen_windows: 3, recording: true, ..Sample::default() }, 0);
+        history.push(Sample { hidden_on_screen_windows: 3, is_using_microphone: true, ..Sample::default() }, 0);
         history.push(
             Sample { hidden_off_screen_windows: 2, shown_windows: 4, bare_address_connections: 6, ..Sample::default() },
             1,
@@ -172,7 +161,7 @@ mod tests {
         assert_eq!(history.hidden_on_screen_seconds, 1);
         assert_eq!(history.hidden_off_screen_seconds, 1);
         assert_eq!(history.shown_seconds, 1);
-        assert_eq!(history.listening_seconds, 1);
+        assert_eq!(history.microphone_seconds, 1);
         assert_eq!(history.bare_address_connections, 6);
         assert_eq!(history.last_hidden_at_second, Some(0));
         assert!(history.hides_from_capture());
@@ -201,56 +190,57 @@ mod tests {
         let mut ai_first = History::default();
         ai_first.push(contacting_ai(), 0);
         ai_first.push(hiding(), TOGETHER_WITHIN_SECONDS);
-        assert!(ai_first.hid_around_ai_contact);
+        assert!(ai_first.has_hidden_around_ai_contact);
 
         let mut hiding_first = History::default();
         hiding_first.push(hiding(), 0);
         hiding_first.push(contacting_ai(), TOGETHER_WITHIN_SECONDS);
-        assert!(hiding_first.hid_around_ai_contact);
+        assert!(hiding_first.has_hidden_around_ai_contact);
 
         let mut far_apart = History::default();
         far_apart.push(contacting_ai(), 0);
         far_apart.push(hiding(), TOGETHER_WITHIN_SECONDS + 1);
         far_apart.push(Sample::default(), TOGETHER_WITHIN_SECONDS * 2 + 2);
         far_apart.push(contacting_ai(), TOGETHER_WITHIN_SECONDS * 2 + 3);
-        assert!(!far_apart.hid_around_ai_contact);
+        assert!(!far_apart.has_hidden_around_ai_contact);
 
         let mut same_second = History::default();
         same_second.push(Sample { hidden_on_screen_windows: 1, ..contacting_ai() }, 7);
-        assert!(same_second.hid_around_ai_contact);
+        assert!(same_second.has_hidden_around_ai_contact);
     }
 
     #[test]
     fn destinations_are_remembered_once_and_services_for_the_whole_session() {
         let mut history = History::default();
-        let hosts: Vec<String> = ["api.openai.com", "a.example", "b.example", "c.example", "d.example", "a.example"]
-            .map(String::from)
-            .into();
-        history.remember_destinations(&hosts);
+        let destinations: Vec<String> =
+            ["api.openai.com", "a.example", "b.example", "c.example", "d.example", "a.example"]
+                .map(String::from)
+                .into();
+        history.remember_destinations(&destinations);
         assert_eq!(
             history.destinations_shown,
             ["a.example", "b.example", "c.example", "d.example"],
             "the newest four, each once"
         );
         assert_eq!(history.ai_services.len(), 1, "the service outlives the list of recent destinations");
-        history.remember_destinations(&hosts);
+        history.remember_destinations(&destinations);
         assert_eq!(history.ai_services.len(), 1, "and is remembered once however often it is contacted");
     }
 
     #[test]
-    fn settling_counts_the_assessment_the_reaction_and_hiding_while_following() {
+    fn settling_counts_the_usage_the_reaction_and_hiding_while_following() {
         let mut history = History::default();
-        history.push(Sample { hidden_on_screen_windows: 1, recording: true, ..Sample::default() }, 0);
+        history.push(Sample { hidden_on_screen_windows: 1, is_using_microphone: true, ..Sample::default() }, 0);
         history.settle(idle(), false);
         history.push(hiding(), 1);
         history.settle(idle(), true);
         history.push(hiding(), 2);
         history.settle(idle(), false);
-        history.push(Sample { recording: true, ..Sample::default() }, 3);
+        history.push(Sample { is_using_microphone: true, ..Sample::default() }, 3);
         history.settle(idle(), true);
         assert_eq!(history.hidden_while_following_seconds, 2, "hiding while listening, then hiding while reacting");
         assert_eq!(history.reacting_seconds, 2);
-        assert_eq!(history.seconds_by_assessment[&Assessment::Idle], 4);
+        assert_eq!(history.seconds_by_usage[&Usage::Idle], 4);
     }
 
     #[test]
@@ -262,7 +252,7 @@ mod tests {
     }
 
     #[test]
-    fn anything_that_bears_on_the_ai_verdict_is_kept_for_the_session() {
+    fn anything_that_bears_on_the_ai_finding_is_kept_for_the_session() {
         let quiet = |mut history: History| {
             for second in 0..HISTORY_SECONDS as u64 * 2 {
                 history.push(Sample::default(), second + 1);
@@ -277,7 +267,7 @@ mod tests {
         assert!(quiet(History::default()).is_forgettable());
         assert!(!quiet(with(hiding())).is_forgettable());
         assert!(!quiet(with(Sample { hidden_off_screen_windows: 1, ..Sample::default() })).is_forgettable());
-        assert!(!quiet(with(Sample { recording: true, ..Sample::default() })).is_forgettable());
+        assert!(!quiet(with(Sample { is_using_microphone: true, ..Sample::default() })).is_forgettable());
         assert!(!quiet(History::of("Cluely")).is_forgettable());
         assert!(!quiet(History::of("ollama")).is_forgettable());
 

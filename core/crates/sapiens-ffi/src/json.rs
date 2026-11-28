@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 
 use sapiens_domain::{
-    Invitation, Provenance, Report, SecondSnapshot, SessionClosing, SessionContext, SessionOpening, SessionReport,
+    Environment, EvidenceThisSecond, Invitation, Origin, SecondSnapshot, SessionClosing, SessionOpening, SessionReport,
 };
 use sapiens_ports::driving::EvidenceSession;
 use serde::{Deserialize, Serialize};
@@ -14,13 +14,13 @@ use crate::invitation_link::invitation_from_link;
 struct ObserveRequest {
     snapshot: SecondSnapshot,
     #[serde(default)]
-    context: SessionContext,
+    context: Environment,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct LearnRequest {
-    origins: BTreeMap<String, Provenance>,
+    origins: BTreeMap<String, Origin>,
 }
 
 #[derive(Deserialize)]
@@ -34,7 +34,7 @@ const REPLY_WHEN_A_REPLY_CANNOT_BE_WRITTEN_AS_JSON: &str = r#"{"error":"the repl
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 enum Reply {
-    Report(Report),
+    Report(EvidenceThisSecond),
     Session(SessionOpening),
     SessionReport(SessionReport),
     Invitation(Invitation),

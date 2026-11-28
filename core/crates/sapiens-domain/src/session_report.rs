@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::blind_spot::BlindSpot;
-use crate::evidence::{AiFinding, Assessment, Level};
+use crate::evidence::{AiFinding, FindingLevel, Usage};
 use crate::evidence_line::EvidenceLine;
 use crate::focus_stretch::FocusStretch;
 use crate::format_version::FormatVersion;
@@ -89,7 +89,7 @@ pub struct SessionSummary {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AppReport {
     pub name: String,
-    pub usage: Assessment,
+    pub usage: Usage,
     pub usage_label: String,
     pub seconds_by_usage: Vec<UsageSeconds>,
     pub microphone_seconds: u32,
@@ -113,17 +113,12 @@ impl AppReport {
             finding: app.finding.map(|finding| SessionFinding::of(finding, policy)),
         }
     }
-
-    pub fn seconds_in(&self, usage: Assessment) -> u32 {
-        let in_that_use = self.seconds_by_usage.iter().filter(|total| total.usage == usage);
-        in_that_use.map(|total| total.seconds).fold(0, u32::saturating_add)
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UsageSeconds {
-    pub usage: Assessment,
+    pub usage: Usage,
     pub label: String,
     pub seconds: u32,
 }
@@ -131,7 +126,7 @@ pub struct UsageSeconds {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SessionFinding {
-    pub level: Level,
+    pub level: FindingLevel,
     pub label: String,
     pub is_within_policy: bool,
     pub evidence: Vec<EvidenceLine>,
@@ -152,43 +147,7 @@ impl SessionFinding {
 mod tests {
     use super::*;
 
-    const AS_SPECIFIED: &str = r#"{
-      "version": 1,
-      "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard" },
-      "session": {
-        "startedAt": "2026-12-04T10:02:11Z",
-        "endedAt": "2026-12-04T10:45:00Z",
-        "endedBy": "schedule",
-        "isRehearsal": false,
-        "secondsCovered": 2569
-      },
-      "notCovered": [
-        { "what": "A second display", "detail": "Connected. What it shows cannot be known." }
-      ],
-      "apps": [
-        {
-          "name": "Helper",
-          "usage": "background",
-          "usageLabel": "Background activity",
-          "secondsByUsage": [ { "usage": "background", "label": "Background activity", "seconds": 1860 } ],
-          "microphoneSeconds": 1802,
-          "finding": {
-            "level": "hiddenAssistant",
-            "label": "Likely hidden AI assistant",
-            "isWithinPolicy": false,
-            "evidence": [
-              { "seen": "Contacted listed AI services", "measure": "OpenAI, Deepgram" },
-              { "seen": "Had windows that screen capture cannot see", "measure": "28m 10s" },
-              { "seen": "Not signed by any developer", "measure": null }
-            ]
-          }
-        }
-      ],
-      "timeline": [
-        { "app": "Meeting", "fromSecond": 0, "toSecond": 131 },
-        { "app": "Editor", "fromSecond": 131, "toSecond": 2569 }
-      ]
-    }"#;
+    const AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/report.json");
 
     fn as_specified() -> serde_json::Value {
         serde_json::from_str(AS_SPECIFIED).unwrap()
@@ -265,12 +224,5 @@ mod tests {
         json["timeline"][0]["fromSecond"] = 9.into();
         json["timeline"][0]["toSecond"] = 2.into();
         assert!(serde_json::from_value::<SessionReport>(json).is_err());
-    }
-
-    #[test]
-    fn seconds_in_one_kind_of_use_are_read_from_the_totals() {
-        let report: SessionReport = serde_json::from_str(AS_SPECIFIED).unwrap();
-        assert_eq!(report.apps[0].seconds_in(Assessment::Background), 1860);
-        assert_eq!(report.apps[0].seconds_in(Assessment::ActiveUse), 0);
     }
 }

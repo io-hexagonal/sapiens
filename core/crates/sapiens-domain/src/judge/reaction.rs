@@ -43,7 +43,7 @@ pub(super) fn describe(app: &str, samples: &[Sample], input: &[InputSecond]) -> 
         if starts_a_burst {
             is_burst_answered = false;
         }
-        if sample.focused || follows_other_input {
+        if sample.is_focused || follows_other_input {
             continue;
         }
         if follows_input_elsewhere {
@@ -76,7 +76,7 @@ pub(super) fn describe(app: &str, samples: &[Sample], input: &[InputSecond]) -> 
 }
 
 fn percent(rate: f64) -> u32 {
-    #[allow(clippy::cast_sign_loss)]
+    #[expect(clippy::cast_sign_loss)]
     let percent = (rate * 100.0).floor() as u32;
     percent
 }
@@ -189,7 +189,7 @@ mod tests {
     fn being_busy_while_it_has_focus_is_not_a_reaction() {
         let samples: Vec<Sample> = busy_in(1..=3)
             .into_iter()
-            .map(|sample| if sample.is_busy() { Sample { focused: true, ..sample } } else { sample })
+            .map(|sample| if sample.is_busy() { Sample { is_focused: true, ..sample } } else { sample })
             .collect();
         assert!(describe("Helper", &samples, &typing_in_the_editor()).is_none());
     }

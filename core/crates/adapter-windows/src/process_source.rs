@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use sapiens_domain::Provenance;
+use sapiens_domain::Origin;
 use sapiens_ports::driven::{Pid, ProcessSource};
 
 #[derive(Debug, Default)]
@@ -28,7 +28,7 @@ impl ProcessSource for WindowsProcessSource {
         Vec::new()
     }
 
-    fn provenance(&mut self, _app: &str) -> Provenance {
-        Provenance::default()
+    fn origin_of(&mut self, _app: &str) -> Origin {
+        Origin::default()
     }
 }

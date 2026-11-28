@@ -15,7 +15,7 @@ pub(crate) struct Service {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Covers {
-    HostOnly,
+    ThisNameOnly,
     WholeDomain,
 }
 
@@ -25,8 +25,8 @@ struct Listing {
     service: Service,
 }
 
-const fn host(name: &'static str, service: &'static str, kind: ServiceKind) -> Listing {
-    Listing { name, covers: Covers::HostOnly, service: Service { name: service, kind } }
+const fn this_name(name: &'static str, service: &'static str, kind: ServiceKind) -> Listing {
+    Listing { name, covers: Covers::ThisNameOnly, service: Service { name: service, kind } }
 }
 
 const fn domain(name: &'static str, service: &'static str, kind: ServiceKind) -> Listing {
@@ -36,42 +36,42 @@ const fn domain(name: &'static str, service: &'static str, kind: ServiceKind) ->
 use ServiceKind::{CodingAssistant, InterviewAssistant, Model, SpeechToText};
 
 const LISTINGS: &[Listing] = &[
-    host("api.openai.com", "OpenAI", Model),
+    this_name("api.openai.com", "OpenAI", Model),
     domain("chatgpt.com", "OpenAI", Model),
-    host("chat.openai.com", "OpenAI", Model),
+    this_name("chat.openai.com", "OpenAI", Model),
     domain("openai.azure.com", "Azure OpenAI", Model),
-    host("api.anthropic.com", "Anthropic", Model),
+    this_name("api.anthropic.com", "Anthropic", Model),
     domain("claude.ai", "Anthropic", Model),
-    host("generativelanguage.googleapis.com", "Google Gemini", Model),
-    host("gemini.google.com", "Google Gemini", Model),
-    host("aistudio.google.com", "Google Gemini", Model),
-    host("copilot.microsoft.com", "Microsoft Copilot", Model),
-    host("api.x.ai", "xAI", Model),
+    this_name("generativelanguage.googleapis.com", "Google Gemini", Model),
+    this_name("gemini.google.com", "Google Gemini", Model),
+    this_name("aistudio.google.com", "Google Gemini", Model),
+    this_name("copilot.microsoft.com", "Microsoft Copilot", Model),
+    this_name("api.x.ai", "xAI", Model),
     domain("grok.com", "xAI", Model),
-    host("api.mistral.ai", "Mistral", Model),
-    host("chat.mistral.ai", "Mistral", Model),
-    host("api.groq.com", "Groq", Model),
-    host("api.perplexity.ai", "Perplexity", Model),
-    host("www.perplexity.ai", "Perplexity", Model),
-    host("perplexity.ai", "Perplexity", Model),
-    host("api.deepseek.com", "DeepSeek", Model),
-    host("chat.deepseek.com", "DeepSeek", Model),
-    host("api.cohere.com", "Cohere", Model),
-    host("api.cohere.ai", "Cohere", Model),
-    host("openrouter.ai", "OpenRouter", Model),
-    host("api.together.xyz", "Together", Model),
-    host("api.together.ai", "Together", Model),
-    host("api.fireworks.ai", "Fireworks", Model),
-    host("api.cerebras.ai", "Cerebras", Model),
-    host("api.replicate.com", "Replicate", Model),
-    host("api-inference.huggingface.co", "Hugging Face", Model),
+    this_name("api.mistral.ai", "Mistral", Model),
+    this_name("chat.mistral.ai", "Mistral", Model),
+    this_name("api.groq.com", "Groq", Model),
+    this_name("api.perplexity.ai", "Perplexity", Model),
+    this_name("www.perplexity.ai", "Perplexity", Model),
+    this_name("perplexity.ai", "Perplexity", Model),
+    this_name("api.deepseek.com", "DeepSeek", Model),
+    this_name("chat.deepseek.com", "DeepSeek", Model),
+    this_name("api.cohere.com", "Cohere", Model),
+    this_name("api.cohere.ai", "Cohere", Model),
+    this_name("openrouter.ai", "OpenRouter", Model),
+    this_name("api.together.xyz", "Together", Model),
+    this_name("api.together.ai", "Together", Model),
+    this_name("api.fireworks.ai", "Fireworks", Model),
+    this_name("api.cerebras.ai", "Cerebras", Model),
+    this_name("api.replicate.com", "Replicate", Model),
+    this_name("api-inference.huggingface.co", "Hugging Face", Model),
     domain("githubcopilot.com", "GitHub Copilot", CodingAssistant),
     domain("cursor.sh", "Cursor", CodingAssistant),
-    host("server.codeium.com", "Codeium", CodingAssistant),
-    host("api.deepgram.com", "Deepgram", SpeechToText),
-    host("api.assemblyai.com", "AssemblyAI", SpeechToText),
-    host("api.gladia.io", "Gladia", SpeechToText),
-    host("api.rev.ai", "Rev AI", SpeechToText),
+    this_name("server.codeium.com", "Codeium", CodingAssistant),
+    this_name("api.deepgram.com", "Deepgram", SpeechToText),
+    this_name("api.assemblyai.com", "AssemblyAI", SpeechToText),
+    this_name("api.gladia.io", "Gladia", SpeechToText),
+    this_name("api.rev.ai", "Rev AI", SpeechToText),
     domain("cluely.com", "Cluely", InterviewAssistant),
     domain("interviewcoder.co", "Interview Coder", InterviewAssistant),
     domain("finalroundai.com", "Final Round AI", InterviewAssistant),
@@ -83,7 +83,7 @@ const NORMALIZED_INTERVIEW_ASSISTANT_NAMES: &[&str] =
 const NORMALIZED_LOCAL_MODEL_RUNTIME_NAMES: &[&str] =
     &["ollama", "lmstudio", "llamaserver", "llamacpp", "gpt4all", "koboldcpp"];
 
-pub(crate) fn service_for_host(destination: &str) -> Option<Service> {
+pub(crate) fn service_for_destination(destination: &str) -> Option<Service> {
     let destination = destination.to_lowercase();
     let destination = destination.strip_suffix('.').unwrap_or(&destination);
     LISTINGS
@@ -140,11 +140,11 @@ mod tests {
     use super::*;
 
     fn name_of(destination: &str) -> Option<&'static str> {
-        service_for_host(destination).map(|service| service.name)
+        service_for_destination(destination).map(|service| service.name)
     }
 
     #[test]
-    fn a_listed_host_matches_itself_only() {
+    fn a_listing_for_one_name_matches_that_name_only() {
         assert_eq!(name_of("api.openai.com"), Some("OpenAI"));
         assert_eq!(name_of("status.openai.com"), None, "the vendor's other sites are not the service");
         assert_eq!(name_of("docs.anthropic.com"), None);
@@ -193,9 +193,9 @@ mod tests {
 
     #[test]
     fn the_kind_of_service_is_kept() {
-        assert_eq!(service_for_host("api.deepgram.com").map(|service| service.kind), Some(SpeechToText));
-        assert_eq!(service_for_host("www.cluely.com").map(|service| service.kind), Some(InterviewAssistant));
-        assert_eq!(service_for_host("api2.cursor.sh").map(|service| service.kind), Some(CodingAssistant));
+        assert_eq!(service_for_destination("api.deepgram.com").map(|service| service.kind), Some(SpeechToText));
+        assert_eq!(service_for_destination("www.cluely.com").map(|service| service.kind), Some(InterviewAssistant));
+        assert_eq!(service_for_destination("api2.cursor.sh").map(|service| service.kind), Some(CodingAssistant));
     }
 
     #[test]

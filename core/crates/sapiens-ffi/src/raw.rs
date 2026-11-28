@@ -8,7 +8,7 @@ use crate::json::{begin_json, conclude_json, error_json, invitation_from_link_js
 
 const REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE: &CStr = c"{\"error\":\"the reply contained a NUL byte\"}";
 
-#[allow(missing_debug_implementations)]
+#[expect(missing_debug_implementations)]
 pub struct SessionHandle {
     session: Box<dyn EvidenceSession>,
     has_panicked_since_reset: bool,

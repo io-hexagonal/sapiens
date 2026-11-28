@@ -2,7 +2,7 @@
 #[test]
 fn a_host_that_cannot_see_yet_says_so_instead_of_reporting_a_clean_machine() {
     let mut poller = sapiens_windows::poller();
-    poller.start();
+    poller.start_without_an_opening();
     let report = poller.tick();
     assert_eq!(report.apps.len(), 0);
     assert_eq!(report.wants_origin, Vec::<String>::new());

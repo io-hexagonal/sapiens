@@ -103,17 +103,7 @@ impl TryFrom<InvitationFields> for Invitation {
 mod tests {
     use super::*;
 
-    const AS_SPECIFIED: &str = r#"{
-        "version": 1,
-        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
-        "company": "Northwind",
-        "interviewer": "Dana Okafor",
-        "title": "Senior engineer interview",
-        "startsAt": "2026-12-04T10:00:00Z",
-        "minutes": 45,
-        "policy": "notAllowed",
-        "level": "standard"
-    }"#;
+    const AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
 
     fn read(json: &str) -> Result<Invitation, String> {
         serde_json::from_str(json).map_err(|refusal| refusal.to_string())

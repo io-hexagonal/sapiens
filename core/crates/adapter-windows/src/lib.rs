@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-pub mod audio_source;
-pub mod environment_source;
-pub mod focus_source;
-pub mod input_source;
-pub mod network_feed;
-pub mod process_source;
-pub mod window_source;
+mod audio_source;
+mod environment_source;
+mod focus_source;
+mod input_source;
+mod network_feed;
+mod process_source;
+mod window_source;
 
 pub use audio_source::WindowsAudioSource;
 pub use environment_source::WindowsEnvironmentSource;

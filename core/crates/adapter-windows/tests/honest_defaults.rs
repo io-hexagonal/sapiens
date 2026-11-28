@@ -3,16 +3,16 @@ use adapter_windows::{
     WindowsAudioSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsInputSource, WindowsNetworkFeed,
     WindowsProcessSource, WindowsWindowSource,
 };
-use sapiens_domain::Provenance;
+use sapiens_domain::Origin;
 use sapiens_ports::driven::{
-    AudioActivity, AudioSource, EnvironmentSource, FocusSource, InputCounters, InputSource, NetworkFeed, ProcessSource,
+    AudioActivity, AudioSource, EnvironmentSource, FocusSource, InputSource, InputTotals, NetworkFeed, ProcessSource,
     WindowSource,
 };
 
 #[test]
 fn until_its_reading_is_written_the_network_feed_says_it_is_not_receiving() {
     let mut feed = WindowsNetworkFeed::new();
-    assert!(!feed.is_receiving(), "the rules report this as a blind spot");
+    assert!(!feed.is_network_visible(), "the rules report this as a blind spot");
     assert_eq!(feed.drain().len(), 0);
 }
 
@@ -35,9 +35,9 @@ fn until_their_readings_are_written_nothing_is_invented_about_windows_processes_
     assert_eq!(processes.cpu_by_app().len(), 0);
     assert_eq!(processes.app_of(4), None);
     assert_eq!(processes.bundled_apps(), Vec::<String>::new());
-    assert_eq!(processes.provenance("anything"), Provenance::default(), "an origin that is not known");
+    assert_eq!(processes.origin_of("anything"), Origin::default(), "an origin that is not known");
 
-    assert_eq!(WindowsInputSource::new().counters(), InputCounters::default());
+    assert_eq!(WindowsInputSource::new().totals(), InputTotals::default());
     assert_eq!(WindowsAudioSource::new().activity(), AudioActivity::default());
     assert_eq!(WindowsFocusSource::new().focused_pid(), None);
 }

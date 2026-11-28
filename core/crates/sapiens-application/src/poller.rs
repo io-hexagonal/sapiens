@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use sapiens_domain::{
-    ConcludeRefusal, Report, SecondSnapshot, SessionClosing, SessionContext, SessionOpening, SessionReport, WindowFact,
+    ConcludeRefusal, EvidenceThisSecond, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, WindowFact,
 };
 use sapiens_ports::driven::{
-    AudioSource, EnvironmentSource, FocusSource, InputCounters, InputSource, NetworkFeed, ObservedWindow,
-    ProcessSource, WindowSource,
+    AudioSource, EnvironmentSource, FocusSource, InputSource, InputTotals, NetworkFeed, ObservedWindow, ProcessSource,
+    WindowSource,
 };
 use sapiens_ports::driving::EvidenceSession;
 
-#[allow(missing_debug_implementations)]
+#[expect(missing_debug_implementations)]
 pub struct Ports {
     pub processes: Box<dyn ProcessSource>,
     pub windows: Box<dyn WindowSource>,
@@ -19,19 +19,19 @@ pub struct Ports {
     pub environment: Box<dyn EnvironmentSource>,
 }
 
-#[allow(missing_debug_implementations)]
+#[expect(missing_debug_implementations)]
 pub struct Poller {
     session: Box<dyn EvidenceSession>,
     ports: Ports,
-    last_counters: InputCounters,
+    last_totals: InputTotals,
 }
 
 impl Poller {
     pub fn new(session: Box<dyn EvidenceSession>, ports: Ports) -> Self {
-        Poller { session, ports, last_counters: InputCounters::default() }
+        Poller { session, ports, last_totals: InputTotals::default() }
     }
 
-    pub fn start(&mut self) {
+    pub fn start_without_an_opening(&mut self) {
         self.session.reset();
         self.take_the_starting_readings();
     }
@@ -50,12 +50,12 @@ impl Poller {
     fn take_the_starting_readings(&mut self) {
         self.ports.processes.reset();
         self.ports.network.drain();
-        self.last_counters = self.ports.input.counters();
+        self.last_totals = self.ports.input.totals();
     }
 
-    pub fn tick(&mut self) -> Report {
+    pub fn tick(&mut self) -> EvidenceThisSecond {
         let ports = &mut self.ports;
-        let is_receiving = ports.network.is_receiving();
+        let is_network_visible = ports.network.is_network_visible();
 
         let cpu_by_app = ports.processes.cpu_by_app();
         let on_screen = ports.windows.on_screen();
@@ -64,9 +64,9 @@ impl Poller {
         let off_screen_hidden_apps =
             off_screen.iter().map(|window| app_name(window, ports.processes.as_mut())).collect();
 
-        let counters = ports.input.counters();
-        let input = counters.since(&self.last_counters);
-        self.last_counters = counters;
+        let totals = ports.input.totals();
+        let input = totals.since(&self.last_totals);
+        self.last_totals = totals;
         let focused_app = ports.focus.focused_pid().and_then(|pid| ports.processes.app_of(pid));
         let sound = ports.audio.activity();
 
@@ -79,25 +79,19 @@ impl Poller {
             focused_app,
             input,
             playing_apps: sound.playing,
-            recording_apps: sound.recording,
+            recording_apps: sound.using_microphone,
             connections,
             bundled_apps: bundled_apps_after_every_app_lookup,
-            is_network_visible: is_receiving,
+            is_network_visible,
         };
-        let facts = ports.environment.facts();
-        let context = SessionContext {
-            can_read_keyboard_focus: facts.can_read_keyboard_focus,
-            display_count: facts.display_count,
-            is_mirrored: facts.is_mirrored,
-            is_virtual_machine: facts.is_virtual_machine,
-        };
+        let environment = ports.environment.facts();
 
-        let report = self.session.observe(&snapshot, &context);
-        if report.wants_origin.is_empty() {
-            return report;
+        let evidence = self.session.observe(&snapshot, &environment);
+        if evidence.wants_origin.is_empty() {
+            return evidence;
         }
         let origin_of_every_app_asked_about =
-            report.wants_origin.iter().map(|app| (app.clone(), ports.processes.provenance(app))).collect();
+            evidence.wants_origin.iter().map(|app| (app.clone(), ports.processes.origin_of(app))).collect();
         self.session.learn(origin_of_every_app_asked_about)
     }
 }

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use crate::blind_spot::BlindSpot;
-use crate::evidence::{AiFinding, Assessment};
+use crate::evidence::{AiFinding, Usage};
 use crate::focus_stretch::FocusStretch;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -17,14 +17,14 @@ pub struct SessionEvidence {
 #[derive(Debug, Clone, PartialEq)]
 pub struct AppOverTheSession {
     pub name: String,
-    pub usage: Assessment,
-    pub seconds_by_usage: BTreeMap<Assessment, u32>,
+    pub usage: Usage,
+    pub seconds_by_usage: BTreeMap<Usage, u32>,
     pub microphone_seconds: u32,
     pub finding: Option<AiFinding>,
 }
 
 impl AppOverTheSession {
-    pub fn seconds_in(&self, usage: Assessment) -> u32 {
+    pub fn seconds_in(&self, usage: Usage) -> u32 {
         self.seconds_by_usage.get(&usage).copied().unwrap_or(0)
     }
 }

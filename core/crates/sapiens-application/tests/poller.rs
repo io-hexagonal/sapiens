@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_application::{JudgeSession, Poller, Ports};
-use sapiens_domain::{Assessment, ConcludeRefusal, Level, Report};
+use sapiens_domain::{ConcludeRefusal, EvidenceThisSecond, FindingLevel, Usage};
 
 fn poller_for(machine: &ReplayMachine) -> Poller {
     let ports = Ports {
@@ -16,11 +16,11 @@ fn poller_for(machine: &ReplayMachine) -> Poller {
     Poller::new(Box::new(JudgeSession::new()), ports)
 }
 
-fn play(scenario: &str, counters_start: u32) -> Report {
-    let machine = ReplayMachine::new(Scenario::from_json(scenario).unwrap()).with_counters_starting_at(counters_start);
+fn play(scenario: &str, totals_start: u32) -> EvidenceThisSecond {
+    let machine = ReplayMachine::new(&Scenario::from_json(scenario).unwrap()).with_totals_starting_at(totals_start);
     let mut poller = poller_for(&machine);
-    poller.start();
-    let mut report = Report::default();
+    poller.start_without_an_opening();
+    let mut report = EvidenceThisSecond::default();
     while machine.advance() {
         report = poller.tick();
     }
@@ -45,7 +45,7 @@ const AGENT: &str = r#"{
 fn a_tick_turns_what_the_ports_say_into_verdicts() {
     let report = play(AGENT, 0);
     let terminal = report.apps.iter().find(|app| app.name == "Terminal").unwrap();
-    assert_eq!(terminal.assessment, Assessment::ActiveUse);
+    assert_eq!(terminal.assessment, Usage::ActiveUse);
     assert!(terminal.is_bundled_app);
     assert!(terminal.leaves.iter().any(|leaf| leaf.detail.contains("60 keys")), "{:?}", terminal.leaves);
     assert_eq!(report.not_covered.len(), 1, "the second display is not covered");
@@ -58,8 +58,8 @@ fn questions_about_origins_are_answered_within_the_same_tick() {
     assert_eq!(report.wants_origin, Vec::<String>::new());
     let level =
         |name: &str| report.apps.iter().find(|app| app.name == name).and_then(|app| app.ai.as_ref()).map(|ai| ai.level);
-    assert_eq!(level("Overlay"), Some(Level::HiddenAssistant));
-    assert_eq!(level("engine"), Some(Level::HiddenAssistant));
+    assert_eq!(level("Overlay"), Some(FindingLevel::HiddenAssistant));
+    assert_eq!(level("engine"), Some(FindingLevel::HiddenAssistant));
     assert_eq!(level("Terminal"), None);
 }
 
@@ -73,7 +73,7 @@ fn only_input_since_the_session_began_is_counted() {
 #[test]
 fn a_session_begun_through_the_poller_is_concluded_with_its_report() {
     let scenario = Scenario::from_json(AGENT).unwrap();
-    let machine = ReplayMachine::new(scenario.clone()).with_counters_starting_at(1_000_000);
+    let machine = ReplayMachine::new(&scenario).with_totals_starting_at(1_000_000);
     let mut poller = poller_for(&machine);
     assert_eq!(poller.conclude(scenario.closing.clone()), Err(ConcludeRefusal::NotBegun));
 

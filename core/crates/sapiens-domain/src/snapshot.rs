@@ -76,21 +76,16 @@ impl Default for SecondSnapshot {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
-pub struct SessionContext {
+pub struct Environment {
     pub can_read_keyboard_focus: bool,
     pub display_count: u32,
     pub is_mirrored: bool,
     pub is_virtual_machine: bool,
 }
 
-impl Default for SessionContext {
+impl Default for Environment {
     fn default() -> Self {
-        SessionContext {
-            can_read_keyboard_focus: true,
-            display_count: 1,
-            is_mirrored: false,
-            is_virtual_machine: false,
-        }
+        Environment { can_read_keyboard_focus: true, display_count: 1, is_mirrored: false, is_virtual_machine: false }
     }
 }
 
@@ -116,13 +111,13 @@ mod tests {
     fn a_misspelt_field_is_refused_rather_than_read_as_nothing_seen() {
         assert!(serde_json::from_str::<SecondSnapshot>(r#"{"focussedApp": "Editor"}"#).is_err());
         assert!(serde_json::from_str::<WindowFact>(r#"{"app": "Editor", "isHiddenFromCapture ": true}"#).is_err());
-        assert!(serde_json::from_str::<SessionContext>(r#"{"displays": 2}"#).is_err());
+        assert!(serde_json::from_str::<Environment>(r#"{"displays": 2}"#).is_err());
     }
 
     #[test]
-    fn a_default_context_has_nothing_out_of_view() {
-        let context: SessionContext = serde_json::from_str("{}").unwrap();
-        assert!(context.can_read_keyboard_focus);
-        assert_eq!(context.display_count, 1);
+    fn a_default_environment_has_nothing_out_of_view() {
+        let environment: Environment = serde_json::from_str("{}").unwrap();
+        assert!(environment.can_read_keyboard_focus);
+        assert_eq!(environment.display_count, 1);
     }
 }

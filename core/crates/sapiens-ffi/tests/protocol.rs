@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use std::ffi::CStr;
+mod common;
+
+use common::{reply_read_then_freed, value};
 
 use sapiens_domain::{
-    BlindSpot, ConcludeRefusal, EndedBy, Policy, Provenance, Report, SecondSnapshot, SessionClosing, SessionContext,
-    SessionOpening, SessionReport, Signature,
+    BlindSpot, ConcludeRefusal, EndedBy, Environment, EvidenceThisSecond, Origin, Policy, SecondSnapshot,
+    SessionClosing, SessionOpening, SessionReport, Signature,
 };
 use sapiens_ffi::{
     begin_json, begin_raw, conclude_json, conclude_raw, free_session, free_string, into_raw, learn_json, learn_raw,
@@ -13,8 +15,8 @@ use sapiens_ports::driving::EvidenceSession;
 
 #[derive(Default)]
 struct Recorder {
-    observed: Vec<(SecondSnapshot, SessionContext)>,
-    learned: Vec<(String, Provenance)>,
+    observed: Vec<(SecondSnapshot, Environment)>,
+    learned: Vec<(String, Origin)>,
     begun: Vec<SessionOpening>,
     concluded: Vec<SessionClosing>,
     resets: u32,
@@ -31,16 +33,16 @@ impl EvidenceSession for Recorder {
         self.begun.push(opening);
     }
 
-    fn observe(&mut self, snapshot: &SecondSnapshot, context: &SessionContext) -> Report {
+    fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
         assert!(!self.panic_on_observe, "told to fail");
-        self.observed.push((snapshot.clone(), context.clone()));
+        self.observed.push((snapshot.clone(), environment.clone()));
         let seen = BlindSpot { what: format!("seen {}", self.observed.len()), detail: String::new() };
-        Report { not_covered: vec![seen], ..Report::default() }
+        EvidenceThisSecond { not_covered: vec![seen], ..EvidenceThisSecond::default() }
     }
 
-    fn learn(&mut self, origins: Vec<(String, Provenance)>) -> Report {
+    fn learn(&mut self, origins: Vec<(String, Origin)>) -> EvidenceThisSecond {
         self.learned.extend(origins);
-        Report { wants_origin: vec![], ..Report::default() }
+        EvidenceThisSecond { wants_origin: vec![], ..EvidenceThisSecond::default() }
     }
 
     fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
@@ -52,9 +54,11 @@ impl EvidenceSession for Recorder {
     }
 }
 
-const INVITATION: &str = r#"{"version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind",
-    "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z",
-    "minutes": 45, "policy": "allowedIfDisclosed", "level": "full"}"#;
+fn invitation() -> String {
+    include_str!("../../../fixtures/formats/invitation.json")
+        .replace("\"notAllowed\"", "\"allowedIfDisclosed\"")
+        .replace("\"standard\"", "\"full\"")
+}
 
 const REPORT_OF_AN_EMPTY_REHEARSAL: &str = r#"{"version": 1, "invitation": null,
     "session": {"startedAt": "2026-12-03T18:00:00Z", "endedAt": "2026-12-03T18:10:00Z", "endedBy": "candidate",
@@ -64,11 +68,7 @@ const REPORT_OF_AN_EMPTY_REHEARSAL: &str = r#"{"version": 1, "invitation": null,
 const CONCLUDE: &str = r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule"}"#;
 
 fn begin_under_the_invitation() -> String {
-    format!(r#"{{"invitation": {INVITATION}, "startedAt": "2026-12-04T10:02:11Z", "isRehearsal": false}}"#)
-}
-
-fn value(json: &str) -> serde_json::Value {
-    serde_json::from_str(json).expect("the reply is JSON")
+    format!(r#"{{"invitation": {}, "startedAt": "2026-12-04T10:02:11Z", "isRehearsal": false}}"#, invitation())
 }
 
 #[test]
@@ -85,10 +85,10 @@ fn observe_decodes_the_snapshot_and_wraps_the_report() {
 }
 
 #[test]
-fn observe_uses_a_default_context_when_none_is_sent() {
+fn observe_uses_a_default_environment_when_none_is_sent() {
     let mut session = Recorder::default();
     observe_json(&mut session, r#"{"snapshot": {}}"#);
-    assert_eq!(session.observed[0].1, SessionContext::default());
+    assert_eq!(session.observed[0].1, Environment::default());
 }
 
 #[test]
@@ -131,7 +131,7 @@ fn begin_decodes_the_invitation_and_the_start_and_answers_with_the_session_it_be
     let reply = value(&begin_json(&mut session, &begin_under_the_invitation()));
     assert_eq!(reply["session"]["startedAt"], "2026-12-04T10:02:11Z");
     assert_eq!(reply["session"]["isRehearsal"], false);
-    assert_eq!(reply["session"]["invitation"], value(INVITATION));
+    assert_eq!(reply["session"]["invitation"], value(&invitation()));
     let begun = &session.begun[0];
     assert_eq!(begun.invitation().unwrap().policy(), Policy::AllowedIfDisclosed);
     assert_eq!(begun.started_at().as_str(), "2026-12-04T10:02:11Z");
@@ -201,13 +201,6 @@ fn conclude_refuses_a_request_the_format_does_not_allow() {
         assert!(reply["error"].as_str().unwrap().contains("the conclude request is not valid"), "{request}");
     }
     assert_eq!(session.concluded.len(), 0);
-}
-
-fn reply_read_then_freed(pointer: *mut std::ffi::c_char) -> serde_json::Value {
-    assert!(!pointer.is_null(), "a reply is always returned");
-    let text = unsafe { CStr::from_ptr(pointer) }.to_str().unwrap().to_owned();
-    unsafe { free_string(pointer) };
-    value(&text)
 }
 
 #[test]

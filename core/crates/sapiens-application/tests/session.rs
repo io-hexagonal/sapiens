@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use sapiens_application::JudgeSession;
 use sapiens_domain::{
-    ConcludeRefusal, EndedBy, Invitation, OriginsWanted, Provenance, SecondSnapshot, SessionClosing, SessionContext,
-    SessionOpening, Signature, UtcTimestamp, WindowFact,
+    ConcludeRefusal, EndedBy, Environment, Origin, OriginsWanted, SecondSnapshot, SessionClosing, SessionOpening,
+    Signature, UtcTimestamp, WindowFact,
 };
 use sapiens_ports::driving::EvidenceSession;
 
@@ -11,13 +11,10 @@ fn at(time: &str) -> UtcTimestamp {
 }
 
 fn invited_under(policy: &str) -> SessionOpening {
-    let invitation: Invitation = serde_json::from_str(&format!(
-        r#"{{"version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "interviewer": "Dana Okafor",
-            "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45,
-            "policy": "{policy}", "level": "standard"}}"#
-    ))
-    .unwrap();
-    SessionOpening::invited(invitation, at("2026-12-04T10:02:11Z"))
+    let mut invitation: serde_json::Value =
+        serde_json::from_str(include_str!("../../../fixtures/formats/invitation.json")).unwrap();
+    invitation["policy"] = policy.into();
+    SessionOpening::invited(serde_json::from_value(invitation).unwrap(), at("2026-12-04T10:02:11Z"))
 }
 
 fn on_schedule() -> SessionClosing {
@@ -36,7 +33,7 @@ fn a_hidden_window_of(app: &str) -> SecondSnapshot {
 
 fn observe(session: &mut JudgeSession, seconds: usize, snapshot: &SecondSnapshot) {
     for _ in 0..seconds {
-        session.observe(snapshot, &SessionContext::default());
+        session.observe(snapshot, &Environment::default());
     }
 }
 
@@ -66,7 +63,7 @@ fn a_concluded_session_is_over_and_nothing_of_it_is_kept() {
     observe(&mut session, 30, &a_window_of("Browser"));
     assert!(session.conclude(on_schedule()).is_ok());
     assert_eq!(session.conclude(on_schedule()), Err(ConcludeRefusal::NotBegun));
-    let next = session.observe(&a_window_of("Editor"), &SessionContext::default());
+    let next = session.observe(&a_window_of("Editor"), &Environment::default());
     assert_eq!(next.apps.len(), 1, "the browser of the concluded session is gone");
 }
 
@@ -82,6 +79,18 @@ fn beginning_a_session_forgets_the_one_before() {
 }
 
 #[test]
+fn resetting_a_session_forgets_what_it_saw_and_the_origins_it_learned() {
+    let mut session = JudgeSession::new();
+    observe(&mut session, 15, &a_hidden_window_of("Helper"));
+    session.learn(vec![("Helper".to_string(), Origin { signature: Signature::Developer, ..Origin::default() })]);
+    session.reset();
+
+    let first = session.observe(&a_hidden_window_of("Helper"), &Environment::default());
+    assert_eq!(first.wants_origin, ["Helper"], "the origin learned before the reset is gone");
+    assert_eq!(first.apps[0].totals.iter().map(|total| total.seconds).sum::<u32>(), 1, "and so are its seconds");
+}
+
+#[test]
 fn a_refused_conclusion_leaves_the_session_running_until_the_origin_is_learned() {
     let mut session = JudgeSession::new();
     session.begin(invited_under("notAllowed"));
@@ -89,7 +98,7 @@ fn a_refused_conclusion_leaves_the_session_running_until_the_origin_is_learned()
     let refusal = session.conclude(on_schedule()).unwrap_err();
     assert_eq!(refusal, ConcludeRefusal::OriginsWanted(OriginsWanted(vec!["Helper".to_string()])));
 
-    let installed = Provenance { signature: Signature::Developer, ..Provenance::default() };
+    let installed = Origin { signature: Signature::Developer, ..Origin::default() };
     session.learn(vec![("Helper".to_string(), installed)]);
     assert_eq!(session.conclude(on_schedule()).unwrap().session.seconds_covered, 30);
 }

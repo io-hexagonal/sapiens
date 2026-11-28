@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use adapter_replay::{ReplayMachine, Scenario};
-use sapiens_domain::{EndedBy, EvidenceJudge, InputCounts, Invitation, Policy, Report, SessionReport, Signature};
+use sapiens_domain::{
+    EndedBy, EvidenceJudge, EvidenceThisSecond, InputCounts, Invitation, Policy, SessionReport, Signature,
+};
 use sapiens_ports::driven::{FocusSource, InputSource, NetworkFeed, ProcessSource, WindowSource};
 
 const TWO_STEPS: &str = r#"{
@@ -54,7 +56,7 @@ fn apps_the_scenario_does_not_mention_are_ordinary_signed_apps() {
 
 #[test]
 fn the_machine_shows_one_second_at_a_time_and_then_ends() {
-    let mut machine = ReplayMachine::new(scenario());
+    let mut machine = ReplayMachine::new(&scenario());
     assert_eq!(machine.on_screen(), [], "nothing is shown before the first second");
     assert!(machine.advance());
     let windows = machine.on_screen();
@@ -64,13 +66,13 @@ fn the_machine_shows_one_second_at_a_time_and_then_ends() {
         assert!(machine.advance());
     }
     assert_eq!(machine.on_screen(), [], "the last second has no windows");
-    assert!(!machine.is_receiving());
+    assert!(!machine.is_network_visible());
     assert!(!machine.advance(), "the scenario is over");
 }
 
 #[test]
 fn each_app_keeps_one_process_id_across_ports_and_clones() {
-    let mut windows = ReplayMachine::new(scenario());
+    let mut windows = ReplayMachine::new(&scenario());
     let mut focus = windows.clone();
     let mut processes = windows.clone();
     windows.advance();
@@ -85,15 +87,15 @@ fn each_app_keeps_one_process_id_across_ports_and_clones() {
 
 #[test]
 fn input_totals_grow_by_each_seconds_counts_from_wherever_they_started() {
-    let mut machine = ReplayMachine::new(scenario()).with_counters_starting_at(1_000_000);
-    let before = machine.counters();
+    let mut machine = ReplayMachine::new(&scenario()).with_totals_starting_at(1_000_000);
+    let before = machine.totals();
     machine.advance();
-    assert_eq!(machine.counters().since(&before), InputCounts { keys: 3, clicks: 0, scrolls: 0 });
+    assert_eq!(machine.totals().since(&before), InputCounts { keys: 3, clicks: 0, scrolls: 0 });
 }
 
 #[test]
 fn a_seconds_connections_are_handed_out_once() {
-    let mut machine = ReplayMachine::new(scenario());
+    let mut machine = ReplayMachine::new(&scenario());
     machine.advance();
     assert_eq!(machine.drain().len(), 1);
     assert!(machine.drain().is_empty());
@@ -102,9 +104,9 @@ fn a_seconds_connections_are_handed_out_once() {
 }
 
 #[test]
-fn check_reports_every_mismatch_in_words() {
+fn check_evidence_this_second_reports_every_mismatch_in_words() {
     let scenario = scenario();
-    let failures = scenario.check(&Report::default());
+    let failures = scenario.check_evidence_this_second(&EvidenceThisSecond::default());
     assert_eq!(failures.len(), 2, "{failures:?}");
     assert!(failures.iter().any(|line| line.contains("Helper") && line.contains("missing")));
     assert!(failures.iter().any(|line| line.contains("expected not covered: [\"Network connections\"]")));
@@ -113,7 +115,7 @@ fn check_reports_every_mismatch_in_words() {
 fn judged(scenario: &Scenario) -> EvidenceJudge {
     let mut judge = EvidenceJudge::new();
     for frame in scenario.frames() {
-        let report = judge.observe(&frame.snapshot, &frame.context);
+        let report = judge.observe(&frame.snapshot, &frame.environment);
         judge.learn(report.wants_origin.into_iter().map(|app| (app.clone(), scenario.origin_of(&app))));
     }
     judge
@@ -130,14 +132,13 @@ fn a_scenario_that_states_no_session_is_a_rehearsal_with_no_invitation_that_ends
 #[test]
 fn a_scenario_can_state_how_its_session_begins_and_is_concluded() {
     let session = r#""session": {
-        "begin": {"invitation": {"version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind",
-                                 "interviewer": "Dana Okafor", "title": "Senior engineer interview",
-                                 "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "allowed",
-                                 "level": "standard"},
+        "begin": {"invitation": INVITATION,
                   "startedAt": "2026-12-04T10:02:11Z", "isRehearsal": false},
         "conclude": {"endedAt": "2026-12-04T10:20:00Z", "endedBy": "candidate"}},
       "steps":"#;
-    let scenario = Scenario::from_json(&TWO_STEPS.replace("\"steps\":", session)).unwrap();
+    let invitation = include_str!("../../../fixtures/formats/invitation.json").replace("\"notAllowed\"", "\"allowed\"");
+    let session = session.replace("INVITATION", &invitation);
+    let scenario = Scenario::from_json(&TWO_STEPS.replace("\"steps\":", &session)).unwrap();
     assert!(!scenario.opening.is_rehearsal());
     assert_eq!(scenario.opening.invitation().map(Invitation::policy), Some(Policy::Allowed));
     assert_eq!(scenario.closing.ended_by, EndedBy::Candidate);
@@ -147,18 +148,18 @@ fn a_scenario_can_state_how_its_session_begins_and_is_concluded() {
 }
 
 #[test]
-fn check_concluded_passes_a_report_that_meets_the_expectations() {
+fn check_session_report_passes_a_report_that_meets_the_expectations() {
     let scenario = scenario();
     let report = SessionReport::of(
         &scenario.opening,
         scenario.closing.clone(),
         judged(&scenario).evidence_over_the_session().unwrap(),
     );
-    assert_eq!(scenario.check_concluded(&report), Vec::<String>::new());
+    assert_eq!(scenario.check_session_report(&report), Vec::<String>::new());
 }
 
 #[test]
-fn check_concluded_reports_every_mismatch_in_words() {
+fn check_session_report_reports_every_mismatch_in_words() {
     let stricter = TWO_STEPS.replace(
         r#""report": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}"#,
         r#""report": {"secondsCovered": 14, "hasInvitation": true, "isRehearsal": false, "endedBy": "candidate",
@@ -172,7 +173,7 @@ fn check_concluded_reports_every_mismatch_in_words() {
         scenario.closing.clone(),
         judged(&scenario).evidence_over_the_session().unwrap(),
     );
-    let failures = scenario.check_concluded(&report);
+    let failures = scenario.check_session_report(&report);
     let expected = [
         "report: expected an invitation: true, found false",
         "report: expected a rehearsal: false, found true",

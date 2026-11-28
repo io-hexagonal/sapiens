@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use serde::{Deserialize, Serialize};
 
-use crate::evidence::Level;
+use crate::evidence::FindingLevel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,10 +12,11 @@ pub enum Policy {
 }
 
 impl Policy {
-    pub fn allows(self, level: Level) -> bool {
+    pub fn allows(self, level: FindingLevel) -> bool {
         match (self, level) {
-            (Policy::AllowedIfDisclosed | Policy::Allowed, Level::AiUse) => true,
-            (Policy::NotAllowed, Level::AiUse) | (_, Level::Suspected | Level::HiddenAssistant) => false,
+            (Policy::AllowedIfDisclosed | Policy::Allowed, FindingLevel::AiUse) => true,
+            (Policy::NotAllowed, FindingLevel::AiUse)
+            | (_, FindingLevel::Suspected | FindingLevel::HiddenAssistant) => false,
         }
     }
 }
@@ -28,16 +29,35 @@ mod tests {
 
     #[test]
     fn ai_in_the_open_is_within_every_policy_that_allows_ai() {
-        assert!(!Policy::NotAllowed.allows(Level::AiUse));
-        assert!(Policy::AllowedIfDisclosed.allows(Level::AiUse));
-        assert!(Policy::Allowed.allows(Level::AiUse));
+        assert!(!Policy::NotAllowed.allows(FindingLevel::AiUse));
+        assert!(Policy::AllowedIfDisclosed.allows(FindingLevel::AiUse));
+        assert!(Policy::Allowed.allows(FindingLevel::AiUse));
     }
 
     #[test]
     fn a_tool_kept_out_of_sight_is_never_within_policy() {
         for policy in EVERY_POLICY {
-            assert!(!policy.allows(Level::Suspected), "{policy:?}");
-            assert!(!policy.allows(Level::HiddenAssistant), "{policy:?}");
+            assert!(!policy.allows(FindingLevel::Suspected), "{policy:?}");
+            assert!(!policy.allows(FindingLevel::HiddenAssistant), "{policy:?}");
+        }
+    }
+
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Placement {
+        policy: Policy,
+        level: FindingLevel,
+        is_within_policy: bool,
+    }
+
+    #[test]
+    fn every_finding_is_placed_as_the_shared_policy_table_says() {
+        let table: Vec<Placement> =
+            serde_json::from_str(include_str!("../../../fixtures/formats/policy-table.json")).unwrap();
+        assert_eq!(table.len(), 9, "three policies by three levels of finding");
+        for placement in table {
+            let Placement { policy, level, is_within_policy } = placement;
+            assert_eq!(policy.allows(level), is_within_policy, "{level:?} under {policy:?}");
         }
     }
 

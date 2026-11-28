@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+mod common;
+
+use common::{installed, window};
 use sapiens_domain::{
-    AppReport, Assessment, ConnectionBurst, EndedBy, EvidenceJudge, InputCounts, Invitation, Level, OriginsWanted,
-    Provenance, SecondSnapshot, SessionClosing, SessionContext, SessionOpening, SessionReport, Signature, UtcTimestamp,
-    WindowFact,
+    AppReport, ConnectionBurst, EndedBy, Environment, EvidenceJudge, FindingLevel, InputCounts, Invitation,
+    OriginsWanted, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Usage, UtcTimestamp, WindowFact,
 };
 
+const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
+
 fn invitation_with_policy(policy: &str) -> Invitation {
-    let json = format!(
-        r#"{{"version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "interviewer": "Dana Okafor",
-            "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45,
-            "policy": "{policy}", "level": "standard"}}"#
-    );
-    serde_json::from_str(&json).unwrap()
+    let mut invitation: serde_json::Value = serde_json::from_str(INVITATION_AS_SPECIFIED).unwrap();
+    invitation["policy"] = policy.into();
+    serde_json::from_value(invitation).unwrap()
 }
 
 fn at(time: &str) -> UtcTimestamp {
@@ -24,14 +25,6 @@ fn invited_under(policy: &str) -> SessionOpening {
 
 fn on_schedule() -> SessionClosing {
     SessionClosing { ended_at: at("2026-12-04T10:45:00Z"), ended_by: EndedBy::Schedule }
-}
-
-fn installed() -> Provenance {
-    Provenance { signature: Signature::Developer, ..Provenance::default() }
-}
-
-fn window(app: &str) -> WindowFact {
-    WindowFact { app: app.into(), width: 800.0, height: 800.0, ..WindowFact::default() }
 }
 
 fn typing_in(app: &str) -> SecondSnapshot {
@@ -59,9 +52,9 @@ fn hiding_an_assistant(app: &str) -> SecondSnapshot {
     }
 }
 
-fn observe(judge: &mut EvidenceJudge, seconds: usize, snapshot: &SecondSnapshot, context: &SessionContext) {
+fn observe(judge: &mut EvidenceJudge, seconds: usize, snapshot: &SecondSnapshot, environment: &Environment) {
     for _ in 0..seconds {
-        let report = judge.observe(snapshot, context);
+        let report = judge.observe(snapshot, environment);
         judge.learn(report.wants_origin.into_iter().map(|app| (app, installed())));
     }
 }
@@ -72,8 +65,12 @@ fn reported(judge: &EvidenceJudge, opening: &SessionOpening, closing: SessionClo
 
 fn session_of(opening: &SessionOpening, seconds: usize, snapshot: &SecondSnapshot) -> SessionReport {
     let mut judge = EvidenceJudge::new();
-    observe(&mut judge, seconds, snapshot, &SessionContext::default());
+    observe(&mut judge, seconds, snapshot, &Environment::default());
     reported(&judge, opening, on_schedule())
+}
+
+fn seconds_in(app: &AppReport, usage: Usage) -> u32 {
+    app.seconds_by_usage.iter().filter(|total| total.usage == usage).map(|total| total.seconds).sum()
 }
 
 fn seconds_in_every_use(app: &AppReport) -> u32 {
@@ -99,7 +96,7 @@ fn the_report_carries_the_invitation_and_the_times_the_host_gave() {
 #[test]
 fn seconds_covered_counts_the_seconds_observed_and_nothing_else() {
     let mut judge = EvidenceJudge::new();
-    observe(&mut judge, 42, &typing_in("Editor"), &SessionContext::default());
+    observe(&mut judge, 42, &typing_in("Editor"), &Environment::default());
     judge.learn([("Editor".to_string(), installed())]);
     assert_eq!(reported(&judge, &invited_under("allowed"), on_schedule()).session.seconds_covered, 42);
 }
@@ -115,7 +112,7 @@ fn a_session_with_nothing_observed_concludes_with_an_empty_report() {
 fn ai_in_the_open_is_within_policy_only_where_the_interviewer_allowed_ai() {
     let within = |policy: &str| {
         let report = session_of(&invited_under(policy), 60, &chatting_in_the_open("Browser"));
-        assert_eq!(report.apps[0].finding.as_ref().unwrap().level, Level::AiUse);
+        assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::AiUse);
         is_within_policy(&report, "Browser")
     };
     assert_eq!(within("notAllowed"), Some(false));
@@ -127,7 +124,7 @@ fn ai_in_the_open_is_within_policy_only_where_the_interviewer_allowed_ai() {
 fn a_hidden_assistant_is_outside_every_policy() {
     for policy in ["notAllowed", "allowedIfDisclosed", "allowed"] {
         let report = session_of(&invited_under(policy), 30, &hiding_an_assistant("Helper"));
-        assert_eq!(report.apps[0].finding.as_ref().unwrap().level, Level::HiddenAssistant);
+        assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
         assert_eq!(is_within_policy(&report, "Helper"), Some(false), "{policy}");
     }
 }
@@ -170,14 +167,14 @@ fn microphone_seconds_and_seconds_by_usage_are_counted_per_app() {
         ..typing_in("Editor")
     };
     let mut judge = EvidenceJudge::new();
-    observe(&mut judge, 40, &in_a_call, &SessionContext::default());
-    observe(&mut judge, 20, &typing_in("Editor"), &SessionContext::default());
+    observe(&mut judge, 40, &in_a_call, &Environment::default());
+    observe(&mut judge, 20, &typing_in("Editor"), &Environment::default());
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
 
     let editor = report.apps.iter().find(|app| app.name == "Editor").unwrap();
-    assert_eq!(editor.usage, Assessment::ActiveUse);
+    assert_eq!(editor.usage, Usage::ActiveUse);
     assert_eq!(editor.usage_label, "In active use");
-    assert_eq!(editor.seconds_in(Assessment::ActiveUse), 60);
+    assert_eq!(seconds_in(editor, Usage::ActiveUse), 60);
     assert_eq!(editor.seconds_by_usage[0].label, "In active use");
     assert_eq!(editor.microphone_seconds, 0);
 
@@ -189,8 +186,8 @@ fn microphone_seconds_and_seconds_by_usage_are_counted_per_app() {
 #[test]
 fn apps_are_listed_most_actively_used_over_the_session_first() {
     let mut judge = EvidenceJudge::new();
-    observe(&mut judge, 40, &typing_in("Editor"), &SessionContext::default());
-    observe(&mut judge, 10, &typing_in("Browser"), &SessionContext::default());
+    observe(&mut judge, 40, &typing_in("Editor"), &Environment::default());
+    observe(&mut judge, 10, &typing_in("Browser"), &Environment::default());
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     let names: Vec<&str> = report.apps.iter().map(|app| app.name.as_str()).collect();
     assert_eq!(names, ["Editor", "Browser"], "the app in use when the session ended is not listed first for that");
@@ -199,15 +196,15 @@ fn apps_are_listed_most_actively_used_over_the_session_first() {
 #[test]
 fn an_app_forgotten_after_going_quiet_is_still_in_the_report_with_its_seconds() {
     let mut judge = EvidenceJudge::new();
-    observe(&mut judge, 30, &typing_in("Notes"), &SessionContext::default());
-    observe(&mut judge, 300, &typing_in("Editor"), &SessionContext::default());
-    let live = judge.observe(&typing_in("Editor"), &SessionContext::default());
+    observe(&mut judge, 30, &typing_in("Notes"), &Environment::default());
+    observe(&mut judge, 300, &typing_in("Editor"), &Environment::default());
+    let live = judge.observe(&typing_in("Editor"), &Environment::default());
     assert!(live.apps.iter().all(|app| app.name != "Notes"), "forgotten while the session runs");
 
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     let notes = report.apps.iter().find(|app| app.name == "Notes").unwrap();
-    assert_eq!(notes.usage, Assessment::Idle);
-    assert!(notes.seconds_in(Assessment::ActiveUse) >= 30);
+    assert_eq!(notes.usage, Usage::Idle);
+    assert!(seconds_in(notes, Usage::ActiveUse) >= 30);
     assert_eq!(seconds_in_every_use(notes), 149, "every second it was known for, until it was forgotten");
     assert_eq!(notes.finding, None);
 }
@@ -215,23 +212,23 @@ fn an_app_forgotten_after_going_quiet_is_still_in_the_report_with_its_seconds() 
 #[test]
 fn an_app_that_comes_back_after_being_forgotten_keeps_the_seconds_from_before() {
     let mut judge = EvidenceJudge::new();
-    observe(&mut judge, 30, &typing_in("Notes"), &SessionContext::default());
-    observe(&mut judge, 300, &typing_in("Editor"), &SessionContext::default());
-    observe(&mut judge, 20, &typing_in("Notes"), &SessionContext::default());
+    observe(&mut judge, 30, &typing_in("Notes"), &Environment::default());
+    observe(&mut judge, 300, &typing_in("Editor"), &Environment::default());
+    observe(&mut judge, 20, &typing_in("Notes"), &Environment::default());
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     let all_named_notes: Vec<_> = report.apps.iter().filter(|app| app.name == "Notes").collect();
     assert_eq!(all_named_notes.len(), 1);
     assert_eq!(seconds_in_every_use(all_named_notes[0]), 149 + 20);
-    assert_eq!(all_named_notes[0].usage, Assessment::ActiveUse);
+    assert_eq!(all_named_notes[0].usage, Usage::ActiveUse);
 }
 
 #[test]
 fn the_timeline_merges_consecutive_seconds_and_leaves_out_seconds_with_no_app_in_focus() {
     let mut judge = EvidenceJudge::new();
-    observe(&mut judge, 20, &typing_in("Meeting"), &SessionContext::default());
-    observe(&mut judge, 30, &typing_in("Editor"), &SessionContext::default());
-    observe(&mut judge, 10, &SecondSnapshot::default(), &SessionContext::default());
-    observe(&mut judge, 15, &typing_in("Editor"), &SessionContext::default());
+    observe(&mut judge, 20, &typing_in("Meeting"), &Environment::default());
+    observe(&mut judge, 30, &typing_in("Editor"), &Environment::default());
+    observe(&mut judge, 10, &SecondSnapshot::default(), &Environment::default());
+    observe(&mut judge, 15, &typing_in("Editor"), &Environment::default());
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     let stretches: Vec<(&str, u64, u64)> =
         report.timeline.iter().map(|stretch| (stretch.app.as_str(), stretch.from_second, stretch.to_second)).collect();
@@ -241,10 +238,10 @@ fn the_timeline_merges_consecutive_seconds_and_leaves_out_seconds_with_no_app_in
 
 #[test]
 fn what_was_not_covered_at_any_time_is_in_the_report_with_how_long_it_lasted() {
-    let two_displays = SessionContext { display_count: 2, ..SessionContext::default() };
+    let two_displays = Environment { display_count: 2, ..Environment::default() };
     let mut judge = EvidenceJudge::new();
     observe(&mut judge, 90, &typing_in("Editor"), &two_displays);
-    observe(&mut judge, 30, &typing_in("Editor"), &SessionContext::default());
+    observe(&mut judge, 30, &typing_in("Editor"), &Environment::default());
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     assert_eq!(report.not_covered.len(), 1);
     assert_eq!(report.not_covered[0].what, "A second display");
@@ -255,7 +252,7 @@ fn what_was_not_covered_at_any_time_is_in_the_report_with_how_long_it_lasted() {
 fn evidence_is_withheld_while_an_origin_is_wanted_so_no_finding_is_left_out() {
     let mut judge = EvidenceJudge::new();
     for _ in 0..30 {
-        judge.observe(&hiding_an_assistant("Helper"), &SessionContext::default());
+        judge.observe(&hiding_an_assistant("Helper"), &Environment::default());
     }
     let refusal = judge.evidence_over_the_session().unwrap_err();
     assert_eq!(refusal, OriginsWanted(vec!["Helper".to_string()]));
@@ -263,7 +260,7 @@ fn evidence_is_withheld_while_an_origin_is_wanted_so_no_finding_is_left_out() {
 
     judge.learn([("Helper".to_string(), installed())]);
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
-    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, Level::HiddenAssistant);
+    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
 }
 
 #[test]

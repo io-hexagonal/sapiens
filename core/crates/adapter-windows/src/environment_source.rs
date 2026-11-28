@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_ports::driven::{EnvironmentFacts, EnvironmentSource};
+use sapiens_domain::Environment;
+use sapiens_ports::driven::EnvironmentSource;
 
 #[derive(Debug, Default)]
 pub struct WindowsEnvironmentSource;
@@ -11,7 +12,7 @@ impl WindowsEnvironmentSource {
 }
 
 impl EnvironmentSource for WindowsEnvironmentSource {
-    fn facts(&mut self) -> EnvironmentFacts {
-        EnvironmentFacts { can_read_keyboard_focus: false, ..EnvironmentFacts::default() }
+    fn facts(&mut self) -> Environment {
+        Environment { can_read_keyboard_focus: false, ..Environment::default() }
     }
 }

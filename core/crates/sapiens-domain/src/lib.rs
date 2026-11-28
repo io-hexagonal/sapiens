@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![forbid(unsafe_code)]
+
 pub mod base64url;
 mod blind_spot;
 mod conclude_refusal;
@@ -9,33 +11,33 @@ mod format_version;
 mod invitation;
 pub mod invitation_link;
 mod judge;
+mod listed_ai_tools;
 mod observation_level;
+mod origin;
 mod policy;
-mod provenance;
 mod required_nullable;
 mod session_closing;
 mod session_evidence;
 mod session_opening;
 mod session_report;
-mod signatures;
 mod snapshot;
 mod utc_timestamp;
 mod wording;
 
 pub use blind_spot::BlindSpot;
 pub use conclude_refusal::ConcludeRefusal;
-pub use evidence::{AiFinding, AppEvidence, Assessment, EvidenceLeaf, Level, Report, TotalSeconds};
+pub use evidence::{AiFinding, AppEvidence, EvidenceThisSecond, FindingLevel, Surface, TotalSeconds, Usage};
 pub use evidence_line::EvidenceLine;
 pub use focus_stretch::FocusStretch;
 pub use format_version::{FormatVersion, UnknownVersion};
 pub use invitation::{InvalidInvitation, Invitation};
 pub use judge::EvidenceJudge;
 pub use observation_level::ObservationLevel;
+pub use origin::{Origin, Signature};
 pub use policy::Policy;
-pub use provenance::{Provenance, Signature};
 pub use session_closing::{EndedBy, SessionClosing};
 pub use session_evidence::{AppOverTheSession, OriginsWanted, SessionEvidence};
 pub use session_opening::SessionOpening;
 pub use session_report::{AppReport, SessionFinding, SessionReport, SessionSummary, UsageSeconds};
-pub use snapshot::{ConnectionBurst, InputCounts, SecondSnapshot, SessionContext, WindowFact};
+pub use snapshot::{ConnectionBurst, Environment, InputCounts, SecondSnapshot, WindowFact};
 pub use utc_timestamp::{NotAUtcTimestamp, UtcTimestamp};

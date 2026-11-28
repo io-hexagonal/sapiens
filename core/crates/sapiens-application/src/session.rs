@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use sapiens_domain::{
-    ConcludeRefusal, EvidenceJudge, Provenance, Report, SecondSnapshot, SessionClosing, SessionContext, SessionOpening,
-    SessionReport,
+    ConcludeRefusal, Environment, EvidenceJudge, EvidenceThisSecond, Origin, SecondSnapshot, SessionClosing,
+    SessionOpening, SessionReport,
 };
 use sapiens_ports::driving::EvidenceSession;
 
@@ -26,11 +26,11 @@ impl EvidenceSession for JudgeSession {
         *self = JudgeSession { opening: Some(opening), judge: EvidenceJudge::new() };
     }
 
-    fn observe(&mut self, snapshot: &SecondSnapshot, context: &SessionContext) -> Report {
-        self.judge.observe(snapshot, context)
+    fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
+        self.judge.observe(snapshot, environment)
     }
 
-    fn learn(&mut self, origins: Vec<(String, Provenance)>) -> Report {
+    fn learn(&mut self, origins: Vec<(String, Origin)>) -> EvidenceThisSecond {
         self.judge.learn(origins)
     }
 

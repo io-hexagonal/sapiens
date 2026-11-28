@@ -71,9 +71,7 @@ impl TryFrom<SessionOpeningFields> for SessionOpening {
 mod tests {
     use super::*;
 
-    const INVITATION: &str = r#"{"version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind",
-        "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z",
-        "minutes": 45, "policy": "notAllowed", "level": "standard"}"#;
+    const INVITATION: &str = include_str!("../../../fixtures/formats/invitation.json");
 
     fn read(invitation: &str, is_rehearsal: bool) -> Result<SessionOpening, String> {
         let json = format!(
@@ -105,7 +103,7 @@ mod tests {
 
     #[test]
     fn an_invitation_that_is_not_valid_is_refused_with_the_session() {
-        let two_minutes = INVITATION.replace("45", "2");
+        let two_minutes = INVITATION.replace("\"minutes\": 45", "\"minutes\": 2");
         assert!(read(&two_minutes, false).unwrap_err().contains("minutes must be 5 to 480"));
     }
 

@@ -3,10 +3,10 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use sapiens_domain::{ConnectionBurst, Provenance};
+use sapiens_domain::{ConnectionBurst, Environment, Origin};
 use sapiens_ports::driven::{
-    AudioActivity, AudioSource, EnvironmentFacts, EnvironmentSource, FocusSource, InputCounters, InputSource,
-    NetworkFeed, ObservedWindow, Pid, ProcessSource, WindowSource,
+    AudioActivity, AudioSource, EnvironmentSource, FocusSource, InputSource, InputTotals, NetworkFeed, ObservedWindow,
+    Pid, ProcessSource, WindowSource,
 };
 
 use crate::scenario::{origin_as_told, Frame, Scenario};
@@ -14,17 +14,17 @@ use crate::scenario::{origin_as_told, Frame, Scenario};
 const FIRST_PROCESS_ID: usize = 1;
 
 #[derive(Clone)]
-#[allow(missing_debug_implementations)]
+#[expect(missing_debug_implementations)]
 pub struct ReplayMachine {
     state: Rc<RefCell<State>>,
 }
 
 struct State {
-    origins: BTreeMap<String, Provenance>,
+    origins: BTreeMap<String, Origin>,
     frames: Vec<Frame>,
     second_shown: Option<usize>,
     apps_in_order_first_seen: Vec<String>,
-    counters: InputCounters,
+    totals: InputTotals,
     has_drained_this_second: bool,
 }
 
@@ -43,14 +43,13 @@ impl State {
 }
 
 impl ReplayMachine {
-    pub fn new(scenario: Scenario) -> Self {
-        let frames = scenario.frames();
+    pub fn new(scenario: &Scenario) -> Self {
         let state = State {
-            origins: scenario.origins,
-            frames,
+            origins: scenario.origins.clone(),
+            frames: scenario.frames(),
             second_shown: None,
             apps_in_order_first_seen: Vec::new(),
-            counters: InputCounters::default(),
+            totals: InputTotals::default(),
             has_drained_this_second: false,
         };
         ReplayMachine { state: Rc::new(RefCell::new(state)) }
@@ -65,15 +64,15 @@ impl ReplayMachine {
         state.second_shown = Some(next);
         state.has_drained_this_second = false;
         let input = state.frames[next].snapshot.input;
-        state.counters.keys = state.counters.keys.saturating_add(input.keys);
-        state.counters.clicks = state.counters.clicks.saturating_add(input.clicks);
-        state.counters.scrolls = state.counters.scrolls.saturating_add(input.scrolls);
+        state.totals.keys = state.totals.keys.saturating_add(input.keys);
+        state.totals.clicks = state.totals.clicks.saturating_add(input.clicks);
+        state.totals.scrolls = state.totals.scrolls.saturating_add(input.scrolls);
         true
     }
 
     #[must_use]
-    pub fn with_counters_starting_at(self, start: u32) -> Self {
-        self.state.borrow_mut().counters = InputCounters { keys: start, clicks: start, scrolls: start };
+    pub fn with_totals_starting_at(self, start: u32) -> Self {
+        self.state.borrow_mut().totals = InputTotals { keys: start, clicks: start, scrolls: start };
         self
     }
 }
@@ -130,14 +129,14 @@ impl ProcessSource for ReplayMachine {
         self.state.borrow().frame().map(|frame| frame.snapshot.bundled_apps.clone()).unwrap_or_default()
     }
 
-    fn provenance(&mut self, app: &str) -> Provenance {
+    fn origin_of(&mut self, app: &str) -> Origin {
         origin_as_told(&self.state.borrow().origins, app)
     }
 }
 
 impl InputSource for ReplayMachine {
-    fn counters(&mut self) -> InputCounters {
-        self.state.borrow().counters
+    fn totals(&mut self) -> InputTotals {
+        self.state.borrow().totals
     }
 }
 
@@ -147,7 +146,7 @@ impl AudioSource for ReplayMachine {
         state
             .frame()
             .map(|frame| AudioActivity {
-                recording: frame.snapshot.recording_apps.clone(),
+                using_microphone: frame.snapshot.recording_apps.clone(),
                 playing: frame.snapshot.playing_apps.clone(),
             })
             .unwrap_or_default()
@@ -163,7 +162,7 @@ impl FocusSource for ReplayMachine {
 }
 
 impl NetworkFeed for ReplayMachine {
-    fn is_receiving(&mut self) -> bool {
+    fn is_network_visible(&mut self) -> bool {
         self.state.borrow().frame().is_none_or(|frame| frame.snapshot.is_network_visible)
     }
 
@@ -178,16 +177,7 @@ impl NetworkFeed for ReplayMachine {
 }
 
 impl EnvironmentSource for ReplayMachine {
-    fn facts(&mut self) -> EnvironmentFacts {
-        let state = self.state.borrow();
-        state
-            .frame()
-            .map(|frame| EnvironmentFacts {
-                can_read_keyboard_focus: frame.context.can_read_keyboard_focus,
-                display_count: frame.context.display_count,
-                is_mirrored: frame.context.is_mirrored,
-                is_virtual_machine: frame.context.is_virtual_machine,
-            })
-            .unwrap_or_default()
+    fn facts(&mut self) -> Environment {
+        self.state.borrow().frame().map(|frame| frame.environment.clone()).unwrap_or_default()
     }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use crate::provenance::Provenance;
+use crate::origin::Origin;
 
 use super::history::History;
 
@@ -14,23 +14,23 @@ pub(super) enum Tie {
 pub(super) struct Relative<'a> {
     pub name: &'a str,
     pub tie: Tie,
-    pub seen: &'a History,
+    pub history: &'a History,
 }
 
 pub(super) fn relatives_of<'a>(
     app: &str,
-    origins: &'a BTreeMap<String, Provenance>,
+    origins: &'a BTreeMap<String, Origin>,
     history: &'a BTreeMap<String, History>,
 ) -> Vec<Relative<'a>> {
     let mut relatives: Vec<Relative<'a>> = Vec::new();
     let launcher = origins.get(app).and_then(|origin| origin.launcher.as_deref()).filter(|launcher| *launcher != app);
-    if let Some((name, seen)) = launcher.and_then(|launcher| history.get_key_value(launcher)) {
-        relatives.push(Relative { name, tie: Tie::StartedIt, seen });
+    if let Some((name, history)) = launcher.and_then(|launcher| history.get_key_value(launcher)) {
+        relatives.push(Relative { name, tie: Tie::StartedIt, history });
     }
     for (name, origin) in origins {
         let is_child = name != app && origin.launcher.as_deref() == Some(app);
-        if let Some(seen) = history.get(name).filter(|_| is_child) {
-            relatives.push(Relative { name, tie: Tie::StartedByIt, seen });
+        if let Some(history) = history.get(name).filter(|_| is_child) {
+            relatives.push(Relative { name, tie: Tie::StartedByIt, history });
         }
     }
     relatives
@@ -40,13 +40,13 @@ pub(super) fn relatives_of<'a>(
 mod tests {
     use super::*;
 
-    fn started_by(launcher: &str) -> Provenance {
-        Provenance { launcher: Some(launcher.to_string()), ..Provenance::default() }
+    fn started_by(launcher: &str) -> Origin {
+        Origin { launcher: Some(launcher.to_string()), ..Origin::default() }
     }
 
-    fn world() -> (BTreeMap<String, Provenance>, BTreeMap<String, History>) {
+    fn world() -> (BTreeMap<String, Origin>, BTreeMap<String, History>) {
         let origins = BTreeMap::from([
-            ("Overlay".to_string(), Provenance::default()),
+            ("Overlay".to_string(), Origin::default()),
             ("engine".to_string(), started_by("Overlay")),
             ("ears".to_string(), started_by("Overlay")),
             ("orphan".to_string(), started_by("Gone")),

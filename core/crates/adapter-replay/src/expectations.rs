@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_domain::{AiFinding, AppEvidence, Assessment, EvidenceLine, Level, Report};
+use sapiens_domain::{AiFinding, AppEvidence, EvidenceLine, EvidenceThisSecond, FindingLevel, Usage};
 use serde::{Deserialize, Serialize};
 
 use crate::report_expectations::ReportExpectations;
@@ -22,9 +22,9 @@ pub struct Expectation {
     #[serde(default)]
     pub absent: bool,
     #[serde(default)]
-    pub ai: Option<ExpectedAi>,
+    pub ai: Option<ExpectedFinding>,
     #[serde(default)]
-    pub assessment: Option<Assessment>,
+    pub assessment: Option<Usage>,
     #[serde(default)]
     pub evidence_contains: Vec<ExpectedEvidence>,
     #[serde(default)]
@@ -49,38 +49,38 @@ impl ExpectedEvidence {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum ExpectedAi {
+pub enum ExpectedFinding {
     None,
     AiUse,
     Suspected,
     HiddenAssistant,
 }
 
-impl ExpectedAi {
-    fn describing(finding: Option<&AiFinding>) -> ExpectedAi {
+impl ExpectedFinding {
+    fn describing(finding: Option<&AiFinding>) -> ExpectedFinding {
         match finding.map(|finding| finding.level) {
-            None => ExpectedAi::None,
-            Some(Level::AiUse) => ExpectedAi::AiUse,
-            Some(Level::Suspected) => ExpectedAi::Suspected,
-            Some(Level::HiddenAssistant) => ExpectedAi::HiddenAssistant,
+            None => ExpectedFinding::None,
+            Some(FindingLevel::AiUse) => ExpectedFinding::AiUse,
+            Some(FindingLevel::Suspected) => ExpectedFinding::Suspected,
+            Some(FindingLevel::HiddenAssistant) => ExpectedFinding::HiddenAssistant,
         }
     }
 }
 
 impl Expectations {
-    pub fn unmet_by(&self, report: &Report) -> Vec<String> {
+    pub fn unmet_by(&self, evidence: &EvidenceThisSecond) -> Vec<String> {
         let mut failures: Vec<String> = Vec::new();
-        if !report.wants_origin.is_empty() {
-            failures.push(format!("questions about origins were left unanswered: {:?}", report.wants_origin));
+        if !evidence.wants_origin.is_empty() {
+            failures.push(format!("questions about origins were left unanswered: {:?}", evidence.wants_origin));
         }
         if let Some(expected) = &self.not_covered {
-            let found: Vec<&str> = report.not_covered.iter().map(|spot| spot.what.as_str()).collect();
+            let found: Vec<&str> = evidence.not_covered.iter().map(|spot| spot.what.as_str()).collect();
             if found != *expected {
                 failures.push(format!("expected not covered: {expected:?}, found {found:?}"));
             }
         }
         for expected in &self.apps {
-            let found = report.apps.iter().find(|evidence| evidence.name == expected.app);
+            let found = evidence.apps.iter().find(|app| app.name == expected.app);
             failures.extend(expected.unmet_by(found));
         }
         failures
@@ -98,10 +98,10 @@ impl Expectation {
             return vec![format!("{app}: expected to be absent, but it is in the report")];
         }
         let mut failures: Vec<String> = Vec::new();
-        if let Some(expected_ai) = self.ai {
-            let actual = ExpectedAi::describing(found.ai.as_ref());
-            if actual != expected_ai {
-                failures.push(format!("{app}: expected AI verdict {expected_ai:?}, found {actual:?}"));
+        if let Some(expected_finding) = self.ai {
+            let actual = ExpectedFinding::describing(found.ai.as_ref());
+            if actual != expected_finding {
+                failures.push(format!("{app}: expected AI finding {expected_finding:?}, found {actual:?}"));
             }
         }
         if let Some(assessment) = self.assessment {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_ports::driven::{InputCounters, InputSource};
+use sapiens_ports::driven::{InputSource, InputTotals};
 
 #[derive(Debug, Default)]
 pub struct WindowsInputSource;
@@ -11,7 +11,7 @@ impl WindowsInputSource {
 }
 
 impl InputSource for WindowsInputSource {
-    fn counters(&mut self) -> InputCounters {
-        InputCounters::default()
+    fn totals(&mut self) -> InputTotals {
+        InputTotals::default()
     }
 }
