@@ -30,8 +30,11 @@ test("the wording states the policy the interviewer chose", () => {
   assert.match(suggestedWording(sampleInvitation({ policy: "allowedIfDisclosed" }), LINK), /AI tools are allowed if they are disclosed\./);
 });
 
-test("the wording says where the report goes and that the candidate sees everything sent", () => {
-  assert.match(suggestedWording(sampleInvitation(), LINK), /goes to Dana Okafor as the session runs\. You can see everything that is sent/);
+test("the wording says the report is a file the candidate reads first and then sends, and that nothing is sent while the session runs", () => {
+  const wording = suggestedWording(sampleInvitation(), LINK);
+  assert.match(wording, /When the session ends, Sapiens saves a report as a file on your computer\. You read it first, and then you send it to Dana Okafor\./);
+  assert.match(wording, /Nothing is sent while the session runs\./);
+  assert.doesNotMatch(wording, /as the session runs|while it is sent/);
 });
 
 test("the wording says what to do when the candidate would rather not use it", () => {
@@ -42,8 +45,7 @@ test("the wording stays calm and uses none of the words Sapiens avoids", () => {
   assert.doesNotMatch(suggestedWording(sampleInvitation(), LINK), WORDS_SAPIENS_NEVER_USES);
 });
 
-test("which services apps contact is observed only at the full level", () => {
-  assert.equal(whatIsObserved("standard").some((line) => line.includes("services")), false);
-  assert.equal(whatIsObserved("full").some((line) => line.includes("services")), true);
-  assert.equal(whatIsObserved("full").length, whatIsObserved("standard").length + 1);
+test("the wording of a full invitation says that the services apps contact are observed", () => {
+  assert.match(suggestedWording(sampleInvitation({ level: "full" }), LINK), /- Which services apps contact/);
+  assert.doesNotMatch(suggestedWording(sampleInvitation({ level: "standard" }), LINK), /services apps contact/);
 });

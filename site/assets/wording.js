@@ -9,7 +9,7 @@ export function suggestedWording(invitation, link) {
     asList("What it observes:", whatIsObserved(invitation.level)),
     asList("What it never reads:", WHAT_IS_NEVER_READ),
     `Our policy for this interview: ${policyInWords(invitation.policy)}`,
-    `What Sapiens finds goes to ${invitation.interviewer} as the session runs. You can see everything that is sent, while it is sent. You can also rehearse alone beforehand: a rehearsal is sent to nobody.`,
+    `When the session ends, Sapiens saves a report as a file on your computer. You read it first, and then you send it to ${invitation.interviewer}. Nothing is sent while the session runs. You can also rehearse alone beforehand: a rehearsal is sent to nobody.`,
     `To read the invitation and get ready, open this link:\n${link}`,
     "If you would rather not use it, reply to this message before the interview and we will talk about how to go ahead without it.",
   ].join("\n\n");
