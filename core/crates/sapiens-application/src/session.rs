@@ -26,6 +26,10 @@ impl EvidenceSession for JudgeSession {
         *self = JudgeSession { opening: Some(opening), judge: EvidenceJudge::new() };
     }
 
+    fn restart_rules(&mut self) {
+        self.judge = self.judge.restarted();
+    }
+
     fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
         self.judge.observe(snapshot, environment)
     }

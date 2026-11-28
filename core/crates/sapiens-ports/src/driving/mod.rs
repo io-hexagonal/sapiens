@@ -9,6 +9,8 @@ pub trait EvidenceSession {
 
     fn begin(&mut self, opening: SessionOpening);
 
+    fn restart_rules(&mut self);
+
     fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond;
 
     fn learn(&mut self, origins: Vec<(String, Origin)>) -> EvidenceThisSecond;

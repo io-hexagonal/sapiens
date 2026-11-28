@@ -10,5 +10,5 @@ pub use invitation_link::{
 pub use json::{begin_json, conclude_json, invitation_from_link_json, learn_json, observe_json};
 pub use raw::{
     begin_raw, conclude_raw, free_session, free_string, into_raw, invitation_from_link_raw, learn_raw, observe_raw,
-    reset_raw, SessionHandle,
+    reset_raw, restart_rules_raw, SessionHandle,
 };
