@@ -104,7 +104,7 @@ targets:
         PRODUCT_MODULE_NAME: SapiensNetworkExtension
         MARKETING_VERSION: "0.1"
         # Bump on every extension change, or macOS keeps running the old copy.
-        CURRENT_PROJECT_VERSION: "3"
+        CURRENT_PROJECT_VERSION: "4"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"

@@ -3,15 +3,13 @@ import Foundation
 import NetworkExtension
 import Security
 
-/// The content filter. macOS shows it every new network connection on the machine,
-/// together with the app that owns it. It records and always allows: nothing is blocked,
-/// and it never looks at the data inside a connection.
 final class FilterDataProvider: NEFilterDataProvider {
+    private let owners = ConnectionOwnerLookup()
+
     override func startFilter(completionHandler: @escaping (Error?) -> Void) {
-        // Ask to see every connection, in both directions, on every protocol.
-        let everything = NENetworkRule(remoteNetwork: nil, remotePrefix: 0, localNetwork: nil, localPrefix: 0,
-                                       protocol: .any, direction: .any)
-        let settings = NEFilterSettings(rules: [NEFilterRule(networkRule: everything, action: .filterData)],
+        let everyConnectionInBothDirections = NENetworkRule(remoteNetwork: nil, remotePrefix: 0, localNetwork: nil,
+                                                            localPrefix: 0, protocol: .any, direction: .any)
+        let settings = NEFilterSettings(rules: [NEFilterRule(networkRule: everyConnectionInBothDirections, action: .filterData)],
                                         defaultAction: .allow)
         apply(settings, completionHandler: completionHandler)
     }
@@ -29,62 +27,84 @@ final class FilterDataProvider: NEFilterDataProvider {
 
     private func report(_ flow: NEFilterSocketFlow) {
         let endpoint = flow.remoteEndpoint as? NWHostEndpoint
-        // Prefer the name the app asked for; fall back to the IP address.
-        let host = flow.remoteHostname ?? endpoint?.hostname ?? ""
-        let transport: String
-        switch flow.socketProtocol {
-        case IPPROTO_TCP: transport = "TCP"
-        case IPPROTO_UDP: transport = "UDP"
-        default: transport = "\(flow.socketProtocol)"
-        }
-        let app = sourceApp(flow.sourceAppAuditToken)
-        AppLink.shared.send(appID: app.id,
-                            appPath: app.path,
-                            pid: app.pid,
-                            host: host,
+        let nameTheAppAskedFor = flow.remoteHostname
+        let ipAddress = endpoint?.hostname
+        let direction: ConnectionDirection = flow.direction == .inbound ? .incoming : .outgoing
+        let owner = owners.owner(of: flow.sourceAppAuditToken)
+        AppLink.shared.send(appID: owner.signingID,
+                            appPath: owner.path,
+                            pid: owner.pid,
+                            host: nameTheAppAskedFor ?? ipAddress ?? "",
                             port: endpoint?.port ?? "",
-                            direction: flow.direction == .inbound ? "in" : "out",
-                            transport: transport)
+                            direction: direction.rawValue,
+                            transport: ConnectionTransport.name(ofSocketProtocol: flow.socketProtocol))
+    }
+}
+
+private struct ConnectionOwner {
+    static let signingIDWhenUnreadableFromTheSandbox = "unknown"
+    static let pathWhenUnreadableFromTheSandbox = ""
+    static let unidentified = ConnectionOwner(pid: 0)
+
+    var signingID = signingIDWhenUnreadableFromTheSandbox
+    var path = pathWhenUnreadableFromTheSandbox
+    let pid: Int32
+}
+
+private final class ConnectionOwnerLookup {
+    private static let maxCachedOwners = 500
+    private static let longestProcessPath = 4 * Int(MAXPATHLEN)
+
+    private var ownerByAuditToken: [Data: ConnectionOwner] = [:]
+    private let lock = NSLock()
+
+    func owner(of auditToken: Data?) -> ConnectionOwner {
+        guard let auditToken, auditToken.count >= MemoryLayout<audit_token_t>.size else { return .unidentified }
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached = ownerByAuditToken[auditToken] { return cached }
+
+        var owner = ConnectionOwner(pid: Self.processID(in: auditToken))
+        if let code = Self.codeOnDisk(of: auditToken) {
+            if let signingID = Self.signingID(of: code) { owner.signingID = signingID }
+            if let path = Self.path(of: code) { owner.path = path }
+        }
+        if owner.path.isEmpty, let path = Self.pathFromTheProcessTable(pid: owner.pid) { owner.path = path }
+
+        if ownerByAuditToken.count > Self.maxCachedOwners { ownerByAuditToken.removeAll() }
+        ownerByAuditToken[auditToken] = owner
+        return owner
     }
 
-    // MARK: Which app owns the connection
+    private static func processID(in auditToken: Data) -> Int32 {
+        let token = auditToken.withUnsafeBytes { $0.loadUnaligned(as: audit_token_t.self) }
+        let processIDField = token.val.5
+        return Int32(bitPattern: processIDField)
+    }
 
-    private var appCache: [Data: (id: String, path: String, pid: Int32)] = [:]
-    private let cacheLock = NSLock()
-
-    /// Looks up the signing identifier, location and process id of the app behind a connection.
-    /// The extension is sandboxed and cannot read programs installed outside /Applications and
-    /// the system folders, so the identifier and path can come back empty; the process id always works.
-    private func sourceApp(_ auditToken: Data?) -> (id: String, path: String, pid: Int32) {
-        guard let auditToken, auditToken.count >= MemoryLayout<audit_token_t>.size else { return ("unknown", "", 0) }
-        cacheLock.lock()
-        defer { cacheLock.unlock() }
-        if let cached = appCache[auditToken] { return cached }
-
-        // The process id is the sixth field of the audit token.
-        let pid = Int32(bitPattern: auditToken.withUnsafeBytes { $0.loadUnaligned(as: audit_token_t.self) }.val.5)
-        var result = (id: "unknown", path: "", pid: pid)
-        var code: SecCode?
-        var staticCode: SecStaticCode?
+    private static func codeOnDisk(of auditToken: Data) -> SecStaticCode? {
+        var runningCode: SecCode?
+        var codeOnDisk: SecStaticCode?
         let attributes = [kSecGuestAttributeAudit: auditToken] as CFDictionary
-        if SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess, let code,
-           SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode {
-            var info: CFDictionary?
-            if SecCodeCopySigningInformation(staticCode, [], &info) == errSecSuccess,
-               let identifier = (info as? [String: Any])?[kSecCodeInfoIdentifier as String] as? String {
-                result.id = identifier
-            }
-            var url: CFURL?
-            if SecCodeCopyPath(staticCode, [], &url) == errSecSuccess, let url {
-                result.path = (url as URL).path
-            }
-        }
-        if result.path.isEmpty {
-            var buffer = [CChar](repeating: 0, count: 4096)
-            if proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 { result.path = String(cString: buffer) }
-        }
-        if appCache.count > 500 { appCache.removeAll() }
-        appCache[auditToken] = result
-        return result
+        guard SecCodeCopyGuestWithAttributes(nil, attributes, [], &runningCode) == errSecSuccess, let runningCode,
+              SecCodeCopyStaticCode(runningCode, [], &codeOnDisk) == errSecSuccess else { return nil }
+        return codeOnDisk
+    }
+
+    private static func signingID(of code: SecStaticCode) -> String? {
+        var information: CFDictionary?
+        guard SecCodeCopySigningInformation(code, [], &information) == errSecSuccess else { return nil }
+        return (information as? [String: Any])?[kSecCodeInfoIdentifier as String] as? String
+    }
+
+    private static func path(of code: SecStaticCode) -> String? {
+        var url: CFURL?
+        guard SecCodeCopyPath(code, [], &url) == errSecSuccess, let url else { return nil }
+        return (url as URL).path
+    }
+
+    private static func pathFromTheProcessTable(pid: Int32) -> String? {
+        var buffer = [CChar](repeating: 0, count: longestProcessPath)
+        return proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : nil
     }
 }

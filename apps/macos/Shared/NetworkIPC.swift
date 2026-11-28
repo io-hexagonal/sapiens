@@ -1,42 +1,55 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-/// Shared by the app and the network extension: how the two talk to each other.
-/// The extension runs as a separate system process, so it reports connections to the app over XPC.
 enum NetworkIPC {
-    /// Bundle identifier of the system extension: the app's own, with this suffix (see project.yml).
+    private static let extensionSuffix = ".NetworkExtension"
+
     static let extensionBundleID: String = {
-        let suffix = ".NetworkExtension"
         let own = Bundle.main.bundleIdentifier ?? ""
-        return own.hasSuffix(suffix) ? own : own + suffix
+        return own.hasSuffix(extensionSuffix) ? own : own + extensionSuffix
     }()
-    /// The name the extension listens on, read from the extension's own Info.plist
-    /// (NEMachServiceName) so the app and the extension it bundles always agree.
-    /// The name includes the extension's build version; see project.yml for why.
+
+    static let appBundleID = String(extensionBundleID.dropLast(extensionSuffix.count))
+
     static let machServiceName: String = {
-        var info = Bundle.main.infoDictionary
-        if Bundle.main.bundleIdentifier != extensionBundleID {
-            // Running in the app: look inside the embedded extension.
-            let plist = Bundle.main.bundleURL
-                .appendingPathComponent("Contents/Library/SystemExtensions/\(extensionBundleID).systemextension/Contents/Info.plist")
-            info = NSDictionary(contentsOf: plist) as? [String: Any]
-        }
-        let settings = info?["NetworkExtension"] as? [String: Any]
+        let settings = extensionInfoDictionary?["NetworkExtension"] as? [String: Any]
         return settings?["NEMachServiceName"] as? String ?? ""
     }()
+
+    private static var isRunningInsideTheExtension: Bool {
+        Bundle.main.bundleIdentifier == extensionBundleID
+    }
+
+    private static var extensionInfoDictionary: [String: Any]? {
+        if isRunningInsideTheExtension { return Bundle.main.infoDictionary }
+        let infoPlistOfTheEmbeddedExtension = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Library/SystemExtensions/\(extensionBundleID).systemextension/Contents/Info.plist")
+        return NSDictionary(contentsOf: infoPlistOfTheEmbeddedExtension) as? [String: Any]
+    }
 }
 
-/// Calls the app makes on the extension.
+enum ConnectionDirection: String {
+    case incoming = "in"
+    case outgoing = "out"
+}
+
+enum ConnectionTransport {
+    static let tcp = "TCP"
+    static let udp = "UDP"
+
+    static func name(ofSocketProtocol socketProtocol: Int32) -> String {
+        switch socketProtocol {
+        case IPPROTO_TCP: tcp
+        case IPPROTO_UDP: udp
+        default: "\(socketProtocol)"
+        }
+    }
+}
+
 @objc protocol NetworkExtensionService {
-    /// The app announces itself; after this the extension starts reporting connections.
     func register(_ completion: @escaping (Bool) -> Void)
 }
 
-/// Calls the extension makes on the app.
 @objc protocol NetworkExtensionClient {
-    /// One new connection. `appID` is the signing identifier and `appPath` the location of the app
-    /// that owns it;
-    /// either can be empty when the extension cannot read the program, so `pid` lets the app look it up.
-    /// `direction` is "out" or "in"; `transport` is "TCP", "UDP" or a protocol number.
     func newConnection(appID: String, appPath: String, pid: Int32, host: String, port: String, direction: String, transport: String)
 }
