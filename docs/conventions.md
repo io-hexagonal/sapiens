@@ -31,7 +31,7 @@ What the architecture test does, exactly:
 - It scans the sources of the three inner crates for `std::fs`, `std::process`, `std::env`, `std::net`, `std::os`, `std::io` and grouped `std::{…}` imports. This catches the obvious ways of reaching the machine, not every way: it would not notice a clock read through `std::time`, for instance.
 - It reads the root `Cargo.toml` and fails unless both profiles say `panic = "unwind"`. The C interface turns a failure inside the rules into an error reply, which only works when panics unwind; the setting is the default, so without the test it would look redundant and could be removed.
 
-Three more tests hold what crosses a boundary:
+These tests hold what crosses a boundary:
 
 | Test | Holds |
 |---|---|
@@ -39,6 +39,7 @@ Three more tests hold what crosses a boundary:
 | [Formats page test](../core/crates/sapiens-core/tests/formats_page.rs) | The JSON examples in [Formats](formats.md) are, value for value, the two files in `core/fixtures/formats/` that the Rust and site tests read. |
 | Listed services ([core](../core/crates/sapiens-domain/src/listed_ai_tools.rs), [site](../site/tests/service-marks.test.js)) | `core/fixtures/formats/listed-ai-services.json` is every service the core lists, once, in its order. Every service the site and the app show by a mark is on it, each of the ten providers chosen has its mark unless its owner requires a licence, and the app's asset catalog holds each mark as a link to the site's file. |
 | Shared format cases ([core](../core/crates/sapiens-domain/tests/formats.rs), [site](../site/tests/shared-formats.test.js)) | The core and the site accept and refuse the same invitations and reports, and place every finding in the policy table the same way. |
+| Shared wording ([core](../core/crates/sapiens-core/tests/scenarios.rs), [site](../site/tests/report-readings.test.js), [app](../apps/macos/Tests/ReportWordingTests.swift)) | `core/fixtures/wording/` holds the words the site and the app both say, read at one locale and time zone. A duration there is also how the core writes one. Each report read there is the one a scenario gives: the core test fails when a change to the rules leaves it stale. |
 
 ## zoner
 
