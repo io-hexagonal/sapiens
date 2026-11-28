@@ -48,6 +48,10 @@ final class NetworkObserverStateTests: XCTestCase {
         XCTAssertEqual(state(read { $0.isAwaitingUserApproval = true }), .awaitingApproval)
     }
 
+    func testAnExtensionBeingActivatedThatNeedsApprovalAsksForItBeforeAnythingIsRead() {
+        XCTAssertEqual(state(Facts(bundledVersion: "5", isActivating: true, isAwaitingUserApproval: true)), .awaitingApproval)
+    }
+
     func testTheFilterAskingForConsentWaitsForTheCandidate() {
         XCTAssertEqual(state(read {
             $0.activatedVersion = "5"

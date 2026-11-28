@@ -20,10 +20,10 @@ enum NetworkObserverState: Equatable {
             self = .cannotBeSetUp(Self.obstacle(after: failure))
         } else if facts.isAwaitingRestart {
             self = .awaitingRestart
-        } else if !facts.hasBeenRead || facts.isActivating {
-            self = .checking
         } else if facts.isAwaitingUserApproval {
             self = .awaitingApproval
+        } else if !facts.hasBeenRead || facts.isActivating {
+            self = .checking
         } else if facts.isAskingForFilterConsent {
             self = .awaitingFilterConsent
         } else if let failure = facts.filterFailure {
