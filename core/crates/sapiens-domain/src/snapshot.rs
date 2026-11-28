@@ -1,26 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! What a host tells the judge.
-//!
-//! Every field has a default, so a host sends only what it saw. Unknown fields are refused
-//! rather than ignored: a misspelt name would otherwise read as "nothing seen".
-
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-/// One window, already attributed to an app.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct WindowFact {
     pub app: String,
     pub width: f64,
     pub height: f64,
-    /// 0 is fully transparent, 1 is solid.
     pub alpha: f64,
-    /// An ordinary window, as opposed to a panel or overlay that floats above other apps.
     pub is_normal_level: bool,
-    /// Excludes itself from screenshots and screen sharing.
     pub is_hidden_from_capture: bool,
 }
 
@@ -37,7 +27,6 @@ impl Default for WindowFact {
     }
 }
 
-/// How many input events happened in one second, across the whole system. Counts only.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct InputCounts {
@@ -46,35 +35,25 @@ pub struct InputCounts {
     pub scrolls: u32,
 }
 
-/// New connections one app opened in one second.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct ConnectionBurst {
     pub count: u32,
-    /// The destinations that had a name or an address.
     pub hosts: Vec<String>,
 }
 
-/// Everything observed about the machine in one second. This is the only input the rules
-/// take, so a test (or another operating system) only has to produce these.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct SecondSnapshot {
-    /// Processor use per app, as a percentage of one core.
     pub cpu_by_app: BTreeMap<String, f64>,
-    /// Windows on screen, front to back, without the system's own menu bar, dock or taskbar.
     pub windows: Vec<WindowFact>,
-    /// One entry per window that hides from capture and is not on screen right now.
     pub off_screen_hidden_apps: Vec<String>,
-    /// The app keys and clicks are going to, if one can be identified.
     pub focused_app: Option<String>,
     pub input: InputCounts,
     pub playing_apps: Vec<String>,
     pub recording_apps: Vec<String>,
     pub connections: BTreeMap<String, ConnectionBurst>,
-    /// Apps that are packaged as apps, as opposed to bare programs.
     pub bundled_apps: Vec<String>,
-    /// False when connections cannot be observed at all, which is different from "none seen".
     pub is_network_visible: bool,
 }
 
@@ -95,8 +74,6 @@ impl Default for SecondSnapshot {
     }
 }
 
-/// What this machine keeps out of view, apart from the network (see
-/// [`SecondSnapshot::is_network_visible`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct SessionContext {

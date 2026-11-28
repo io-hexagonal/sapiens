@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! End to end: every scenario in `fixtures/scenarios` is run twice, once through the C
-//! interface a foreign host uses and once through the driven ports a Rust host uses, and
-//! the two must agree with the scenario and with each other. The macOS app's tests run the
-//! same files through its own bridge.
-
 use std::ffi::CStr;
 use std::path::PathBuf;
 
@@ -315,7 +309,6 @@ fn a_reset_session_behaves_like_a_new_one() {
     let frame = &scenario.frames()[0];
     let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.context});
     let session = sapiens_session_new();
-    // SAFETY: `session` is live until the free below.
     unsafe {
         let first = report_in(ask(sapiens_session_observe, session, &request, "report"));
         ask(sapiens_session_observe, session, &request, "report");
@@ -328,7 +321,6 @@ fn a_reset_session_behaves_like_a_new_one() {
 
 #[test]
 fn the_version_is_a_readable_static_string() {
-    // SAFETY: the function returns a static NUL-terminated string.
     let version = unsafe { CStr::from_ptr(sapiens_core_version()) }.to_str().unwrap();
     assert_eq!(version, env!("CARGO_PKG_VERSION"));
 }

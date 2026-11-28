@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! The rules as a host sees them: seconds in, verdicts out. Each test describes one
-//! situation and the verdict it should get. The finer points of each rule are tested next
-//! to the rule, inside the crate.
-
 use std::collections::HashMap;
 
 use sapiens_domain::{
@@ -11,7 +6,6 @@ use sapiens_domain::{
     SessionContext, Signature, WindowFact,
 };
 
-/// A judge plus the answers a host would give when asked where apps come from.
 #[derive(Default)]
 struct Bench {
     judge: EvidenceJudge,
@@ -24,7 +18,6 @@ impl Bench {
         self
     }
 
-    /// Feeds one second, answering any question about origins the way a host does.
     fn second(&mut self, snapshot: &SecondSnapshot) -> Report {
         let report = self.judge.observe(snapshot, &SessionContext::default());
         if report.wants_origin.is_empty() {
@@ -38,7 +31,6 @@ impl Bench {
         self.judge.learn(answers)
     }
 
-    /// Feeds the same kind of second many times and returns the last verdicts, by app name.
     fn run(&mut self, seconds: usize, make: impl Fn(usize) -> SecondSnapshot) -> HashMap<String, AppEvidence> {
         let mut report = Report::default();
         for second in 0..seconds {
@@ -49,7 +41,6 @@ impl Bench {
     }
 }
 
-/// An ordinary app: signed by a developer and installed in the usual place.
 fn installed() -> Provenance {
     Provenance { signature: Signature::Developer, ..Provenance::default() }
 }
@@ -86,8 +77,6 @@ fn typing_in(app: &str, keys: u32) -> SecondSnapshot {
         ..SecondSnapshot::default()
     }
 }
-
-// Use.
 
 #[test]
 fn typing_in_a_focused_app_is_active_use_with_no_ai_finding() {
@@ -160,8 +149,6 @@ fn counts_as_large_as_the_host_can_send_do_not_break_the_session() {
     assert_eq!(apps["Editor"].assessment, Assessment::ActiveUse);
 }
 
-// AI in the open.
-
 #[test]
 fn a_browser_on_a_chat_site_is_plain_ai_use() {
     let apps = Bench::default().run(30, |_| SecondSnapshot {
@@ -207,8 +194,6 @@ fn an_app_whose_name_only_contains_a_listed_name_is_not_matched() {
     assert_eq!(apps["Realm Studio"].ai, None);
     assert_eq!(apps["Semifinal Rounds"].ai, None);
 }
-
-// The serious verdict.
 
 #[test]
 fn ai_with_a_window_hidden_from_capture_for_a_sustained_time_is_a_hidden_assistant() {
@@ -265,8 +250,6 @@ fn the_verdict_survives_the_app_going_quiet_and_says_when_it_was() {
     assert_eq!(when.and_then(|line| line.measure.as_deref()), Some("5m 00s ago"), "{evidence:?}");
 }
 
-// One level down.
-
 #[test]
 fn ai_with_hidden_windows_that_never_came_on_screen_is_worth_a_closer_look() {
     let apps = Bench::default().run(15, |_| SecondSnapshot {
@@ -299,8 +282,6 @@ fn a_dictation_tool_with_a_small_visible_window_is_plain_ai_use() {
     });
     assert_eq!(level(&apps, "Dictation"), Some(Level::AiUse));
 }
-
-// Honest apps that hide or listen.
 
 #[test]
 fn a_call_app_with_a_hidden_toolbar_and_a_microphone_gets_privacy_flags_and_no_ai_finding() {
@@ -353,8 +334,6 @@ fn a_password_manager_that_hides_next_to_a_browser_on_a_chat_site_is_left_alone(
     assert_eq!(level(&apps, "Browser"), Some(Level::AiUse));
 }
 
-// Parts split across programs.
-
 #[test]
 fn an_app_that_hides_and_the_program_it_started_that_talks_to_ai_are_judged_together() {
     let apps = Bench::default().with_origin("engine", started_by("Overlay")).run(15, |_| SecondSnapshot {
@@ -385,8 +364,6 @@ fn the_pair_is_still_judged_together_after_the_working_half_has_quit() {
     assert_eq!(level(&later, "engine"), Some(Level::HiddenAssistant));
 }
 
-// Reacting to input.
-
 fn typing_elsewhere(second: usize) -> SecondSnapshot {
     typing_in("Editor", if second.is_multiple_of(8) { 6 } else { 0 })
 }
@@ -406,12 +383,12 @@ fn activity_that_follows_typing_elsewhere_is_flagged_even_with_a_delay() {
 
 #[test]
 fn the_app_being_typed_into_is_never_flagged_as_reacting_even_when_focus_moves_away_between_bursts() {
-    // Typing into the terminal one second in eight; it is busy for the next three while the browser has focus.
     let apps = Bench::default().run(240, |second| {
         let is_typing = second.is_multiple_of(8);
         let mut snapshot = typing_in(if is_typing { "Terminal" } else { "Browser" }, if is_typing { 6 } else { 0 });
         snapshot.windows = vec![window("Terminal"), window("Browser")];
-        if (1..=3).contains(&(second % 8)) {
+        let is_one_of_the_three_seconds_after_typing = (1..=3).contains(&(second % 8));
+        if is_one_of_the_three_seconds_after_typing {
             snapshot.cpu_by_app.insert("Terminal".into(), 30.0);
         }
         snapshot
@@ -458,8 +435,6 @@ fn a_password_manager_that_is_busy_once_while_the_user_types_is_left_alone() {
     assert_eq!(apps["Vault"].ai, None);
 }
 
-// Evidence that comes and goes.
-
 #[test]
 fn an_app_with_nothing_that_bears_on_ai_is_forgotten_once_quiet() {
     let mut bench = Bench::default();
@@ -493,8 +468,6 @@ fn reset_forgets_the_session_including_what_was_learned() {
     assert_eq!(after.apps[0].ai.as_ref().map(|finding| finding.level), Some(Level::AiUse), "and so is the hiding");
     assert_eq!(after.apps[0].totals.iter().map(|total| total.seconds).sum::<u32>(), 1);
 }
-
-// Asking where an app comes from.
 
 #[test]
 fn no_ai_verdict_is_given_for_any_app_until_every_origin_asked_for_is_known() {
@@ -543,8 +516,6 @@ fn an_origin_that_could_not_be_read_is_never_reported_as_unsigned() {
     let evidence = &report.apps[0].ai.as_ref().unwrap().evidence;
     assert!(!evidence.iter().any(|line| line.seen.contains("igned")), "{evidence:?}");
 }
-
-// What was not covered.
 
 #[test]
 fn the_report_lists_what_is_out_of_view() {

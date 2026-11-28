@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! The scenario format and the machine that plays it back.
-
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_domain::{EndedBy, EvidenceJudge, InputCounts, Invitation, Policy, Report, SessionReport, Signature};
 use sapiens_ports::driven::{FocusSource, InputSource, NetworkFeed, ProcessSource, WindowSource};

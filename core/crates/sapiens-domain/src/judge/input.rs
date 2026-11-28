@@ -1,17 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! Where the user's input went, second by second.
-
 use crate::snapshot::SecondSnapshot;
 
-/// What the user's typing and clicking did in one second.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum InputSecond {
-    /// No keys or clicks.
     Quiet,
-    /// Keys or clicks, received by this app.
     To(String),
-    /// Keys or clicks, but the app that received them could not be identified.
     Unattributed,
 }
 
@@ -30,7 +23,6 @@ impl InputSecond {
         *self == InputSecond::Quiet
     }
 
-    /// Input that is known to have gone to some app other than `app`.
     pub fn went_elsewhere_than(&self, app: &str) -> bool {
         matches!(self, InputSecond::To(receiver) if receiver != app)
     }

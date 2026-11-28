@@ -1,80 +1,57 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! The C-shaped half: pointers in, pointers out. The exported symbols themselves are declared
-//! in the composition root (`sapiens-core`), which decides which session to hand out.
-
-use std::ffi::{c_char, CString};
+use std::ffi::{c_char, CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use sapiens_ports::driving::EvidenceSession;
 
 use crate::json::{begin_json, conclude_json, error_json, invitation_from_link_json, learn_json, observe_json};
 
-/// A session owned by the host. Created by [`into_raw`], released by [`free_session`].
-#[allow(missing_debug_implementations)] // Opaque to the host; there is nothing useful to print.
+const REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE: &CStr = c"{\"error\":\"the reply contained a NUL byte\"}";
+
+#[allow(missing_debug_implementations)]
 pub struct SessionHandle {
     session: Box<dyn EvidenceSession>,
-    /// Set when a call panicked: the session's history can no longer be trusted.
-    is_broken: bool,
+    has_panicked_since_reset: bool,
 }
 
-/// Gives a session to the host. The host must pass the pointer to [`free_session`] exactly once.
 pub fn into_raw(session: Box<dyn EvidenceSession>) -> *mut SessionHandle {
-    Box::into_raw(Box::new(SessionHandle { session, is_broken: false }))
+    Box::into_raw(Box::new(SessionHandle { session, has_panicked_since_reset: false }))
 }
 
-/// Releases a session. A null pointer is ignored.
-///
 /// # Safety
-/// `handle` must be null or a pointer from [`into_raw`] that has not been freed, and no other
-/// call may be using it.
+/// `handle` must be null or an unfreed pointer from [`into_raw`] that no other call is using.
 pub unsafe fn free_session(handle: *mut SessionHandle) {
     if !handle.is_null() {
-        // SAFETY: the caller promises this came from `into_raw` and is freed once.
         drop(unsafe { Box::from_raw(handle) });
     }
 }
 
-/// Releases a string returned by this library. A null pointer is ignored.
-///
 /// # Safety
-/// `string` must be null or a pointer returned by [`observe_raw`] or [`learn_raw`] that has
-/// not been freed.
+/// `string` must be null or an unfreed reply from this library.
 pub unsafe fn free_string(string: *mut c_char) {
     if !string.is_null() {
-        // SAFETY: the caller promises this came from `CString::into_raw` in this library.
         drop(unsafe { CString::from_raw(string) });
     }
 }
 
-/// Forgets the session's history, and clears the broken state left by a failed call.
-///
 /// # Safety
-/// `handle` must be null or a live pointer from [`into_raw`], used from one thread at a time.
+/// `handle` must be null or a live pointer from [`into_raw`] used by no other call.
 pub unsafe fn reset_raw(handle: *mut SessionHandle) {
-    // SAFETY: the caller promises the pointer is live and not shared.
     let Some(handle) = (unsafe { handle.as_mut() }) else { return };
     let outcome = catch_unwind(AssertUnwindSafe(|| handle.session.reset()));
-    handle.is_broken = outcome.is_err();
+    handle.has_panicked_since_reset = outcome.is_err();
 }
 
-/// One second of observations in, the verdicts out. Always returns a string to free with
-/// [`free_string`]; on failure the string is `{"error": ...}`.
-///
 /// # Safety
-/// `handle` must be null or a live pointer from [`into_raw`], used from one thread at a time.
-/// `request` must be null or point to `length` readable bytes.
+/// `handle` must be null or a live pointer from [`into_raw`] used by no other call, and `request` must be null or
+/// point to `length` readable bytes.
 pub unsafe fn observe_raw(handle: *mut SessionHandle, request: *const u8, length: usize) -> *mut c_char {
-    // SAFETY: forwarded from the caller.
     unsafe { call(handle, request, length, observe_json) }
 }
 
-/// Where apps come from in, the verdicts out again. Same rules as [`observe_raw`].
-///
 /// # Safety
 /// As for [`observe_raw`].
 pub unsafe fn learn_raw(handle: *mut SessionHandle, request: *const u8, length: usize) -> *mut c_char {
-    // SAFETY: forwarded from the caller.
     unsafe { call(handle, request, length, learn_json) }
 }
 
@@ -109,7 +86,7 @@ unsafe fn call(
 ) -> *mut c_char {
     let reply = match unsafe { handle.as_mut() } {
         None => error_json("the session pointer is null"),
-        Some(handle) if handle.is_broken => {
+        Some(handle) if handle.has_panicked_since_reset => {
             error_json("an earlier call failed: reset the session before using it again")
         }
         Some(handle) => match unsafe { text_of(request, length) } {
@@ -117,7 +94,7 @@ unsafe fn call(
             Ok(text) => {
                 let outcome = catch_unwind(AssertUnwindSafe(|| action(handle.session.as_mut(), text)));
                 outcome.unwrap_or_else(|_| {
-                    handle.is_broken = true;
+                    handle.has_panicked_since_reset = true;
                     error_json("the rules failed on this request: reset the session before using it again")
                 })
             }
@@ -135,6 +112,5 @@ unsafe fn text_of<'request>(request: *const u8, length: usize) -> Result<&'reque
 }
 
 fn into_c_string(text: String) -> *mut c_char {
-    // JSON escapes control characters, so a NUL byte cannot appear; fall back to a fixed reply if it somehow does.
-    CString::new(text).unwrap_or_else(|_| c"{\"error\":\"the reply contained a NUL byte\"}".to_owned()).into_raw()
+    CString::new(text).unwrap_or_else(|_| REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE.to_owned()).into_raw()
 }

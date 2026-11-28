@@ -8,8 +8,7 @@ use sapiens_ports::driven::{
 };
 use sapiens_ports::driving::EvidenceSession;
 
-/// One adapter for every driven port.
-#[allow(missing_debug_implementations)] // The adapters are the host's; they need not be printable.
+#[allow(missing_debug_implementations)]
 pub struct Ports {
     pub processes: Box<dyn ProcessSource>,
     pub windows: Box<dyn WindowSource>,
@@ -20,9 +19,6 @@ pub struct Ports {
     pub environment: Box<dyn EnvironmentSource>,
 }
 
-/// Runs a session from the driven ports: each [`tick`](Self::tick) reads every port, puts
-/// what it found into one snapshot and hands that to the session. The host decides when a
-/// second has passed (a timer on its own main thread) and calls `tick`.
 #[allow(missing_debug_implementations)]
 pub struct Poller {
     session: Box<dyn EvidenceSession>,
@@ -35,7 +31,6 @@ impl Poller {
         Poller { session, ports, last_counters: InputCounters::default() }
     }
 
-    /// Begins a session: forgets the previous one and takes the starting reading of the input totals.
     pub fn start(&mut self) {
         self.session.reset();
         self.take_the_starting_readings();
@@ -58,7 +53,6 @@ impl Poller {
         self.last_counters = self.ports.input.counters();
     }
 
-    /// One second: read the ports, judge, and answer the session's questions about origins.
     pub fn tick(&mut self) -> Report {
         let ports = &mut self.ports;
         let is_receiving = ports.network.is_receiving();
@@ -76,6 +70,8 @@ impl Poller {
         let focused_app = ports.focus.focused_pid().and_then(|pid| ports.processes.app_of(pid));
         let sound = ports.audio.activity();
 
+        let connections = ports.network.drain();
+        let bundled_apps_after_every_app_lookup = ports.processes.bundled_apps();
         let snapshot = SecondSnapshot {
             cpu_by_app,
             windows,
@@ -84,9 +80,8 @@ impl Poller {
             input,
             playing_apps: sound.playing,
             recording_apps: sound.recording,
-            connections: ports.network.drain(),
-            // Asked last, so it includes every app the lookups above came across.
-            bundled_apps: ports.processes.bundled_apps(),
+            connections,
+            bundled_apps: bundled_apps_after_every_app_lookup,
             is_network_visible: is_receiving,
         };
         let facts = ports.environment.facts();
@@ -101,10 +96,9 @@ impl Poller {
         if report.wants_origin.is_empty() {
             return report;
         }
-        // The session asks where an app comes from only when a verdict depends on it, and
-        // one answer for every app it lists settles the matter.
-        let answers = report.wants_origin.iter().map(|app| (app.clone(), ports.processes.provenance(app))).collect();
-        self.session.learn(answers)
+        let origin_of_every_app_asked_about =
+            report.wants_origin.iter().map(|app| (app.clone(), ports.processes.provenance(app))).collect();
+        self.session.learn(origin_of_every_app_asked_about)
     }
 }
 

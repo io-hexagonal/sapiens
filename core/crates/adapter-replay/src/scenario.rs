@@ -12,7 +12,6 @@ use crate::expectations::Expectations;
 const START_WHEN_NONE_IS_STATED: &str = "2026-12-04T10:00:00Z";
 const END_WHEN_NONE_IS_STATED: &str = "2026-12-04T10:45:00Z";
 
-/// A session described second by second, with the verdict it should end on.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(try_from = "StatedScenario")]
 pub struct Scenario {
@@ -76,7 +75,6 @@ impl TryFrom<StatedScenario> for Scenario {
     }
 }
 
-/// The same second, repeated.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Step {
@@ -88,7 +86,6 @@ pub struct Step {
     pub context: SessionContext,
 }
 
-/// One second, ready to hand to a session.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Frame {
     pub snapshot: SecondSnapshot,
@@ -100,16 +97,12 @@ fn once() -> u32 {
 }
 
 impl Scenario {
-    /// Reads a scenario.
-    ///
     /// # Errors
-    /// Says what is wrong when the text is not a scenario: invalid JSON, a missing field, or
-    /// a field this format does not have (so a misspelt expectation cannot pass unnoticed).
+    /// Says what is wrong when the text is not a scenario.
     pub fn from_json(text: &str) -> Result<Scenario, String> {
         serde_json::from_str(text).map_err(|error| format!("the scenario is not valid: {error}"))
     }
 
-    /// Every second of the session, in order.
     pub fn frames(&self) -> Vec<Frame> {
         let steps = self.steps.iter().cycle().take(self.steps.len() * self.loops as usize);
         steps
@@ -120,7 +113,6 @@ impl Scenario {
             .collect()
     }
 
-    /// Where an app comes from, as this scenario tells it.
     pub fn origin_of(&self, app: &str) -> Provenance {
         origin_as_told(&self.origins, app)
     }

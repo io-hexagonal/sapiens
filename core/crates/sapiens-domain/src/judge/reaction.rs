@@ -1,57 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! Does an app's activity follow the user's input?
-
 use super::input::InputSecond;
 use super::sample::Sample;
 
-/// How many seconds after input still count as "just after". A program can wait a moment
-/// before it does its work.
-const DELAY: usize = 3;
-/// The input must come in at least this many separate bursts that the app answered. One
-/// burst followed by activity is a coincidence; several are a pattern.
-const ENOUGH_BURSTS: u32 = 4;
-/// There must be at least this many seconds of each kind (after input, and not) to compare.
-const ENOUGH_SECONDS: u32 = 15;
-/// The app must be active in at least this share of the seconds after input.
-const MINIMUM_RATE: f64 = 0.5;
-/// And that share must be at least this many times its share in the other seconds.
-const MINIMUM_RATIO: f64 = 3.0;
+const SECONDS_JUST_AFTER_INPUT: usize = 3;
+const ENOUGH_ANSWERED_BURSTS: u32 = 4;
+const ENOUGH_SECONDS_OF_EACH_KIND: u32 = 15;
+const MINIMUM_ACTIVE_SHARE_AFTER_INPUT: f64 = 0.5;
+const MINIMUM_RATIO_TO_THE_SHARE_OTHERWISE: f64 = 3.0;
 
-/// How often the app was active, out of how many seconds.
 #[derive(Default)]
-struct Share {
+struct ActiveShare {
     seconds: u32,
-    active: u32,
+    active_seconds: u32,
 }
 
-impl Share {
+impl ActiveShare {
     fn add(&mut self, is_active: bool) {
         self.seconds += 1;
-        self.active += u32::from(is_active);
+        self.active_seconds += u32::from(is_active);
     }
 
     fn rate(&self) -> f64 {
-        f64::from(self.active) / f64::from(self.seconds)
+        f64::from(self.active_seconds) / f64::from(self.seconds)
     }
 }
 
-/// Describes the reaction, if there is one: the app's activity rises just after the user
-/// types or clicks in a different app.
-///
-/// Only input known to have gone to another app counts. Seconds that follow input to this
-/// app, or input whose receiver is unknown, are left out altogether, as are seconds in which
-/// this app had focus: being busy while you type into it is not a reaction.
 pub(super) fn describe(app: &str, samples: &[Sample], input: &[InputSecond]) -> Option<String> {
     let seconds = samples.len().min(input.len());
     let samples = &samples[samples.len() - seconds..];
     let input = &input[input.len() - seconds..];
 
-    let (mut after_input, mut otherwise) = (Share::default(), Share::default());
+    let (mut after_input, mut otherwise) = (ActiveShare::default(), ActiveShare::default());
     let mut answered_bursts = 0;
     let mut is_burst_answered = true;
     for (second, sample) in samples.iter().enumerate() {
-        let lately = &input[second.saturating_sub(DELAY)..=second];
+        let lately = &input[second.saturating_sub(SECONDS_JUST_AFTER_INPUT)..=second];
         let follows_input_elsewhere = lately.iter().any(|input| input.went_elsewhere_than(app));
         let follows_other_input = lately.iter().any(|input| !input.is_quiet() && !input.went_elsewhere_than(app));
 
@@ -74,12 +57,13 @@ pub(super) fn describe(app: &str, samples: &[Sample], input: &[InputSecond]) -> 
         }
     }
 
-    let is_comparable = after_input.seconds >= ENOUGH_SECONDS && otherwise.seconds >= ENOUGH_SECONDS;
-    if !is_comparable || answered_bursts < ENOUGH_BURSTS {
+    let is_comparable =
+        after_input.seconds >= ENOUGH_SECONDS_OF_EACH_KIND && otherwise.seconds >= ENOUGH_SECONDS_OF_EACH_KIND;
+    if !is_comparable || answered_bursts < ENOUGH_ANSWERED_BURSTS {
         return None;
     }
     let (rate, baseline) = (after_input.rate(), otherwise.rate());
-    if rate < MINIMUM_RATE || rate < baseline * MINIMUM_RATIO {
+    if rate < MINIMUM_ACTIVE_SHARE_AFTER_INPUT || rate < baseline * MINIMUM_RATIO_TO_THE_SHARE_OTHERWISE {
         return None;
     }
     Some(format!(
@@ -91,9 +75,7 @@ pub(super) fn describe(app: &str, samples: &[Sample], input: &[InputSecond]) -> 
     ))
 }
 
-/// A share between 0 and 1 as a whole percentage, rounded down.
 fn percent(rate: f64) -> u32 {
-    // The cast saturates, and a rate is never negative.
     #[allow(clippy::cast_sign_loss)]
     let percent = (rate * 100.0).floor() as u32;
     percent
@@ -107,14 +89,12 @@ mod tests {
         Sample { cpu: 30.0, ..Sample::default() }
     }
 
-    /// A user who types into the editor one second in every eight, for two minutes.
     fn typing_in_the_editor() -> Vec<InputSecond> {
         (0..120)
             .map(|second| if second % 8 == 0 { InputSecond::To("Editor".into()) } else { InputSecond::Quiet })
             .collect()
     }
 
-    /// An app that is busy in the given seconds of every eight.
     fn busy_in(seconds_of_eight: std::ops::RangeInclusive<usize>) -> Vec<Sample> {
         (0..120)
             .map(|second| if seconds_of_eight.contains(&(second % 8)) { busy() } else { Sample::default() })
@@ -140,24 +120,26 @@ mod tests {
     #[test]
     fn steady_work_is_not_a_reaction() {
         assert!(describe("Helper", &vec![busy(); 120], &typing_in_the_editor()).is_none());
-        // Active in every second after input, but also in half of the others: only twice as often.
-        let mostly_busy: Vec<Sample> = (0..120)
+        let busy_after_input_and_in_half_the_other_seconds: Vec<Sample> = (0..120)
             .map(|second| if second % 8 <= 3 || second % 8 >= 6 { busy() } else { Sample::default() })
             .collect();
-        assert!(describe("Helper", &mostly_busy, &typing_in_the_editor()).is_none());
+        assert!(
+            describe("Helper", &busy_after_input_and_in_half_the_other_seconds, &typing_in_the_editor()).is_none(),
+            "only twice as often as in the other seconds"
+        );
     }
 
     #[test]
     fn one_long_coincidence_is_not_a_reaction() {
-        // Twenty seconds of typing in one stretch, with the app busy throughout and for a while after.
-        let input: Vec<InputSecond> = (0..120)
+        let twenty_seconds_of_typing_in_one_stretch: Vec<InputSecond> = (0..120)
             .map(
                 |second| if (40..60).contains(&second) { InputSecond::To("Editor".into()) } else { InputSecond::Quiet },
             )
             .collect();
-        let samples: Vec<Sample> =
+        let busy_throughout_and_three_seconds_after: Vec<Sample> =
             (0..120).map(|second| if (40..63).contains(&second) { busy() } else { Sample::default() }).collect();
-        assert!(describe("Helper", &samples, &input).is_none());
+        assert!(describe("Helper", &busy_throughout_and_three_seconds_after, &twenty_seconds_of_typing_in_one_stretch)
+            .is_none());
     }
 
     #[test]

@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! The evidence rules. Nothing in this crate reads from the machine: a host describes one
-//! second of what it saw in a [`SecondSnapshot`], and the [`EvidenceJudge`] answers with a
-//! verdict per app. The types carry `serde` derives so that any host can pass them as JSON.
-
 pub mod base64url;
 mod blind_spot;
 mod conclude_refusal;

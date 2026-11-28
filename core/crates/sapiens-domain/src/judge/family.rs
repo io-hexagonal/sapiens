@@ -1,37 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! Which apps belong together?
-//!
-//! The parts of a tool can be split across programs: one shows a window, another does the
-//! work. When one app started another, the two are treated as relatives and judged in the
-//! light of each other.
-//!
-//! Being signed by the same developer is deliberately not a tie. Large vendors sign many
-//! unrelated apps, and treating those as one tool accuses the wrong program.
-
 use std::collections::BTreeMap;
 
 use crate::provenance::Provenance;
 
 use super::history::History;
 
-/// How a relative is tied to the app being judged.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Tie {
-    /// The relative started the app.
     StartedIt,
-    /// The app started the relative.
     StartedByIt,
 }
 
-/// Another app tied to the one being judged, with its record for the session.
 pub(super) struct Relative<'a> {
     pub name: &'a str,
     pub tie: Tie,
     pub seen: &'a History,
 }
 
-/// The apps that started `app` or were started by it, among those with a history this session.
 pub(super) fn relatives_of<'a>(
     app: &str,
     origins: &'a BTreeMap<String, Provenance>,

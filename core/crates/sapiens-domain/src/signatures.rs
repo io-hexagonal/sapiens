@@ -1,25 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! What is known about AI tooling by name: the network destinations of AI services and the
-//! names of known interview assistants.
-//!
-//! A list like this is the weak half of the AI verdict. It is easy to read and easy to keep
-//! current, but it only knows what is written here: a self-hosted model, a relay server or a
-//! renamed app will not match. The behaviour rules in the judge are the other half.
-//!
-//! The list is deliberately narrow. A host is listed when traffic to it means the service
-//! itself is being used (its API or its chat site), not when it is merely the vendor's
-//! website, documentation or status page.
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ServiceKind {
-    /// Answers prompts: chat sites and model APIs.
     Model,
-    /// Completes or writes code inside an editor.
     CodingAssistant,
-    /// Turns speech into text: what a tool needs to follow a conversation.
-    Speech,
-    /// A product sold for getting help during interviews or calls.
+    SpeechToText,
     InterviewAssistant,
 }
 
@@ -29,13 +13,10 @@ pub(crate) struct Service {
     pub kind: ServiceKind,
 }
 
-/// How much of the name space a listing covers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Covers {
-    /// This host and nothing else.
-    Host,
-    /// This domain and every name under it.
-    Domain,
+    HostOnly,
+    WholeDomain,
 }
 
 struct Listing {
@@ -45,17 +26,16 @@ struct Listing {
 }
 
 const fn host(name: &'static str, service: &'static str, kind: ServiceKind) -> Listing {
-    Listing { name, covers: Covers::Host, service: Service { name: service, kind } }
+    Listing { name, covers: Covers::HostOnly, service: Service { name: service, kind } }
 }
 
 const fn domain(name: &'static str, service: &'static str, kind: ServiceKind) -> Listing {
-    Listing { name, covers: Covers::Domain, service: Service { name: service, kind } }
+    Listing { name, covers: Covers::WholeDomain, service: Service { name: service, kind } }
 }
 
-use ServiceKind::{CodingAssistant, InterviewAssistant, Model, Speech};
+use ServiceKind::{CodingAssistant, InterviewAssistant, Model, SpeechToText};
 
 const LISTINGS: &[Listing] = &[
-    // Models: APIs and chat sites.
     host("api.openai.com", "OpenAI", Model),
     domain("chatgpt.com", "OpenAI", Model),
     host("chat.openai.com", "OpenAI", Model),
@@ -85,68 +65,67 @@ const LISTINGS: &[Listing] = &[
     host("api.cerebras.ai", "Cerebras", Model),
     host("api.replicate.com", "Replicate", Model),
     host("api-inference.huggingface.co", "Hugging Face", Model),
-    // Coding assistants built into editors.
     domain("githubcopilot.com", "GitHub Copilot", CodingAssistant),
     domain("cursor.sh", "Cursor", CodingAssistant),
     host("server.codeium.com", "Codeium", CodingAssistant),
-    // Speech to text.
-    host("api.deepgram.com", "Deepgram", Speech),
-    host("api.assemblyai.com", "AssemblyAI", Speech),
-    host("api.gladia.io", "Gladia", Speech),
-    host("api.rev.ai", "Rev AI", Speech),
-    // Interview assistants.
+    host("api.deepgram.com", "Deepgram", SpeechToText),
+    host("api.assemblyai.com", "AssemblyAI", SpeechToText),
+    host("api.gladia.io", "Gladia", SpeechToText),
+    host("api.rev.ai", "Rev AI", SpeechToText),
     domain("cluely.com", "Cluely", InterviewAssistant),
     domain("interviewcoder.co", "Interview Coder", InterviewAssistant),
     domain("finalroundai.com", "Final Round AI", InterviewAssistant),
 ];
 
-/// App names of known interview assistants, lower case with separators removed.
-const ASSISTANT_NAMES: &[&str] = &["cluely", "interviewcoder", "finalroundai", "lockedinai", "parakeetai"];
+const NORMALIZED_INTERVIEW_ASSISTANT_NAMES: &[&str] =
+    &["cluely", "interviewcoder", "finalroundai", "lockedinai", "parakeetai"];
 
-/// Programs that run a model on this computer, lower case with separators removed.
-/// An on-device model makes no connection to a listed service, so the name is all there is.
-const LOCAL_RUNTIME_NAMES: &[&str] = &["ollama", "lmstudio", "llamaserver", "llamacpp", "gpt4all", "koboldcpp"];
+const NORMALIZED_LOCAL_MODEL_RUNTIME_NAMES: &[&str] =
+    &["ollama", "lmstudio", "llamaserver", "llamacpp", "gpt4all", "koboldcpp"];
 
-/// The AI service behind a destination, if it is a listed one. When two listings cover the
-/// same name, the more specific one wins.
 pub(crate) fn service_for_host(destination: &str) -> Option<Service> {
     let destination = destination.to_lowercase();
     let destination = destination.strip_suffix('.').unwrap_or(&destination);
     LISTINGS
         .iter()
         .filter(|listing| listing.matches(destination))
-        .max_by_key(|listing| listing.name.len())
+        .max_by_key(|listing| listing.specificity())
         .map(|listing| listing.service)
 }
 
 impl Listing {
+    fn specificity(&self) -> usize {
+        self.name.len()
+    }
+
     fn matches(&self, destination: &str) -> bool {
         destination == self.name
-            || (self.covers == Covers::Domain
+            || (self.covers == Covers::WholeDomain
                 && destination.strip_suffix(self.name).is_some_and(|rest| rest.ends_with('.')))
     }
 }
 
-/// Whether an app carries the name of a known interview assistant. The whole name has to
-/// match: a name that merely contains one is a different app.
 pub(crate) fn is_known_assistant(app_name: &str) -> bool {
-    ASSISTANT_NAMES.contains(&normalized(app_name).as_str())
+    NORMALIZED_INTERVIEW_ASSISTANT_NAMES.contains(&normalized(app_name).as_str())
 }
 
-/// Whether an app carries the name of a program that runs models on this computer.
 pub(crate) fn is_local_model_runtime(app_name: &str) -> bool {
-    LOCAL_RUNTIME_NAMES.contains(&normalized(app_name).as_str())
+    NORMALIZED_LOCAL_MODEL_RUNTIME_NAMES.contains(&normalized(app_name).as_str())
 }
 
-/// Whether a destination is a bare address (IPv4 or IPv6) rather than a name.
-pub(crate) fn is_address(destination: &str) -> bool {
+pub(crate) fn is_bare_address(destination: &str) -> bool {
+    is_ipv4_address(destination) || is_ipv6_address(destination)
+}
+
+fn is_ipv4_address(destination: &str) -> bool {
     let parts: Vec<&str> = destination.split('.').collect();
-    if parts.len() == 4 && parts.iter().all(|part| part.parse::<u8>().is_ok()) {
-        return true;
-    }
-    let address = destination.split('%').next().unwrap_or(destination);
-    address.contains(':')
-        && address.chars().all(|character| character.is_ascii_hexdigit() || matches!(character, ':' | '.'))
+    parts.len() == 4 && parts.iter().all(|part| part.parse::<u8>().is_ok())
+}
+
+fn is_ipv6_address(destination: &str) -> bool {
+    let without_zone = destination.split('%').next().unwrap_or(destination);
+    without_zone.contains(':')
+        && without_zone.chars().all(|character| character.is_ascii_hexdigit() || matches!(character, ':' | '.'))
 }
 
 fn normalized(name: &str) -> String {
@@ -194,6 +173,13 @@ mod tests {
     }
 
     #[test]
+    fn every_name_on_the_name_lists_is_already_normalized() {
+        for name in NORMALIZED_INTERVIEW_ASSISTANT_NAMES.iter().chain(NORMALIZED_LOCAL_MODEL_RUNTIME_NAMES) {
+            assert_eq!(normalized(name), *name);
+        }
+    }
+
+    #[test]
     fn every_listing_is_lower_case_and_listed_once() {
         for (place, listing) in LISTINGS.iter().enumerate() {
             assert_eq!(listing.name, listing.name.to_lowercase());
@@ -207,7 +193,7 @@ mod tests {
 
     #[test]
     fn the_kind_of_service_is_kept() {
-        assert_eq!(service_for_host("api.deepgram.com").map(|service| service.kind), Some(Speech));
+        assert_eq!(service_for_host("api.deepgram.com").map(|service| service.kind), Some(SpeechToText));
         assert_eq!(service_for_host("www.cluely.com").map(|service| service.kind), Some(InterviewAssistant));
         assert_eq!(service_for_host("api2.cursor.sh").map(|service| service.kind), Some(CodingAssistant));
     }
@@ -234,13 +220,13 @@ mod tests {
 
     #[test]
     fn tells_addresses_from_names() {
-        assert!(is_address("203.0.113.9"));
-        assert!(is_address("2001:db8::1"));
-        assert!(is_address("fe80::1%en0"));
-        assert!(!is_address("api.openai.com"));
-        assert!(!is_address("1.2.3"));
-        assert!(!is_address("1.2.3.999"));
-        assert!(!is_address("1..3.4"));
-        assert!(!is_address(""));
+        assert!(is_bare_address("203.0.113.9"));
+        assert!(is_bare_address("2001:db8::1"));
+        assert!(is_bare_address("fe80::1%en0"));
+        assert!(!is_bare_address("api.openai.com"));
+        assert!(!is_bare_address("1.2.3"));
+        assert!(!is_bare_address("1.2.3.999"));
+        assert!(!is_bare_address("1..3.4"));
+        assert!(!is_bare_address(""));
     }
 }

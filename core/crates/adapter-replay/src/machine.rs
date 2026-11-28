@@ -11,10 +11,8 @@ use sapiens_ports::driven::{
 
 use crate::scenario::{origin_as_told, Frame, Scenario};
 
-/// Stands in for the operating system, answering every driven port from a scenario.
-///
-/// Clone it once per port: the clones share one position in the scenario. Call
-/// [`advance`](Self::advance) to move to the next second before each reading.
+const FIRST_PROCESS_ID: usize = 1;
+
 #[derive(Clone)]
 #[allow(missing_debug_implementations)]
 pub struct ReplayMachine {
@@ -24,27 +22,23 @@ pub struct ReplayMachine {
 struct State {
     origins: BTreeMap<String, Provenance>,
     frames: Vec<Frame>,
-    /// The second being shown, or `None` before the first `advance`.
-    position: Option<usize>,
-    /// App names in the order they were first seen; an app's process id is its place here plus one.
-    apps: Vec<String>,
+    second_shown: Option<usize>,
+    apps_in_order_first_seen: Vec<String>,
     counters: InputCounters,
-    /// Whether this second's connections have been handed out already.
-    is_drained: bool,
+    has_drained_this_second: bool,
 }
 
 impl State {
     fn frame(&self) -> Option<&Frame> {
-        self.position.and_then(|position| self.frames.get(position))
+        self.second_shown.and_then(|second| self.frames.get(second))
     }
 
     fn pid_of(&mut self, app: &str) -> Pid {
-        let place = self.apps.iter().position(|known| known == app).unwrap_or_else(|| {
-            self.apps.push(app.to_string());
-            self.apps.len() - 1
+        let place = self.apps_in_order_first_seen.iter().position(|known| known == app).unwrap_or_else(|| {
+            self.apps_in_order_first_seen.push(app.to_string());
+            self.apps_in_order_first_seen.len() - 1
         });
-        // Process ids start at one, as real ones never use zero.
-        Pid::try_from(place + 1).unwrap_or(Pid::MAX)
+        Pid::try_from(place + FIRST_PROCESS_ID).unwrap_or(Pid::MAX)
     }
 }
 
@@ -54,23 +48,22 @@ impl ReplayMachine {
         let state = State {
             origins: scenario.origins,
             frames,
-            position: None,
-            apps: Vec::new(),
+            second_shown: None,
+            apps_in_order_first_seen: Vec::new(),
             counters: InputCounters::default(),
-            is_drained: false,
+            has_drained_this_second: false,
         };
         ReplayMachine { state: Rc::new(RefCell::new(state)) }
     }
 
-    /// Moves to the next second. Returns false when the scenario is over.
     pub fn advance(&self) -> bool {
         let mut state = self.state.borrow_mut();
-        let next = state.position.map_or(0, |position| position + 1);
+        let next = state.second_shown.map_or(0, |second| second + 1);
         if next >= state.frames.len() {
             return false;
         }
-        state.position = Some(next);
-        state.is_drained = false;
+        state.second_shown = Some(next);
+        state.has_drained_this_second = false;
         let input = state.frames[next].snapshot.input;
         state.counters.keys = state.counters.keys.saturating_add(input.keys);
         state.counters.clicks = state.counters.clicks.saturating_add(input.clicks);
@@ -78,7 +71,6 @@ impl ReplayMachine {
         true
     }
 
-    /// Starts the input totals somewhere other than zero, to show that only differences matter.
     #[must_use]
     pub fn with_counters_starting_at(self, start: u32) -> Self {
         self.state.borrow_mut().counters = InputCounters { keys: start, clicks: start, scrolls: start };
@@ -131,7 +123,7 @@ impl ProcessSource for ReplayMachine {
     fn app_of(&mut self, pid: Pid) -> Option<String> {
         let state = self.state.borrow();
         let place = usize::try_from(pid.checked_sub(1)?).ok()?;
-        state.apps.get(place).cloned()
+        state.apps_in_order_first_seen.get(place).cloned()
     }
 
     fn bundled_apps(&mut self) -> Vec<String> {
@@ -177,10 +169,10 @@ impl NetworkFeed for ReplayMachine {
 
     fn drain(&mut self) -> BTreeMap<String, ConnectionBurst> {
         let mut state = self.state.borrow_mut();
-        if state.is_drained {
+        if state.has_drained_this_second {
             return BTreeMap::new();
         }
-        state.is_drained = true;
+        state.has_drained_this_second = true;
         state.frame().map(|frame| frame.snapshot.connections.clone()).unwrap_or_default()
     }
 }

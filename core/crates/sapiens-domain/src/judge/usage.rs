@@ -1,19 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! How is an app being used? The assessment, its privacy flags and its six leaves.
-
 use crate::evidence::{Assessment, EvidenceLeaf};
 
 use super::history::History;
 use super::sample::Sample;
 use super::standing::Standing;
-use crate::wording::plural;
+use crate::wording::plural_suffix;
 
-/// An app counts as working once it has been busy for this many seconds of the last minute,
-/// or has opened any connection in it.
 const BUSY_SECONDS_TO_BE_WORKING: u32 = 5;
 
-/// The last minute of one app, added up.
 struct Tally {
     seconds: u32,
     focused_seconds: u32,
@@ -32,7 +26,6 @@ struct Tally {
 impl Tally {
     fn of(recent: &[Sample]) -> Tally {
         let seconds_where = |test: fn(&Sample) -> bool| recent.iter().filter(|sample| test(sample)).count() as u32;
-        // Counts come from the host and can be anything, so they are added without overflowing.
         let total = |count: fn(&Sample) -> u32| recent.iter().map(count).fold(0, u32::saturating_add);
         Tally {
             seconds: recent.len() as u32,
@@ -40,7 +33,7 @@ impl Tally {
             keys: total(|sample| sample.keys),
             clicks: total(|sample| sample.clicks),
             scrolls: total(|sample| sample.scrolls),
-            window_seconds: seconds_where(|sample| sample.windows > 0),
+            window_seconds: seconds_where(|sample| sample.usable_windows > 0),
             prominent_seconds: seconds_where(|sample| sample.in_front || sample.floating || sample.focused),
             busy_seconds: seconds_where(Sample::is_busy),
             peak_cpu: recent.iter().map(|sample| sample.cpu).fold(0.0, f64::max),
@@ -58,7 +51,6 @@ impl Tally {
         self.busy_seconds >= BUSY_SECONDS_TO_BE_WORKING || self.connections > 0
     }
 
-    /// "processor busy 12s and 3 new connections".
     fn work(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         if self.busy_seconds >= BUSY_SECONDS_TO_BE_WORKING {
@@ -71,8 +63,6 @@ impl Tally {
     }
 }
 
-/// Judges how one app stands as of its latest second. `reaction` is the description of its
-/// reaction to input, when it has one.
 pub(super) fn judge(history: &History, reaction: Option<String>, is_network_visible: bool) -> Standing {
     let tally = Tally::of(history.recent());
     let last = history.recent().last().cloned().unwrap_or_default();
@@ -80,8 +70,8 @@ pub(super) fn judge(history: &History, reaction: Option<String>, is_network_visi
     Standing {
         assessment,
         reason,
-        flags: flags(&tally, &last, reaction),
-        leaves: leaves(&tally, &last, &history.hosts, is_network_visible),
+        flags: privacy_flags(&tally, &last, reaction),
+        leaves: leaves(&tally, &last, &history.destinations_shown, is_network_visible),
         is_user_facing: tally.window_seconds > 0
             || tally.focused_seconds > 0
             || tally.playing_seconds > 0
@@ -89,7 +79,6 @@ pub(super) fn judge(history: &History, reaction: Option<String>, is_network_visi
     }
 }
 
-/// The verdict: which leaves are active together.
 fn assess(tally: &Tally) -> (Assessment, String) {
     let has_window = tally.window_seconds > 0;
     if tally.focused_seconds > 0 && tally.had_input() {
@@ -133,14 +122,13 @@ fn assess(tally: &Tally) -> (Assessment, String) {
     }
 }
 
-/// Things worth a second look from a privacy point of view.
-fn flags(tally: &Tally, last: &Sample, reaction: Option<String>) -> Vec<String> {
+fn privacy_flags(tally: &Tally, last: &Sample, reaction: Option<String>) -> Vec<String> {
     let mut flags: Vec<String> = Vec::new();
-    if last.hidden_windows > 0 {
-        let (noun, pronoun) = if last.hidden_windows == 1 { ("window", "it") } else { ("windows", "them") };
+    if last.hidden_on_screen_windows > 0 {
+        let (noun, pronoun) = if last.hidden_on_screen_windows == 1 { ("window", "it") } else { ("windows", "them") };
         flags.push(format!(
             "Has {} {noun} hidden from screen capture: screenshots and screen sharing will not show {pronoun}.",
-            last.hidden_windows
+            last.hidden_on_screen_windows
         ));
     }
     if tally.recording_seconds > 0 {
@@ -153,7 +141,6 @@ fn flags(tally: &Tally, last: &Sample, reaction: Option<String>) -> Vec<String> 
     flags
 }
 
-/// The six surfaces, always the same six so quiet ones are visible too.
 fn leaves(tally: &Tally, last: &Sample, hosts: &[String], is_network_visible: bool) -> Vec<EvidenceLeaf> {
     let seconds = tally.seconds;
     let leaf = |name: &str, is_active: bool, active: String, quiet: &str| EvidenceLeaf {
@@ -162,7 +149,7 @@ fn leaves(tally: &Tally, last: &Sample, hosts: &[String], is_network_visible: bo
         detail: if is_active { active } else { quiet.to_string() },
     };
     vec![
-        EvidenceLeaf { name: "Display".into(), active: last.windows > 0, detail: display(tally, last) },
+        EvidenceLeaf { name: "Display".into(), active: last.usable_windows > 0, detail: display(tally, last) },
         leaf(
             "Focus and input",
             tally.focused_seconds > 0,
@@ -200,7 +187,7 @@ fn leaves(tally: &Tally, last: &Sample, hosts: &[String], is_network_visible: bo
 }
 
 fn display(tally: &Tally, last: &Sample) -> String {
-    if last.windows == 0 {
+    if last.usable_windows == 0 {
         return if tally.window_seconds > 0 {
             format!("No window now (had one {}s of the last {})", tally.window_seconds, tally.seconds)
         } else {
@@ -214,11 +201,11 @@ fn display(tally: &Tally, last: &Sample) -> String {
     } else {
         "behind other windows"
     };
-    let hidden = match last.hidden_windows {
+    let hidden = match last.hidden_on_screen_windows {
         0 => String::new(),
         hidden => format!("; {hidden} hidden from screen capture"),
     };
-    format!("{} window{}, {place}{hidden}", last.windows, plural(last.windows))
+    format!("{} window{}, {place}{hidden}", last.usable_windows, plural_suffix(last.usable_windows))
 }
 
 fn network(connections: u32, hosts: &[String]) -> String {
@@ -230,7 +217,7 @@ fn network(connections: u32, hosts: &[String]) -> String {
 }
 
 fn new_connections(count: u32) -> String {
-    format!("{count} new connection{}", plural(count))
+    format!("{count} new connection{}", plural_suffix(count))
 }
 
 #[cfg(test)]
@@ -250,7 +237,7 @@ mod tests {
     }
 
     fn windowed() -> Sample {
-        Sample { windows: 1, ..Sample::default() }
+        Sample { usable_windows: 1, ..Sample::default() }
     }
 
     fn busy() -> Sample {
@@ -381,17 +368,17 @@ mod tests {
 
     #[test]
     fn hidden_windows_are_flagged_in_the_singular_and_the_plural() {
-        let one = judged(vec![Sample { hidden_windows: 1, ..Sample::default() }]);
+        let one = judged(vec![Sample { hidden_on_screen_windows: 1, ..Sample::default() }]);
         assert_eq!(
             one.flags,
             ["Has 1 window hidden from screen capture: screenshots and screen sharing will not show it."]
         );
-        let two = judged(vec![Sample { hidden_windows: 2, ..Sample::default() }]);
+        let two = judged(vec![Sample { hidden_on_screen_windows: 2, ..Sample::default() }]);
         assert_eq!(
             two.flags,
             ["Has 2 windows hidden from screen capture: screenshots and screen sharing will not show them."]
         );
-        let earlier = judged(vec![Sample { hidden_windows: 1, ..Sample::default() }, Sample::default()]);
+        let earlier = judged(vec![Sample { hidden_on_screen_windows: 1, ..Sample::default() }, Sample::default()]);
         assert_eq!(earlier.flags, Vec::<String>::new(), "the flag describes what is hidden right now");
     }
 
@@ -465,12 +452,12 @@ mod tests {
     fn the_display_leaf_says_where_the_windows_are() {
         let display = |samples: Vec<Sample>| leaf(&judged(samples), "Display").detail.clone();
         assert_eq!(
-            display(vec![Sample { floating: true, windows: 2, ..Sample::default() }]),
+            display(vec![Sample { floating: true, usable_windows: 2, ..Sample::default() }]),
             "2 windows, floating above other apps"
         );
         assert_eq!(display(vec![windowed()]), "1 window, behind other windows");
         assert_eq!(
-            display(vec![Sample { hidden_windows: 1, in_front: true, ..windowed() }]),
+            display(vec![Sample { hidden_on_screen_windows: 1, in_front: true, ..windowed() }]),
             "1 window, in front; 1 hidden from screen capture"
         );
         assert_eq!(

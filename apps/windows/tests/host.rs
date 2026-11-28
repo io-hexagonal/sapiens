@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! The host, as far as it can be tested before the adapters read anything.
-
 #[test]
 fn a_host_that_cannot_see_yet_says_so_instead_of_reporting_a_clean_machine() {
     let mut poller = sapiens_windows::poller();

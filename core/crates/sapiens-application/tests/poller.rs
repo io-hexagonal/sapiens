@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
-//! The poller, fed by a machine that plays a scenario back through the driven ports.
-
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_application::{JudgeSession, Poller, Ports};
 use sapiens_domain::{Assessment, ConcludeRefusal, Level, Report};
