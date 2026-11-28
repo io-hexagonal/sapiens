@@ -18,7 +18,7 @@ struct InputCounts: Encodable {
 
 struct ConnectionBurst: Encodable {
     var count: UInt32 = 0
-    var hosts: [String] = []
+    var destinations: [String] = []
 }
 
 struct SecondSnapshot: Encodable {
@@ -28,17 +28,16 @@ struct SecondSnapshot: Encodable {
     var focusedApp: String?
     var input = InputCounts()
     var playingApps: [String] = []
-    var recordingApps: [String] = []
+    var microphoneApps: [String] = []
     var connections: [String: ConnectionBurst] = [:]
-    var bundledApps: [String] = []
-    var isNetworkVisible = true
+    var isNetworkVisible: Bool
 }
 
-struct SessionContext: Encodable {
-    var canReadKeyboardFocus = true
-    var displayCount: UInt32 = 1
-    var isMirrored = false
-    var isVirtualMachine = false
+struct MachineEnvironment: Encodable {
+    var canReadKeyboardFocus: Bool
+    var displayCount: UInt32
+    var isMirrored: Bool
+    var isVirtualMachine: Bool
 }
 
 enum Signature: String, Encodable {
@@ -48,7 +47,7 @@ enum Signature: String, Encodable {
     case developer
 }
 
-struct Provenance: Encodable {
+struct Origin: Encodable {
     var location = ""
     var signature = Signature.unknown
     var isInUnusualPlace = false
@@ -56,27 +55,27 @@ struct Provenance: Encodable {
     var hasNameTwin = false
 }
 
-enum Assessment: String, Decodable {
+enum Usage: String, Decodable {
     case activeUse, passiveUse, background, idle
 }
 
-struct EvidenceLeaf: Decodable, Identifiable {
+struct Surface: Decodable, Identifiable {
     let name: String
-    let active: Bool
+    let isActive: Bool
     let detail: String
     var id: String { name }
 }
 
+enum FindingLevel: String, Decodable, CaseIterable {
+    case hiddenAssistant
+    case suspected
+    case aiUse
+
+    var rank: Int { Self.allCases.firstIndex(of: self) ?? Self.allCases.count }
+}
+
 struct AIFinding: Decodable {
-    enum Level: String, Decodable, CaseIterable {
-        case hiddenAssistant
-        case suspected
-        case aiUse
-
-        var rank: Int { Self.allCases.firstIndex(of: self) ?? Self.allCases.count }
-    }
-
-    let level: Level
+    let level: FindingLevel
     let label: String
     let evidence: [EvidenceLine]
 }
@@ -91,30 +90,29 @@ struct BlindSpot: Decodable, Hashable {
     let detail: String
 }
 
-struct TotalSeconds: Decodable {
-    let assessment: Assessment
+struct UsageSeconds: Decodable {
+    let usage: Usage
     let label: String
     let seconds: Int
 }
 
 struct AppEvidence: Decodable, Identifiable {
     let name: String
-    let isBundledApp: Bool
-    let assessment: Assessment
-    let assessmentLabel: String
+    let usage: Usage
+    let usageLabel: String
     let reason: String
     let flags: [String]
-    let ai: AIFinding?
-    let leaves: [EvidenceLeaf]
-    let totals: [TotalSeconds]
+    let finding: AIFinding?
+    let surfaces: [Surface]
+    let secondsByUsage: [UsageSeconds]
     let isUserFacing: Bool
     var id: String { name }
 }
 
-struct Report: Decodable {
+struct EvidenceThisSecond: Decodable {
     let apps: [AppEvidence]
     let notCovered: [BlindSpot]
-    let wantsOrigin: [String]
+    let originsWanted: [String]
 }
 
 enum Policy: String, Codable {
@@ -167,14 +165,8 @@ struct SessionSummary: Decodable {
     let secondsCovered: Int
 }
 
-struct UsageSeconds: Decodable {
-    let usage: Assessment
-    let label: String
-    let seconds: Int
-}
-
 struct SessionFinding: Decodable {
-    let level: AIFinding.Level
+    let level: FindingLevel
     let label: String
     let isWithinPolicy: Bool
     let evidence: [EvidenceLine]
@@ -182,8 +174,8 @@ struct SessionFinding: Decodable {
 
 struct AppReport: Decodable, Identifiable {
     let name: String
-    let usage: Assessment
-    let usageLabel: String
+    let usageAtTheEnd: Usage
+    let usageAtTheEndLabel: String
     let secondsByUsage: [UsageSeconds]
     let microphoneSeconds: Int
     let finding: SessionFinding?

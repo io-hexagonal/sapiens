@@ -3,7 +3,7 @@ import XCTest
 
 final class CoreSessionTests: XCTestCase {
     private func snapshotWithEveryFieldSet() -> SecondSnapshot {
-        var snapshot = SecondSnapshot()
+        var snapshot = SecondSnapshot.quietWithTheNetworkInView()
         snapshot.cpuByApp = ["Helper": 40, "Editor": 5]
         snapshot.windows = [
             WindowFact(app: "Helper", width: 480, height: 320, alpha: 0.9, isNormalLevel: false, isHiddenFromCapture: true),
@@ -13,19 +13,18 @@ final class CoreSessionTests: XCTestCase {
         snapshot.focusedApp = "Editor"
         snapshot.input = InputCounts(keys: 7, clicks: 2, scrolls: 1)
         snapshot.playingApps = ["Player"]
-        snapshot.recordingApps = ["Helper"]
-        snapshot.connections = ["Helper": ConnectionBurst(count: 2, hosts: ["api.openai.com", "203.0.113.9"])]
-        snapshot.bundledApps = ["Editor"]
+        snapshot.microphoneApps = ["Helper"]
+        snapshot.connections = ["Helper": ConnectionBurst(count: 2, destinations: ["api.openai.com", "203.0.113.9"])]
         snapshot.isNetworkVisible = false
         return snapshot
     }
 
-    private func contextWithEveryFieldSet() -> SessionContext {
-        SessionContext(canReadKeyboardFocus: false, displayCount: 2, isMirrored: true, isVirtualMachine: true)
+    private func environmentWithEveryFieldSet() -> MachineEnvironment {
+        MachineEnvironment(canReadKeyboardFocus: false, displayCount: 2, isMirrored: true, isVirtualMachine: true)
     }
 
-    private func originWithEveryFieldSet(_ signature: Signature = .selfSigned) -> Provenance {
-        Provenance(location: "~/Downloads/Helper.app", signature: signature, isInUnusualPlace: true, launcher: "Launcher",
+    private func originWithEveryFieldSet(_ signature: Signature = .selfSigned) -> Origin {
+        Origin(location: "~/Downloads/Helper.app", signature: signature, isInUnusualPlace: true, launcher: "Launcher",
                    hasNameTwin: true)
     }
 
@@ -59,11 +58,11 @@ final class CoreSessionTests: XCTestCase {
     }
 
     private func snapshotOfAChatSiteInTheOpen() -> SecondSnapshot {
-        var snapshot = SecondSnapshot()
+        var snapshot = SecondSnapshot.quietWithTheNetworkInView()
         snapshot.windows = [WindowFact(app: "Browser", width: 1200, height: 800)]
         snapshot.focusedApp = "Browser"
         snapshot.input = InputCounts(keys: 4)
-        snapshot.connections = ["Browser": ConnectionBurst(count: 1, hosts: ["chatgpt.com"])]
+        snapshot.connections = ["Browser": ConnectionBurst(count: 1, destinations: ["chatgpt.com"])]
         return snapshot
     }
 
@@ -72,49 +71,49 @@ final class CoreSessionTests: XCTestCase {
         let session = CoreSession()
         try session.begin(invitation: invitation, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: isRehearsal)
         for _ in 0..<20 {
-            let report = try session.observe(snapshotOfAChatSiteInTheOpen(), context: SessionContext())
-            if !report.wantsOrigin.isEmpty {
-                _ = try session.learn(Dictionary(uniqueKeysWithValues: report.wantsOrigin.map { ($0, Provenance(signature: .developer)) }))
+            let evidence = try session.observe(snapshotOfAChatSiteInTheOpen(), environment: .withNothingOutOfView())
+            if !evidence.originsWanted.isEmpty {
+                _ = try session.learn(Dictionary(uniqueKeysWithValues: evidence.originsWanted.map { ($0, Origin(signature: .developer)) }))
             }
         }
         return try session.conclude(endedAt: Date(timeIntervalSince1970: 20), endedBy: endedBy)
     }
 
-    private func lastReport(afterSeconds seconds: Int, answeringOriginsWith origin: Provenance,
-                            in session: CoreSession = CoreSession()) throws -> Report {
-        var report = Report(apps: [], notCovered: [], wantsOrigin: [])
+    private func evidenceOfTheLastSecond(afterSeconds seconds: Int, answeringOriginsWith origin: Origin,
+                                         in session: CoreSession = CoreSession()) throws -> EvidenceThisSecond {
+        var evidence = EvidenceThisSecond(apps: [], notCovered: [], originsWanted: [])
         for _ in 0..<seconds {
-            report = try session.observe(snapshotWithEveryFieldSet(), context: contextWithEveryFieldSet())
-            if !report.wantsOrigin.isEmpty {
-                report = try session.learn(Dictionary(uniqueKeysWithValues: report.wantsOrigin.map { ($0, origin) }))
+            evidence = try session.observe(snapshotWithEveryFieldSet(), environment: environmentWithEveryFieldSet())
+            if !evidence.originsWanted.isEmpty {
+                evidence = try session.learn(Dictionary(uniqueKeysWithValues: evidence.originsWanted.map { ($0, origin) }))
             }
         }
-        return report
+        return evidence
     }
 
     func testEveryFieldTheAppSendsIsUnderstoodAndHasAnEffect() throws {
-        let report = try lastReport(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet())
-        XCTAssertEqual(report.wantsOrigin, [])
+        let report = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet())
+        XCTAssertEqual(report.originsWanted, [])
         XCTAssertEqual(report.notCovered.map(\.what), Self.everythingNotCovered)
         XCTAssertTrue(report.notCovered.allSatisfy { $0.detail.hasSuffix(".") }, "\(report.notCovered)")
 
         let apps = Dictionary(uniqueKeysWithValues: report.apps.map { ($0.name, $0) })
         let editor = try XCTUnwrap(apps["Editor"])
-        XCTAssertEqual(editor.assessment, .activeUse)
-        XCTAssertEqual(editor.assessmentLabel, "In active use")
-        XCTAssertTrue(editor.isBundledApp)
+        XCTAssertEqual(editor.usage, .activeUse)
+        XCTAssertEqual(editor.usageLabel, "In active use")
         XCTAssertTrue(editor.isUserFacing)
-        XCTAssertNil(editor.ai)
-        XCTAssertEqual(editor.leaves.map(\.name), ["Display", "Focus and input", "Processor", "Network", "Audio", "Microphone"])
-        XCTAssertTrue(editor.leaves[1].detail.contains("84 keys, 24 clicks, 12 scrolls"), editor.leaves[1].detail)
-        XCTAssertTrue(editor.leaves[3].detail.hasPrefix("Unknown"), "the network is not in view")
-        XCTAssertEqual(editor.totals.map(\.seconds), [12])
-        XCTAssertEqual(editor.totals.map(\.label), ["In active use"])
-        XCTAssertEqual(apps["Player"]?.assessment, .passiveUse)
+        XCTAssertNil(editor.finding)
+        XCTAssertEqual(editor.surfaces.map(\.name), ["Display", "Focus and input", "Processor", "Network", "Audio", "Microphone"])
+        XCTAssertEqual(editor.surfaces.map(\.isActive), [true, true, true, false, false, false])
+        XCTAssertTrue(editor.surfaces[1].detail.contains("84 keys, 24 clicks, 12 scrolls"), editor.surfaces[1].detail)
+        XCTAssertTrue(editor.surfaces[3].detail.hasPrefix("Unknown"), "the network is not in view")
+        XCTAssertEqual(editor.secondsByUsage.map(\.usage), [.activeUse])
+        XCTAssertEqual(editor.secondsByUsage.map(\.seconds), [12])
+        XCTAssertEqual(editor.secondsByUsage.map(\.label), ["In active use"])
+        XCTAssertEqual(apps["Player"]?.usage, .passiveUse)
 
         let helper = try XCTUnwrap(apps["Helper"])
-        XCTAssertFalse(helper.isBundledApp)
-        let finding = try XCTUnwrap(helper.ai)
+        let finding = try XCTUnwrap(helper.finding)
         XCTAssertEqual(finding.level, .hiddenAssistant)
         XCTAssertEqual(finding.label, "Likely hidden AI assistant")
         assertEveryKindOfEvidenceIsRead(in: finding.evidence, .whileTheSessionRuns)
@@ -127,7 +126,7 @@ final class CoreSessionTests: XCTestCase {
         let began = try session.begin(invitation: sent, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)
         XCTAssertEqual(began, SessionOpening(invitation: sent, startedAt: "1970-01-01T00:00:00Z", isRehearsal: false))
 
-        _ = try lastReport(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
+        _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
         let concluded = try session.conclude(endedAt: Date(timeIntervalSince1970: 2700), endedBy: .schedule)
         let report = concluded.report
 
@@ -145,8 +144,8 @@ final class CoreSessionTests: XCTestCase {
 
         let helper = try XCTUnwrap(report.apps.first { $0.name == "Helper" })
         XCTAssertEqual(helper.id, "Helper")
-        XCTAssertEqual(helper.usage, .passiveUse)
-        XCTAssertEqual(helper.usageLabel, "In passive use")
+        XCTAssertEqual(helper.usageAtTheEnd, .passiveUse)
+        XCTAssertEqual(helper.usageAtTheEndLabel, "In passive use")
         XCTAssertEqual(helper.secondsByUsage.map(\.usage), [.passiveUse])
         XCTAssertEqual(helper.secondsByUsage.map(\.label), ["In passive use"])
         XCTAssertEqual(helper.secondsByUsage.map(\.seconds), [12])
@@ -164,16 +163,58 @@ final class CoreSessionTests: XCTestCase {
 
     func testTheReportIsKeptAsTheCoreWroteItWithNothingAddedOrRemoved() throws {
         let concluded = try reportOfAChatSiteInTheOpen(under: nil, isRehearsal: true)
-        let written = try XCTUnwrap(JSONSerialization.jsonObject(with: concluded.reportAsJSON) as? [String: Any])
+        let written = try XCTUnwrap(JSONSerialization.jsonObject(with: concluded.reportAsTheCoreWroteIt) as? [String: Any])
         XCTAssertEqual(Set(written.keys), ["version", "invitation", "session", "notCovered", "apps", "timeline"])
         XCTAssertTrue(written["invitation"] is NSNull, "no invitation is written as null, not left out")
         XCTAssertEqual(written["version"] as? Int, 1)
         let browser = try XCTUnwrap((written["apps"] as? [[String: Any]])?.first)
-        XCTAssertEqual(Set(browser.keys), ["name", "usage", "usageLabel", "secondsByUsage", "microphoneSeconds", "finding"])
+        XCTAssertEqual(Set(browser.keys), ["name", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"])
         let evidence = try XCTUnwrap((browser["finding"] as? [String: Any])?["evidence"] as? [[String: Any]])
         XCTAssertEqual(evidence.first?["seen"] as? String, "Contacted listed AI services")
         XCTAssertEqual(evidence.first?["measure"] as? String, "OpenAI")
-        XCTAssertEqual(try JSONDecoder().decode(SessionReport.self, from: concluded.reportAsJSON).apps.map(\.name), ["Browser"])
+        XCTAssertEqual(try JSONDecoder().decode(SessionReport.self, from: concluded.reportAsTheCoreWroteIt).apps.map(\.name), ["Browser"])
+    }
+
+    func testTheReportHeldIsByteForByteWhatTheCoreAnsweredWhenAskedToConclude() throws {
+        let begin = Data(#"{"invitation": null, "startedAt": "2026-12-04T10:00:00Z", "isRehearsal": true}"#.utf8)
+        let observe = Data(#"""
+            {"snapshot": {"windows": [{"app": "Browser", "width": 1200, "height": 800}], "focusedApp": "Browser",
+                          "connections": {"Browser": {"count": 1, "destinations": ["chatgpt.com"]}}, "isNetworkVisible": true},
+             "environment": {"canReadKeyboardFocus": true, "displayCount": 2, "isMirrored": false, "isVirtualMachine": false}}
+            """#.utf8)
+        let learn = Data(#"{"origins": {"Browser": {"signature": "developer"}}}"#.utf8)
+        let conclude = Data(#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "candidate"}"#.utf8)
+
+        let throughTheBridge = CoreSession()
+        try throughTheBridge.begin(json: begin)
+        _ = try throughTheBridge.send(.observe, json: observe)
+        _ = try throughTheBridge.send(.learn, json: learn)
+        let held = try throughTheBridge.conclude(json: conclude).reportAsTheCoreWroteIt
+
+        let straightFromTheCore = sapiens_session_new()
+        defer { sapiens_session_free(straightFromTheCore) }
+        let answer = { (function: (OpaquePointer?, UnsafePointer<UInt8>?, Int) -> UnsafeMutablePointer<CChar>?, request: Data) -> Data in
+            let reply = request.withUnsafeBytes { function(straightFromTheCore, $0.bindMemory(to: UInt8.self).baseAddress, $0.count) }
+            defer { sapiens_string_free(reply) }
+            return reply.map { Data(bytes: $0, count: strlen($0)) } ?? Data()
+        }
+        _ = answer(sapiens_session_begin, begin)
+        _ = answer(sapiens_session_observe, observe)
+        _ = answer(sapiens_session_learn, learn)
+        let answered = answer(sapiens_session_conclude, conclude)
+
+        XCTAssertEqual(held, answered)
+        let text = try XCTUnwrap(String(data: held, encoding: .utf8))
+        XCTAssertTrue(text.hasPrefix(#"{"version":1,"invitation":null,"session":{"startedAt":"2026-12-04T10:00:00Z","#), text)
+        XCTAssertTrue(text.contains(#""what":"A second display""#), "the session ran and was reported: \(text)")
+    }
+
+    func testARefusalToConcludeIsNeverHeldAsAReport() throws {
+        let session = CoreSession()
+        XCTAssertThrowsError(try session.conclude(json: Data(#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "candidate"}"#.utf8))) { error in
+            guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(reason.contains("no session was begun"), reason)
+        }
     }
 
     func testEveryPolicyAndLevelIsUnderstoodAndThePolicyDecidesWhatIsWithinIt() throws {
@@ -235,8 +276,8 @@ final class CoreSessionTests: XCTestCase {
 
     func testEveryKindOfSignatureIsUnderstood() throws {
         let line = { (signature: Signature) -> [String] in
-            let report = try self.lastReport(afterSeconds: 12, answeringOriginsWith: self.originWithEveryFieldSet(signature))
-            let evidence = try XCTUnwrap(report.apps.first { $0.name == "Helper" }?.ai?.evidence)
+            let lastSecond = try self.evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: self.originWithEveryFieldSet(signature))
+            let evidence = try XCTUnwrap(lastSecond.apps.first { $0.name == "Helper" }?.finding?.evidence)
             return evidence.map(\.seen).filter { $0.localizedCaseInsensitiveContains("signed") }
         }
         XCTAssertEqual(try line(.unsigned), ["Not signed by any developer"])
@@ -246,15 +287,15 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testAnOriginWithNothingKnownIsAccepted() throws {
-        let report = try lastReport(afterSeconds: 12, answeringOriginsWith: Provenance())
-        XCTAssertEqual(report.apps.first { $0.name == "Helper" }?.ai?.level, .hiddenAssistant)
+        let evidence = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: Origin())
+        XCTAssertEqual(evidence.apps.first { $0.name == "Helper" }?.finding?.level, .hiddenAssistant)
     }
 
     func testResetStartsANewSession() throws {
         let session = CoreSession()
-        _ = try lastReport(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
+        _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
         session.reset()
-        let report = try session.observe(SecondSnapshot(), context: SessionContext())
+        let report = try session.observe(SecondSnapshot.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
         XCTAssertEqual(report.apps.count, 0)
         XCTAssertEqual(report.notCovered, [])
     }
@@ -265,20 +306,24 @@ final class CoreSessionTests: XCTestCase {
             guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(reason.contains("focussedApp"), reason)
         }
+        XCTAssertThrowsError(try session.send(.observe, json: Data("{\"snapshot\": {\"focusedApp\": \"x\"}}".utf8))) { error in
+            guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(reason.contains("isNetworkVisible"), "a coverage fact left out is refused, not assumed: \(reason)")
+        }
         XCTAssertThrowsError(try session.send(.learn, json: Data("{\"origins\": {\"x\": {\"launchedBy\": \"y\"}}}".utf8)))
         XCTAssertThrowsError(try session.send(.learn, json: Data("not json".utf8)))
         XCTAssertThrowsError(try session.send(.observe, json: Data()))
     }
 
     func testCountsAsLargeAsTheAppCanSendAreAccepted() throws {
-        var snapshot = SecondSnapshot()
+        var snapshot = SecondSnapshot.quietWithTheNetworkInView()
         snapshot.focusedApp = "Editor"
         snapshot.input = InputCounts(keys: .max, clicks: .max, scrolls: .max)
-        snapshot.connections = ["Editor": ConnectionBurst(count: .max, hosts: [])]
+        snapshot.connections = ["Editor": ConnectionBurst(count: .max, destinations: [])]
         let session = CoreSession()
         for _ in 0..<3 {
-            let report = try session.observe(snapshot, context: SessionContext(displayCount: .max))
-            XCTAssertEqual(report.apps.first?.assessment, .activeUse)
+            let report = try session.observe(snapshot, environment: .withNothingOutOfView(displayCount: .max))
+            XCTAssertEqual(report.apps.first?.usage, .activeUse)
         }
     }
 
@@ -289,8 +334,8 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testLevelsRankFromMostToLeastSerious() {
-        XCTAssertEqual(AIFinding.Level.allCases.map(\.rank), [0, 1, 2])
-        XCTAssertLessThan(AIFinding.Level.hiddenAssistant.rank, AIFinding.Level.aiUse.rank)
+        XCTAssertEqual(FindingLevel.allCases.map(\.rank), [0, 1, 2])
+        XCTAssertLessThan(FindingLevel.hiddenAssistant.rank, FindingLevel.aiUse.rank)
     }
 
     func testTheCoreReportsItsVersion() {

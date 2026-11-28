@@ -9,10 +9,10 @@ enum MacEnvironment {
         return sysctlbyname("kern.hv_vmm_present", &value, &size, nil, 0) == 0 && value == 1
     }()
 
-    static func sessionContext() -> SessionContext {
-        SessionContext(canReadKeyboardFocus: AXIsProcessTrusted(),
-                       displayCount: UInt32(NSScreen.screens.count),
-                       isMirrored: CGDisplayIsInMirrorSet(CGMainDisplayID()) != 0,
-                       isVirtualMachine: isVirtualMachine)
+    static func read() -> MachineEnvironment {
+        MachineEnvironment(canReadKeyboardFocus: AXIsProcessTrusted(),
+                           displayCount: UInt32(NSScreen.screens.count),
+                           isMirrored: CGDisplayIsInMirrorSet(CGMainDisplayID()) != 0,
+                           isVirtualMachine: isVirtualMachine)
     }
 }

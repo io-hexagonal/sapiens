@@ -10,7 +10,7 @@ final class ProcessSampler {
     private var appByPID: [pid_t: String] = [:]
     private var cpuNanosecondsByPID: [pid_t: UInt64] = [:]
     private var lastSampleAt = DispatchTime.now().uptimeNanoseconds
-    private(set) var bundledAppsSeenSoFar: Set<String> = []
+    private(set) var appsSeenInsideAnAppBundle: Set<String> = []
     private var rootsByApp: [String: Set<String>] = [:]
     private var launcherByApp: [String: String] = [:]
     private var signatureByRoot: [String: Signature] = [:]
@@ -28,8 +28,8 @@ final class ProcessSampler {
         lastSampleAt = DispatchTime.now().uptimeNanoseconds
     }
 
-    func provenance(of app: String) -> Provenance {
-        var result = Provenance()
+    func origin(of app: String) -> Origin {
+        var result = Origin()
         let roots = rootsByApp[app] ?? []
         result.hasNameTwin = roots.filter { $0.hasSuffix(".app") }.count > 1
         result.launcher = launcherByApp[app]
@@ -60,7 +60,7 @@ final class ProcessSampler {
         let path = AppIdentity.path(pid: pid)
         let name = AppIdentity.name(forPath: path) ?? ""
         appByPID[pid] = name
-        if !name.isEmpty, AppIdentity.isAppBundle(path: path) { bundledAppsSeenSoFar.insert(name) }
+        if !name.isEmpty, AppIdentity.isAppBundle(path: path) { appsSeenInsideAnAppBundle.insert(name) }
         if !name.isEmpty {
             rootsByApp[name, default: []].insert(AppIdentity.root(forPath: path))
             if launcherByApp[name] == nil { launcherByApp[name] = nearestAncestorThatIsAnotherApp(of: pid, named: name) }

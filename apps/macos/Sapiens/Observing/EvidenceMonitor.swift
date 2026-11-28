@@ -6,6 +6,7 @@ import Observation
 final class EvidenceMonitor: Collector {
     private(set) var apps: [AppEvidence] = []
     private(set) var notCovered: [BlindSpot] = []
+    private(set) var appsSeenInsideAnAppBundle: Set<String> = []
 
     @ObservationIgnored private let activity: ActivityCollector
     @ObservationIgnored private let network: NetworkCollector
@@ -38,17 +39,18 @@ final class EvidenceMonitor: Collector {
     private func observeOneSecond() {
         let snapshot = readSnapshot()
         do {
-            let report = try session.learnOrigins(wantedIn: session.observe(snapshot, context: MacEnvironment.sessionContext()),
-                                                  from: origin(of:))
-            apps = report.apps
-            notCovered = (noteThatTheRulesWereRestarted.map { [$0] } ?? []) + report.notCovered
+            let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read()),
+                                                    from: origin(of:))
+            apps = evidence.apps
+            notCovered = (noteThatTheRulesWereRestarted.map { [$0] } ?? []) + evidence.notCovered
+            appsSeenInsideAnAppBundle = processes.appsSeenInsideAnAppBundle
         } catch {
             restartTheRulesAndSayWhatWasLost(after: error)
         }
     }
 
-    func origin(of app: String) -> Provenance {
-        processes.provenance(of: app)
+    func origin(of app: String) -> Origin {
+        processes.origin(of: app)
     }
 
     private func restartTheRulesAndSayWhatWasLost(after error: Error) {
@@ -62,7 +64,7 @@ final class EvidenceMonitor: Collector {
     }
 
     private func readSnapshot() -> SecondSnapshot {
-        var snapshot = SecondSnapshot()
+        var snapshot = SecondSnapshot(isNetworkVisible: network.isReceivingReports)
         snapshot.cpuByApp = processes.cpuPercentOfOneCoreByAppSinceLastCall().filter { $0.value.isExpressibleInJSON }
         snapshot.windows = WindowList.onScreen().filter { !$0.isMenuBarOrDock }.map { window in
             WindowFact(app: appName(of: window), width: window.bounds.width, height: window.bounds.height,
@@ -77,11 +79,9 @@ final class EvidenceMonitor: Collector {
 
         let audio = MediaDeviceCollector.audioActivity()
         snapshot.playingApps = audio.playing
-        snapshot.recordingApps = audio.recording
+        snapshot.microphoneApps = audio.usingMicrophone
 
         snapshot.connections = network.drainConnections()
-        snapshot.isNetworkVisible = network.isReceivingReports
-        snapshot.bundledApps = processes.bundledAppsSeenSoFar.sorted()
         return snapshot
     }
 

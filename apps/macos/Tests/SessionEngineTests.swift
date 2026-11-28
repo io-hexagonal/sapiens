@@ -10,9 +10,9 @@ final class SessionEngineTests: XCTestCase {
         func start() { timesStarted += 1 }
         func stop() { timesStopped += 1 }
 
-        func origin(of app: String) -> Provenance {
+        func origin(of app: String) -> Origin {
             appsWhoseOriginWasAsked.append(app)
-            return Provenance(signature: .developer)
+            return Origin(signature: .developer)
         }
     }
 
@@ -65,7 +65,7 @@ final class SessionEngineTests: XCTestCase {
     }
 
     private func snapshotOfAWindowThatHidesFromCapture() -> SecondSnapshot {
-        var snapshot = SecondSnapshot()
+        var snapshot = SecondSnapshot.quietWithTheNetworkInView()
         snapshot.windows = [WindowFact(app: "Helper", width: 480, height: 320, isHiddenFromCapture: true)]
         return snapshot
     }
@@ -112,7 +112,7 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertTrue(engine.isSessionRunning)
         XCTAssertEqual(observation.timesStarted, 1)
 
-        _ = try session.observe(SecondSnapshot(), context: SessionContext())
+        _ = try session.observe(SecondSnapshot.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
         timeNow = Self.start.addingTimeInterval(125)
         engine.endSession()
 
@@ -169,9 +169,9 @@ final class SessionEngineTests: XCTestCase {
         try receive(.example())
         engine.beginSession()
         for _ in 0..<30 {
-            _ = try session.observe(snapshotOfAWindowThatHidesFromCapture(), context: SessionContext())
+            _ = try session.observe(snapshotOfAWindowThatHidesFromCapture(), environment: .withNothingOutOfView())
         }
-        XCTAssertEqual(try session.learn([:]).wantsOrigin, ["Helper"], "the core would refuse to conclude now")
+        XCTAssertEqual(try session.learn([:]).originsWanted, ["Helper"], "the core would refuse to conclude now")
         XCTAssertEqual(observation.appsWhoseOriginWasAsked, [])
 
         timeNow = Self.start.addingTimeInterval(30)
@@ -188,7 +188,7 @@ final class SessionEngineTests: XCTestCase {
     func testTheReportFileIsNamedAfterTheTitleAndDateAndHoldsExactlyTheBytesTheCoreReturned() throws {
         try receive(.example())
         engine.beginSession()
-        _ = try session.observe(snapshotOfAWindowThatHidesFromCapture(), context: SessionContext())
+        _ = try session.observe(snapshotOfAWindowThatHidesFromCapture(), environment: .withNothingOutOfView())
         XCTAssertNil(engine.reportFile)
         engine.endSession()
 
@@ -196,13 +196,16 @@ final class SessionEngineTests: XCTestCase {
         let file = try XCTUnwrap(engine.reportFile)
         XCTAssertEqual(file.lastPathComponent, "Senior engineer interview 1970-01-01.sapiens.json")
         XCTAssertEqual(file.deletingLastPathComponent().lastPathComponent, "Reports")
-        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsJSON)
-        XCTAssertFalse(concluded.reportAsJSON.isEmpty)
+        let saved = try Data(contentsOf: file)
+        XCTAssertEqual(saved, concluded.reportAsTheCoreWroteIt)
+        let text = try XCTUnwrap(String(data: saved, encoding: .utf8))
+        XCTAssertTrue(text.hasPrefix(#"{"version":1,"invitation":{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","#),
+                      "the fields are in the order the core writes them, not sorted again: \(text)")
 
         engine.leaveReport()
         XCTAssertEqual(engine.state, .noInvitation, "an invitation is used once")
         XCTAssertNil(engine.reportFile)
-        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsJSON, "the file stays")
+        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsTheCoreWroteIt, "the file stays")
     }
 
     func testTheReportOfARehearsalIsMarkedAsOneAndKeptApartFromTheReportsOfSessions() throws {
@@ -214,7 +217,7 @@ final class SessionEngineTests: XCTestCase {
         let file = try XCTUnwrap(engine.reportFile)
         XCTAssertEqual(file.lastPathComponent, "Rehearsal 1970-01-01.sapiens.json")
         XCTAssertEqual(file.deletingLastPathComponent().lastPathComponent, "Rehearsals")
-        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsJSON)
+        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsTheCoreWroteIt)
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("Reports").path))
     }
 
@@ -286,7 +289,7 @@ final class SessionEngineTests: XCTestCase {
         engine.beginSession()
         engine.endSession()
 
-        XCTAssertFalse(try concludedSession().reportAsJSON.isEmpty)
+        XCTAssertFalse(try concludedSession().reportAsTheCoreWroteIt.isEmpty)
         XCTAssertNil(engine.reportFile)
         guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
     }

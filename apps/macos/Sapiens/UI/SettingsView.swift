@@ -28,7 +28,7 @@ struct SettingsView: View {
         .confirmationDialog("Delete all recorded data?", isPresented: $confirmingClear) {
             Button("Delete everything", role: .destructive) { store.clearAll() }
         } message: {
-            Text("This removes everything Sapiens has recorded on this Mac.")
+            Text("This removes the record of every session from this Mac. Report files already saved stay in their folder until you delete them there.")
         }
     }
 }

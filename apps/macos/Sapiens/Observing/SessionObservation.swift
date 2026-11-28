@@ -2,5 +2,5 @@
 protocol SessionObservation: AnyObject {
     func start()
     func stop()
-    func origin(of app: String) -> Provenance
+    func origin(of app: String) -> Origin
 }

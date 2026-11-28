@@ -35,7 +35,7 @@ final class MediaDeviceCollector: Collector {
     private func poll() {
         let now = Date()
         let audio = Self.audioActivity()
-        var active = Set(audio.recording.map { Key(device: .microphone, appName: $0) })
+        var active = Set(audio.usingMicrophone.map { Key(device: .microphone, appName: $0) })
         active.formUnion(audio.playing.map { Key(device: .audioOutput, appName: $0) })
         if Self.cameraInUse { active.insert(Self.cameraOfTheWholeMachine) }
 
@@ -64,12 +64,12 @@ final class MediaDeviceCollector: Collector {
 extension MediaDeviceCollector {
     private static let alwaysListeningSystemServices: Set<String> = ["corespeechd"]
 
-    static func audioActivity() -> (recording: [String], playing: [String]) {
-        var recording = Set<String>(), playing = Set<String>()
+    static func audioActivity() -> (usingMicrophone: [String], playing: [String]) {
+        var usingMicrophone = Set<String>(), playing = Set<String>()
         for process in audioObjectIDs(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyProcessObjectList) {
-            let isRecording = audioFlag(process, kAudioProcessPropertyIsRunningInput)
+            let isUsingMicrophone = audioFlag(process, kAudioProcessPropertyIsRunningInput)
             let hasOutputStreamRunning = audioFlag(process, kAudioProcessPropertyIsRunningOutput)
-            guard isRecording || hasOutputStreamRunning else { continue }
+            guard isUsingMicrophone || hasOutputStreamRunning else { continue }
 
             var address = audioAddress(kAudioProcessPropertyPID)
             var pid: pid_t = 0
@@ -77,10 +77,10 @@ extension MediaDeviceCollector {
             guard AudioObjectGetPropertyData(process, &address, 0, nil, &size, &pid) == noErr, pid > 0 else { continue }
 
             let name = appName(pid: pid)
-            if isRecording, !alwaysListeningSystemServices.contains(name) { recording.insert(name) }
+            if isUsingMicrophone, !alwaysListeningSystemServices.contains(name) { usingMicrophone.insert(name) }
             if hasOutputStreamRunning { playing.insert(name) }
         }
-        return (recording.sorted(), playing.sorted())
+        return (usingMicrophone.sorted(), playing.sorted())
     }
 
     private static func appName(pid: pid_t) -> String {

@@ -62,7 +62,7 @@ struct LiveView: View {
         func live(_ value: @autoclosure () -> String) -> String { on ? value() : "—" }
 
         let idleSeconds = IdleMonitor.secondsSinceLastInput
-        let audio = on ? MediaDeviceCollector.audioActivity() : (recording: [], playing: [])
+        let audio = on ? MediaDeviceCollector.audioActivity() : (usingMicrophone: [], playing: [])
 
         return [
             Row(name: "Application in use",
@@ -82,7 +82,7 @@ struct LiveView: View {
             Row(name: "Multiple monitors",
                 value: live("\(NSScreen.screens.count) display(s) connected")),
             Row(name: "Microphone status",
-                value: live(audio.recording.isEmpty ? "Not in use" : "In use by " + audio.recording.joined(separator: ", "))),
+                value: live(audio.usingMicrophone.isEmpty ? "Not in use" : "In use by " + audio.usingMicrophone.joined(separator: ", "))),
             Row(name: "Audio playing",
                 value: live(audio.playing.isEmpty ? "Nothing playing" : audio.playing.joined(separator: ", "))),
             Row(name: "Camera status",

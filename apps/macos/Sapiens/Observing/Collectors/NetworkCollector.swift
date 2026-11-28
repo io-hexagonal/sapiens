@@ -203,7 +203,7 @@ final class NetworkCollector: NSObject, Collector {
 
     private func addToTheBurst(of app: String, host: String) {
         burstByAppSinceLastDrain[app, default: ConnectionBurst()].count += 1
-        if !host.isEmpty { burstByAppSinceLastDrain[app]?.hosts.append(host) }
+        if !host.isEmpty { burstByAppSinceLastDrain[app]?.destinations.append(host) }
     }
 
     private func countOneMoreConnection(at position: Int, seenAt now: Date) {

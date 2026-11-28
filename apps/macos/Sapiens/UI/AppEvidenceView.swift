@@ -9,7 +9,8 @@ struct AppEvidenceView: View {
 
     var body: some View {
         let apps = mostSeriousFindingFirst(monitor.apps.filter {
-            showBackground || $0.isUserFacing || $0.isBundledApp || !$0.flags.isEmpty || $0.ai != nil
+            showBackground || $0.isUserFacing || monitor.appsSeenInsideAnAppBundle.contains($0.name) || !$0.flags.isEmpty
+                || $0.finding != nil
         })
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -33,30 +34,30 @@ struct AppEvidenceView: View {
 
             if !engine.isSessionRunning {
                 ContentUnavailableView("Start a session to collect evidence", systemImage: "point.3.connected.trianglepath.dotted",
-                                       description: Text("Evidence is sampled once a second while a session is running, and kept in memory only."))
+                                       description: Text("Evidence is sampled once a second while a session is running. A report of it is saved when the session ends."))
             } else if apps.isEmpty {
                 ContentUnavailableView("Collecting…", systemImage: "hourglass")
             } else {
                 List(apps) { app in
                     DisclosureGroup(isExpanded: binding(for: app.id)) {
-                        ForEach(app.leaves) { leaf in
+                        ForEach(app.surfaces) { surface in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Circle().fill(leaf.active ? Color.green : Color.secondary.opacity(0.4)).frame(width: 7, height: 7)
-                                Text(leaf.name).frame(width: 120, alignment: .leading)
-                                Text(leaf.detail).foregroundStyle(.secondary).lineLimit(2)
+                                Circle().fill(surface.isActive ? Color.green : Color.secondary.opacity(0.4)).frame(width: 7, height: 7)
+                                Text(surface.name).frame(width: 120, alignment: .leading)
+                                Text(surface.detail).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }
-                        if let ai = app.ai {
-                            ForEach(ai.evidence, id: \.self) { line in
+                        if let finding = app.finding {
+                            ForEach(finding.evidence, id: \.self) { line in
                                 Label(line.measure.map { "\(line.seen): \($0)" } ?? line.seen, systemImage: "sparkles")
-                                    .foregroundStyle(aiColor(ai.level))
+                                    .foregroundStyle(color(finding.level))
                             }
                         }
                         ForEach(app.flags, id: \.self) { flag in
                             Label(flag, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                         }
-                        if !app.totals.isEmpty {
-                            Text("Since the session began: " + totals(app))
+                        if !app.secondsByUsage.isEmpty {
+                            Text("Since the session began: " + secondsByUsageInWords(app))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -64,19 +65,19 @@ struct AppEvidenceView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 8) {
                                 Text(app.name).font(.headline)
-                                Text(app.assessmentLabel)
+                                Text(app.usageLabel)
                                     .font(.caption.weight(.medium))
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 2)
-                                    .background(color(app.assessment).opacity(0.18), in: Capsule())
-                                    .foregroundStyle(color(app.assessment))
-                                if let ai = app.ai {
-                                    Label(ai.label, systemImage: "sparkles")
+                                    .background(color(app.usage).opacity(0.18), in: Capsule())
+                                    .foregroundStyle(color(app.usage))
+                                if let finding = app.finding {
+                                    Label(finding.label, systemImage: "sparkles")
                                         .font(.caption.weight(.medium))
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 2)
-                                        .background(aiColor(ai.level).opacity(0.18), in: Capsule())
-                                        .foregroundStyle(aiColor(ai.level))
+                                        .background(color(finding.level).opacity(0.18), in: Capsule())
+                                        .foregroundStyle(color(finding.level))
                                 }
                                 if !app.flags.isEmpty {
                                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
@@ -97,19 +98,19 @@ struct AppEvidenceView: View {
     }
 
     private func mostSeriousFindingFirst(_ apps: [AppEvidence]) -> [AppEvidence] {
-        let rank = { (app: AppEvidence) in app.ai?.level.rank ?? Int.max }
+        let rank = { (app: AppEvidence) in app.finding?.level.rank ?? Int.max }
         return apps.enumerated()
             .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
             .map(\.element)
     }
 
-    private func totals(_ app: AppEvidence) -> String {
-        app.totals
+    private func secondsByUsageInWords(_ app: AppEvidence) -> String {
+        app.secondsByUsage
             .map { "\($0.label.lowercased()) \(Format.duration(TimeInterval($0.seconds)))" }
             .joined(separator: " · ")
     }
 
-    private func aiColor(_ level: AIFinding.Level) -> Color {
+    private func color(_ level: FindingLevel) -> Color {
         switch level {
         case .hiddenAssistant: .red
         case .suspected: .orange
@@ -117,8 +118,8 @@ struct AppEvidenceView: View {
         }
     }
 
-    private func color(_ assessment: Assessment) -> Color {
-        switch assessment {
+    private func color(_ usage: Usage) -> Color {
+        switch usage {
         case .activeUse: .green
         case .passiveUse: .blue
         case .background: .orange

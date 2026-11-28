@@ -11,7 +11,7 @@ struct PrivacyView: View {
         ("Idle time", "Yes"),
         ("Microphone and camera usage status", "Yes (on/off and which app uses the microphone; no audio or video)"),
         ("Audio playback status", "Yes (which app is playing sound and for how long; no audio)"),
-        ("Running apps: windows on screen, processor use, audio status", "Yes (to judge which apps are in use; kept in memory only)"),
+        ("Running apps: windows on screen, processor use, audio status", "Yes (to judge which apps are in use; kept in memory while the session runs, then written into its report)"),
         ("Network connections made by each app", "If the network extension is installed (destinations only, no content)"),
     ]
 

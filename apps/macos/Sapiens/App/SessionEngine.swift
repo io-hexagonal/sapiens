@@ -156,7 +156,7 @@ final class SessionEngine {
         do {
             return try session.conclude(endedAt: endedAt, endedBy: endedBy)
         } catch let refusal {
-            guard let questions = try? session.learn([:]), !questions.wantsOrigin.isEmpty else { throw refusal }
+            guard let questions = try? session.learn([:]), !questions.originsWanted.isEmpty else { throw refusal }
             _ = try session.learnOrigins(wantedIn: questions, from: observation.origin(of:))
             return try session.conclude(endedAt: endedAt, endedBy: endedBy)
         }
@@ -166,7 +166,7 @@ final class SessionEngine {
         let report = concluded.report
         do {
             fileOfTheLastReport = try reports.write(
-                concluded.reportAsJSON,
+                concluded.reportAsTheCoreWroteIt,
                 title: report.invitation?.title ?? Self.titleOfARehearsalWithNoInvitation,
                 date: String(report.session.startedAt.prefix(Self.lengthOfTheDateInATimestamp)),
                 isRehearsal: report.session.isRehearsal)

@@ -33,7 +33,7 @@ final class MacObservation: SessionObservation {
         store.save()
     }
 
-    func origin(of app: String) -> Provenance {
+    func origin(of app: String) -> Origin {
         evidence.origin(of: app)
     }
 

@@ -8,34 +8,28 @@ final class CoreSession {
 
     struct ConcludedSession: Equatable {
         let report: SessionReport
-        let reportAsJSON: Data
+        let reportAsTheCoreWroteIt: Data
 
         static func == (one: ConcludedSession, other: ConcludedSession) -> Bool {
-            one.reportAsJSON == other.reportAsJSON
+            one.reportAsTheCoreWroteIt == other.reportAsTheCoreWroteIt
         }
     }
 
     private struct ObserveBody: Encodable {
         let snapshot: SecondSnapshot
-        let context: SessionContext
+        let environment: MachineEnvironment
     }
 
     private struct LearnBody: Encodable {
-        let origins: [String: Provenance]
+        let origins: [String: Origin]
     }
 
     private struct BeginReply: Decodable {
-        let session: SessionOpening
+        let opening: SessionOpening
     }
 
-    private struct ReportReply: Decodable {
-        let report: Report
-    }
-
-    private struct ConcludeReply: Decodable {
-        static let nameOfTheSessionReport = CodingKeys.sessionReport.stringValue
-
-        let sessionReport: SessionReport
+    private struct EvidenceReply: Decodable {
+        let evidenceThisSecond: EvidenceThisSecond
     }
 
     private let handle: OpaquePointer
@@ -61,32 +55,32 @@ final class CoreSession {
 
     @discardableResult
     func begin(json: Data) throws -> SessionOpening {
-        try CoreCall.reply(to: json) { sapiens_session_begin(self.handle, $0, $1) }.read(BeginReply.self).session
+        try CoreCall.reply(to: json) { sapiens_session_begin(self.handle, $0, $1) }.read(BeginReply.self).opening
     }
 
-    func observe(_ snapshot: SecondSnapshot, context: SessionContext) throws -> Report {
-        try send(.observe, json: encoder.encode(ObserveBody(snapshot: snapshot, context: context)))
+    func observe(_ snapshot: SecondSnapshot, environment: MachineEnvironment) throws -> EvidenceThisSecond {
+        try send(.observe, json: encoder.encode(ObserveBody(snapshot: snapshot, environment: environment)))
     }
 
-    func learn(_ origins: [String: Provenance]) throws -> Report {
+    func learn(_ origins: [String: Origin]) throws -> EvidenceThisSecond {
         try send(.learn, json: encoder.encode(LearnBody(origins: origins)))
     }
 
-    func learnOrigins(wantedIn report: Report, from origin: (String) -> Provenance) throws -> Report {
-        guard !report.wantsOrigin.isEmpty else { return report }
-        let answers = report.wantsOrigin.map { ($0, origin($0)) }
-        let keepingTheFirstAnswerForNamesSwiftTreatsAsEqual = { (first: Provenance, _: Provenance) in first }
+    func learnOrigins(wantedIn evidence: EvidenceThisSecond, from origin: (String) -> Origin) throws -> EvidenceThisSecond {
+        guard !evidence.originsWanted.isEmpty else { return evidence }
+        let answers = evidence.originsWanted.map { ($0, origin($0)) }
+        let keepingTheFirstAnswerForNamesSwiftTreatsAsEqual = { (first: Origin, _: Origin) in first }
         return try learn(Dictionary(answers, uniquingKeysWith: keepingTheFirstAnswerForNamesSwiftTreatsAsEqual))
     }
 
-    func send(_ request: Request, json: Data) throws -> Report {
+    func send(_ request: Request, json: Data) throws -> EvidenceThisSecond {
         let reply = try CoreCall.reply(to: json) { start, count in
             switch request {
             case .observe: sapiens_session_observe(self.handle, start, count)
             case .learn: sapiens_session_learn(self.handle, start, count)
             }
         }
-        return try reply.read(ReportReply.self).report
+        return try reply.read(EvidenceReply.self).evidenceThisSecond
     }
 
     func conclude(endedAt: Date, endedBy: EndedBy) throws -> ConcludedSession {
@@ -95,19 +89,10 @@ final class CoreSession {
 
     func conclude(json: Data) throws -> ConcludedSession {
         let reply = try CoreCall.reply(to: json) { sapiens_session_conclude(self.handle, $0, $1) }
-        let report = try reply.read(ConcludeReply.self).sessionReport
-        return ConcludedSession(report: report, reportAsJSON: try Self.sessionReportAsTheCoreWroteIt(in: reply.bytes))
+        return ConcludedSession(report: try reply.read(SessionReport.self), reportAsTheCoreWroteIt: reply.bytes)
     }
 
     private static func utcTimestamp(_ date: Date) -> String {
         ISO8601DateFormatter().string(from: date)
-    }
-
-    private static func sessionReportAsTheCoreWroteIt(in reply: Data) throws -> Data {
-        let fields = try JSONSerialization.jsonObject(with: reply) as? [String: Any]
-        guard let report = fields?[ConcludeReply.nameOfTheSessionReport] else {
-            throw CoreCall.Failure.unreadableReply("the reply holds no session report")
-        }
-        return try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys, .withoutEscapingSlashes])
     }
 }
