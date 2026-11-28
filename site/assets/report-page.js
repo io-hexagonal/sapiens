@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fillSlots, hide, listItems, show } from "./dom.js";
+import { carriesFiles, dropZoneInWords, fileReadInWords } from "./file-drop.js";
 import { readReport } from "./report.js";
 import { showReport } from "./report-view.js";
 import { titleOfReport } from "./report-summary.js";
@@ -28,28 +29,50 @@ const REFUSAL_IN_WORDS = {
 const chooser = document.getElementById("chooser");
 const dropArea = document.getElementById("drop");
 const fileInput = document.getElementById("report-file");
+const dropInvitation = document.getElementById("drop-invitation");
+const dropAlternative = document.getElementById("drop-alternative");
+const fileRead = document.getElementById("file-read");
 const refusalNotice = document.getElementById("refusal");
 const refusalProblems = document.getElementById("refusal-problems");
 const refusalProblemsNote = document.getElementById("refusal-problems-note");
 const reportPage = document.getElementById("report");
 
+let elementsAFileIsHeldOver = 0;
+let refusedFileName = null;
+
 fileInput.addEventListener("change", () => readChosenFile(fileInput.files[0]));
 
+document.addEventListener("dragenter", (event) => {
+  if (carriesFiles(event.dataTransfer.types)) {
+    elementsAFileIsHeldOver += 1;
+    showDropZone();
+  }
+});
 document.addEventListener("dragover", (event) => {
-  event.preventDefault();
-  dropArea.classList.add("is-over");
+  if (carriesFiles(event.dataTransfer.types)) {
+    event.preventDefault();
+  }
 });
-document.addEventListener("dragleave", () => dropArea.classList.remove("is-over"));
+document.addEventListener("dragleave", (event) => {
+  if (carriesFiles(event.dataTransfer.types)) {
+    elementsAFileIsHeldOver -= 1;
+    showDropZone();
+  }
+});
 document.addEventListener("drop", (event) => {
-  event.preventDefault();
-  dropArea.classList.remove("is-over");
-  readChosenFile(event.dataTransfer.files[0]);
+  if (carriesFiles(event.dataTransfer.types)) {
+    event.preventDefault();
+    elementsAFileIsHeldOver = 0;
+    showDropZone();
+    readChosenFile(event.dataTransfer.files[0]);
+  }
 });
-
 document.getElementById("read-another").addEventListener("click", () => {
   hide(reportPage);
   hide(refusalNotice);
   fileInput.value = "";
+  refusedFileName = null;
+  showDropZone();
   show(chooser);
   document.title = TITLE_OF_CHOOSER;
   fileInput.focus();
@@ -62,15 +85,27 @@ async function readChosenFile(file) {
   }
   const { report, refusal } = await reportInFile(file);
   if (report === null) {
+    refusedFileName = file.name;
+    showDropZone();
     showRefusal(refusal);
     return;
   }
+  fileRead.textContent = fileReadInWords(file.name);
   hide(chooser);
   hide(refusalNotice);
   showReport(report);
   document.title = `${titleOfReport(report)}. Sapiens`;
   reportPage.querySelector("h1").focus({ preventScroll: true });
   window.scrollTo(0, 0);
+}
+
+function showDropZone() {
+  const isHeldOver = elementsAFileIsHeldOver > 0;
+  const words = dropZoneInWords({ isHeldOver, refusedFileName });
+  dropInvitation.textContent = words.invitation;
+  dropAlternative.textContent = words.alternative;
+  dropArea.classList.toggle("is-over", isHeldOver);
+  dropArea.classList.toggle("is-refused", !isHeldOver && refusedFileName !== null);
 }
 
 async function reportInFile(file) {

@@ -12,12 +12,14 @@
 </head>
 <body>
 <div class="page marked">
-  <header class="wrap reading masthead">
-    <a href="../"><img class="wordmark" src="../assets/wordmark.png" alt="Sapiens, front page" width="2172" height="724"></a>
-    <nav aria-label="Pages">
-      <a href="../invite/">Invite a candidate</a>
-      <a href="./" aria-current="page">Read a report</a>
-    </nav>
+  <header class="masthead">
+    <div class="wrap reading masthead-row">
+      <a class="masthead-home" href="../"><img class="wordmark" src="../assets/wordmark.png" alt="Sapiens, front page" width="2172" height="724"></a>
+      <nav aria-label="Pages">
+        <a href="../invite/">Invite a candidate</a>
+        <a href="./" aria-current="page">Read a report</a>
+      </nav>
+    </div>
   </header>
   <main class="wrap reading">
     <section id="chooser">
@@ -26,13 +28,12 @@
       <noscript>
         <p class="statement">This page reads the report in your browser, so it needs JavaScript to be switched on. Nothing is uploaded either way.</p>
       </noscript>
-      <div class="drop" id="drop">
-        <p>Drop a <strong>.sapiens.json</strong> file here, or choose one.</p>
-        <label class="btn light">
-          Choose a report
-          <input class="visually-hidden" id="report-file" type="file" accept=".json,application/json">
-        </label>
-      </div>
+      <label class="drop" id="drop">
+        <span class="drop-invitation" id="drop-invitation">Drop the report file here</span>
+        <span class="note" id="drop-alternative">Its name ends in .sapiens.json. You can also choose it from your files.</span>
+        <span class="btn light">Choose a report</span>
+        <input class="visually-hidden" id="report-file" type="file" accept=".json,application/json">
+      </label>
       <div id="refusal" role="alert" hidden>
         <p class="statement"><strong data-slot="what-is-wrong"></strong> <span data-slot="what-to-do"></span></p>
         <p class="note" id="refusal-problems-note" hidden>What did not follow the format. You do not need to understand these lines; pass them on if anyone asks.</p>
@@ -63,11 +64,13 @@
 
       <div class="actions">
         <button class="btn light-quiet" id="read-another" type="button">Read another report</button>
+        <span class="note" id="file-read"></span>
       </div>
     </article>
   </main>
   <footer class="wrap reading footer">
     <p>Sapiens is free and open source under the AGPL-3.0 licence. These pages store nothing and send nothing.</p>
+    <p><a href="../details/">What Sapiens sees, in full</a></p>
   </footer>
 </div>
 
