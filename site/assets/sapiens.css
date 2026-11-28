@@ -433,6 +433,7 @@ main h1 {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   min-height: min(46rem, 92vh);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .hero-words {
@@ -457,10 +458,8 @@ main h1 {
   min-height: 21rem;
   object-fit: cover;
   object-position: 100% 20%;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 20%), linear-gradient(to top, transparent, #000 24%);
-  mask-image: linear-gradient(to right, transparent, #000 20%), linear-gradient(to top, transparent, #000 24%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 20%);
+  mask-image: linear-gradient(to right, transparent, #000 20%);
 }
 
 .product {
@@ -1494,8 +1493,8 @@ dialog.glass .glass-content {
   .hero-art {
     aspect-ratio: 1 / 1;
     height: auto;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 80%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 80%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%);
+    mask-image: linear-gradient(to bottom, transparent, #000 16%);
   }
 
   .masthead .wrap {
