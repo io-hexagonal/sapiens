@@ -69,7 +69,7 @@
           },
           {
             "seen": "Contacted listed speech-to-text services",
-            "measure": "Deepgram"
+            "services": ["Deepgram"]
           },
           {
             "seen": "Not signed by any developer"

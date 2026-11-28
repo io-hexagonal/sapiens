@@ -97,6 +97,29 @@
     "isAccepted": false
   },
   {
+    "case": "evidence whose services are left out",
+    "remove": [
+      "/apps/0/finding/evidence/2/services"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "evidence that names services and has a measure as well",
+    "set": {
+      "/apps/0/finding/evidence/0/measure": "OpenAI, Deepgram"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "evidence that names a service the site has no mark for",
+    "set": {
+      "/apps/0/finding/evidence/0/services": [
+        "Rev AI"
+      ]
+    },
+    "isAccepted": true
+  },
+  {
     "case": "a finding the policy table places within the policy, written as outside it",
     "set": {
       "/invitation/policy": "allowed",

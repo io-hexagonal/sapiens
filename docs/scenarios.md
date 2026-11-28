@@ -64,7 +64,7 @@ An expectation checks only what it names:
 |---|---|
 | `finding` | `"none"`, `"aiUse"`, `"suspected"` or `"hiddenAssistant"` |
 | `usage` | `"activeUse"`, `"passiveUse"`, `"background"` or `"idle"`: how the app is being used in the last second |
-| `evidenceContains` | Each entry matches a line of the AI evidence: `seen` appears in the line's `seen`, and `measure`, when stated, equals the line's `measure` |
+| `evidenceContains` | Each entry matches a line of the AI evidence: `seen` appears in the line's `seen`, `measure`, when stated, equals the line's `measure`, and `services`, when stated, equals the line's `services` |
 | `flagsContain` | Each text appears somewhere in the privacy flags |
 | `isAbsent` | The app is not in the evidence of the last second at all |
 

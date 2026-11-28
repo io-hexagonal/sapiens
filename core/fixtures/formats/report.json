@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard" },
+  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard" },
   "session": {
     "startedAt": "2026-12-04T10:02:11Z",
     "endedAt": "2026-12-04T10:45:00Z",
@@ -23,9 +23,9 @@
         "label": "Likely hidden AI assistant",
         "isWithinPolicy": false,
         "evidence": [
-          { "seen": "Contacted listed AI services", "measure": "OpenAI, Deepgram" },
-          { "seen": "Had windows that screen capture cannot see", "measure": "28m 10s" },
-          { "seen": "Not signed by any developer", "measure": null }
+          { "seen": "Contacted listed AI services", "measure": null, "services": ["OpenAI", "Deepgram"] },
+          { "seen": "Had windows that screen capture cannot see", "measure": "28m 10s", "services": [] },
+          { "seen": "Not signed by any developer", "measure": null, "services": [] }
         ]
       }
     }

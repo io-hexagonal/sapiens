@@ -44,7 +44,7 @@
         "evidenceContains": [
           {
             "seen": "Started engine, which contacted listed AI services",
-            "measure": "OpenAI"
+            "services": ["OpenAI"]
           }
         ]
       },

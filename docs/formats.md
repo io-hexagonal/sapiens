@@ -13,6 +13,7 @@ An invitation says who is asking, for what, when, and under which rules. The int
   "version": 1,
   "id": "q3J8m0Yw2bq1sVfXkT9cUA",
   "company": "Northwind",
+  "logo": null,
   "interviewer": "Dana Okafor",
   "title": "Senior engineer interview",
   "startsAt": "2026-12-04T10:00:00Z",
@@ -27,10 +28,24 @@ An invitation says who is asking, for what, when, and under which rules. The int
 | `version` | `1`. |
 | `id` | 16 random bytes, base64url without padding. Ties a report to this invitation. |
 | `company`, `interviewer`, `title` | Shown to the candidate. Each 1 to 120 characters. |
+| `logo` | The company's logo, or `null` when the interviewer added none. Shown beside the company's name. [Its own section](#the-logo) says what it may hold. |
 | `startsAt` | When the interview starts, as UTC in ISO 8601 with a `Z`. |
 | `minutes` | How long the session may run. 5 to 480. |
 | `policy` | Whether the candidate may use AI tools: `notAllowed`, `allowedIfDisclosed` or `allowed`. There is no default; the interviewer chooses. |
 | `level` | How much Sapiens is asked to see: `standard` (no network observer) or `full`. |
+
+### The logo
+
+The logo travels inside the invitation, because there is no server to keep it. It is a `data:` URL written exactly as `data:image/png;base64,…` or `data:image/webp;base64,…`, and every reader refuses one that:
+
+- names a media type other than `image/png` or `image/webp`, or writes it any other way (with parameters, or in capitals);
+- is not standard base64 with its padding, or holds a space or a line break;
+- holds more than 4,096 bytes of image, counted after decoding;
+- does not start with the signature of the image type it names (the eight bytes of a PNG, or `RIFF` and `WEBP` for a WebP).
+
+The readers check no more of the image than its signature, and decode none of it. Whoever shows the logo shows it in a square, scaled to fit and never stretched.
+
+The invitation page makes the logo from an image file the interviewer chooses: it crops it to a square in the browser, scales it down to 96 by 96 pixels and writes it as a WebP, trying smaller sizes and then PNG until it fits within 4,096 bytes. When nothing fits, it says so and leaves the logo out.
 
 ### As a link
 
@@ -40,6 +55,8 @@ The invitation travels as a link. The payload is the JSON above, encoded as UTF-
 |---|---|
 | `https://<site>/join/#<payload>` | What the interviewer sends. The part after `#` is never sent to a server. |
 | `sapiens://invite/<payload>` | What the join page opens, to hand the invitation to the app. |
+
+The payload of the invitation above is 306 characters. A logo adds to it: one at the limit of 4,096 bytes makes the payload 7,619 characters, so the link a candidate receives is about 7,700 characters with the address of the site in front (7,659 at `https://example.github.io/sapiens/join/`). Browsers, chat apps and calendar files carry a link of that length. The mail draft the invitation page opens holds the suggested wording and the link, so it is about 2,000 characters without a logo and about 9,400 with one at the limit; some mail apps cut a `mailto:` draft at about 2,000 characters, and an interviewer whose draft arrives without the end of the link copies the link instead.
 
 ## What the policy means for a finding
 
@@ -60,7 +77,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 ```json
 {
   "version": 1,
-  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard" },
+  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard" },
   "session": {
     "startedAt": "2026-12-04T10:02:11Z",
     "endedAt": "2026-12-04T10:45:00Z",
@@ -83,9 +100,9 @@ A report is what a session produced. The core assembles it and writes it; the ap
         "label": "Likely hidden AI assistant",
         "isWithinPolicy": false,
         "evidence": [
-          { "seen": "Contacted listed AI services", "measure": "OpenAI, Deepgram" },
-          { "seen": "Had windows that screen capture cannot see", "measure": "28m 10s" },
-          { "seen": "Not signed by any developer", "measure": null }
+          { "seen": "Contacted listed AI services", "measure": null, "services": ["OpenAI", "Deepgram"] },
+          { "seen": "Had windows that screen capture cannot see", "measure": "28m 10s", "services": [] },
+          { "seen": "Not signed by any developer", "measure": null, "services": [] }
         ]
       }
     }
@@ -112,7 +129,8 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `apps[].finding` | `null`, or the AI finding. |
 | `finding.level` | `aiUse`, `suspected` or `hiddenAssistant`. |
 | `finding.isWithinPolicy` | Whether the invitation's policy allows this, by the table above. `false` in a rehearsal with no invitation. A report that places a finding differently from the table is refused. |
-| `finding.evidence` | What was seen, one line each. `seen` is the fact, in the past tense. `measure` is how much of it (a duration, a count, a list of names) or `null`. |
+| `finding.evidence` | What was seen, one line each. `seen` is the fact, in the past tense. `measure` is how much of it (a duration, a count, a list of program names) or `null`. `services` names the listed AI services the line is about, in the order they were first contacted, and is empty for every other line. A line has a measure or names services, never both: the services are its measure. |
+| `services[]` | A name from [the core's list of AI services](../core/fixtures/formats/listed-ai-services.json), exactly as written there. A reader shows each by the service's mark in place of its name, or by a plain mark of its first letter when it has none, and keeps the name as what a screen reader says and what a pointer resting on the mark shows; [Service marks](../site/assets/service-marks/NOTICE.md) says which services have one and where each came from. |
 | `timeline` | Which app had focus, and when, in seconds from the start of the session. Names apps and nothing inside them. Stretches with no app in focus are left out. Every stretch has a length: its `toSecond` is greater than its `fromSecond`. |
 
 ### As a file
@@ -129,6 +147,7 @@ A report passes through the candidate's hands on its way to the interviewer, so 
 - `invitation` is `null` and `session.isRehearsal` is `false`.
 - The invitation inside the report is not a valid invitation.
 - A stretch of the timeline has a `toSecond` that is not greater than its `fromSecond`.
+- An evidence line has both a `measure` and `services`.
 - A finding's `isWithinPolicy` is not what the policy table gives for its `level` under the invitation's `policy`, or is `true` when there is no invitation.
 
 ## Time

@@ -54,7 +54,7 @@
         "evidenceContains": [
           {
             "seen": "Contacted listed AI services",
-            "measure": "GitHub Copilot"
+            "services": ["GitHub Copilot"]
           }
         ]
       }
