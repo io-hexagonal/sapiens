@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sapiens as a product</title>
+<style>
+  :root {
+    --marble: #f8ece6;
+    --marble-deep: #efdfd6;
+    --ridge: #e2cdc1;
+    --stone: #7d6c63;
+    --ink: #000000;
+    --text: #2a2320;
+    --orange: #ad3100;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --measure: 40rem;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--marble); }
+  body {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 1.1875rem;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { display: block; max-width: 100%; }
+  a { color: var(--orange); text-underline-offset: 0.18em; }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+
+  .hero img { width: 100%; height: auto; }
+
+  .page { padding: 0 1.5rem 6rem; }
+  .column { max-width: var(--measure); margin: 0 auto; }
+  .wide { max-width: 68rem; margin: 0 auto; }
+
+  h1, h2, h3 { color: var(--ink); font-weight: 600; line-height: 1.12; letter-spacing: -0.012em; margin: 0; }
+  h1 { font-size: clamp(2.6rem, 6.4vw, 4.6rem); margin-top: 4.5rem; max-width: 14ch; }
+  .lede { font-size: 1.45rem; line-height: 1.45; margin: 1.75rem 0 0; max-width: 34ch; color: var(--text); }
+  h2 { font-size: clamp(1.9rem, 3.6vw, 2.6rem); margin: 6.5rem 0 1.5rem; }
+  h3 { font-size: 1.3rem; margin: 2.75rem 0 0.6rem; letter-spacing: 0; }
+  p { margin: 0 0 1.15rem; }
+  ul, ol { margin: 0 0 1.25rem; padding-left: 1.3rem; }
+  li { margin-bottom: 0.5rem; }
+  strong { color: var(--ink); font-weight: 600; }
+
+  .constraints { list-style: none; padding: 0; margin: 2.5rem 0 0; font-family: var(--sans); font-size: 0.95rem; line-height: 1.5; color: var(--stone); }
+  .constraints li { padding: 0.55rem 0; border-top: 1px solid var(--ridge); margin: 0; }
+  .constraints li:last-child { border-bottom: 1px solid var(--ridge); }
+
+  /* The journey: the one drawn thing on the page. */
+  .journey { margin: 3rem auto 0; }
+  .journey svg { width: 100%; height: auto; display: block; }
+  .journey .lane-name { font-family: var(--sans); font-size: 15px; fill: var(--stone); }
+  .journey .step-text { font-family: var(--sans); font-size: 14.5px; fill: var(--text); }
+  .journey .step-number { font-family: var(--sans); font-size: 14px; font-weight: 600; fill: var(--marble); }
+  .journey figcaption { font-family: var(--sans); font-size: 0.95rem; color: var(--stone); max-width: var(--measure); margin: 1.25rem auto 0; }
+
+  .people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-top: 2.5rem; }
+  .people h3 { margin-top: 0; }
+  .people p { font-size: 1.05rem; line-height: 1.55; margin-bottom: 0.7rem; }
+  .people .fears { color: var(--stone); }
+
+  .stories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-top: 1rem; }
+  .stories ul { list-style: none; padding: 0; margin: 0; }
+  .stories li { font-size: 1.02rem; line-height: 1.5; padding: 0.9rem 0; border-top: 1px solid var(--ridge); margin: 0; }
+
+  .flow { counter-reset: step; list-style: none; padding: 0; margin: 1.5rem 0 0; border-left: 2px solid var(--ridge); }
+  .flow li { counter-increment: step; position: relative; padding: 0 0 1.35rem 2.4rem; margin: 0; }
+  .flow li:last-child { padding-bottom: 0; }
+  .flow li::before {
+    content: counter(step);
+    position: absolute; left: -0.95rem; top: 0.1rem;
+    width: 1.8rem; height: 1.8rem; border-radius: 50%;
+    background: var(--orange); color: var(--marble);
+    font-family: var(--sans); font-size: 0.85rem; font-weight: 600;
+    display: grid; place-items: center;
+  }
+  .flow .branch { color: var(--stone); font-size: 1.02rem; display: block; margin-top: 0.3rem; }
+
+  table { width: 100%; border-collapse: collapse; margin: 1.5rem 0 1.75rem; font-family: var(--sans); font-size: 0.97rem; line-height: 1.5; }
+  th { text-align: left; font-weight: 600; color: var(--ink); padding: 0 1rem 0.6rem 0; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+  td { padding: 0.8rem 1rem 0.8rem 0; border-bottom: 1px solid var(--ridge); vertical-align: top; }
+  th:last-child, td:last-child { padding-right: 0; }
+  td:first-child { color: var(--ink); }
+  .key-row td { background: var(--marble-deep); }
+  .key-row td:first-child { padding-left: 0.85rem; border-left: 3px solid var(--orange); }
+  .table-scroll { overflow-x: auto; }
+
+  .promise { font-size: 1.5rem; line-height: 1.42; color: var(--ink); margin: 2.5rem 0; padding-left: 1.5rem; border-left: 3px solid var(--orange); }
+
+  .screens { list-style: none; padding: 0; margin: 2rem auto 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.25rem; }
+  .screens li { margin: 0; }
+  .screen { aspect-ratio: 4 / 3; border: 1.5px solid var(--ink); border-radius: 0.5rem; padding: 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; background: #fffaf7; }
+  .screen i { display: block; height: 0.42rem; border-radius: 0.2rem; background: var(--ridge); }
+  .screen i.title { width: 55%; background: var(--ink); height: 0.5rem; }
+  .screen i.short { width: 40%; }
+  .screen i.mid { width: 72%; }
+  .screen i.action { margin-top: auto; width: 38%; height: 0.95rem; background: var(--orange); }
+  .screen.menubar { justify-content: flex-start; }
+  .screen.menubar i.bar { height: 0.55rem; background: var(--marble-deep); display: flex; }
+  .screen.menubar i.dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--orange); align-self: flex-end; margin-top: -0.95rem; margin-right: 0.3rem; }
+  .screens h3 { font-size: 1.08rem; margin: 0.9rem 0 0.25rem; }
+  .screens p { font-family: var(--sans); font-size: 0.9rem; line-height: 1.45; color: var(--stone); margin: 0; }
+
+  .questions { counter-reset: question; list-style: none; padding: 0; margin: 1.5rem 0 0; }
+  .questions li { counter-increment: question; padding: 1.2rem 0 1.2rem 3rem; border-top: 1px solid var(--ridge); position: relative; margin: 0; }
+  .questions li::before { content: counter(question); position: absolute; left: 0; top: 1.05rem; font-size: 1.6rem; color: var(--orange); font-weight: 600; }
+
+  .sources { font-family: var(--sans); font-size: 0.9rem; color: var(--stone); }
+  .sources li { margin-bottom: 0.3rem; }
+
+  footer { max-width: var(--measure); margin: 6rem auto 0; padding-top: 2rem; border-top: 1px solid var(--ridge); font-family: var(--sans); font-size: 0.9rem; color: var(--stone); }
+  footer img { width: 9.5rem; margin-bottom: 1rem; }
+
+  @media (max-width: 62rem) {
+    .people, .stories { grid-template-columns: 1fr; gap: 1.5rem; }
+    .screens { grid-template-columns: repeat(2, 1fr); }
+    .journey .desktop, .journey figcaption { display: none; }
+  }
+  @media (min-width: 62.01rem) {
+    .journey .mobile { display: none; }
+  }
+  @media (max-width: 40rem) {
+    body { font-size: 1.0625rem; }
+    h1 { margin-top: 3rem; }
+    h2 { margin-top: 4.5rem; }
+    .screens { grid-template-columns: 1fr 1fr; }
+  }
+  @media print {
+    html { background: #fff; }
+    h2 { break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img src="../docs/assets/hero.png" width="1672" height="941" alt="Sapiens. A marble bust seen from below, with orange contour lines crossing the cheek and neck like the ridges of a fingerprint.">
+</header>
+
+<main class="page">
+
+  <div class="column">
+    <h1>How Sapiens becomes a product</h1>
+    <p class="lede">What happens when a company gets Sapiens, when it invites a candidate, and when that candidate arrives. Written before any of it is built.</p>
+
+    <ul class="constraints">
+      <li>No website and no domain: a GitHub repository and a GitHub Pages site.</li>
+      <li>No running costs: no server, no database, no paid service, until there are paying customers.</li>
+      <li>The buyer is a business that hires and wants to know whether candidates use hidden AI assistance.</li>
+      <li>The code is open source under the AGPL, with a commercial licence for companies that embed it.</li>
+    </ul>
+
+    <h2>It works without a server</h2>
+    <p>Sapiens can be a complete product with nothing but static pages and the app, because the two sides never need a server between them. The company makes an invitation, which is a link. The candidate runs the app and gets a report, which is a file. Everything is computed on the two people's own computers. GitHub Pages only serves the pages, and we never receive anything about a candidate.</p>
+  </div>
+
+  <figure class="journey wide">
+    <svg class="desktop" viewBox="0 0 1180 470" role="img" aria-labelledby="journey-title journey-desc">
+      <title id="journey-title">From invitation to report</title>
+      <desc id="journey-desc">Eight steps. The company writes an invitation and sends the link. The candidate opens it, installs Sapiens and gets ready, runs the session during the interview, reads the report first, and sends it. The company opens the report in a viewer that checks it is genuine.</desc>
+
+      <line x1="150" y1="118" x2="1160" y2="118" stroke="#e2cdc1" stroke-width="2"/>
+      <line x1="150" y1="352" x2="1160" y2="352" stroke="#e2cdc1" stroke-width="2"/>
+      <text class="lane-name" x="0" y="123">The company</text>
+      <text class="lane-name" x="0" y="357">The candidate</text>
+
+      <path d="M 215 118 L 345 118 C 425 118, 425 352, 505 352 L 895 352 L 1025 352 C 1090 352, 1060 118, 1125 118"
+            fill="none" stroke="#ad3100" stroke-width="3" stroke-linecap="round"/>
+
+      <g>
+        <circle cx="215" cy="118" r="15" fill="#ad3100"/><text class="step-number" x="215" y="123" text-anchor="middle">1</text>
+        <text class="step-text" x="215" y="62" text-anchor="middle"><tspan x="215">Writes the invitation</tspan><tspan x="215" dy="19">on a static page</tspan></text>
+
+        <circle cx="345" cy="118" r="15" fill="#ad3100"/><text class="step-number" x="345" y="123" text-anchor="middle">2</text>
+        <text class="step-text" x="345" y="62" text-anchor="middle"><tspan x="345">Sends the link in</tspan><tspan x="345" dy="19">the calendar invite</tspan></text>
+
+        <circle cx="505" cy="352" r="15" fill="#ad3100"/><text class="step-number" x="505" y="357" text-anchor="middle">3</text>
+        <text class="step-text" x="505" y="398" text-anchor="middle"><tspan x="505">Opens the link and</tspan><tspan x="505" dy="19">reads what will</tspan><tspan x="505" dy="19">be observed</tspan></text>
+
+        <circle cx="635" cy="352" r="15" fill="#ad3100"/><text class="step-number" x="635" y="357" text-anchor="middle">4</text>
+        <text class="step-text" x="635" y="398" text-anchor="middle"><tspan x="635">Installs Sapiens,</tspan><tspan x="635" dy="19">consents, and</tspan><tspan x="635" dy="19">gets ready</tspan></text>
+
+        <circle cx="765" cy="352" r="15" fill="#ad3100"/><text class="step-number" x="765" y="357" text-anchor="middle">5</text>
+        <text class="step-text" x="765" y="398" text-anchor="middle"><tspan x="765">Runs the session</tspan><tspan x="765" dy="19">during the</tspan><tspan x="765" dy="19">interview</tspan></text>
+
+        <circle cx="895" cy="352" r="15" fill="#ad3100"/><text class="step-number" x="895" y="357" text-anchor="middle">6</text>
+        <text class="step-text" x="895" y="398" text-anchor="middle"><tspan x="895">Reads the</tspan><tspan x="895" dy="19">report first</tspan></text>
+
+        <circle cx="1025" cy="352" r="15" fill="#ad3100"/><text class="step-number" x="1025" y="357" text-anchor="middle">7</text>
+        <text class="step-text" x="1025" y="398" text-anchor="middle"><tspan x="1025">Chooses to</tspan><tspan x="1025" dy="19">send it</tspan></text>
+
+        <circle cx="1125" cy="118" r="15" fill="#ad3100"/><text class="step-number" x="1125" y="123" text-anchor="middle">8</text>
+        <text class="step-text" x="1108" y="43" text-anchor="middle"><tspan x="1108">Opens the report</tspan><tspan x="1108" dy="19">in a viewer that</tspan><tspan x="1108" dy="19">checks it is genuine</tspan></text>
+      </g>
+    </svg>
+
+    <div class="mobile column">
+      <ol class="flow">
+        <li><strong>The company</strong> writes the invitation on a static page.</li>
+        <li><strong>The company</strong> sends the link in the calendar invite.</li>
+        <li><strong>The candidate</strong> opens the link and reads what will be observed.</li>
+        <li><strong>The candidate</strong> installs Sapiens, consents, and gets ready.</li>
+        <li><strong>The candidate</strong> runs the session during the interview.</li>
+        <li><strong>The candidate</strong> reads the report first.</li>
+        <li><strong>The candidate</strong> chooses to send it.</li>
+        <li><strong>The company</strong> opens the report in a viewer that checks it is genuine.</li>
+      </ol>
+    </div>
+
+    <figcaption>The line crosses from one side to the other twice, and each crossing is something a person sends: a link going out, a file coming back.</figcaption>
+  </figure>
+
+  <div class="column">
+    <p style="margin-top:2.5rem">The hardest part of the product is none of those steps. It is that the company has to trust a report produced on a computer the candidate controls. That decides what Sapiens can honestly promise, and it has <a href="#trust">its own section</a>.</p>
+
+    <h2>Three people</h2>
+    <p>The candidate is not the customer, but the product fails if candidates will not run it. Every decision here is checked against what the candidate fears.</p>
+  </div>
+
+  <div class="people wide">
+    <section>
+      <h3>The hiring lead, who buys it</h3>
+      <p>Wants confidence that interviews measure the candidate.</p>
+      <p class="fears">Fears legal exposure, candidates dropping out, and a tool that cries wolf.</p>
+    </section>
+    <section>
+      <h3>The interviewer, who uses it</h3>
+      <p>Wants to run the interview without becoming an investigator.</p>
+      <p class="fears">Fears having to accuse someone on thin evidence.</p>
+    </section>
+    <section>
+      <h3>The candidate, who runs it</h3>
+      <p>Wants a fair interview, and not to be spied on.</p>
+      <p class="fears">Fears surveillance, being wrongly flagged, and installing something invasive.</p>
+    </section>
+  </div>
+
+  <div class="column">
+    <h2>User stories</h2>
+  </div>
+
+  <div class="stories wide">
+    <section>
+      <h3>Hiring lead</h3>
+      <ul>
+        <li>I want to set up Sapiens for my team in minutes, without a contract or an account, so I can try it on real interviews this week.</li>
+        <li>I want to state our policy in the invitation (AI tools not allowed, or allowed if disclosed), so candidates know the rules before they agree.</li>
+        <li>I want to know exactly what is collected from candidates, so I can answer legal and candidates truthfully.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Interviewer</h3>
+      <ul>
+        <li>I want to add Sapiens to an interview by pasting one link into the calendar invite, so my process does not change.</li>
+        <li>I want a one-page result I can read in a minute after the call, so I know whether there is anything to follow up on.</li>
+        <li>I want the result to tell me what it could not see, so I do not mistake "nothing found" for "nothing there".</li>
+        <li>I want guidance on what to do with a finding, so I ask a question and do not make an accusation.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Candidate</h3>
+      <ul>
+        <li>I want to see who is asking, what will be observed and for how long before I install anything, so I can decide.</li>
+        <li>I want to see my own report before anyone else does, so nothing is said about me that I have not seen.</li>
+        <li>I want the observation to stop when the interview ends, and to remove the app completely afterwards.</li>
+        <li>I use a password manager, a dictation tool and an editor with a coding assistant, and I want to know these will not get me accused.</li>
+        <li>I am not comfortable installing it, and I want to be told what the alternative is.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="column">
+    <h2>A company gets Sapiens</h2>
+    <p>There is nothing to buy and nothing to sign up for. Getting Sapiens means reading the page and making a first invitation.</p>
+    <ol class="flow">
+      <li>The hiring lead lands on the GitHub Pages site.</li>
+      <li>They read what Sapiens observes, what it cannot see, and what a finding means.</li>
+      <li>They open the invitation builder, which is a static page.</li>
+      <li>They enter the company name, the interview, its date and length, and the policy on AI tools.</li>
+      <li>The page creates a key pair in the browser and keeps the private half on that computer.</li>
+      <li>The page shows an invitation link and suggested wording for the candidate.</li>
+      <li>They paste the link into the calendar invite or the email.</li>
+    </ol>
+
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>The company does once</th><th>The company never does</th></tr></thead>
+      <tbody>
+        <tr><td>Decides its policy: is AI assistance forbidden, or allowed if disclosed?</td><td>Create an account</td></tr>
+        <tr><td>Decides what happens when a candidate declines</td><td>Install anything on its own computers</td></tr>
+        <tr><td>Has counsel look at the consent wording for its jurisdictions</td><td>Send candidate data to us. We never receive any</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>The policy matters more than it seems. If AI tools are allowed, "Uses AI services" is not worth reporting, and only the hidden-assistant finding is. The invitation carries the policy so the report can be read against it.</p>
+
+    <h2>The company invites a candidate</h2>
+    <p>The invitation is a link to the GitHub Pages site with everything after a <code>#</code>. Browsers do not send that part to the server, so even GitHub never learns who is interviewing whom.</p>
+    <ol class="flow">
+      <li>The interviewer gives the invitation page the company, the interview, the time window and the policy.</li>
+      <li>The page returns a link and wording to send with it. The link holds who is asking, when, the policy, a one-time code and the company's public key. Nothing is stored anywhere.</li>
+      <li>The interviewer sends the candidate a calendar invite or an email containing the link.</li>
+    </ol>
+    <p style="margin-top:1.5rem">The wording sent with the link is part of the product. In the company's voice, it says what Sapiens is, that it is open source and can be inspected, what it observes and what it does not, that the candidate will see the result first, and what to do if they would rather not use it.</p>
+
+    <h2>The candidate arrives</h2>
+    <ol class="flow">
+      <li>The candidate opens the link. The landing page shows who is asking, when, what is observed, what is not, and the policy.</li>
+      <li>They decide.
+        <span class="branch">If they are not willing, the page shows how to tell the company and ask for the alternative.</span></li>
+      <li>They download Sapiens and open the invitation in it.</li>
+      <li>The app repeats the request and asks for consent.</li>
+      <li>A pre-flight check covers permissions, displays, a virtual machine, and anything else that cannot be seen.</li>
+      <li>The candidate starts the session, or it starts at the scheduled time.</li>
+      <li>During the interview there is a quiet status in the menu bar. The candidate can open their own evidence at any time.</li>
+      <li>The session ends at the scheduled time, or when the candidate ends it.</li>
+      <li>The candidate reads the report.</li>
+      <li>They choose whether to send it.
+        <span class="branch">If they do not, nothing leaves the computer. The company learns only that no report came.</span></li>
+      <li>The app offers to remove itself and its data.</li>
+    </ol>
+
+    <h3>Rules for this flow</h3>
+    <ul>
+      <li><strong>Consent is asked twice</strong>, on the page before the download and in the app before the session, because the first is easy to click through.</li>
+      <li><strong>Pre-flight happens before the interview, not during it.</strong> A candidate should find out about a missing permission the day before, not while the interviewer waits. The link should work days ahead for a rehearsal.</li>
+      <li><strong>The candidate sees the report first and chooses to send it.</strong> This is the strongest answer to "is this spyware?".</li>
+      <li><strong>Nothing is hidden from the candidate.</strong> The live evidence stays available throughout.</li>
+      <li><strong>Leaving is clean.</strong> One action removes the app, its extension and its data.</li>
+    </ul>
+
+    <h2>The company reads the result</h2>
+    <ol class="flow">
+      <li>The interviewer receives the report file.</li>
+      <li>They open the report viewer, a static page, and drop the file in.</li>
+      <li>The page checks, in the browser: is it for this invitation, is it unaltered, and did a genuine Sapiens build make it?</li>
+      <li>A summary shows the findings, what could not be seen, and the time covered.</li>
+      <li>If there is something to follow up, each finding is shown with its evidence in plain words, and with what it does and does not show.</li>
+      <li>The guidance is always the same: ask the candidate about it. A finding is a reason for a question.</li>
+    </ol>
+
+    <h3>What the report holds</h3>
+    <ul>
+      <li><strong>Coverage:</strong> the session ran from 10:02 to 10:47, and a call app was in use for 44 of those minutes.</li>
+      <li><strong>Blind spots:</strong> a second display was connected; the network could not be observed.</li>
+      <li><strong>Findings:</strong> none, or each one with its evidence.</li>
+      <li><strong>Policy:</strong> what the company said was allowed, so the findings are read against it.</li>
+    </ul>
+    <p>It holds no screenshots, window titles, page addresses or anything else from the candidate's screen.</p>
+
+    <h2 id="trust">The trust problem</h2>
+    <p>A company is asked to believe a report made on the candidate's own computer, by open-source software the candidate could have rebuilt. This is the central weakness of any tool that runs on the candidate's side, and Sapiens should say so plainly.</p>
+    <p>What stands between a report and a forgery, from weakest to strongest:</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Measure</th><th>Stops</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>The report is tied to the invitation's one-time code</td><td>Reusing an old clean report</td><td>None</td></tr>
+        <tr><td>The report is signed, and the viewer checks the signature</td><td>Editing the file by hand</td><td>None</td></tr>
+        <tr><td>The app is signed and notarised by us, and the report says which build made it</td><td>Casual tampering</td><td>The Apple developer membership</td></tr>
+        <tr class="key-row"><td>Apple's App Attest: the report carries proof, checkable by anyone, that a genuine build with our identity made it on real Apple hardware</td><td>A rebuilt or modified app pretending to be ours</td><td>None beyond the membership. Needs macOS 27</td></tr>
+        <tr><td>The interviewer watches a live status during the call</td><td>Swapping in a prepared report afterwards</td><td>Needs a way to show it live</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>App Attest is the important one, and it changes what an open-source tool can promise. Anyone can fork Sapiens, but a fork cannot produce an attestation under our app identity. Apple announced App Attest for ordinary Mac apps in macOS 27; before that it did not work on Macs at all. The attestation can be checked against Apple's published certificate inside the report viewer, with no server. It needs verifying on a release build before it is promised to anyone: developers reported problems during the beta.</p>
+    <p>Two things no measure stops. A second device: software on one computer cannot see a phone on the desk. And a person who does not run it honestly from the start, for instance inside a virtual machine; Sapiens reports that it is in one, and cannot see the host.</p>
+    <p class="promise">Sapiens shows what the candidate's computer was doing, says what it could not see, and makes quiet cheating with a hidden desktop assistant much harder. It is not proof of honesty.</p>
+
+    <h2>Integrations</h2>
+    <h3>Free, and worth doing first</h3>
+    <ul>
+      <li><strong>Calendar is just the link.</strong> The invitation link goes in the event description. That works in Google Calendar, Outlook and anything else that makes calendar invites, with nothing to build. The invitation builder can also offer a calendar file to download.</li>
+      <li><strong>Knowing the call happened.</strong> Sapiens already sees which apps are in use, so the report can say "Zoom was in use from 10:02 to 10:47" with no integration at all. This gives the report its coverage line and catches a session run at the wrong time.</li>
+      <li><strong>Applicant tracking systems are just the file.</strong> Every such system lets an interviewer attach a file or paste a note. The report is a file and a one-paragraph summary.</li>
+    </ul>
+    <h3>Later, and not free</h3>
+    <ul>
+      <li><strong>A Zoom app</strong> that shows the session status to everyone in the meeting. Zoom apps are web pages loaded inside the Zoom client and published through Zoom's marketplace with a review, and in practice they need a hosted service behind them. This is the natural channel for a live status, and the first thing to build once there is revenue to pay for hosting.</li>
+      <li><strong>Calendar add-ons</strong> for Google and Microsoft that add the invitation with one click. Each needs its own listing and review.</li>
+      <li><strong>Direct connections to applicant tracking systems.</strong> Each is a separate partnership and a hosted service.</li>
+    </ul>
+    <p>Everything in the second group needs a server, which is also where a paid offering naturally begins.</p>
+
+    <h2>What costs money</h2>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Item</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>GitHub repository, Pages site, releases, issue tracker</td><td>Free</td></tr>
+        <tr><td>Invitation builder and report viewer, as static pages</td><td>Free</td></tr>
+        <tr><td>The Apple developer membership</td><td>Already needed: the network extension cannot be signed without it. It also covers notarisation and App Attest</td></tr>
+        <tr><td>Code signing for Windows, when that port ships</td><td>A real cost, later</td></tr>
+        <tr><td>Any hosted service: live status, a Zoom app, dashboards</td><td>The first real cost, and the first thing to charge for</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Revenue can come, in the order it becomes possible, from <strong>commercial licences</strong> to companies that build Sapiens into a closed product; from <strong>a hosted service</strong> offering live status, team dashboards and the integrations above; and from <strong>support and assurance</strong> for larger companies.</p>
+
+    <h2>Distribution can sink it</h2>
+    <p>Getting the app onto a candidate's Mac is the highest-friction moment in the whole product. The network extension is a system extension: macOS makes the user approve it in System Settings with an administrator password, and a company-managed Mac may forbid it. Many candidates will stop there. Shipping it outside the Mac App Store also needs a differently signed build, and developers have reported recent macOS releases refusing to activate such extensions even when correctly signed. This needs a real test on a clean Mac before anything else is designed around it.</p>
+    <p>So Sapiens needs a level that works without the network extension. Everything except "which app contacted which service" still works.</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Level</th><th>The candidate must</th><th>Sapiens sees</th></tr></thead>
+      <tbody>
+        <tr><td>Standard</td><td>Install the app and grant Accessibility</td><td>Hidden windows, listening, reacting, where each app comes from. Not which services were contacted</td></tr>
+        <tr><td>Full</td><td>Also approve the network extension</td><td>Everything</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Standard is what most candidates will accept. It weakens the "uses AI" half of the rules, which leans on the network, so the rules need a look at what they can still conclude at that level. Windows matters commercially too: a tool that only some candidates can run is hard to make policy.</p>
+
+    <h2>What to take out of the app</h2>
+    <p>The macOS app grew out of a session recorder and still records things an interview tool should not: screenshots of every display and optional screen recording, window titles and the addresses of pages in the browser, and a timeline of everything used.</p>
+    <p>None of it is needed for the findings. All of it is far more invasive than the evidence rules, and each item is a reason for a candidate to refuse and for a company's lawyer to object. The recommendation is to remove them from the product entirely, not hide them behind a setting.</p>
+
+    <h2>What the macOS app becomes</h2>
+    <p>Today it is a nine-tab dashboard built around "clock in" and "clock out". As a product it has five moments, and each is one screen.</p>
+  </div>
+
+  <ol class="screens wide">
+    <li>
+      <div class="screen" aria-hidden="true"><i class="title"></i><i></i><i class="mid"></i><i class="short"></i><i class="action"></i></div>
+      <h3>Invited</h3>
+      <p>Who is asking, what for, when, what will be observed, and the policy. Informed consent.</p>
+    </li>
+    <li>
+      <div class="screen" aria-hidden="true"><i class="title"></i><i class="mid"></i><i class="mid"></i><i class="mid"></i><i class="action"></i></div>
+      <h3>Getting ready</h3>
+      <p>A short checklist: permissions, displays, anything that will show as a blind spot.</p>
+    </li>
+    <li>
+      <div class="screen menubar" aria-hidden="true"><i class="bar"></i><i class="dot"></i></div>
+      <h3>In session</h3>
+      <p>A small status in the menu bar, and one window on demand showing the candidate their own evidence.</p>
+    </li>
+    <li>
+      <div class="screen" aria-hidden="true"><i class="title"></i><i></i><i></i><i class="mid"></i><i class="short"></i></div>
+      <h3>Finished</h3>
+      <p>The report, exactly as the company will see it. The candidate sees it first.</p>
+    </li>
+    <li>
+      <div class="screen" aria-hidden="true"><i class="title"></i><i class="short"></i><i class="action"></i></div>
+      <h3>Sent, or not</h3>
+      <p>Send the report or keep it; remove the app. A clean ending.</p>
+    </li>
+  </ol>
+
+  <div class="column">
+    <h3>Principles for the redesign</h3>
+    <ul>
+      <li><strong>Calm, never accusatory.</strong> The app is on the candidate's side of the table. Its tone is "here is what was seen", not "you were caught".</li>
+      <li><strong>The words change.</strong> "Clock in", "work session" and "tracked today" belong to the old product. The words are invitation, session, evidence and report.</li>
+      <li><strong>The brand sets the look:</strong> the warm off-white of the marble, black serif lettering, the orange of the mark used sparingly, and a lot of space.</li>
+      <li><strong>A finding is always shown with its evidence</strong> and with what it does not prove.</li>
+      <li><strong>Blind spots are as prominent as findings.</strong></li>
+    </ul>
+    <p>A company-side app is not needed. The interviewer's whole experience is two static pages.</p>
+
+    <h2>Fairness and the law</h2>
+    <p>This is not legal advice, but the product has to be built so that a careful company can use it.</p>
+    <ul>
+      <li><strong>Consent must be real.</strong> A candidate who feels they cannot say no has not consented in the sense several privacy laws require. The invitation makes the alternative visible, and the company should have one.</li>
+      <li><strong>Collect the minimum.</strong> This is the strongest reason to remove screenshots and titles.</li>
+      <li><strong>The company decides what happens to a report, not us.</strong> With no server we never hold candidate data, which is a real advantage and should be said loudly.</li>
+      <li><strong>No automated decisions.</strong> Sapiens gives evidence to a person. A finding is never, alone, a reason to reject someone.</li>
+      <li><strong>Accessibility tools must not be penalised.</strong> Dictation, screen readers and similar tools listen, react to input and float above other windows. The recorded scenarios should cover them, and the invitation should let a candidate disclose them in advance.</li>
+    </ul>
+
+    <h2>What to build, in order</h2>
+    <ol class="flow">
+      <li><strong>Prove distribution.</strong> A signed, notarised build installed on a clean Mac, with and without the network extension. If this does not work, the rest changes.</li>
+      <li><strong>The report.</strong> Decide what is in it, then the file format, signed and tied to an invitation.</li>
+      <li><strong>The invitation and the static pages:</strong> invitation builder, landing page, report viewer.</li>
+      <li><strong>The five screens</strong>, replacing the dashboard, with the recorder features removed.</li>
+      <li><strong>App Attest</strong>, once verified on a release of macOS 27.</li>
+      <li><strong>The standard level:</strong> what the rules can conclude without the network.</li>
+      <li><strong>Windows.</strong></li>
+    </ol>
+
+    <h2>Open questions</h2>
+    <ol class="questions">
+      <li><strong>The default policy.</strong> Should an invitation default to "AI tools are not allowed" or "allowed if disclosed"? It changes which findings appear at all.</li>
+      <li><strong>Who holds the report?</strong> As designed, the candidate sends it. Is that acceptable to buyers, or will they insist on receiving it without the candidate in the middle? The second needs a server.</li>
+      <li><strong>Live, or after?</strong> Is a report after the call enough for a first version, or is a live status during the call essential? Live needs a server or a Zoom app.</li>
+      <li><strong>Rehearsal.</strong> Should a candidate be able to run a practice session alone and see what a report would say? Probably yes: it removes most of the fear.</li>
+      <li><strong>The name on the build.</strong> App Attest and notarisation tie the product to one Apple developer identity. It should be the company's, not an individual's, before the first real candidate runs it.</li>
+      <li><strong>How much to say about limits.</strong> These notes assume full candour about second devices and virtual machines. A buyer may prefer less. A tool caught overstating itself in this market does not recover.</li>
+    </ol>
+
+    <h2>Sources</h2>
+    <ul class="sources">
+      <li><a href="https://developers.zoom.us/docs/distribute/app-review-process/">Zoom: app review process</a></li>
+      <li><a href="https://developers.zoom.us/docs/zoom-apps/architecture/">Zoom Apps: architecture</a></li>
+      <li><a href="https://developer.apple.com/forums/thread/831492">Apple Developer Forums: App Attest on macOS 27</a></li>
+      <li><a href="https://developer.apple.com/forums/thread/682488">Apple Developer Forums: are App Attest or DeviceCheck supported on Macs?</a></li>
+      <li><a href="https://developer.apple.com/forums/thread/836329">Apple Developer Forums: isSupported returns false on macOS 27</a></li>
+      <li><a href="https://developer.apple.com/forums/thread/737894">Apple Developer Forums: exporting a Developer ID network extension</a></li>
+      <li><a href="https://developer.apple.com/forums/thread/795579">Apple Developer Forums: content filter entitlement, legacy versus system extension</a></li>
+      <li><a href="https://developer.apple.com/forums/thread/820254">Apple Developer Forums: system extension refused outside /Applications</a></li>
+    </ul>
+  </div>
+
+  <footer>
+    <img src="../docs/assets/wordmark.png" alt="Sapiens">
+    <p>Working notes. The same content, as plain text, is in <a href="product.md">product.md</a>.</p>
+  </footer>
+
+</main>
+</body>
+</html>
