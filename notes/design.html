@@ -91,9 +91,7 @@
   .stage { position: relative; border-radius: 26px; overflow: hidden; margin: 1.75rem 0 0.9rem; padding: 3.25rem 2rem; display: grid; place-items: center; gap: 1.5rem; isolation: isolate; }
   .stage.desktop { background: #1b1513 url("../docs/assets/hero.png") 100% 30% / 165% auto no-repeat; min-height: 34rem; }
   .stage.desktop::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,14,11,0.18), rgba(20,14,11,0.42)); z-index: -1; }
-  .stage.page { background-color: var(--marble-2); background-image:
-      radial-gradient(circle at 78% 30%, transparent 0 6.0rem, rgba(173,49,0,0.20) 6.0rem 6.3rem, transparent 6.3rem 8.6rem, rgba(173,49,0,0.17) 8.6rem 8.9rem, transparent 8.9rem 11.4rem, rgba(173,49,0,0.14) 11.4rem 11.7rem, transparent 11.7rem 14.4rem, rgba(173,49,0,0.11) 14.4rem 14.7rem, transparent 14.7rem 17.6rem, rgba(173,49,0,0.08) 17.6rem 17.9rem, transparent 17.9rem);
-    min-height: 30rem; }
+  .stage.page { background: var(--marble-2); min-height: 30rem; }
   .caption { font-family: var(--sans); font-size: 0.93rem; line-height: 1.5; color: var(--stone-dark); max-width: 44rem; margin: 0 0 0.5rem; }
   .caption strong { color: var(--ink); }
 
@@ -199,7 +197,8 @@
   .browser .bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(0,0,0,0.14); }
   .browser .bar span { margin-left: 14px; flex: 1; background: rgba(255,255,255,0.6); border-radius: 7px; padding: 4px 12px; font-size: 12px; color: var(--stone-dark); }
   .browser .body { padding: 30px 38px 36px; position: relative; overflow: hidden; }
-  .browser .body.ridged { background-image: radial-gradient(circle at 92% 8%, transparent 0 5rem, rgba(173,49,0,0.16) 5rem 5.22rem, transparent 5.22rem 7.2rem, rgba(173,49,0,0.13) 7.2rem 7.42rem, transparent 7.42rem 9.6rem, rgba(173,49,0,0.10) 9.6rem 9.82rem, transparent 9.82rem 12.2rem, rgba(173,49,0,0.07) 12.2rem 12.42rem, transparent 12.42rem); }
+  .browser .body.marked::before { content: ""; position: absolute; right: -4.5rem; top: -3.5rem; width: 22rem; height: 22rem; background: url("../docs/assets/mark.png") center / contain no-repeat; opacity: 0.10; pointer-events: none; }
+  .browser .body.marked > * { position: relative; }
   .browser img.logo { width: 8.6rem; margin-bottom: 26px; }
   .w-display { font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.12; letter-spacing: -0.012em; color: var(--ink); margin: 0 0 8px; max-width: 20ch; }
   .w-sub { font-size: 15px; color: var(--text); max-width: 46ch; margin: 0 0 22px; }
@@ -360,6 +359,7 @@
       <tr><td>Primary action</td><td>One per screen, bottom right, in Marble on glass. Everything else is quieter</td></tr>
       <tr><td>Motion</td><td>Only in answer to an action, and one live indicator while a session runs. Nothing moves to get attention</td></tr>
       <tr><td>Evidence</td><td>A ledger: plain rows divided by hairlines, what was seen on the left and its measure on the right. Never a tinted box, and never a coloured stripe down one side</td></tr>
+      <tr><td>Imagery</td><td>Only our own: the marble image, the wordmark and the mark. A page background is plain marble, or the mark, large and faint, in a corner. No drawn patterns, gradients or stock shapes standing in for imagery</td></tr>
       <tr><td>Boxes</td><td>A surface is a window or it is nothing. Content inside a window is separated by space and hairlines, not by more boxes</td></tr>
     </tbody>
   </table>
@@ -552,7 +552,7 @@
   <div class="stage page">
     <div class="browser">
       <div class="bar"><i></i><i></i><i></i><span>sapiens.github.io/invite</span></div>
-      <div class="body ridged">
+      <div class="body marked">
         <img class="logo" src="../docs/assets/wordmark.png" alt="Sapiens">
         <p class="w-display">Invite a candidate</p>
         <p class="w-sub">This makes a link to send with your calendar invite. Nothing you type here leaves your browser.</p>
@@ -587,7 +587,7 @@
   <div class="stage page">
     <div class="browser">
       <div class="bar"><i></i><i></i><i></i><span>sapiens.github.io/session</span></div>
-      <div class="body ridged">
+      <div class="body marked">
         <img class="logo" src="../docs/assets/wordmark.png" alt="Sapiens">
         <p class="w-display">Senior engineer interview</p>
         <p class="w-sub">Thursday 4 December, 10:00. AI tools are not allowed. Keep this page open during the call.</p>
@@ -607,7 +607,7 @@
   <div class="stage page">
     <div class="browser">
       <div class="bar"><i></i><i></i><i></i><span>sapiens.github.io/session</span></div>
-      <div class="body ridged">
+      <div class="body marked">
         <div class="glass deep">
           <div class="content">
             <div class="app-row"><span class="name" style="font-family:var(--serif);font-size:18px">Helper<span class="use" style="font-family:var(--sans)">In the background for 31 minutes</span></span><span class="pill likely">Likely hidden AI assistant</span></div>
