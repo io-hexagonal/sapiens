@@ -1,0 +1,47 @@
+[
+  {
+    "policy": "notAllowed",
+    "level": "aiUse",
+    "isWithinPolicy": false
+  },
+  {
+    "policy": "allowedIfDisclosed",
+    "level": "aiUse",
+    "isWithinPolicy": true
+  },
+  {
+    "policy": "allowed",
+    "level": "aiUse",
+    "isWithinPolicy": true
+  },
+  {
+    "policy": "notAllowed",
+    "level": "suspected",
+    "isWithinPolicy": false
+  },
+  {
+    "policy": "allowedIfDisclosed",
+    "level": "suspected",
+    "isWithinPolicy": false
+  },
+  {
+    "policy": "allowed",
+    "level": "suspected",
+    "isWithinPolicy": false
+  },
+  {
+    "policy": "notAllowed",
+    "level": "hiddenAssistant",
+    "isWithinPolicy": false
+  },
+  {
+    "policy": "allowedIfDisclosed",
+    "level": "hiddenAssistant",
+    "isWithinPolicy": false
+  },
+  {
+    "policy": "allowed",
+    "level": "hiddenAssistant",
+    "isWithinPolicy": false
+  }
+]
