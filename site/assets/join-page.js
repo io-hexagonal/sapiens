@@ -6,7 +6,7 @@ import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
 import { WHAT_IS_NEVER_READ, whatIsObserved } from "./observation.js";
 import { policyWithEmphasis } from "./policy.js";
-import { releasesAddressOfPagesSite } from "./repository.js";
+import { downloadAddressOfPagesSite } from "./repository.js";
 
 const payload = payloadFromFragment(location.hash);
 const { invitation, refusal } = decodeInvitation(payload);
@@ -33,7 +33,7 @@ function showInvitation(invitation) {
   showImageOrHide(document.getElementById("company-logo"), invitation.logo);
   showWhatIsObservedAndNeverRead(whatIsObserved(invitation.level), WHAT_IS_NEVER_READ);
   document.getElementById("open-in-app").href = appLink(payload);
-  linkToReleasesWhenTheAddressIsKnown();
+  linkToTheDownloadWhenItsAddressIsKnown();
   show(page);
 }
 
@@ -43,12 +43,13 @@ function showWhatIsObservedAndNeverRead(observed, neverRead) {
   document.getElementById("observation").style.setProperty("--rows", Math.max(observed.length, neverRead.length));
 }
 
-function linkToReleasesWhenTheAddressIsKnown() {
-  const releasesAddress = releasesAddressOfPagesSite(location);
-  if (releasesAddress === null) {
+function linkToTheDownloadWhenItsAddressIsKnown() {
+  const downloadAddress = downloadAddressOfPagesSite(location);
+  if (downloadAddress === null) {
     return;
   }
-  document.getElementById("releases").href = releasesAddress;
+  document.getElementById("download").href = downloadAddress;
+  document.getElementById("download-in-words").href = downloadAddress;
   hide(document.getElementById("download-by-asking"));
   show(document.getElementById("download-by-link"));
 }

@@ -58,7 +58,7 @@ Use goes one way. The modules that touch the page (`dom.js`, the two form compon
 | `invite-page.js`, `join-page.js`, `report-page.js`, `report-view.js` | The pages themselves: they read the form, the link or the file and fill the page. |
 | `sapiens.css` | The one stylesheet, with the colours, type and shapes of the design guideline. |
 
-The join page links to the repository's releases only when the site is served as a GitHub Pages project site, where the address of the repository can be told from the address of the page. Anywhere else it names the releases page in words.
+The join page's "Download Sapiens for Mac" leads to `Sapiens.zip` in the repository's latest release (`https://github.com/<owner>/<repository>/releases/latest/download/Sapiens.zip`), so it always gets the newest build; every release has to carry the app under that name. The address is known only when the site is served as a GitHub Pages project site, where the repository can be told from the address of the page. Anywhere else, including a copy served from your own computer, the button leads to the page's own section on getting the app.
 
 ## Running the tests
 
