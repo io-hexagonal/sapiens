@@ -62,15 +62,7 @@ struct InvitationWording {
     func titleAndSchedule(locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         guard let start = invitation.startsAtDate else { return "\(invitation.title)." }
         let end = start.addingTimeInterval(TimeInterval(invitation.minutes) * Self.secondsInAMinute)
-        let day = DateFormatter()
-        day.locale = locale
-        day.timeZone = timeZone
-        day.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
-        let time = DateFormatter()
-        time.locale = locale
-        time.timeZone = timeZone
-        time.dateStyle = .none
-        time.timeStyle = .short
-        return "\(invitation.title). \(day.string(from: start)), \(time.string(from: start)) to \(time.string(from: end)), your time."
+        let schedule = ScheduleInWords(locale: locale, timeZone: timeZone)
+        return "\(invitation.title). \(schedule.day(of: start)), \(schedule.time(of: start)) to \(schedule.time(of: end)), your time."
     }
 }
