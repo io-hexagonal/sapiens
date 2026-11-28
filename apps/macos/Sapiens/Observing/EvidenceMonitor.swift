@@ -38,7 +38,8 @@ final class EvidenceMonitor: Collector {
     private func observeOneSecond() {
         let snapshot = readSnapshot()
         do {
-            let report = try answeringQuestionsAboutOrigins(in: session.observe(snapshot, context: MacEnvironment.sessionContext()))
+            let report = try session.learnOrigins(wantedIn: session.observe(snapshot, context: MacEnvironment.sessionContext()),
+                                                  from: origin(of:))
             apps = report.apps
             notCovered = (noteThatTheRulesWereRestarted.map { [$0] } ?? []) + report.notCovered
         } catch {
@@ -46,11 +47,8 @@ final class EvidenceMonitor: Collector {
         }
     }
 
-    private func answeringQuestionsAboutOrigins(in report: Report) throws -> Report {
-        guard !report.wantsOrigin.isEmpty else { return report }
-        let answers = report.wantsOrigin.map { ($0, processes.provenance(of: $0)) }
-        let keepingTheFirstAnswerForNamesSwiftTreatsAsEqual = { (first: Provenance, _: Provenance) in first }
-        return try session.learn(Dictionary(answers, uniquingKeysWith: keepingTheFirstAnswerForNamesSwiftTreatsAsEqual))
+    func origin(of app: String) -> Provenance {
+        processes.provenance(of: app)
     }
 
     private func restartTheRulesAndSayWhatWasLost(after error: Error) {

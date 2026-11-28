@@ -5,6 +5,7 @@ struct LiveView: View {
     @Environment(SessionEngine.self) private var engine
     @Environment(ActivityStore.self) private var store
     @Environment(SessionSettings.self) private var settings
+    @Environment(ActivityCollector.self) private var activity
 
     enum Status {
         case observing, noSession
@@ -67,7 +68,7 @@ struct LiveView: View {
             Row(name: "Application in use",
                 value: live(current.map(\.appName) ?? ownApp)),
             Row(name: "Detected by",
-                value: live(engine.activity.detectionSummary)),
+                value: live(activity.detectionSummary)),
             Row(name: "Time in this application",
                 value: live(current.map { Format.duration($0.duration) } ?? "—")),
             Row(name: "Mouse activity",

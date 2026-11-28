@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import AppKit
+import Observation
 
+@Observable
 final class ActivityCollector: Collector {
     private static let nameShownWhileNoInputArrives = "Idle"
 
-    private let store: ActivityStore
-    private let settings: SessionSettings
-    private let focus = FocusResolver()
-    private var timer: Timer?
-    private var isExtendingLastSegment = false
+    @ObservationIgnored private let store: ActivityStore
+    @ObservationIgnored private let settings: SessionSettings
+    @ObservationIgnored private let focus = FocusResolver()
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var isExtendingLastSegment = false
 
     var detectionSummary: String { focus.summary }
     private(set) var focusedPID: pid_t?

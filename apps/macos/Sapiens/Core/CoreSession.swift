@@ -6,9 +6,13 @@ final class CoreSession {
         case observe, learn
     }
 
-    struct ConcludedSession {
+    struct ConcludedSession: Equatable {
         let report: SessionReport
         let reportAsJSON: Data
+
+        static func == (one: ConcludedSession, other: ConcludedSession) -> Bool {
+            one.reportAsJSON == other.reportAsJSON
+        }
     }
 
     private struct ObserveBody: Encodable {
@@ -66,6 +70,13 @@ final class CoreSession {
 
     func learn(_ origins: [String: Provenance]) throws -> Report {
         try send(.learn, json: encoder.encode(LearnBody(origins: origins)))
+    }
+
+    func learnOrigins(wantedIn report: Report, from origin: (String) -> Provenance) throws -> Report {
+        guard !report.wantsOrigin.isEmpty else { return report }
+        let answers = report.wantsOrigin.map { ($0, origin($0)) }
+        let keepingTheFirstAnswerForNamesSwiftTreatsAsEqual = { (first: Provenance, _: Provenance) in first }
+        return try learn(Dictionary(answers, uniquingKeysWith: keepingTheFirstAnswerForNamesSwiftTreatsAsEqual))
     }
 
     func send(_ request: Request, json: Data) throws -> Report {

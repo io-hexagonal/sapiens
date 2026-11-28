@@ -1,0 +1,307 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import XCTest
+
+final class SessionEngineTests: XCTestCase {
+    private final class ObservationThatAnswersEveryOriginAsInstalled: SessionObservation {
+        private(set) var timesStarted = 0
+        private(set) var timesStopped = 0
+        private(set) var appsWhoseOriginWasAsked: [String] = []
+
+        func start() { timesStarted += 1 }
+        func stop() { timesStopped += 1 }
+
+        func origin(of app: String) -> Provenance {
+            appsWhoseOriginWasAsked.append(app)
+            return Provenance(signature: .developer)
+        }
+    }
+
+    private final class CollectorThatCountsItsStarts: Collector {
+        private(set) var timesStarted = 0
+        private(set) var timesStopped = 0
+
+        func start() { timesStarted += 1 }
+        func stop() { timesStopped += 1 }
+    }
+
+    private static let start = Date(timeIntervalSince1970: 0)
+
+    private var directory: URL!
+    private var session: CoreSession!
+    private var observation: ObservationThatAnswersEveryOriginAsInstalled!
+    private var networkCollection: CollectorThatCountsItsStarts!
+    private var timeNow = SessionEngineTests.start
+    private var engine: SessionEngine!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        timeNow = Self.start
+        engine = makeEngine(savingReportsIn: directory)
+    }
+
+    override func tearDownWithError() throws {
+        engine = nil
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func makeEngine(savingReportsIn directory: URL) -> SessionEngine {
+        session = CoreSession()
+        observation = ObservationThatAnswersEveryOriginAsInstalled()
+        networkCollection = CollectorThatCountsItsStarts()
+        return SessionEngine(session: session, observation: observation, networkCollection: networkCollection,
+                             reports: ReportFiles(directory: directory), now: { [unowned self] in self.timeNow })
+    }
+
+    private func receive(_ invitation: Invitation) throws {
+        engine.receive(link: try XCTUnwrap(URL(string: invitation.asLink())))
+    }
+
+    private func concludedSession(file: StaticString = #filePath, line: UInt = #line) throws -> CoreSession.ConcludedSession {
+        guard case .finished(let concluded) = engine.state else {
+            XCTFail("not finished: \(engine.state), \(String(describing: engine.failure))", file: file, line: line)
+            throw XCTSkip("no report to look at")
+        }
+        return concluded
+    }
+
+    private func snapshotOfAWindowThatHidesFromCapture() -> SecondSnapshot {
+        var snapshot = SecondSnapshot()
+        snapshot.windows = [WindowFact(app: "Helper", width: 480, height: 320, isHiddenFromCapture: true)]
+        return snapshot
+    }
+
+    func testAnInvitationLinkMakesTheCandidateInvited() throws {
+        XCTAssertEqual(engine.state, .noInvitation)
+        try receive(.example())
+        XCTAssertEqual(engine.state, .invited(.example()))
+        XCTAssertFalse(engine.isSessionRunning)
+        XCTAssertEqual(observation.timesStarted, 0, "an invitation alone starts nothing")
+    }
+
+    func testALinkThatIsRefusedIsHeldWithTheCoresReasonAndTakesNothingAway() throws {
+        engine.receive(link: try XCTUnwrap(URL(string: "sapiens://invite/not-an-invitation")))
+        guard case .linkRefused(let reason, nil) = engine.state else { return XCTFail("\(engine.state)") }
+        XCTAssertFalse(reason.isEmpty)
+
+        try receive(.example())
+        engine.receive(link: try XCTUnwrap(URL(string: Invitation.example(minutes: 481).asLink())))
+        guard case .linkRefused(let reasonOfTheSecond, let earlierInvitation) = engine.state else { return XCTFail("\(engine.state)") }
+        XCTAssertTrue(reasonOfTheSecond.contains("minutes must be 5 to 480"), reasonOfTheSecond)
+        XCTAssertEqual(earlierInvitation, .example())
+
+        engine.receive(link: try XCTUnwrap(URL(string: "https://example.com/")))
+        XCTAssertEqual(engine.state, .linkRefused(reason: "the link is not an invitation link", earlierInvitation: .example()))
+
+        engine.dismissRefusedLink()
+        XCTAssertEqual(engine.state, .invited(.example()))
+    }
+
+    func testALinkThatArrivesWhileASessionRunsChangesNothing() throws {
+        try receive(.example())
+        engine.beginSession()
+        let running = engine.state
+        try receive(.example(title: "Another interview"))
+        engine.receive(link: try XCTUnwrap(URL(string: "https://example.com/")))
+        XCTAssertEqual(engine.state, running)
+    }
+
+    func testASessionBeginsUnderItsInvitationAndEndsWhenTheCandidateEndsIt() throws {
+        try receive(.example())
+        engine.beginSession()
+        XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start))
+        XCTAssertTrue(engine.isSessionRunning)
+        XCTAssertEqual(observation.timesStarted, 1)
+
+        _ = try session.observe(SecondSnapshot(), context: SessionContext())
+        timeNow = Self.start.addingTimeInterval(125)
+        engine.endSession()
+
+        let report = try concludedSession().report
+        XCTAssertEqual(report.invitation, .example())
+        XCTAssertEqual(report.session.startedAt, "1970-01-01T00:00:00Z")
+        XCTAssertEqual(report.session.endedAt, "1970-01-01T00:02:05Z")
+        XCTAssertEqual(report.session.endedBy, .candidate)
+        XCTAssertFalse(report.session.isRehearsal)
+        XCTAssertEqual(report.session.secondsCovered, 1)
+        XCTAssertFalse(engine.isSessionRunning)
+        XCTAssertEqual(observation.timesStopped, 1)
+        XCTAssertNil(engine.failure)
+    }
+
+    func testNothingBeginsWithoutAnInvitationExceptARehearsal() {
+        engine.beginSession()
+        XCTAssertEqual(engine.state, .noInvitation)
+        XCTAssertEqual(observation.timesStarted, 0)
+        engine.beginRehearsal()
+        XCTAssertEqual(engine.state, .rehearsing(nil))
+        XCTAssertEqual(observation.timesStarted, 1)
+    }
+
+    func testASessionEndsBySchedulePreciselyWhenItsMinutesHaveRunOutSinceItStarted() throws {
+        try receive(.example(minutes: 45))
+        timeNow = Self.start.addingTimeInterval(131)
+        engine.beginSession()
+
+        timeNow = Self.start.addingTimeInterval(131 + 45 * 60 - 1)
+        engine.endSessionIfItsMinutesHaveRunOut()
+        XCTAssertTrue(engine.isSessionRunning, "one second is left")
+
+        timeNow = Self.start.addingTimeInterval(131 + 45 * 60)
+        engine.endSessionIfItsMinutesHaveRunOut()
+        let report = try concludedSession().report
+        XCTAssertEqual(report.session.endedBy, .schedule)
+        XCTAssertEqual(report.session.startedAt, "1970-01-01T00:02:11Z")
+        XCTAssertEqual(report.session.endedAt, "1970-01-01T00:47:11Z")
+        XCTAssertEqual(observation.timesStopped, 1)
+    }
+
+    func testARehearsalHasNoScheduleAndEndsOnlyWhenTheCandidateEndsIt() throws {
+        try receive(.example(minutes: 5))
+        engine.beginRehearsal()
+        timeNow = Self.start.addingTimeInterval(24 * 60 * 60)
+        engine.endSessionIfItsMinutesHaveRunOut()
+        XCTAssertEqual(engine.state, .rehearsing(.example(minutes: 5)))
+        engine.endSession()
+        XCTAssertEqual(try concludedSession().report.session.endedBy, .candidate)
+    }
+
+    func testAConclusionTheCoreRefusesIsMadeAgainOnceTheOriginsItWantsAreLearned() throws {
+        try receive(.example())
+        engine.beginSession()
+        for _ in 0..<30 {
+            _ = try session.observe(snapshotOfAWindowThatHidesFromCapture(), context: SessionContext())
+        }
+        XCTAssertEqual(try session.learn([:]).wantsOrigin, ["Helper"], "the core would refuse to conclude now")
+        XCTAssertEqual(observation.appsWhoseOriginWasAsked, [])
+
+        timeNow = Self.start.addingTimeInterval(30)
+        engine.endSession()
+
+        let report = try concludedSession().report
+        XCTAssertEqual(observation.appsWhoseOriginWasAsked, ["Helper"])
+        XCTAssertEqual(report.session.secondsCovered, 30, "learning an origin did not add a second, and nothing was lost")
+        XCTAssertEqual(report.apps.map(\.name), ["Helper"])
+        XCTAssertEqual(report.session.endedAt, "1970-01-01T00:00:30Z")
+        XCTAssertNil(engine.failure)
+    }
+
+    func testTheReportFileIsNamedAfterTheTitleAndDateAndHoldsExactlyTheBytesTheCoreReturned() throws {
+        try receive(.example())
+        engine.beginSession()
+        _ = try session.observe(snapshotOfAWindowThatHidesFromCapture(), context: SessionContext())
+        XCTAssertNil(engine.reportFile)
+        engine.endSession()
+
+        let concluded = try concludedSession()
+        let file = try XCTUnwrap(engine.reportFile)
+        XCTAssertEqual(file.lastPathComponent, "Senior engineer interview 1970-01-01.sapiens.json")
+        XCTAssertEqual(file.deletingLastPathComponent().lastPathComponent, "Reports")
+        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsJSON)
+        XCTAssertFalse(concluded.reportAsJSON.isEmpty)
+
+        engine.leaveReport()
+        XCTAssertEqual(engine.state, .noInvitation, "an invitation is used once")
+        XCTAssertNil(engine.reportFile)
+        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsJSON, "the file stays")
+    }
+
+    func testTheReportOfARehearsalIsMarkedAsOneAndKeptApartFromTheReportsOfSessions() throws {
+        engine.beginRehearsal()
+        engine.endSession()
+        let concluded = try concludedSession()
+        XCTAssertTrue(concluded.report.session.isRehearsal)
+        XCTAssertNil(concluded.report.invitation)
+        let file = try XCTUnwrap(engine.reportFile)
+        XCTAssertEqual(file.lastPathComponent, "Rehearsal 1970-01-01.sapiens.json")
+        XCTAssertEqual(file.deletingLastPathComponent().lastPathComponent, "Rehearsals")
+        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsJSON)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("Reports").path))
+    }
+
+    func testAfterARehearsalUnderAnInvitationTheSessionCanStillBegin() throws {
+        try receive(.example())
+        engine.beginRehearsal()
+        XCTAssertEqual(engine.state, .rehearsing(.example()))
+        engine.endSession()
+        let report = try concludedSession().report
+        XCTAssertTrue(report.session.isRehearsal)
+        XCTAssertEqual(report.invitation, .example())
+        XCTAssertEqual(engine.reportFile?.deletingLastPathComponent().lastPathComponent, "Rehearsals")
+
+        engine.leaveReport()
+        XCTAssertEqual(engine.state, .invited(.example()))
+        engine.beginSession()
+        XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start))
+    }
+
+    func testOnlyAnInvitationAtTheFullLevelStartsNetworkCollection() throws {
+        try receive(.example(level: .standard))
+        engine.beginSession()
+        XCTAssertEqual(observation.timesStarted, 1)
+        XCTAssertEqual(networkCollection.timesStarted, 0, "standard does not need the network extension")
+        engine.endSession()
+        engine.leaveReport()
+
+        engine.beginRehearsal()
+        XCTAssertEqual(networkCollection.timesStarted, 0, "a rehearsal with no invitation asks for the least")
+        engine.endSession()
+
+        try receive(.example(level: .full))
+        engine.beginRehearsal()
+        XCTAssertEqual(networkCollection.timesStarted, 1, "a rehearsal shows what the session under its invitation would")
+        engine.endSession()
+        engine.leaveReport()
+        engine.beginSession()
+        XCTAssertEqual(networkCollection.timesStarted, 2)
+        engine.endSession()
+        XCTAssertEqual(observation.timesStarted, 4)
+        XCTAssertEqual(observation.timesStopped, 4)
+        XCTAssertGreaterThanOrEqual(networkCollection.timesStopped, networkCollection.timesStarted)
+    }
+
+    func testASessionTheCoreCannotConcludeEndsWithoutAReportAndKeepsItsInvitation() throws {
+        try receive(.example())
+        engine.beginSession()
+        session.reset()
+        engine.endSession()
+
+        XCTAssertEqual(engine.state, .invited(.example()))
+        guard case .sessionEndedWithoutReport(let reason) = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+        XCTAssertTrue(reason.contains("no session was begun"), reason)
+        XCTAssertEqual(observation.timesStopped, 1)
+        XCTAssertNil(engine.reportFile)
+
+        engine.beginSession()
+        XCTAssertNil(engine.failure)
+        XCTAssertTrue(engine.isSessionRunning)
+    }
+
+    func testAReportThatCannotBeSavedIsStillHeldAndTheFailureIsSaid() throws {
+        let fileWhereTheFolderShouldBe = directory.appendingPathComponent("occupied")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data().write(to: fileWhereTheFolderShouldBe)
+        engine = makeEngine(savingReportsIn: fileWhereTheFolderShouldBe)
+
+        try receive(.example())
+        engine.beginSession()
+        engine.endSession()
+
+        XCTAssertFalse(try concludedSession().reportAsJSON.isEmpty)
+        XCTAssertNil(engine.reportFile)
+        guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+    }
+
+    func testTheOneButtonOfTheOldViewsBeginsWhatTheStateAllowsAndEndsWhatRuns() throws {
+        engine.beginOrEndSession()
+        XCTAssertEqual(engine.state, .rehearsing(nil))
+        engine.beginOrEndSession()
+        _ = try concludedSession()
+        try receive(.example())
+        engine.beginOrEndSession()
+        XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start))
+        engine.beginOrEndSession()
+        XCTAssertEqual(try concludedSession().report.session.endedBy, .candidate)
+        engine.beginOrEndSession()
+        XCTAssertEqual(engine.state, .rehearsing(nil), "the report was left and its invitation was used")
+    }
+}

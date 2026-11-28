@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+
+extension Invitation {
+    static func example(version: Int = 1, title: String = "Senior engineer interview", minutes: Int = 45,
+                        policy: Policy = .notAllowed, level: ObservationLevel = .standard) -> Invitation {
+        Invitation(version: version, id: "q3J8m0Yw2bq1sVfXkT9cUA", company: "Northwind", interviewer: "Dana Okafor",
+                   title: title, startsAt: "2026-12-04T10:00:00Z", minutes: minutes, policy: policy, level: level)
+    }
+
+    func asLink(start: String = "sapiens://invite/") throws -> String {
+        let payload = try JSONEncoder().encode(self).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        return start + payload
+    }
+}

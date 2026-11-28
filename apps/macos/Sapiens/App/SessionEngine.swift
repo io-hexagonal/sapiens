@@ -2,76 +2,184 @@
 import AppKit
 import Observation
 
-protocol Collector: AnyObject {
-    func start()
-    func stop()
-}
-
 @Observable
 final class SessionEngine {
-    let store = ActivityStore()
-    let settings = SessionSettings()
-    let permissions = Permissions()
+    enum Failure {
+        case sessionNotBegun(reason: String)
+        case sessionEndedWithoutReport(reason: String)
+        case reportNotSaved(reason: String)
+    }
 
-    private(set) var isSessionRunning = false
+    private static let levelOfARehearsalWithNoInvitation = ObservationLevel.standard
+    private static let titleOfARehearsalWithNoInvitation = "Rehearsal"
+    private static let secondsInAMinute: TimeInterval = 60
+    private static let secondsBetweenLooksAtTheSchedule: TimeInterval = 1
+    private static let lengthOfTheDateInATimestamp = "2026-12-04".count
 
-    @ObservationIgnored let network: NetworkCollector
-    @ObservationIgnored let activity: ActivityCollector
-    @ObservationIgnored let evidence: EvidenceMonitor
-    @ObservationIgnored private let session = CoreSession()
-    @ObservationIgnored private var collectors: [Collector] = []
+    private(set) var state = SessionState.noInvitation
+    private(set) var failure: Failure?
+    private var fileOfTheLastReport: URL?
+
+    @ObservationIgnored private let session: CoreSession
+    @ObservationIgnored private let observation: SessionObservation
+    @ObservationIgnored private let networkCollection: Collector
+    @ObservationIgnored private let reports: ReportFiles
+    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private var scheduleTimer: Timer?
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
-    init() {
-        network = NetworkCollector(store: store)
-        activity = ActivityCollector(store: store, settings: settings)
-        evidence = EvidenceMonitor(session: session, activity: activity, network: network)
-        collectors = [
-            activity,
-            InputActivityCollector(store: store),
-            MediaDeviceCollector(store: store),
-            network,
-            evidence,
-        ]
-        closeRecordsLeftOpenByAnUnexpectedQuit()
+    init(session: CoreSession, observation: SessionObservation, networkCollection: Collector, reports: ReportFiles,
+         now: @escaping () -> Date = Date.init) {
+        self.session = session
+        self.observation = observation
+        self.networkCollection = networkCollection
+        self.reports = reports
+        self.now = now
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
             self?.endSession()
-            self?.store.save()
         }
+    }
+
+    deinit {
+        scheduleTimer?.invalidate()
+        terminationObserver.map(NotificationCenter.default.removeObserver)
+    }
+
+    var isSessionRunning: Bool {
+        switch state {
+        case .rehearsing, .inSession: true
+        case .noInvitation, .invited, .linkRefused, .finished: false
+        }
+    }
+
+    var reportFile: URL? {
+        guard case .finished = state else { return nil }
+        return fileOfTheLastReport
+    }
+
+    func receive(link: URL) {
+        do {
+            let invitation = try Invitation(link: link.absoluteString)
+            try? state.receive(invitation)
+        } catch {
+            try? state.refuseLink(because: Self.reason(of: error))
+        }
+    }
+
+    func dismissRefusedLink() {
+        try? state.dismissRefusedLink()
     }
 
     func beginSession() {
-        guard !isSessionRunning else { return }
-        permissions.refresh()
-        store.sessions.append(SessionPeriod(start: Date()))
-        session.reset()
-        collectors.forEach { $0.start() }
-        isSessionRunning = true
+        let startedAt = now()
+        begin(at: startedAt, isRehearsal: false) { try $0.beginSession(at: startedAt) }
+    }
+
+    func beginRehearsal() {
+        begin(at: now(), isRehearsal: true) { try $0.beginRehearsal() }
     }
 
     func endSession() {
-        guard isSessionRunning else { return }
-        collectors.forEach { $0.stop() }
-        if let index = store.sessions.indices.last, store.sessions[index].end == nil {
-            store.sessions[index].end = Date()
-        }
-        isSessionRunning = false
-        store.save()
+        end(by: .candidate)
+    }
+
+    func endSessionIfItsMinutesHaveRunOut() {
+        guard case .inSession(let invitation, let startedAt) = state else { return }
+        let momentTheMinutesRunOut = startedAt.addingTimeInterval(TimeInterval(invitation.minutes) * Self.secondsInAMinute)
+        if now() >= momentTheMinutesRunOut { end(by: .schedule) }
+    }
+
+    func leaveReport() {
+        try? state.leaveReport()
     }
 
     func beginOrEndSession() {
-        isSessionRunning ? endSession() : beginSession()
+        switch state {
+        case .rehearsing, .inSession: endSession()
+        case .invited: beginSession()
+        case .noInvitation: beginRehearsal()
+        case .linkRefused:
+            dismissRefusedLink()
+            beginOrEndSession()
+        case .finished:
+            leaveReport()
+            beginOrEndSession()
+        }
     }
 
-    private func closeRecordsLeftOpenByAnUnexpectedQuit() {
-        for index in store.sessions.indices where store.sessions[index].end == nil {
-            let lastActivity = store.segments.last(where: { $0.start >= store.sessions[index].start })?.end
-            store.sessions[index].end = lastActivity ?? store.sessions[index].start
+    private func begin(at startedAt: Date, isRehearsal: Bool, by transition: (inout SessionState) throws -> Void) {
+        var begun = state
+        guard (try? transition(&begun)) != nil else { return }
+        failure = nil
+        fileOfTheLastReport = nil
+        do {
+            try session.begin(invitation: begun.invitation, startedAt: startedAt, isRehearsal: isRehearsal)
+        } catch {
+            failure = .sessionNotBegun(reason: Self.reason(of: error))
+            return
         }
-        for index in store.deviceUsage.indices where store.deviceUsage[index].end == nil {
-            store.deviceUsage[index].end = store.deviceUsage[index].start
+        observation.start()
+        let level = begun.invitation?.level ?? Self.levelOfARehearsalWithNoInvitation
+        if level == .full { networkCollection.start() }
+        state = begun
+        if !isRehearsal { lookAtTheScheduleEverySecond() }
+    }
+
+    private func lookAtTheScheduleEverySecond() {
+        scheduleTimer = Timer.repeating(every: Self.secondsBetweenLooksAtTheSchedule) { [weak self] in
+            self?.endSessionIfItsMinutesHaveRunOut()
+        }
+    }
+
+    private func end(by endedBy: EndedBy) {
+        guard isSessionRunning else { return }
+        scheduleTimer?.invalidate()
+        scheduleTimer = nil
+        failure = nil
+        let conclusion = Result { try concludeAnsweringQuestionsAboutOrigins(endedBy: endedBy) }
+        networkCollection.stop()
+        observation.stop()
+        switch conclusion {
+        case .success(let concluded):
+            try? state.finish(with: concluded)
+            save(concluded)
+        case .failure(let error):
+            try? state.endWithoutReport()
+            failure = .sessionEndedWithoutReport(reason: Self.reason(of: error))
+        }
+    }
+
+    private func concludeAnsweringQuestionsAboutOrigins(endedBy: EndedBy) throws -> CoreSession.ConcludedSession {
+        let endedAt = now()
+        do {
+            return try session.conclude(endedAt: endedAt, endedBy: endedBy)
+        } catch let refusal {
+            guard let questions = try? session.learn([:]), !questions.wantsOrigin.isEmpty else { throw refusal }
+            _ = try session.learnOrigins(wantedIn: questions, from: observation.origin(of:))
+            return try session.conclude(endedAt: endedAt, endedBy: endedBy)
+        }
+    }
+
+    private func save(_ concluded: CoreSession.ConcludedSession) {
+        let report = concluded.report
+        do {
+            fileOfTheLastReport = try reports.write(
+                concluded.reportAsJSON,
+                title: report.invitation?.title ?? Self.titleOfARehearsalWithNoInvitation,
+                date: String(report.session.startedAt.prefix(Self.lengthOfTheDateInATimestamp)),
+                isRehearsal: report.session.isRehearsal)
+        } catch {
+            failure = .reportNotSaved(reason: Self.reason(of: error))
+        }
+    }
+
+    private static func reason(of error: Error) -> String {
+        switch error {
+        case CoreCall.Failure.refused(let reason): reason
+        case let failure as CoreCall.Failure: failure.description
+        default: error.localizedDescription
         }
     }
 }

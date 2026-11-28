@@ -58,11 +58,6 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(evidence.count, expected.count, "\(evidence)", file: file, line: line)
     }
 
-    private func invitation(policy: Policy = .notAllowed, level: ObservationLevel = .standard) -> Invitation {
-        Invitation(version: 1, id: "q3J8m0Yw2bq1sVfXkT9cUA", company: "Northwind", interviewer: "Dana Okafor",
-                   title: "Senior engineer interview", startsAt: "2026-12-04T10:00:00Z", minutes: 45, policy: policy, level: level)
-    }
-
     private func snapshotOfAChatSiteInTheOpen() -> SecondSnapshot {
         var snapshot = SecondSnapshot()
         snapshot.windows = [WindowFact(app: "Browser", width: 1200, height: 800)]
@@ -83,12 +78,6 @@ final class CoreSessionTests: XCTestCase {
             }
         }
         return try session.conclude(endedAt: Date(timeIntervalSince1970: 20), endedBy: endedBy)
-    }
-
-    private func link(carrying invitation: Invitation, start: String = "sapiens://invite/") throws -> String {
-        let payload = try JSONEncoder().encode(invitation).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-        return start + payload
     }
 
     private func lastReport(afterSeconds seconds: Int, answeringOriginsWith origin: Provenance,
@@ -134,7 +123,7 @@ final class CoreSessionTests: XCTestCase {
 
     func testEveryFieldOfASessionAndItsReportIsSentAndRead() throws {
         let session = CoreSession()
-        let sent = invitation(policy: .allowedIfDisclosed, level: .full)
+        let sent = Invitation.example(policy: .allowedIfDisclosed, level: .full)
         let began = try session.begin(invitation: sent, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)
         XCTAssertEqual(began, SessionOpening(invitation: sent, startedAt: "1970-01-01T00:00:00Z", isRehearsal: false))
 
@@ -189,7 +178,7 @@ final class CoreSessionTests: XCTestCase {
 
     func testEveryPolicyAndLevelIsUnderstoodAndThePolicyDecidesWhatIsWithinIt() throws {
         let isWithinPolicy = { (policy: Policy, level: ObservationLevel) -> Bool? in
-            let concluded = try self.reportOfAChatSiteInTheOpen(under: self.invitation(policy: policy, level: level))
+            let concluded = try self.reportOfAChatSiteInTheOpen(under: .example(policy: policy, level: level))
             XCTAssertEqual(concluded.report.invitation?.policy, policy)
             XCTAssertEqual(concluded.report.invitation?.level, level)
             XCTAssertEqual(concluded.report.apps.first?.finding?.level, .aiUse)
@@ -209,7 +198,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testTheReportSaysWhenTheCandidateEndedTheSession() throws {
-        let report = try reportOfAChatSiteInTheOpen(under: invitation(), endedBy: .candidate).report
+        let report = try reportOfAChatSiteInTheOpen(under: .example(), endedBy: .candidate).report
         XCTAssertEqual(report.session.endedBy, .candidate)
         XCTAssertEqual(report.session.endedAt, "1970-01-01T00:00:20Z")
         XCTAssertEqual(report.session.secondsCovered, 20)
@@ -228,9 +217,9 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testAnInvitationIsReadFromEitherFormOfItsLink() throws {
-        let sent = invitation(policy: .allowed, level: .full)
-        XCTAssertEqual(try Invitation(link: link(carrying: sent)), sent)
-        XCTAssertEqual(try Invitation(link: link(carrying: sent, start: "https://sapiens.example/join/#")), sent)
+        let sent = Invitation.example(policy: .allowed, level: .full)
+        XCTAssertEqual(try Invitation(link: sent.asLink()), sent)
+        XCTAssertEqual(try Invitation(link: sent.asLink(start: "https://sapiens.example/join/#")), sent)
     }
 
     func testALinkThatDoesNotCarryAValidInvitationIsRefused() throws {
@@ -238,16 +227,10 @@ final class CoreSessionTests: XCTestCase {
             guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertEqual(reason, "the link is not an invitation link")
         }
-        let tooLong = Invitation(version: 1, id: "q3J8m0Yw2bq1sVfXkT9cUA", company: "Northwind", interviewer: "Dana Okafor",
-                                 title: "Senior engineer interview", startsAt: "2026-12-04T10:00:00Z", minutes: 481,
-                                 policy: .notAllowed, level: .standard)
-        XCTAssertThrowsError(try Invitation(link: link(carrying: tooLong))) { error in
+        XCTAssertThrowsError(try Invitation(link: Invitation.example(minutes: 481).asLink())) { error in
             XCTAssertTrue(String(describing: error).contains("minutes must be 5 to 480"), "\(error)")
         }
-        let versionTwo = Invitation(version: 2, id: "q3J8m0Yw2bq1sVfXkT9cUA", company: "Northwind", interviewer: "Dana Okafor",
-                                    title: "Senior engineer interview", startsAt: "2026-12-04T10:00:00Z", minutes: 45,
-                                    policy: .notAllowed, level: .standard)
-        XCTAssertThrowsError(try Invitation(link: link(carrying: versionTwo)))
+        XCTAssertThrowsError(try Invitation(link: Invitation.example(version: 2).asLink()))
     }
 
     func testEveryKindOfSignatureIsUnderstood() throws {
