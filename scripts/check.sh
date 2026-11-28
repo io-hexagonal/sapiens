@@ -31,6 +31,13 @@ fi
 
 [ "${1:-all}" = core ] && { printf '\nCore checks passed.\n'; exit 0; }
 
+if command -v node >/dev/null 2>&1; then
+    step "Site: tests"
+    (cd site && node --test)
+else
+    step "Site: tests (skipped: node is not installed)"
+fi
+
 # The user interface shows what it is given. Reading the machine belongs to the adapters,
 # so a view may bring in the interface frameworks and nothing else.
 step "App: the user interface imports interface frameworks only"

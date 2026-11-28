@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read a report. Sapiens</title>
+<meta name="description" content="Open a Sapiens report in your browser. The file is read here and never uploaded.">
+<link rel="icon" href="../assets/mark.png">
+<link rel="stylesheet" href="../assets/sapiens.css">
+<script type="module" src="../assets/report-page.js"></script>
+</head>
+<body>
+<div class="page marked">
+  <header class="wrap reading masthead">
+    <a href="../"><img class="wordmark" src="../assets/wordmark.png" alt="Sapiens, front page" width="2172" height="724"></a>
+    <nav aria-label="Pages">
+      <a href="../invite/">Invite a candidate</a>
+      <a href="./" aria-current="page">Read a report</a>
+    </nav>
+  </header>
+  <main class="wrap reading">
+    <section id="chooser">
+      <h1>Read a report</h1>
+      <p class="lede">Open the report file the candidate's session produced. It is read here, in your browser, and never uploaded.</p>
+      <noscript>
+        <p class="statement">This page reads the report in your browser, so it needs JavaScript to be switched on. Nothing is uploaded either way.</p>
+      </noscript>
+      <div class="drop" id="drop">
+        <p>Drop a <strong>.sapiens.json</strong> file here, or choose one.</p>
+        <label class="btn light">
+          Choose a report
+          <input class="visually-hidden" id="report-file" type="file" accept=".json,application/json">
+        </label>
+      </div>
+      <div id="refusal" role="alert" hidden>
+        <p class="statement"><strong data-slot="what-is-wrong"></strong> <span data-slot="what-to-do"></span></p>
+        <p class="note" id="refusal-problems-note" hidden>What did not follow the format. You do not need to understand these lines; pass them on if anyone asks.</p>
+        <ul class="plain-list quiet note" id="refusal-problems" hidden></ul>
+      </div>
+    </section>
+
+    <article id="report" hidden>
+      <p class="rehearsal-notice" id="rehearsal-notice" hidden>This is a rehearsal. It was sent to nobody.</p>
+      <h1 data-slot="title" tabindex="-1"></h1>
+      <p class="lede" data-slot="summary"></p>
+
+      <section class="glass" aria-labelledby="observed-heading">
+        <h2 class="visually-hidden" id="observed-heading">What was observed</h2>
+        <div class="glass-content" id="observed"></div>
+      </section>
+
+      <section class="section" id="apps-with-nothing-found">
+        <h2>Apps with nothing found</h2>
+        <ul class="rows" id="apps-with-nothing-found-rows"></ul>
+      </section>
+
+      <section class="section" id="focus">
+        <h2>Which app was in front</h2>
+        <p class="note">From the start of the session to its end. Times when no app was in front are left out. The report names apps and nothing inside them.</p>
+        <ul class="rows lanes" id="focus-lanes"></ul>
+      </section>
+
+      <div class="actions">
+        <button class="btn light-quiet" id="read-another" type="button">Read another report</button>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap reading footer">
+    <p>Sapiens is free and open source under the AGPL-3.0 licence. These pages store nothing and send nothing.</p>
+  </footer>
+</div>
+
+<template id="observed-row">
+  <div class="app-row">
+    <span class="name"><span data-slot="name"></span><span class="use" data-slot="use"></span></span>
+    <span class="pill" data-slot="pill"></span>
+  </div>
+</template>
+
+<template id="finding">
+  <section class="finding">
+    <div class="app-row">
+      <h3 class="name"><span data-slot="name"></span><span class="use" data-slot="use"></span></h3>
+      <span class="pill" data-slot="pill"></span>
+    </div>
+    <ul class="ledger"></ul>
+    <div class="reading-help">
+      <span class="who">For you only</span>
+      <div>
+        <p><span data-slot="comparison"></span> <span data-slot="limits"></span></p>
+        <p class="ask" data-slot="question"></p>
+      </div>
+    </div>
+  </section>
+</template>
+
+<template id="evidence">
+  <li><span class="seen" data-slot="seen"></span><span class="measure" data-slot="measure"></span></li>
+</template>
+
+<template id="app-with-nothing-found">
+  <li><span class="name" data-slot="name"></span><span class="measure" data-slot="use"></span></li>
+</template>
+
+<template id="focus-lane">
+  <li><span class="name" data-slot="app"></span><span class="track" role="img"></span><span class="measure" data-slot="time"></span></li>
+</template>
+</body>
+</html>

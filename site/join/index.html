@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You have been invited to a session. Sapiens</title>
+<meta name="description" content="Read who is asking you to run Sapiens, what it observes, what it never reads, and how to say no.">
+<link rel="icon" href="../assets/mark.png">
+<link rel="stylesheet" href="../assets/sapiens.css">
+<script type="module" src="../assets/join-page.js"></script>
+</head>
+<body>
+<div class="page marked">
+  <header class="wrap reading masthead">
+    <a href="../"><img class="wordmark" src="../assets/wordmark.png" alt="Sapiens, front page" width="2172" height="724"></a>
+  </header>
+  <main class="wrap reading">
+    <noscript>
+      <h1>This page needs JavaScript</h1>
+      <p class="lede">Your invitation is held in the link itself and is read here, in your browser, so that it is never sent to a server. Switch JavaScript on and open the link again to read it.</p>
+    </noscript>
+
+    <article id="invitation" hidden>
+      <p class="asker"><span data-slot="interviewer"></span> at <span data-slot="company"></span> is asking</p>
+      <h1>You have been invited to a session</h1>
+      <p class="lede"><span data-slot="title"></span>. <span data-slot="when"></span>, in your local time.</p>
+
+      <div class="columns">
+        <div>
+          <h2>What Sapiens observes</h2>
+          <ul class="plain-list" id="observed"></ul>
+        </div>
+        <div>
+          <h2>What it never reads</h2>
+          <ul class="plain-list quiet" id="never-read"></ul>
+        </div>
+      </div>
+
+      <p class="statement"><strong><span data-slot="company"></span>'s policy for this interview:</strong> <span data-slot="policy"></span> When the session ends, Sapiens saves a report as a file on your computer. You read it first, and then you send it to <span data-slot="interviewer"></span>. Nothing is sent while the session runs.</p>
+
+      <div class="actions">
+        <a class="btn light" id="open-in-app">Agree and open Sapiens</a>
+        <a class="btn light-quiet" href="#get-the-app">How to get the app</a>
+      </div>
+      <p class="note">Open this page on the Mac you will use for the interview. If nothing happens when you choose "Agree and open Sapiens", the app is not on that Mac yet. See how to get it below.</p>
+      <p class="note">Opening this page read nothing on your computer and sent nothing to anyone. The invitation is held in the link and was read here, in your browser.</p>
+
+      <section class="section" id="get-the-app">
+        <h2>How to get the app</h2>
+        <p>Sapiens is an app for a Mac running macOS 15 or later. If you do not have one, tell <span data-slot="interviewer"></span> before the interview. It is open source, so you, or anyone you trust, can inspect exactly what it does.</p>
+        <p><span id="download-by-asking">Ask <span data-slot="interviewer"></span> where to download Sapiens for Mac, and open it once.</span><span id="download-by-link" hidden><a id="releases">Download Sapiens for Mac from its page on GitHub</a> and open it once.</span> Then come back to this page and choose "Agree and open Sapiens". In the app you can get ready and rehearse alone before the interview. A rehearsal is sent to nobody.</p>
+      </section>
+
+      <section class="section" id="say-no">
+        <h2>If you would rather not use this</h2>
+        <p>You do not have to. Reply to <span data-slot="interviewer"></span> before the interview and say so. What happens instead is for <span data-slot="company"></span> to decide with you.</p>
+        <p>If you do use it, you can end the session at any time. The report says that you ended it, and when.</p>
+      </section>
+    </article>
+
+    <article id="refusal" hidden>
+      <h1>This invitation could not be read</h1>
+      <p class="lede" data-slot="what-is-wrong"></p>
+      <p class="statement" data-slot="what-to-do"></p>
+      <p class="note">Nothing was opened or read on your computer, and this page sent nothing to anyone.</p>
+    </article>
+  </main>
+  <footer class="wrap reading footer">
+    <p>Sapiens is free and open source under the AGPL-3.0 licence. These pages store nothing and send nothing.</p>
+  </footer>
+</div>
+</body>
+</html>

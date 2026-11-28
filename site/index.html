@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sapiens: know what was running during the interview</title>
+<meta name="description" content="Sapiens runs on a candidate's computer for the length of a remote interview and shows, with its evidence, whether any app behaved like an AI assistant kept out of sight. Free and open source.">
+<link rel="icon" href="assets/mark.png">
+<link rel="stylesheet" href="assets/sapiens.css">
+</head>
+<body>
+<div class="page">
+  <main>
+    <div class="hero">
+      <div class="hero-words">
+        <img class="wordmark" src="assets/wordmark.png" alt="Sapiens" width="2172" height="724">
+        <h1>Know what was running during the interview.</h1>
+        <p class="lede">Sapiens runs on the candidate's computer for the length of the interview and shows you, with its evidence, whether any app behaved like an AI assistant kept out of sight. Free and open source. Nothing passes through us.</p>
+        <div class="actions">
+          <a class="btn light" href="invite/">Invite a candidate</a>
+          <a class="btn light-quiet" href="#candidates">What candidates see</a>
+        </div>
+        <p class="note">After the interview, <a href="report/">read the report</a> in your browser.</p>
+      </div>
+      <img class="hero-art" src="assets/hero.png" alt="A marble bust with orange contour lines" width="1672" height="941">
+    </div>
+
+    <div class="wrap">
+      <div class="three-points">
+        <div>
+          <h2>No account, no cost</h2>
+          <p>Make an invitation in your browser and send the link. There is nothing to install on your side.</p>
+        </div>
+        <div>
+          <h2>Evidence, with its limits</h2>
+          <p>Each finding lists what was seen. Each report says what could not be seen.</p>
+        </div>
+        <div>
+          <h2>Fair to candidates</h2>
+          <p>They are told what is observed, can rehearse alone, and read their own report before you do.</p>
+        </div>
+      </div>
+
+      <section class="section columns" aria-label="What Sapiens observes and what it never reads">
+        <div>
+          <h2>What Sapiens observes</h2>
+          <ul class="plain-list">
+            <li>Which windows exist, their size, and whether they hide from screen sharing</li>
+            <li>Which app has focus</li>
+            <li>How many keys, clicks and scrolls happened</li>
+            <li>How busy each app is</li>
+            <li>That an app opened a connection, and the host it asked for</li>
+            <li>That an app is playing audio or using the microphone</li>
+            <li>Who made each app, where it runs from, and which app started it</li>
+          </ul>
+        </div>
+        <div>
+          <h2>What it never reads</h2>
+          <ul class="plain-list quiet">
+            <li>What a window shows, or its title</li>
+            <li>Which keys were pressed, any text, or where the pointer was</li>
+            <li>What an app is working on</li>
+            <li>Anything sent or received, or the path of a web address</li>
+            <li>The audio. The devices are never opened</li>
+            <li>An app's files</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>What it cannot see</h2>
+        <p>Sapiens reports evidence from one computer, and says so in the report whenever it knows its view was limited.</p>
+        <ul class="plain-list">
+          <li><b>Anything not on this computer.</b> Another device in the room is invisible to software running on this one.</li>
+          <li><b>Another display.</b> Sapiens reports how many displays are connected. It cannot know what a display that is not being shared was showing.</li>
+          <li><b>A computer inside a computer.</b> If the candidate works inside a virtual machine, Sapiens sees only what is inside it, and says that it is in one.</li>
+          <li><b>Connections it was not allowed to observe.</b> Seeing which services apps contact needs the Full level, which the candidate approves. Without it, AI services cannot be seen at all, and the report says so.</li>
+          <li><b>Services Sapiens does not know, and models that run on the computer itself.</b> Sapiens names an AI service only when it is on its list of known ones. For the rest it goes by how an app behaves, and reports that less confidently.</li>
+          <li><b>Other systems.</b> The app works on macOS 15 and later. There is no app for Windows or Linux yet.</li>
+        </ul>
+      </section>
+
+      <section class="section columns">
+        <div>
+          <h2>A finding is not proof</h2>
+          <p>Every finding is a statement about behaviour, with the evidence listed. There can be an innocent reason, and a person should look at the evidence and ask. The rules are built to avoid flagging ordinary software, and they will still sometimes be wrong.</p>
+          <p>No finding is not proof either. It means the rules saw nothing that met their thresholds on this computer during this session.</p>
+        </div>
+        <div>
+          <h2>What it does not do</h2>
+          <ul class="plain-list">
+            <li>It does not block, close or interfere with any app.</li>
+            <li>It does not judge a person's answers, speech or skill.</li>
+            <li>It does not identify who is at the keyboard.</li>
+            <li>It does not decide anything. It shows evidence to a person.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="candidates">
+        <h2>What candidates see</h2>
+        <p>The link you send opens a page that says who is asking, for which interview and when, your policy on AI tools, what is observed and what is never read. It says that the report is a file the candidate sends to the interviewer after the session, and how to say no.</p>
+        <p>Before the interview they can rehearse alone, and a rehearsal is sent to nobody. They can read the report before they send it. Treat a finding as a reason to ask a question, not as an answer.</p>
+        <div class="actions">
+          <a class="btn light-quiet" href="invite/">Invite a candidate</a>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap footer">
+    <p>Sapiens is free and open source under the AGPL-3.0 licence. These pages store nothing and send nothing.</p>
+  </footer>
+</div>
+</body>
+</html>

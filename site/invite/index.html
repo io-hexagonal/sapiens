@@ -1,0 +1,125 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invite a candidate. Sapiens</title>
+<meta name="description" content="Make a Sapiens invitation link in your browser. Nothing you type leaves it.">
+<link rel="icon" href="../assets/mark.png">
+<link rel="stylesheet" href="../assets/sapiens.css">
+<script type="module" src="../assets/invite-page.js"></script>
+</head>
+<body>
+<div class="page marked">
+  <header class="wrap reading masthead">
+    <a href="../"><img class="wordmark" src="../assets/wordmark.png" alt="Sapiens, front page" width="2172" height="724"></a>
+    <nav aria-label="Pages">
+      <a href="./" aria-current="page">Invite a candidate</a>
+      <a href="../report/">Read a report</a>
+    </nav>
+  </header>
+  <main class="wrap reading">
+    <h1>Invite a candidate</h1>
+    <p class="lede">This makes a link to send with your calendar invite. Nothing you type here leaves your browser.</p>
+    <noscript>
+      <p class="statement">This page makes the invitation in your browser, so it needs JavaScript to be switched on. Nothing is sent anywhere either way.</p>
+    </noscript>
+
+    <form id="invitation-form" hidden>
+      <ul class="problems" id="problems" role="alert" hidden></ul>
+      <div class="two">
+        <div class="field">
+          <label for="interviewer">Your name</label>
+          <input id="interviewer" name="interviewer" type="text" autocomplete="name" maxlength="120" required>
+        </div>
+        <div class="field">
+          <label for="company">Company</label>
+          <input id="company" name="company" type="text" autocomplete="organization" maxlength="120" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="title">Interview, for example "Senior engineer interview"</label>
+        <input id="title" name="title" type="text" maxlength="120" required>
+      </div>
+      <div class="three">
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" name="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="time">Start time</label>
+          <input id="time" name="time" type="time" required>
+        </div>
+        <div class="field">
+          <label for="minutes">Length in minutes</label>
+          <input id="minutes" name="minutes" type="number" inputmode="numeric" min="5" max="480" step="1" value="45" required>
+        </div>
+      </div>
+      <fieldset class="field">
+        <legend>May the candidate use AI tools?</legend>
+        <div class="choices">
+          <label class="choice">
+            <input type="radio" name="policy" value="notAllowed" required>
+            <b>Not allowed</b>
+            <span>AI use that Sapiens sees is shown as outside your policy.</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="policy" value="allowedIfDisclosed" required>
+            <b>Allowed if disclosed</b>
+            <span>AI use that Sapiens sees is shown for you to compare with what they told you.</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="policy" value="allowed" required>
+            <b>Allowed</b>
+            <span>AI use is still shown, as within your policy. A tool kept out of sight is always outside it.</span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="field">
+        <legend>How much should Sapiens see?</legend>
+        <div class="choices of-two">
+          <label class="choice">
+            <input type="radio" name="level" value="standard" checked required>
+            <b>Standard</b>
+            <span>No system approval needed. Does not see which services apps contact, so use of an AI service is not seen, only how apps behave. The report says so.</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="level" value="full" required>
+            <b>Full</b>
+            <span>Also sees which services apps contact. The candidate must approve it with their password.</span>
+          </label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="btn light" id="make-invitation" type="submit">Make the invitation</button>
+      </div>
+    </form>
+
+    <section class="glass" id="made-invitation" aria-labelledby="made-invitation-heading" tabindex="-1" hidden>
+      <div class="glass-content">
+        <h2 id="made-invitation-heading">The invitation is ready</h2>
+        <p class="sub">Send this link to the candidate. It was made in this browser and is stored nowhere, so keep a copy.</p>
+        <p class="link-box" id="join-link"></p>
+        <div class="actions">
+          <button class="btn primary" id="copy-link" type="button">Copy the link</button>
+          <a class="btn quiet" id="calendar-file" href="#made-invitation">Download a calendar file</a>
+          <span class="said" id="link-status" role="status"></span>
+        </div>
+        <div class="field">
+          <label for="wording">Suggested wording to send with it. Change it until it sounds like you: the calendar file carries it as you leave it.</label>
+          <textarea id="wording" spellcheck="true"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn quiet" id="copy-wording" type="button">Copy the wording</button>
+          <span class="said" id="wording-status" role="status"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap reading footer">
+    <p>Sapiens is free and open source under the AGPL-3.0 licence. These pages store nothing and send nothing.</p>
+  </footer>
+</div>
+</body>
+</html>

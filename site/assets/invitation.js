@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { base64urlToText, bytesToBase64url, textToBase64url } from "./base64url.js";
+import { POLICIES } from "./policy.js";
+import { readStrictJson } from "./strict-json.js";
+import { exactly, isJsonObject, objectWith, oneOf, textMatching, textOfLength, utcTimestamp, wholeNumberBetween } from "./shape.js";
+
+export const INVITATION_VERSION = 1;
+const LEVELS = ["standard", "full"];
+export const FEWEST_MINUTES = 5;
+export const MOST_MINUTES = 480;
+export const MOST_CHARACTERS_IN_A_NAME = 120;
+
+const ID_BYTE_COUNT = 16;
+const SIXTEEN_BYTES_AS_BASE64URL = /^[A-Za-z0-9_-]{21}[AQgw]$/;
+const APP_LINK_PREFIX = "sapiens://invite/";
+const MILLISECONDS_OF_A_TIMESTAMP = /\.\d{3}Z$/;
+
+const nameShownToTheCandidate = textOfLength(1, MOST_CHARACTERS_IN_A_NAME);
+
+const checkOfEachField = {
+  version: exactly(INVITATION_VERSION),
+  id: textMatching(SIXTEEN_BYTES_AS_BASE64URL, "16 random bytes as base64url without padding"),
+  company: nameShownToTheCandidate,
+  interviewer: nameShownToTheCandidate,
+  title: nameShownToTheCandidate,
+  startsAt: utcTimestamp(),
+  minutes: wholeNumberBetween(FEWEST_MINUTES, MOST_MINUTES),
+  policy: oneOf(POLICIES),
+  level: oneOf(LEVELS),
+};
+
+export const invitationShape = objectWith(checkOfEachField);
+
+export function problemsWithInvitation(value) {
+  return invitationShape(value, "invitation");
+}
+
+export function fieldsThatBreakTheFormat(invitation) {
+  return Object.keys(checkOfEachField).filter((field) => checkOfEachField[field](invitation[field], field).length > 0);
+}
+
+export function createInvitation({ company, interviewer, title, startsAt, minutes, policy, level }, fillWithRandomBytes = fillFromTheBrowser) {
+  return {
+    version: INVITATION_VERSION,
+    id: bytesToBase64url(fillWithRandomBytes(new Uint8Array(ID_BYTE_COUNT))),
+    company,
+    interviewer,
+    title,
+    startsAt: utcTimestampToTheSecond(startsAt),
+    minutes,
+    policy,
+    level,
+  };
+}
+
+export function utcTimestampToTheSecond(moment) {
+  return moment.toISOString().replace(MILLISECONDS_OF_A_TIMESTAMP, "Z");
+}
+
+export function encodeInvitation(invitation) {
+  return textToBase64url(JSON.stringify(invitation));
+}
+
+export function decodeInvitation(payload) {
+  if (typeof payload !== "string" || payload === "") {
+    return refused("missing");
+  }
+  const { value, problems: problemsWithHowItIsWritten } = strictJsonFromPayload(payload);
+  if (value === undefined) {
+    return refused("unreadable");
+  }
+  if (isJsonObject(value) && Object.hasOwn(value, "version") && value.version !== INVITATION_VERSION) {
+    return refused("unknownVersion");
+  }
+  const problems = [...problemsWithHowItIsWritten, ...problemsWithInvitation(value)];
+  return problems.length === 0 ? { invitation: value, refusal: null } : refused("invalid", problems);
+}
+
+export function joinLink(payload, joinPageAddress) {
+  return `${joinPageAddress}#${payload}`;
+}
+
+export function appLink(payload) {
+  return `${APP_LINK_PREFIX}${payload}`;
+}
+
+export function payloadFromFragment(fragment) {
+  return fragment.startsWith("#") ? fragment.slice(1) : fragment;
+}
+
+function fillFromTheBrowser(bytes) {
+  return crypto.getRandomValues(bytes);
+}
+
+function strictJsonFromPayload(payload) {
+  const json = base64urlToText(payload);
+  return json === null ? { value: undefined, problems: [] } : readStrictJson(json);
+}
+
+function refused(reason, problems = []) {
+  return { invitation: null, refusal: { reason, problems } };
+}
