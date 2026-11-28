@@ -445,19 +445,48 @@ main h1 {
   mask-composite: intersect;
 }
 
-.glance {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2.5rem 3.5rem;
-  margin-top: 3.5rem;
+.passage {
+  margin: 0;
+  padding: 4.5rem 0;
+  border-top: 1px solid var(--hairline);
+  text-align: center;
 }
 
-.glance h2 {
-  margin-bottom: 0.9rem;
+.passage h2 {
+  margin: 0 0 1.25rem;
   color: var(--stone-dark);
   font-family: var(--sans);
   font-size: 0.9375rem;
+  font-weight: 500;
   letter-spacing: 0;
+}
+
+.passage p {
+  max-width: 34ch;
+  margin: 0 auto;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.35;
+}
+
+.passage p + p {
+  margin-top: 0.9rem;
+}
+
+.passage a {
+  display: inline-block;
+  margin-top: 1.75rem;
+}
+
+.glance {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 2rem;
+}
+
+.glance > div + div {
+  border-left: 1px solid var(--hairline);
 }
 
 .said-large {
@@ -472,29 +501,6 @@ main h1 {
 
 .said-large li + li {
   margin-top: 0.7rem;
-}
-
-.limits {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem 3.5rem;
-  margin-top: 3rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--hairline);
-}
-
-.limits p {
-  margin: 0;
-  max-width: 30ch;
-  color: var(--ink);
-  font-family: var(--serif);
-  font-size: 1.25rem;
-  line-height: 1.4;
-}
-
-.limits a {
-  grid-column: 1 / -1;
-  justify-self: start;
 }
 
 .pairs {
@@ -1276,7 +1282,6 @@ dialog.glass .glass-content {
   .hero,
   .columns,
   .glance,
-  .limits,
   .two,
   .when,
   .choices,
@@ -1380,5 +1385,14 @@ dialog.glass .glass-content {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 52rem) {
+  .glance > div + div {
+    margin-top: 3rem;
+    padding-top: 3rem;
+    border-top: 1px solid var(--hairline);
+    border-left: 0;
   }
 }
