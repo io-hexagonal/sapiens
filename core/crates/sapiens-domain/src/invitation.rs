@@ -5,8 +5,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::base64url;
 use crate::format_version::FormatVersion;
+use crate::logo::Logo;
 use crate::observation_level::ObservationLevel;
 use crate::policy::Policy;
+use crate::required_nullable::required_nullable;
 use crate::utc_timestamp::UtcTimestamp;
 
 const ID_BYTE_COUNT: usize = 16;
@@ -20,6 +22,7 @@ pub struct Invitation {
     version: FormatVersion,
     id: String,
     company: String,
+    logo: Option<Logo>,
     interviewer: String,
     title: String,
     starts_at: UtcTimestamp,
@@ -34,6 +37,8 @@ struct InvitationFields {
     version: FormatVersion,
     id: String,
     company: String,
+    #[serde(deserialize_with = "required_nullable")]
+    logo: Option<Logo>,
     interviewer: String,
     title: String,
     starts_at: UtcTimestamp,
@@ -89,6 +94,7 @@ impl TryFrom<InvitationFields> for Invitation {
             version: fields.version,
             id: fields.id,
             company: fields.company,
+            logo: fields.logo,
             interviewer: fields.interviewer,
             title: fields.title,
             starts_at: fields.starts_at,
@@ -181,6 +187,20 @@ mod tests {
         assert!(with("minutes", &4.into()).unwrap_err().contains("minutes must be 5 to 480"));
         assert!(with("minutes", &481.into()).is_err());
         assert!(with("minutes", &(-45).into()).is_err());
+    }
+
+    #[test]
+    fn the_logo_is_a_checked_image_or_null() {
+        let png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
+        assert_eq!(serde_json::to_value(with("logo", &png.into()).unwrap()).unwrap()["logo"], png);
+        assert_eq!(
+            serde_json::to_value(with("logo", &serde_json::Value::Null).unwrap()).unwrap()["logo"],
+            serde_json::Value::Null
+        );
+        assert!(with("logo", &"data:image/svg+xml;base64,PHN2Zy8+".into())
+            .unwrap_err()
+            .contains("logo must be an image/png"));
+        assert!(with("logo", &"".into()).is_err());
     }
 
     #[test]
