@@ -45,7 +45,7 @@ The logo travels inside the invitation, because there is no server to keep it. I
 
 The readers check no more of the image than its signature, and decode none of it. Whoever shows the logo shows it in a square, scaled to fit and never stretched.
 
-The invitation page makes the logo from an image file the interviewer chooses: it crops it to a square in the browser, scales it down to 96 by 96 pixels and writes it as a WebP, trying smaller sizes and then PNG until it fits within 768 bytes. When nothing fits, it says so and leaves the logo out.
+The invitation page makes the logo from an image file the interviewer chooses: it crops it to a square in the browser, scales it down to 56 by 56 pixels (twice the 28 points it is shown at, for a sharp screen) and writes it as a WebP at falling quality and then as a PNG, trying 48, 40 and 32 pixels in the same way until it fits within 768 bytes. Most logos fit at 48 pixels or more; a photograph or a logo with fine detail and many colours may not fit at all. When nothing fits, it says so and leaves the logo out.
 
 ### As a link
 

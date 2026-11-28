@@ -2,8 +2,8 @@
 import { base64urlToBytes } from "./base64url.js";
 
 export const MOST_LOGO_BYTES = 768;
-export const SIDES_TO_TRY_IN_PIXELS = [96, 80, 64, 48];
-export const WEBP_QUALITIES_TO_TRY = [0.9, 0.8, 0.7, 0.6];
+export const SIDES_TO_TRY_IN_PIXELS = [56, 48, 40, 32];
+export const WEBP_QUALITIES_TO_TRY = [0.9, 0.8, 0.7, 0.6, 0.5];
 
 const DATA_URL_START = "data:";
 const BASE64_MARKER = ";base64,";
