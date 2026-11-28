@@ -61,6 +61,8 @@ final class NetworkCollector: NSObject, Collector {
         refreshState()
     }
 
+    var isReceivingReports: Bool { state == .receivingReports }
+
     func drainConnections() -> [String: ConnectionBurst] {
         defer { burstByAppSinceLastDrain = [:] }
         return burstByAppSinceLastDrain

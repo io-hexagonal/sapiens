@@ -14,7 +14,7 @@ struct NetworkView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Circle()
-                    .fill(network.state == .receivingReports ? Color.green : Color.secondary)
+                    .fill(network.isReceivingReports ? Color.green : Color.secondary)
                     .frame(width: 8, height: 8)
                 Text(network.state.label)
                 Spacer()

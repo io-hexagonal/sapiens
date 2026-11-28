@@ -82,7 +82,7 @@ final class EvidenceMonitor: Collector {
         snapshot.recordingApps = audio.recording
 
         snapshot.connections = network.drainConnections()
-        snapshot.isNetworkVisible = network.state == .receivingReports
+        snapshot.isNetworkVisible = network.isReceivingReports
         snapshot.bundledApps = processes.bundledAppsSeenSoFar.sorted()
         return snapshot
     }
