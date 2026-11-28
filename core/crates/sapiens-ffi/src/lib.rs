@@ -7,18 +7,17 @@
 //! snapshot with whatever JSON library it has. The field names are the camelCase names of
 //! the types in `sapiens-domain`.
 //!
-//! Requests and replies:
-//!
-//! ```text
-//! observe  {"snapshot": SecondSnapshot, "context": SessionContext}   ->  {"report": Report}
-//! learn    {"origins": {"App name": Provenance, ...}}                ->  {"report": Report}
-//! any failure                                                         ->  {"error": "what went wrong"}
-//! ```
-//!
 //! This crate knows the session only through its port, so it cannot reach into the rules.
 
+mod invitation_link;
 mod json;
 mod raw;
 
-pub use json::{learn_json, observe_json};
-pub use raw::{free_session, free_string, into_raw, learn_raw, observe_raw, reset_raw, SessionHandle};
+pub use invitation_link::{
+    invitation_from_link, invitation_link_that_opens_the_app, invitation_link_the_interviewer_sends,
+};
+pub use json::{begin_json, conclude_json, invitation_from_link_json, learn_json, observe_json};
+pub use raw::{
+    begin_raw, conclude_raw, free_session, free_string, into_raw, invitation_from_link_raw, learn_raw, observe_raw,
+    reset_raw, SessionHandle,
+};

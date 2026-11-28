@@ -66,6 +66,35 @@ pub unsafe extern "C" fn sapiens_session_learn(
     unsafe { sapiens_ffi::learn_raw(session, request, length) }
 }
 
+/// # Safety
+/// As for [`sapiens_session_observe`].
+#[no_mangle]
+pub unsafe extern "C" fn sapiens_session_begin(
+    session: *mut SessionHandle,
+    request: *const u8,
+    length: usize,
+) -> *mut c_char {
+    unsafe { sapiens_ffi::begin_raw(session, request, length) }
+}
+
+/// # Safety
+/// As for [`sapiens_session_observe`].
+#[no_mangle]
+pub unsafe extern "C" fn sapiens_session_conclude(
+    session: *mut SessionHandle,
+    request: *const u8,
+    length: usize,
+) -> *mut c_char {
+    unsafe { sapiens_ffi::conclude_raw(session, request, length) }
+}
+
+/// # Safety
+/// `request` must be null or point to `length` readable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn sapiens_invitation_from_link(request: *const u8, length: usize) -> *mut c_char {
+    unsafe { sapiens_ffi::invitation_from_link_raw(request, length) }
+}
+
 /// Releases a reply. A null pointer is ignored.
 ///
 /// # Safety

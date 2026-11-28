@@ -5,10 +5,6 @@
 // replies are UTF-8 JSON; the field names are documented in core/crates/sapiens-ffi/src/lib.rs
 // and the types in core/crates/sapiens-domain. Use one session from one thread at a time.
 //
-//   observe  {"snapshot": {...}, "context": {...}}   ->  {"report": {...}}
-//   learn    {"origins": {"App name": {...}}}        ->  {"report": {...}}
-//   any failure                                       ->  {"error": "what went wrong"}
-//
 // Every reply is a string owned by the caller: release it with sapiens_string_free.
 #ifndef SAPIENS_CORE_H
 #define SAPIENS_CORE_H
@@ -36,6 +32,12 @@ char *sapiens_session_observe(sapiens_session *session, const uint8_t *request, 
 
 // Where apps come from in, the verdicts out again. Time does not move.
 char *sapiens_session_learn(sapiens_session *session, const uint8_t *request, size_t length);
+
+char *sapiens_session_begin(sapiens_session *session, const uint8_t *request, size_t length);
+
+char *sapiens_session_conclude(sapiens_session *session, const uint8_t *request, size_t length);
+
+char *sapiens_invitation_from_link(const uint8_t *request, size_t length);
 
 // Releases a reply. NULL is ignored.
 void sapiens_string_free(char *string);

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_domain::{Report, SecondSnapshot, SessionContext, WindowFact};
+use sapiens_domain::{
+    ConcludeRefusal, Report, SecondSnapshot, SessionClosing, SessionContext, SessionOpening, SessionReport, WindowFact,
+};
 use sapiens_ports::driven::{
     AudioSource, EnvironmentSource, FocusSource, InputCounters, InputSource, NetworkFeed, ObservedWindow,
     ProcessSource, WindowSource,
@@ -36,6 +38,21 @@ impl Poller {
     /// Begins a session: forgets the previous one and takes the starting reading of the input totals.
     pub fn start(&mut self) {
         self.session.reset();
+        self.take_the_starting_readings();
+    }
+
+    pub fn begin(&mut self, opening: SessionOpening) {
+        self.session.begin(opening);
+        self.take_the_starting_readings();
+    }
+
+    /// # Errors
+    /// Refuses when no session was begun, and while the origin of an app that bears on a finding is wanted.
+    pub fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
+        self.session.conclude(closing)
+    }
+
+    fn take_the_starting_readings(&mut self) {
         self.ports.processes.reset();
         self.ports.network.drain();
         self.last_counters = self.ports.input.counters();

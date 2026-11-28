@@ -8,7 +8,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use sapiens_ports::driving::EvidenceSession;
 
-use crate::json::{error_json, learn_json, observe_json};
+use crate::json::{begin_json, conclude_json, error_json, invitation_from_link_json, learn_json, observe_json};
 
 /// A session owned by the host. Created by [`into_raw`], released by [`free_session`].
 #[allow(missing_debug_implementations)] // Opaque to the host; there is nothing useful to print.
@@ -78,37 +78,60 @@ pub unsafe fn learn_raw(handle: *mut SessionHandle, request: *const u8, length: 
     unsafe { call(handle, request, length, learn_json) }
 }
 
-/// Runs one JSON call. Nothing may unwind into the host, so a panic becomes an error reply
-/// and marks the session as broken until it is reset.
+/// # Safety
+/// As for [`observe_raw`].
+pub unsafe fn begin_raw(handle: *mut SessionHandle, request: *const u8, length: usize) -> *mut c_char {
+    unsafe { call(handle, request, length, begin_json) }
+}
+
+/// # Safety
+/// As for [`observe_raw`].
+pub unsafe fn conclude_raw(handle: *mut SessionHandle, request: *const u8, length: usize) -> *mut c_char {
+    unsafe { call(handle, request, length, conclude_json) }
+}
+
+/// # Safety
+/// `request` must be null or point to `length` readable bytes.
+pub unsafe fn invitation_from_link_raw(request: *const u8, length: usize) -> *mut c_char {
+    let reply = match unsafe { text_of(request, length) } {
+        Err(refusal) => error_json(refusal),
+        Ok(text) => catch_unwind(|| invitation_from_link_json(text))
+            .unwrap_or_else(|_| error_json("the invitation link could not be read")),
+    };
+    into_c_string(reply)
+}
+
 unsafe fn call(
     handle: *mut SessionHandle,
     request: *const u8,
     length: usize,
     action: fn(&mut dyn EvidenceSession, &str) -> String,
 ) -> *mut c_char {
-    // SAFETY: the caller promises the pointer is live and not shared.
     let reply = match unsafe { handle.as_mut() } {
         None => error_json("the session pointer is null"),
         Some(handle) if handle.is_broken => {
             error_json("an earlier call failed: reset the session before using it again")
         }
-        Some(_) if request.is_null() => error_json("the request pointer is null"),
-        Some(handle) => {
-            // SAFETY: the caller promises `request` points to `length` readable bytes.
-            let bytes = unsafe { std::slice::from_raw_parts(request, length) };
-            match std::str::from_utf8(bytes) {
-                Err(_) => error_json("the request is not UTF-8"),
-                Ok(text) => {
-                    let outcome = catch_unwind(AssertUnwindSafe(|| action(handle.session.as_mut(), text)));
-                    outcome.unwrap_or_else(|_| {
-                        handle.is_broken = true;
-                        error_json("the rules failed on this request: reset the session before using it again")
-                    })
-                }
+        Some(handle) => match unsafe { text_of(request, length) } {
+            Err(refusal) => error_json(refusal),
+            Ok(text) => {
+                let outcome = catch_unwind(AssertUnwindSafe(|| action(handle.session.as_mut(), text)));
+                outcome.unwrap_or_else(|_| {
+                    handle.is_broken = true;
+                    error_json("the rules failed on this request: reset the session before using it again")
+                })
             }
-        }
+        },
     };
     into_c_string(reply)
+}
+
+unsafe fn text_of<'request>(request: *const u8, length: usize) -> Result<&'request str, &'static str> {
+    if request.is_null() {
+        return Err("the request pointer is null");
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(request, length) };
+    std::str::from_utf8(bytes).map_err(|_| "the request is not UTF-8")
 }
 
 fn into_c_string(text: String) -> *mut c_char {

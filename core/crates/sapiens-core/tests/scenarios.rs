@@ -11,10 +11,16 @@ use std::path::PathBuf;
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_application::{JudgeSession, Poller, Ports};
 use sapiens_core::{
-    sapiens_core_version, sapiens_session_free, sapiens_session_learn, sapiens_session_new, sapiens_session_observe,
-    sapiens_session_reset, sapiens_string_free,
+    sapiens_core_version, sapiens_invitation_from_link, sapiens_session_begin, sapiens_session_conclude,
+    sapiens_session_free, sapiens_session_learn, sapiens_session_new, sapiens_session_observe, sapiens_session_reset,
+    sapiens_string_free,
 };
-use sapiens_domain::Report;
+use sapiens_domain::{Report, SessionReport};
+
+struct Outcome {
+    last_second: Report,
+    concluded: SessionReport,
+}
 
 fn scenarios() -> Vec<Scenario> {
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/scenarios");
@@ -40,49 +46,66 @@ fn scenarios() -> Vec<Scenario> {
         .collect()
 }
 
-/// Sends one request through the C interface and returns the report, or panics with the error.
-///
-/// # Safety
-/// `session` must be a live session.
-unsafe fn ask(
-    call: unsafe extern "C" fn(*mut sapiens_ffi::SessionHandle, *const u8, usize) -> *mut std::ffi::c_char,
-    session: *mut sapiens_ffi::SessionHandle,
-    request: &serde_json::Value,
-) -> Report {
-    let bytes = serde_json::to_vec(request).unwrap();
-    // SAFETY: the session is live, the slice is valid, and the reply is freed exactly once below.
-    let pointer = unsafe { call(session, bytes.as_ptr(), bytes.len()) };
+type SessionCall = unsafe extern "C" fn(*mut sapiens_ffi::SessionHandle, *const u8, usize) -> *mut std::ffi::c_char;
+
+unsafe fn take(pointer: *mut std::ffi::c_char) -> serde_json::Value {
     let text = unsafe { CStr::from_ptr(pointer) }.to_str().unwrap().to_owned();
     unsafe { sapiens_string_free(pointer) };
-    let mut reply: serde_json::Value = serde_json::from_str(&text).unwrap();
-    assert!(reply.get("error").is_none(), "the core answered with an error: {text}");
-    serde_json::from_value(reply["report"].take()).unwrap()
+    serde_json::from_str(&text).unwrap()
 }
 
-/// What a host that is not written in Rust does: JSON in, JSON out, one call per second.
-fn through_the_c_interface(scenario: &Scenario) -> Report {
+unsafe fn reply_to(
+    call: SessionCall,
+    session: *mut sapiens_ffi::SessionHandle,
+    request: &serde_json::Value,
+) -> serde_json::Value {
+    let bytes = serde_json::to_vec(request).unwrap();
+    unsafe { take(call(session, bytes.as_ptr(), bytes.len())) }
+}
+
+unsafe fn ask(
+    call: SessionCall,
+    session: *mut sapiens_ffi::SessionHandle,
+    request: &serde_json::Value,
+    answer_named: &str,
+) -> serde_json::Value {
+    let mut reply = unsafe { reply_to(call, session, request) };
+    assert!(reply.get("error").is_none(), "the core answered with an error: {reply}");
+    reply[answer_named].take()
+}
+
+fn report_in(answer: serde_json::Value) -> Report {
+    serde_json::from_value(answer).unwrap()
+}
+
+fn through_the_c_interface(scenario: &Scenario) -> Outcome {
     let session = sapiens_session_new();
-    let mut report = Report::default();
-    for frame in scenario.frames() {
-        let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.context});
-        // SAFETY: `session` is live until the free below.
-        report = unsafe { ask(sapiens_session_observe, session, &request) };
-        if !report.wants_origin.is_empty() {
-            let origins: serde_json::Map<String, serde_json::Value> = report
-                .wants_origin
-                .iter()
-                .map(|app| (app.clone(), serde_json::to_value(scenario.origin_of(app)).unwrap()))
-                .collect();
-            report = unsafe { ask(sapiens_session_learn, session, &serde_json::json!({"origins": origins})) };
+    let mut last_second = Report::default();
+    unsafe {
+        let begun = ask(sapiens_session_begin, session, &serde_json::to_value(&scenario.opening).unwrap(), "session");
+        assert_eq!(begun, serde_json::to_value(&scenario.opening).unwrap());
+        for frame in scenario.frames() {
+            let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.context});
+            last_second = report_in(ask(sapiens_session_observe, session, &request, "report"));
+            if !last_second.wants_origin.is_empty() {
+                let origins: serde_json::Map<String, serde_json::Value> = last_second
+                    .wants_origin
+                    .iter()
+                    .map(|app| (app.clone(), serde_json::to_value(scenario.origin_of(app)).unwrap()))
+                    .collect();
+                let answers = serde_json::json!({"origins": origins});
+                last_second = report_in(ask(sapiens_session_learn, session, &answers, "report"));
+            }
         }
+        let closing = serde_json::to_value(&scenario.closing).unwrap();
+        let concluded = ask(sapiens_session_conclude, session, &closing, "sessionReport");
+        let concluded = serde_json::from_value(concluded).unwrap();
+        sapiens_session_free(session);
+        Outcome { last_second, concluded }
     }
-    // SAFETY: created above, freed once.
-    unsafe { sapiens_session_free(session) };
-    report
 }
 
-/// What a host written in Rust does: adapters behind the driven ports, and a poller.
-fn through_the_ports(scenario: &Scenario) -> Report {
+fn through_the_ports(scenario: &Scenario) -> Outcome {
     let machine = ReplayMachine::new(scenario.clone());
     let ports = Ports {
         processes: Box::new(machine.clone()),
@@ -94,18 +117,19 @@ fn through_the_ports(scenario: &Scenario) -> Report {
         environment: Box::new(machine.clone()),
     };
     let mut poller = Poller::new(Box::new(JudgeSession::new()), ports);
-    poller.start();
-    let mut report = Report::default();
+    poller.begin(scenario.opening.clone());
+    let mut last_second = Report::default();
     while machine.advance() {
-        report = poller.tick();
+        last_second = poller.tick();
     }
-    report
+    let concluded = poller.conclude(scenario.closing.clone()).unwrap();
+    Outcome { last_second, concluded }
 }
 
 #[test]
 fn every_scenario_gets_its_expected_verdict_through_the_c_interface() {
     for scenario in scenarios() {
-        let failures = scenario.check(&through_the_c_interface(&scenario));
+        let failures = scenario.check(&through_the_c_interface(&scenario).last_second);
         assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
     }
 }
@@ -113,7 +137,7 @@ fn every_scenario_gets_its_expected_verdict_through_the_c_interface() {
 #[test]
 fn every_scenario_gets_its_expected_verdict_through_the_ports() {
     for scenario in scenarios() {
-        let failures = scenario.check(&through_the_ports(&scenario));
+        let failures = scenario.check(&through_the_ports(&scenario).last_second);
         assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
     }
 }
@@ -121,8 +145,160 @@ fn every_scenario_gets_its_expected_verdict_through_the_ports() {
 #[test]
 fn both_ways_in_give_exactly_the_same_report() {
     for scenario in scenarios() {
-        assert_eq!(through_the_c_interface(&scenario), through_the_ports(&scenario), "{}", scenario.name);
+        let (foreign, native) = (through_the_c_interface(&scenario), through_the_ports(&scenario));
+        assert_eq!(foreign.last_second, native.last_second, "{}", scenario.name);
+        assert_eq!(foreign.concluded, native.concluded, "{}", scenario.name);
     }
+}
+
+#[test]
+fn every_scenario_concludes_with_its_expected_report_through_the_c_interface() {
+    for scenario in scenarios() {
+        let failures = scenario.check_concluded(&through_the_c_interface(&scenario).concluded);
+        assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
+    }
+}
+
+#[test]
+fn every_scenario_concludes_with_its_expected_report_through_the_ports() {
+    for scenario in scenarios() {
+        let failures = scenario.check_concluded(&through_the_ports(&scenario).concluded);
+        assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
+    }
+}
+
+#[test]
+fn the_concluded_report_carries_every_finding_and_every_fact_of_the_last_second() {
+    for scenario in scenarios() {
+        let outcome = through_the_c_interface(&scenario);
+        for app in &outcome.last_second.apps {
+            let concluded = outcome.concluded.apps.iter().find(|concluded| concluded.name == app.name);
+            let concluded = concluded.unwrap_or_else(|| panic!("{}: {} is not in the report", scenario.name, app.name));
+            assert_eq!(
+                concluded.finding.as_ref().map(|found| found.level),
+                app.ai.as_ref().map(|found| found.level),
+                "{}: {}",
+                scenario.name,
+                app.name
+            );
+            let facts_concluded: Vec<&str> =
+                concluded.finding.iter().flat_map(|found| &found.evidence).map(|line| line.seen.as_str()).collect();
+            for line in app.ai.iter().flat_map(|found| &found.evidence) {
+                assert!(
+                    facts_concluded.contains(&line.seen.as_str()),
+                    "{}: {} lost \"{}\"",
+                    scenario.name,
+                    app.name,
+                    line.seen
+                );
+            }
+            assert_eq!(concluded.usage, app.assessment, "{}: {}", scenario.name, app.name);
+        }
+    }
+}
+
+#[test]
+fn the_report_of_a_session_reads_as_the_format_specifies() {
+    let scenario =
+        scenarios().into_iter().find(|scenario| scenario.name == "policy-ai-allowed-hidden-assistant").unwrap();
+    let report = serde_json::to_value(through_the_c_interface(&scenario).concluded).unwrap();
+    assert_eq!(report["version"], 1);
+    assert_eq!(report["invitation"]["policy"], "allowed");
+    assert_eq!(report["session"]["startedAt"], "2026-12-04T10:02:11Z");
+    assert_eq!(report["session"]["endedAt"], "2026-12-04T10:45:00Z");
+    assert_eq!(report["session"]["endedBy"], "schedule");
+    assert_eq!(report["session"]["isRehearsal"], false);
+    assert_eq!(report["session"]["secondsCovered"], 30);
+    assert_eq!(report["notCovered"], serde_json::json!([]));
+    assert_eq!(report["timeline"], serde_json::json!([{"app": "Editor", "fromSecond": 0, "toSecond": 30}]));
+    let helper = report["apps"].as_array().unwrap().iter().find(|app| app["name"] == "Helper").unwrap();
+    assert_eq!(helper["usage"], "passiveUse");
+    assert_eq!(helper["usageLabel"], "In passive use");
+    assert_eq!(
+        helper["secondsByUsage"],
+        serde_json::json!([{"usage": "passiveUse", "label": "In passive use", "seconds": 30}])
+    );
+    assert_eq!(helper["microphoneSeconds"], 30);
+    assert_eq!(helper["finding"]["level"], "hiddenAssistant");
+    assert_eq!(helper["finding"]["label"], "Likely hidden AI assistant");
+    assert_eq!(helper["finding"]["isWithinPolicy"], false);
+    let evidence = helper["finding"]["evidence"].as_array().unwrap();
+    assert!(
+        evidence.contains(&serde_json::json!({"seen": "Contacted listed AI services", "measure": "Deepgram, OpenAI"}))
+    );
+    assert!(evidence.contains(&serde_json::json!({"seen": "Not signed by any developer", "measure": null})));
+    let editor = report["apps"].as_array().unwrap().iter().find(|app| app["name"] == "Editor").unwrap();
+    assert_eq!(editor["finding"], serde_json::Value::Null);
+    assert_eq!(editor["microphoneSeconds"], 0);
+}
+
+#[test]
+fn a_session_cannot_be_concluded_through_the_c_interface_before_it_is_begun_or_twice() {
+    let scenario = scenarios().into_iter().find(|scenario| scenario.name == "ai-in-the-open").unwrap();
+    let closing = serde_json::to_value(&scenario.closing).unwrap();
+    let session = sapiens_session_new();
+    unsafe {
+        let not_begun = reply_to(sapiens_session_conclude, session, &closing);
+        assert!(not_begun["error"].as_str().unwrap().contains("no session was begun"), "{not_begun}");
+        let opening = serde_json::to_value(&scenario.opening).unwrap();
+        assert!(reply_to(sapiens_session_begin, session, &opening)["session"].is_object());
+        assert!(reply_to(sapiens_session_conclude, session, &closing)["sessionReport"].is_object());
+        assert!(reply_to(sapiens_session_conclude, session, &closing)["error"].is_string(), "it is over");
+        sapiens_session_free(session);
+    }
+}
+
+#[test]
+fn a_session_is_not_concluded_through_the_c_interface_while_an_origin_is_wanted() {
+    let scenario = scenarios().into_iter().find(|scenario| scenario.name == "hidden-overlay-assistant").unwrap();
+    let frame = &scenario.frames()[0];
+    let session = sapiens_session_new();
+    unsafe {
+        reply_to(sapiens_session_begin, session, &serde_json::to_value(&scenario.opening).unwrap());
+        let request = serde_json::json!({"snapshot": frame.snapshot, "context": frame.context});
+        let report = report_in(ask(sapiens_session_observe, session, &request, "report"));
+        assert!(report.wants_origin.contains(&"Helper".to_string()));
+        let closing = serde_json::to_value(&scenario.closing).unwrap();
+        let refused = reply_to(sapiens_session_conclude, session, &closing);
+        assert!(refused["error"].as_str().unwrap().contains("Helper"), "{refused}");
+
+        let origins: serde_json::Map<String, serde_json::Value> =
+            report.wants_origin.iter().map(|app| (app.clone(), serde_json::json!({}))).collect();
+        reply_to(sapiens_session_learn, session, &serde_json::json!({"origins": origins}));
+        assert!(reply_to(sapiens_session_conclude, session, &closing)["sessionReport"].is_object());
+        sapiens_session_free(session);
+    }
+}
+
+#[test]
+fn begin_and_conclude_refuse_unknown_fields_and_null_pointers_through_the_c_interface() {
+    let session = sapiens_session_new();
+    unsafe {
+        let misspelt = serde_json::json!({"invitation": null, "startedAt": "2026-12-04T10:00:00Z", "rehearsal": true});
+        assert!(reply_to(sapiens_session_begin, session, &misspelt)["error"].as_str().unwrap().contains("rehearsal"));
+        let misspelt = serde_json::json!({"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule", "by": "x"});
+        assert!(reply_to(sapiens_session_conclude, session, &misspelt)["error"].is_string());
+        assert!(take(sapiens_session_begin(std::ptr::null_mut(), std::ptr::null(), 0))["error"].is_string());
+        assert!(take(sapiens_session_begin(session, std::ptr::null(), 0))["error"].is_string());
+        assert!(take(sapiens_session_conclude(std::ptr::null_mut(), std::ptr::null(), 0))["error"].is_string());
+        assert!(take(sapiens_session_conclude(session, std::ptr::null(), 0))["error"].is_string());
+        sapiens_session_free(session);
+    }
+}
+
+#[test]
+fn an_invitation_is_read_from_its_link_through_the_c_interface() {
+    let scenario = scenarios().into_iter().find(|scenario| scenario.name == "policy-ai-allowed").unwrap();
+    let invitation = scenario.opening.invitation().unwrap();
+    let link = sapiens_ffi::invitation_link_that_opens_the_app(invitation);
+    let read = |request: &serde_json::Value| {
+        let bytes = serde_json::to_vec(request).unwrap();
+        unsafe { take(sapiens_invitation_from_link(bytes.as_ptr(), bytes.len())) }
+    };
+    assert_eq!(read(&serde_json::json!({"link": link}))["invitation"], serde_json::to_value(invitation).unwrap());
+    assert!(read(&serde_json::json!({"link": "sapiens://invite/AAAA"}))["error"].is_string());
+    assert!(read(&serde_json::json!({"href": link}))["error"].is_string());
+    assert!(unsafe { take(sapiens_invitation_from_link(std::ptr::null(), 0)) }["error"].is_string());
 }
 
 #[test]
@@ -141,10 +317,10 @@ fn a_reset_session_behaves_like_a_new_one() {
     let session = sapiens_session_new();
     // SAFETY: `session` is live until the free below.
     unsafe {
-        let first = ask(sapiens_session_observe, session, &request);
-        ask(sapiens_session_observe, session, &request);
+        let first = report_in(ask(sapiens_session_observe, session, &request, "report"));
+        ask(sapiens_session_observe, session, &request, "report");
         sapiens_session_reset(session);
-        let after_reset = ask(sapiens_session_observe, session, &request);
+        let after_reset = report_in(ask(sapiens_session_observe, session, &request, "report"));
         assert_eq!(first, after_reset);
         sapiens_session_free(session);
     }

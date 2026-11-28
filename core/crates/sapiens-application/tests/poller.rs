@@ -4,7 +4,7 @@
 
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_application::{JudgeSession, Poller, Ports};
-use sapiens_domain::{Assessment, Level, Report};
+use sapiens_domain::{Assessment, ConcludeRefusal, Level, Report};
 
 fn poller_for(machine: &ReplayMachine) -> Poller {
     let ports = Ports {
@@ -51,7 +51,8 @@ fn a_tick_turns_what_the_ports_say_into_verdicts() {
     assert_eq!(terminal.assessment, Assessment::ActiveUse);
     assert!(terminal.is_bundled_app);
     assert!(terminal.leaves.iter().any(|leaf| leaf.detail.contains("60 keys")), "{:?}", terminal.leaves);
-    assert_eq!(report.notes.len(), 1, "the second display is noted");
+    assert_eq!(report.not_covered.len(), 1, "the second display is not covered");
+    assert_eq!(report.not_covered[0].what, "A second display");
 }
 
 #[test]
@@ -70,4 +71,23 @@ fn only_input_since_the_session_began_is_counted() {
     let from_zero = play(AGENT, 0);
     let from_a_million = play(AGENT, 1_000_000);
     assert_eq!(from_zero, from_a_million);
+}
+
+#[test]
+fn a_session_begun_through_the_poller_is_concluded_with_its_report() {
+    let scenario = Scenario::from_json(AGENT).unwrap();
+    let machine = ReplayMachine::new(scenario.clone()).with_counters_starting_at(1_000_000);
+    let mut poller = poller_for(&machine);
+    assert_eq!(poller.conclude(scenario.closing.clone()), Err(ConcludeRefusal::NotBegun));
+
+    poller.begin(scenario.opening.clone());
+    while machine.advance() {
+        poller.tick();
+    }
+    let report = poller.conclude(scenario.closing.clone()).unwrap();
+    assert_eq!(report.session.seconds_covered, 12);
+    assert_eq!(report.timeline.len(), 1);
+    assert_eq!((report.timeline[0].app.as_str(), report.timeline[0].to_second), ("Terminal", 12));
+    assert_eq!(report.apps[0].name, "Terminal", "the first second counts only the input made after the session began");
+    assert_eq!(report.not_covered[0].what, "A second display");
 }

@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use sapiens_domain::{Provenance, Report, SecondSnapshot, SessionContext};
+use sapiens_domain::{
+    Invitation, Provenance, Report, SecondSnapshot, SessionClosing, SessionContext, SessionOpening, SessionReport,
+};
 use sapiens_ports::driving::EvidenceSession;
 use serde::{Deserialize, Serialize};
+
+use crate::invitation_link::invitation_from_link;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -19,10 +23,19 @@ struct LearnRequest {
     origins: BTreeMap<String, Provenance>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct InvitationLinkRequest {
+    link: String,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 enum Reply {
     Report(Report),
+    Session(SessionOpening),
+    SessionReport(SessionReport),
+    Invitation(Invitation),
     Error(String),
 }
 
@@ -53,5 +66,35 @@ pub fn learn_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<LearnRequest>(request) {
         Ok(request) => Reply::Report(session.learn(request.origins.into_iter().collect())).into_json(),
         Err(error) => error_json(format!("the learn request is not valid: {error}")),
+    }
+}
+
+pub fn begin_json(session: &mut dyn EvidenceSession, request: &str) -> String {
+    match serde_json::from_str::<SessionOpening>(request) {
+        Ok(opening) => {
+            session.begin(opening.clone());
+            Reply::Session(opening).into_json()
+        }
+        Err(refusal) => error_json(format!("the begin request is not valid: {refusal}")),
+    }
+}
+
+pub fn conclude_json(session: &mut dyn EvidenceSession, request: &str) -> String {
+    match serde_json::from_str::<SessionClosing>(request) {
+        Ok(closing) => match session.conclude(closing) {
+            Ok(report) => Reply::SessionReport(report).into_json(),
+            Err(refusal) => error_json(format!("the session was not concluded: {refusal}")),
+        },
+        Err(refusal) => error_json(format!("the conclude request is not valid: {refusal}")),
+    }
+}
+
+pub fn invitation_from_link_json(request: &str) -> String {
+    match serde_json::from_str::<InvitationLinkRequest>(request) {
+        Ok(request) => match invitation_from_link(&request.link) {
+            Ok(invitation) => Reply::Invitation(invitation).into_json(),
+            Err(refusal) => error_json(refusal),
+        },
+        Err(refusal) => error_json(format!("the invitation link request is not valid: {refusal}")),
     }
 }
