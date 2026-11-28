@@ -10,6 +10,7 @@ Start with the page that matches why you are here.
 | Know what Sapiens cannot tell you | [Limitations](limitations.md) |
 | Build it | [Building](building.md) |
 | Change the code | [Architecture](architecture.md), then [Conventions](conventions.md) |
+| Review the code | [Code review](review.md) |
 | Add or change a rule | [Scenarios](scenarios.md) |
 | Read or write an invitation or a report | [Formats](formats.md) |
 | Bring it to another system | [Porting to Windows](porting-to-windows.md) |

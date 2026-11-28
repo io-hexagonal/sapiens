@@ -11,3 +11,7 @@ Zoner checks this repository against its architecture and rules through the `zon
 
 This block is managed by `zoner setup`; edits between the zoner markers are replaced when it runs again.
 <!-- zoner:end -->
+
+## Code review
+
+Reviews of this repository follow `docs/review.md`: five axes (DRY, scope, naming, architecture, comments), with every finding challenged by a second reviewer. Run it as the saved workflow `five-axis-review` (in `.claude/workflows/`), which needs multi-agent orchestration: ask for it with "ultracode: run the five-axis-review workflow". A review changes no file.
