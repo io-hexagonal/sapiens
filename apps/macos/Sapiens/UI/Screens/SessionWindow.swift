@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+
+struct SessionWindow: View {
+    private static let secondsOfTheCrossFade = 0.2
+
+    let screen: Screen
+    let readiness: ReadinessFacts
+    let live: LiveEvidence
+
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        content
+            .preferredColorScheme(.dark)
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+            .animation(reducesMotion ? nil : .easeInOut(duration: Self.secondsOfTheCrossFade), value: screen)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch screen {
+        case .noInvitation(let failure):
+            NoInvitationScreen(failure: failure, isInTheApplicationsFolder: readiness.isWhereMacOSRunsItsExtensions)
+        case .invited(let invitation):
+            InvitedScreen(invitation: invitation)
+        case .gettingReady(let invitation, let failure):
+            GettingReadyScreen(invitation: invitation, failure: failure, readiness: readiness)
+        case .linkRefused(let refusal, let earlierInvitation):
+            LinkRefusedScreen(refusal: refusal, earlierInvitation: earlierInvitation)
+        case .rehearsal(let invitation, let startedAt):
+            RehearsalScreen(invitation: invitation, startedAt: startedAt, live: live)
+        case .session(let invitation, let startedAt, let endsAt, let hasALinkSetAside):
+            SessionScreen(invitation: invitation, startedAt: startedAt, endsAt: endsAt, hasALinkSetAside: hasALinkSetAside, live: live)
+        case .rehearsalReport(let concluded, let reportFile, let failure):
+            ReportScreen(concluded: concluded, reportFile: reportFile, failure: failure, hasALinkSetAside: false)
+        case .report(let concluded, let reportFile, let failure, let hasALinkSetAside):
+            ReportScreen(concluded: concluded, reportFile: reportFile, failure: failure, hasALinkSetAside: hasALinkSetAside)
+        }
+    }
+}
+
+#if DEBUG
+#Preview {
+    SessionWindow(screen: .invited(PreviewFixtures.invitation()), readiness: PreviewFixtures.readiness, live: PreviewFixtures.live)
+        .withThePreviewsObjects()
+}
+#endif

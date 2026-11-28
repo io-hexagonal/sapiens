@@ -3,39 +3,65 @@ import SwiftUI
 
 @main
 struct SapiensApp: App {
-    @State private var engine: SessionEngine
-    private let observation: MacObservation
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
-    init() {
-        let session = CoreSession()
-        let observation = MacObservation(session: session)
-        self.observation = observation
-        _engine = State(initialValue: SessionEngine(session: session, observation: observation,
-                                                    networkCollection: observation.network,
-                                                    reports: ReportFiles(directory: ActivityStore.directory),
-                                                    heldInvitation: HeldInvitation()))
+    private var objects: AppObjects { delegate.objects }
+
+    private var screen: Screen {
+        Screen(state: objects.engine.state, failure: objects.engine.failure, reportFile: objects.engine.reportFile,
+               linkSetAside: objects.engine.linkSetAside)
+    }
+
+    private var glyph: MenuBarGlyphState {
+        let evidence = objects.observation.evidence
+        return MenuBarGlyphState(notCoveredInTheFirstSecond: evidence.notCoveredInTheFirstSecond, notCoveredNow: evidence.notCovered,
+                                 isSessionRunning: objects.engine.isSessionRunning)
     }
 
     var body: some Scene {
-        Window("Sapiens", id: "dashboard") {
+        Window("Sapiens", id: WindowRequests.idOfTheSessionWindow) {
+            SessionWindow(screen: screen, readiness: objects.readiness.facts, live: objects.observation.evidence.live)
+                .environment(objects.engine)
+                .environment(objects.readiness)
+                .environment(objects.actions)
+                .environment(objects.removal)
+        }
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+        .windowBackgroundDragBehavior(.enabled)
+        .defaultLaunchBehavior(.presented)
+        .defaultWindowPlacement { _, _ in WindowPlacement(.center) }
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .newItem) {
+                Button("Show Reports in Finder", action: objects.actions.showReportsInFinder)
+            }
+            CommandGroup(replacing: .help) {
+                Button("Read how it works") { objects.actions.open(.howItWorks) }
+            }
+        }
+
+        Window("Sapiens, previous window", id: WindowRequests.idOfThePreviousWindow) {
             DashboardView()
-                .environment(engine)
-                .environment(observation.store)
-                .environment(observation.settings)
-                .environment(observation.permissions)
-                .environment(observation.network)
-                .environment(observation.activity)
-                .environment(observation.evidence)
-                .onOpenURL { engine.receive(link: $0) }
+                .environment(objects.engine)
+                .environment(objects.observation.store)
+                .environment(objects.observation.settings)
+                .environment(objects.observation.permissions)
+                .environment(objects.observation.network)
+                .environment(objects.observation.activity)
+                .environment(objects.observation.evidence)
         }
         .defaultSize(width: 980, height: 660)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
 
         MenuBarExtra {
             MenuBarView()
-                .environment(engine)
-                .environment(observation.store)
+                .environment(objects.engine)
+                .environment(objects.observation.store)
         } label: {
-            Image(systemName: engine.isSessionRunning ? "record.circle.fill" : "circle")
+            MenuBarLabel(state: glyph)
+                .opensTheSessionWindow(on: objects.windowRequests, activating: objects.actions.activate)
         }
         .menuBarExtraStyle(.window)
     }
