@@ -156,13 +156,13 @@
     </ul>
 
     <h2>It works without a server</h2>
-    <p>Sapiens can be a complete product with nothing but static pages and the app, because the two sides never need a server between them. The company makes an invitation, which is a link. The candidate runs the app and gets a report, which is a file. Everything is computed on the two people's own computers. GitHub Pages only serves the pages, and we never receive anything about a candidate.</p>
+    <p>Sapiens can be a complete product with nothing but static pages and the app, because the two sides never need a server between them. The company makes an invitation, which is a link. During the interview the candidate's app sends its report straight to the interviewer's browser, over a direct encrypted connection between the two computers. Everything is computed on the two people's own computers. GitHub Pages only serves the pages, and we never receive anything about a candidate.</p>
   </div>
 
   <figure class="journey wide">
     <svg class="desktop" viewBox="0 0 1180 470" role="img" aria-labelledby="journey-title journey-desc">
       <title id="journey-title">From invitation to report</title>
-      <desc id="journey-desc">Eight steps. The company writes an invitation and sends the link. The candidate opens it, installs Sapiens and gets ready, runs the session during the interview, reads the report first, and sends it. The company opens the report in a viewer that checks it is genuine.</desc>
+      <desc id="journey-desc">Eight steps. The company writes an invitation and sends the link. The candidate opens it, installs Sapiens and gets ready, rehearses alone, and runs the session during the interview. The app sends the evidence as it is gathered, and the interviewer follows it live on a page that checks it is genuine.</desc>
 
       <line x1="150" y1="118" x2="1160" y2="118" stroke="#e2cdc1" stroke-width="2"/>
       <line x1="150" y1="352" x2="1160" y2="352" stroke="#e2cdc1" stroke-width="2"/>
@@ -186,16 +186,16 @@
         <text class="step-text" x="635" y="398" text-anchor="middle"><tspan x="635">Installs Sapiens,</tspan><tspan x="635" dy="19">consents, and</tspan><tspan x="635" dy="19">gets ready</tspan></text>
 
         <circle cx="765" cy="352" r="15" fill="#ad3100"/><text class="step-number" x="765" y="357" text-anchor="middle">5</text>
-        <text class="step-text" x="765" y="398" text-anchor="middle"><tspan x="765">Runs the session</tspan><tspan x="765" dy="19">during the</tspan><tspan x="765" dy="19">interview</tspan></text>
+        <text class="step-text" x="765" y="398" text-anchor="middle"><tspan x="765">Rehearses alone;</tspan><tspan x="765" dy="19">nothing is sent</tspan></text>
 
         <circle cx="895" cy="352" r="15" fill="#ad3100"/><text class="step-number" x="895" y="357" text-anchor="middle">6</text>
-        <text class="step-text" x="895" y="398" text-anchor="middle"><tspan x="895">Reads the</tspan><tspan x="895" dy="19">report first</tspan></text>
+        <text class="step-text" x="895" y="398" text-anchor="middle"><tspan x="895">Runs the session</tspan><tspan x="895" dy="19">during the</tspan><tspan x="895" dy="19">interview</tspan></text>
 
         <circle cx="1025" cy="352" r="15" fill="#ad3100"/><text class="step-number" x="1025" y="357" text-anchor="middle">7</text>
-        <text class="step-text" x="1025" y="398" text-anchor="middle"><tspan x="1025">Chooses to</tspan><tspan x="1025" dy="19">send it</tspan></text>
+        <text class="step-text" x="1025" y="398" text-anchor="middle"><tspan x="1025">The app sends the</tspan><tspan x="1025" dy="19">evidence as it</tspan><tspan x="1025" dy="19">is gathered</tspan></text>
 
         <circle cx="1125" cy="118" r="15" fill="#ad3100"/><text class="step-number" x="1125" y="123" text-anchor="middle">8</text>
-        <text class="step-text" x="1108" y="43" text-anchor="middle"><tspan x="1108">Opens the report</tspan><tspan x="1108" dy="19">in a viewer that</tspan><tspan x="1108" dy="19">checks it is genuine</tspan></text>
+        <text class="step-text" x="1108" y="43" text-anchor="middle"><tspan x="1108">Follows it live on</tspan><tspan x="1108" dy="19">a page that checks</tspan><tspan x="1108" dy="19">it is genuine</tspan></text>
       </g>
     </svg>
 
@@ -205,18 +205,37 @@
         <li><strong>The company</strong> sends the link in the calendar invite.</li>
         <li><strong>The candidate</strong> opens the link and reads what will be observed.</li>
         <li><strong>The candidate</strong> installs Sapiens, consents, and gets ready.</li>
+        <li><strong>The candidate</strong> rehearses alone; nothing is sent.</li>
         <li><strong>The candidate</strong> runs the session during the interview.</li>
-        <li><strong>The candidate</strong> reads the report first.</li>
-        <li><strong>The candidate</strong> chooses to send it.</li>
-        <li><strong>The company</strong> opens the report in a viewer that checks it is genuine.</li>
+        <li><strong>The app</strong> sends the evidence as it is gathered.</li>
+        <li><strong>The company</strong> follows it live on a page that checks it is genuine.</li>
       </ol>
     </div>
 
-    <figcaption>The line crosses from one side to the other twice, and each crossing is something a person sends: a link going out, a file coming back.</figcaption>
+    <figcaption>The line crosses from one side to the other twice: a link going out, and the evidence coming back by itself, over a direct connection between the two computers.</figcaption>
   </figure>
 
   <div class="column">
     <p style="margin-top:2.5rem">The hardest part of the product is none of those steps. It is that the company has to trust a report produced on a computer the candidate controls. That decides what Sapiens can honestly promise, and it has <a href="#trust">its own section</a>.</p>
+
+    <h2>Decisions taken</h2>
+    <p>These were open questions in the first draft and are now settled.</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Question</th><th>Decision</th></tr></thead>
+      <tbody>
+        <tr><td>Default policy on AI tools</td><td>There is no default. The interviewer chooses when making the invitation: not allowed, allowed if disclosed, or allowed.</td></tr>
+        <tr><td>Who holds the report</td><td>It goes to the interviewer automatically. The candidate agrees to that before the session starts and can see what is being sent, but does not get to withhold it afterwards.</td></tr>
+        <tr><td>Live or after</td><td>Live, over a direct connection between the candidate's app and the interviewer's page. No server of ours.</td></tr>
+        <tr><td>Rehearsal</td><td>Yes. A candidate can run a practice session alone and see what would be reported.</td></tr>
+        <tr><td>What only the interviewer sees</td><td>The interviewer's page adds help for reading the evidence. The candidate sees the evidence itself.</td></tr>
+        <tr><td>The timeline</td><td>An app-level timeline stays: which apps were in use, and when. Window titles, page addresses, screenshots and recordings go.</td></tr>
+        <tr><td>Notarisation</td><td>Out of scope for now, because of a problem with the Apple developer account.</td></tr>
+        <tr><td>The name on the build</td><td>An individual's, for now.</td></tr>
+        <tr><td>How much to say about limits</td><td>Say them as specific facts in the report when they apply, not as general disclaimers.</td></tr>
+      </tbody>
+    </table>
+    </div>
 
     <h2>Three people</h2>
     <p>The candidate is not the customer, but the product fails if candidates will not run it. Every decision here is checked against what the candidate fears.</p>
@@ -249,7 +268,7 @@
       <h3>Hiring lead</h3>
       <ul>
         <li>I want to set up Sapiens for my team in minutes, without a contract or an account, so I can try it on real interviews this week.</li>
-        <li>I want to state our policy in the invitation (AI tools not allowed, or allowed if disclosed), so candidates know the rules before they agree.</li>
+        <li>I want each interviewer to choose the policy in the invitation (AI tools not allowed, allowed if disclosed, or allowed), so candidates know the rules before they agree.</li>
         <li>I want to know exactly what is collected from candidates, so I can answer legal and candidates truthfully.</li>
       </ul>
     </section>
@@ -257,7 +276,8 @@
       <h3>Interviewer</h3>
       <ul>
         <li>I want to add Sapiens to an interview by pasting one link into the calendar invite, so my process does not change.</li>
-        <li>I want a one-page result I can read in a minute after the call, so I know whether there is anything to follow up on.</li>
+        <li>I want the result to reach me by itself during the call, so I do not depend on the candidate to send it.</li>
+        <li>I want a one-page result I can read in a minute, so I know whether there is anything to follow up on.</li>
         <li>I want the result to tell me what it could not see, so I do not mistake "nothing found" for "nothing there".</li>
         <li>I want guidance on what to do with a finding, so I ask a question and do not make an accusation.</li>
       </ul>
@@ -266,7 +286,8 @@
       <h3>Candidate</h3>
       <ul>
         <li>I want to see who is asking, what will be observed and for how long before I install anything, so I can decide.</li>
-        <li>I want to see my own report before anyone else does, so nothing is said about me that I have not seen.</li>
+        <li>I want to see exactly what is being sent about me, while it is sent, so nothing is said about me that I cannot see.</li>
+        <li>I want to try it alone first, so I know what my own setup will look like before it counts.</li>
         <li>I want the observation to stop when the interview ends, and to remove the app completely afterwards.</li>
         <li>I use a password manager, a dictation tool and an editor with a coding assistant, and I want to know these will not get me accused.</li>
         <li>I am not comfortable installing it, and I want to be told what the alternative is.</li>
@@ -281,7 +302,7 @@
       <li>The hiring lead lands on the GitHub Pages site.</li>
       <li>They read what Sapiens observes, what it cannot see, and what a finding means.</li>
       <li>They open the invitation builder, which is a static page.</li>
-      <li>They enter the company name, the interview, its date and length, and the policy on AI tools.</li>
+      <li>They enter the company name, the interview, its date and length, and choose the policy on AI tools: not allowed, allowed if disclosed, or allowed.</li>
       <li>The page creates a key pair in the browser and keeps the private half on that computer.</li>
       <li>The page shows an invitation link and suggested wording for the candidate.</li>
       <li>They paste the link into the calendar invite or the email.</li>
@@ -310,51 +331,76 @@
 
     <h2>The candidate arrives</h2>
     <ol class="flow">
-      <li>The candidate opens the link. The landing page shows who is asking, when, what is observed, what is not, and the policy.</li>
+      <li>The candidate opens the link. The landing page shows who is asking, when, what is observed, what is not, the policy, and that the report goes to the interviewer as the session runs.</li>
       <li>They decide.
         <span class="branch">If they are not willing, the page shows how to tell the company and ask for the alternative.</span></li>
       <li>They download Sapiens and open the invitation in it.</li>
       <li>The app repeats the request and asks for consent.</li>
       <li>A pre-flight check covers permissions, displays, a virtual machine, and anything else that cannot be seen.</li>
+      <li>They can rehearse: a practice session that shows what would be reported and is sent to nobody.</li>
       <li>The candidate starts the session, or it starts at the scheduled time.</li>
-      <li>During the interview there is a quiet status in the menu bar. The candidate can open their own evidence at any time.</li>
+      <li>The app connects to the interviewer's page and sends the evidence as it is gathered.</li>
+      <li>There is a quiet status in the menu bar. The candidate can open what is being sent at any time.</li>
       <li>The session ends at the scheduled time, or when the candidate ends it.</li>
-      <li>The candidate reads the report.</li>
-      <li>They choose whether to send it.
-        <span class="branch">If they do not, nothing leaves the computer. The company learns only that no report came.</span></li>
       <li>The app offers to remove itself and its data.</li>
     </ol>
 
     <h3>Rules for this flow</h3>
     <ul>
-      <li><strong>Consent is asked twice</strong>, on the page before the download and in the app before the session, because the first is easy to click through.</li>
-      <li><strong>Pre-flight happens before the interview, not during it.</strong> A candidate should find out about a missing permission the day before, not while the interviewer waits. The link should work days ahead for a rehearsal.</li>
-      <li><strong>The candidate sees the report first and chooses to send it.</strong> This is the strongest answer to "is this spyware?".</li>
-      <li><strong>Nothing is hidden from the candidate.</strong> The live evidence stays available throughout.</li>
+      <li><strong>Consent is asked twice</strong>, on the page before the download and in the app before the session, because the first is easy to click through. Both say plainly that the report goes to the interviewer automatically.</li>
+      <li><strong>Pre-flight happens before the interview, not during it.</strong> A candidate should find out about a missing permission the day before, not while the interviewer waits.</li>
+      <li><strong>Rehearsal removes the fear.</strong> A practice session shows the candidate exactly what would be reported about their own setup, and sends nothing.</li>
+      <li><strong>Nothing is hidden from the candidate.</strong> They can open the evidence being sent at any moment. What they cannot do is hold it back after the fact: a report the candidate can withhold tells the interviewer little.</li>
+      <li><strong>Ending early is the candidate's right, and is visible.</strong> The interviewer sees that the session ended and when.</li>
       <li><strong>Leaving is clean.</strong> One action removes the app, its extension and its data.</li>
     </ul>
 
-    <h2>The company reads the result</h2>
+    <h2>The interviewer follows the session</h2>
     <ol class="flow">
-      <li>The interviewer receives the report file.</li>
-      <li>They open the report viewer, a static page, and drop the file in.</li>
-      <li>The page checks, in the browser: is it for this invitation, is it unaltered, and did a genuine Sapiens build make it?</li>
-      <li>A summary shows the findings, what could not be seen, and the time covered.</li>
-      <li>If there is something to follow up, each finding is shown with its evidence in plain words, and with what it does and does not show.</li>
+      <li>The interviewer opens the session page from the invitation, before the call.</li>
+      <li>The page waits for the candidate's app.</li>
+      <li>Once connected, the page checks that the app is the one that was invited.</li>
+      <li>During the call it shows that the session is running, what cannot be seen, and findings as they appear.</li>
+      <li>After the call the full report stays on the page and can be saved.</li>
+      <li>If there is something to follow up, each finding is shown with its evidence in plain words and with help for reading it.</li>
       <li>The guidance is always the same: ask the candidate about it. A finding is a reason for a question.</li>
     </ol>
 
     <h3>What the report holds</h3>
     <ul>
       <li><strong>Coverage:</strong> the session ran from 10:02 to 10:47, and a call app was in use for 44 of those minutes.</li>
-      <li><strong>Blind spots:</strong> a second display was connected; the network could not be observed.</li>
+      <li><strong>Not covered:</strong> a second display was connected; the network could not be observed.</li>
       <li><strong>Findings:</strong> none, or each one with its evidence.</li>
-      <li><strong>Policy:</strong> what the company said was allowed, so the findings are read against it.</li>
+      <li><strong>Timeline:</strong> which apps were in use, and when. No window titles and no page addresses.</li>
+      <li><strong>Policy:</strong> what the interviewer chose, so the findings are read against it.</li>
     </ul>
     <p>It holds no screenshots, window titles, page addresses or anything else from the candidate's screen.</p>
 
+    <h3>What only the interviewer sees</h3>
+    <p>The candidate's app shows the evidence. The interviewer's page shows the same evidence plus help for reading it: how each finding compares with the chosen policy, which questions to ask, and what the finding does not prove.</p>
+    <p>A numeric likelihood, such as "72% likely", is not something Sapiens can honestly give. The rules produce three levels, each with its evidence, and there is no data yet from real interviews to turn those into a calibrated percentage. A number would look precise and be invented. If real outcomes are collected later, a likelihood could be built on them.</p>
+    <p>Because the app is open source and runs on the candidate's computer, nothing computed there can truly be kept from a technical candidate. Anything meant only for the interviewer has to be worked out on the interviewer's page, which is where this help lives.</p>
+
+    <h2>How the report reaches the interviewer</h2>
+    <p>The app and the interviewer's page talk directly, computer to computer, using the same technology browsers use for video calls.</p>
+    <ul>
+      <li><strong>Finding each other</strong> needs a meeting point for the first few seconds. Free public ones exist and need no account. They see only that two parties are connecting, never the content.</li>
+      <li><strong>The content is encrypted end to end</strong> with the keys in the invitation, so only the interviewer who made the invitation can read it, and the page can tell that the app is the one that was invited.</li>
+      <li><strong>It costs nothing to run.</strong> No server of ours is involved at any point.</li>
+    </ul>
+    <h3>What this cannot promise</h3>
+    <ul>
+      <li><strong>Some connections will fail.</strong> A direct connection is not possible between every pair of networks, strict corporate networks in particular, and the service that fixes this, a relay, is exactly the part that costs money. Published figures suggest roughly four in five direct connections succeed without one. When it fails, the app says so and writes the report to a file to send by hand.</li>
+      <li><strong>The interviewer has to have the page open</strong> during the session. There is nowhere to leave the report for later.</li>
+      <li><strong>Each side's network address is visible to the other</strong>, as in any direct call.</li>
+      <li><strong>The meeting points are run by other people</strong> and can change or disappear, so the app should know several.</li>
+    </ul>
+    <p>This needs a small trial before it is designed around: which free meeting points to use, and how to do it from a native Mac app.</p>
+
     <h2 id="trust">The trust problem</h2>
     <p>A company is asked to believe a report made on the candidate's own computer, by open-source software the candidate could have rebuilt. This is the central weakness of any tool that runs on the candidate's side, and Sapiens should say so plainly.</p>
+    <p>The natural objection is that the candidate installs our build, signed by us, and runs it against an invitation that came from the interviewer. That is the design, and it is what stops the casual cases. It leaves one gap: the signature proves what the candidate downloaded, not what produced the report. The interviewer receives data over a connection and, without something more, cannot tell our app from a modified copy that speaks the same language. The invitation's one-time code stops an old report being reused; it does not stop a new one being made up.</p>
+    <p>Building a modified copy takes real effort and skill. The people being interviewed for engineering roles are the ones who have it.</p>
     <p>What stands between a report and a forgery, from weakest to strongest:</p>
     <div class="table-scroll">
     <table>
@@ -364,7 +410,7 @@
         <tr><td>The report is signed, and the viewer checks the signature</td><td>Editing the file by hand</td><td>None</td></tr>
         <tr><td>The app is signed and notarised by us, and the report says which build made it</td><td>Casual tampering</td><td>The Apple developer membership</td></tr>
         <tr class="key-row"><td>Apple's App Attest: the report carries proof, checkable by anyone, that a genuine build with our identity made it on real Apple hardware</td><td>A rebuilt or modified app pretending to be ours</td><td>None beyond the membership. Needs macOS 27</td></tr>
-        <tr><td>The interviewer watches a live status during the call</td><td>Swapping in a prepared report afterwards</td><td>Needs a way to show it live</td></tr>
+        <tr><td>The report arrives live, during the call, over the direct connection</td><td>Preparing a report at leisure and sending it afterwards</td><td>None</td></tr>
       </tbody>
     </table>
     </div>
@@ -381,7 +427,8 @@
     </ul>
     <h3>Later, and not free</h3>
     <ul>
-      <li><strong>A Zoom app</strong> that shows the session status to everyone in the meeting. Zoom apps are web pages loaded inside the Zoom client and published through Zoom's marketplace with a review, and in practice they need a hosted service behind them. This is the natural channel for a live status, and the first thing to build once there is revenue to pay for hosting.</li>
+      <li><strong>A relay</strong> for the direct connection, so that it works on every network.</li>
+      <li><strong>A Zoom app</strong> that shows the session status to everyone in the meeting. Zoom apps are web pages loaded inside the Zoom client and published through Zoom's marketplace with a review, and in practice they need a hosted service behind them. It would put the status inside the call itself, where the direct connection puts it on a separate page.</li>
       <li><strong>Calendar add-ons</strong> for Google and Microsoft that add the invitation with one click. Each needs its own listing and review.</li>
       <li><strong>Direct connections to applicant tracking systems.</strong> Each is a separate partnership and a hosted service.</li>
     </ul>
@@ -416,9 +463,10 @@
     </div>
     <p>Standard is what most candidates will accept. It weakens the "uses AI" half of the rules, which leans on the network, so the rules need a look at what they can still conclude at that level. Windows matters commercially too: a tool that only some candidates can run is hard to make policy.</p>
 
-    <h2>What to take out of the app</h2>
-    <p>The macOS app grew out of a session recorder and still records things an interview tool should not: screenshots of every display and optional screen recording, window titles and the addresses of pages in the browser, and a timeline of everything used.</p>
-    <p>None of it is needed for the findings. All of it is far more invasive than the evidence rules, and each item is a reason for a candidate to refuse and for a company's lawyer to object. The recommendation is to remove them from the product entirely, not hide them behind a setting.</p>
+    <h2>What to take out, and what to keep</h2>
+    <p>The macOS app grew out of a session recorder and still records things an interview tool should not: screenshots of every display and optional screen recording, and window titles and the addresses of pages in the browser.</p>
+    <p>None of that is needed for the findings. All of it is far more invasive than the evidence rules, and each item is a reason for a candidate to refuse and for a company's lawyer to object. These should be removed from the product entirely, not hidden behind a setting.</p>
+    <p><strong>The timeline stays, at the level of apps.</strong> Which apps were in use and when is useful to the interviewer: it gives the report its coverage line, shows what was happening around a finding, and is something the rules already work out. It names apps and nothing inside them.</p>
 
     <h2>What the macOS app becomes</h2>
     <p>Today it is a nine-tab dashboard built around "clock in" and "clock out". As a product it has five moments, and each is one screen.</p>
@@ -433,22 +481,22 @@
     <li>
       <div class="screen" aria-hidden="true"><i class="title"></i><i class="mid"></i><i class="mid"></i><i class="mid"></i><i class="action"></i></div>
       <h3>Getting ready</h3>
-      <p>A short checklist: permissions, displays, anything that will show as a blind spot.</p>
+      <p>A short checklist: permissions, displays, anything that will show as a blind spot. A rehearsal that is sent to nobody.</p>
     </li>
     <li>
       <div class="screen menubar" aria-hidden="true"><i class="bar"></i><i class="dot"></i></div>
       <h3>In session</h3>
-      <p>A small status in the menu bar, and one window on demand showing the candidate their own evidence.</p>
+      <p>A small status in the menu bar showing that the interviewer is connected, and one window on demand showing what is being sent.</p>
     </li>
     <li>
       <div class="screen" aria-hidden="true"><i class="title"></i><i></i><i></i><i class="mid"></i><i class="short"></i></div>
       <h3>Finished</h3>
-      <p>The report, exactly as the company will see it. The candidate sees it first.</p>
+      <p>What was sent, exactly as the interviewer saw it.</p>
     </li>
     <li>
       <div class="screen" aria-hidden="true"><i class="title"></i><i class="short"></i><i class="action"></i></div>
-      <h3>Sent, or not</h3>
-      <p>Send the report or keep it; remove the app. A clean ending.</p>
+      <h3>Leaving</h3>
+      <p>Keep a copy of the report; remove the app. A clean ending.</p>
     </li>
   </ol>
 
@@ -461,7 +509,7 @@
       <li><strong>A finding is always shown with its evidence</strong> and with what it does not prove.</li>
       <li><strong>Blind spots are as prominent as findings.</strong></li>
     </ul>
-    <p>A company-side app is not needed. The interviewer's whole experience is two static pages.</p>
+    <p>A company-side app is not needed. The interviewer's whole experience is two static pages: one to make the invitation, one to follow the session.</p>
 
     <h2>Fairness and the law</h2>
     <p>This is not legal advice, but the product has to be built so that a careful company can use it.</p>
@@ -474,28 +522,32 @@
     </ul>
 
     <h2>What to build, in order</h2>
+    <p>Notarisation is out of scope until the Apple developer account is sorted out. Without it a build cannot be handed to a real candidate: macOS blocks an app that is not notarised and will not load its network extension. So the order puts first everything that can be built and tried on our own machines.</p>
     <ol class="flow">
-      <li><strong>Prove distribution.</strong> A signed, notarised build installed on a clean Mac, with and without the network extension. If this does not work, the rest changes.</li>
-      <li><strong>The report.</strong> Decide what is in it, then the file format, signed and tied to an invitation.</li>
-      <li><strong>The invitation and the static pages:</strong> invitation builder, landing page, report viewer.</li>
-      <li><strong>The five screens</strong>, replacing the dashboard, with the recorder features removed.</li>
+      <li><strong>The report.</strong> Decide what is in it, then its format, tied to an invitation.</li>
+      <li><strong>The invitation and the static pages:</strong> invitation builder with the three policy choices, landing page, session page.</li>
+      <li><strong>The direct connection.</strong> A trial first: free meeting points, and how to do it from a native app. Then the real thing, with the file as the fallback.</li>
+      <li><strong>The five screens</strong>, replacing the dashboard, with the recorder features removed and the app-level timeline kept.</li>
+      <li><strong>Rehearsal.</strong></li>
+      <li><strong>The standard level:</strong> what the rules can conclude without the network extension. This matters more now, since the extension is the part hardest to distribute.</li>
+      <li><strong>Distribution</strong>, when notarisation is available again: a signed, notarised build on a clean Mac.</li>
       <li><strong>App Attest</strong>, once verified on a release of macOS 27.</li>
-      <li><strong>The standard level:</strong> what the rules can conclude without the network.</li>
       <li><strong>Windows.</strong></li>
     </ol>
 
     <h2>Open questions</h2>
     <ol class="questions">
-      <li><strong>The default policy.</strong> Should an invitation default to "AI tools are not allowed" or "allowed if disclosed"? It changes which findings appear at all.</li>
-      <li><strong>Who holds the report?</strong> As designed, the candidate sends it. Is that acceptable to buyers, or will they insist on receiving it without the candidate in the middle? The second needs a server.</li>
-      <li><strong>Live, or after?</strong> Is a report after the call enough for a first version, or is a live status during the call essential? Live needs a server or a Zoom app.</li>
-      <li><strong>Rehearsal.</strong> Should a candidate be able to run a practice session alone and see what a report would say? Probably yes: it removes most of the fear.</li>
-      <li><strong>The name on the build.</strong> App Attest and notarisation tie the product to one Apple developer identity. It should be the company's, not an individual's, before the first real candidate runs it.</li>
-      <li><strong>How much to say about limits.</strong> These notes assume full candour about second devices and virtual machines. A buyer may prefer less. A tool caught overstating itself in this market does not recover.</li>
+      <li><strong>Levels or a number?</strong> These notes recommend the three levels with help for reading them, and no percentage. Is that acceptable, or is a single score a requirement for buyers?</li>
+      <li><strong>Failed connections.</strong> Roughly one direct connection in five may fail on strict networks, falling back to a file sent by hand. Is that acceptable for a first version, or is a paid relay worth its cost from the start?</li>
+      <li><strong>Meeting points run by others.</strong> The direct connection relies on free public services to introduce the two sides. They never see the content. Is depending on them acceptable?</li>
+      <li><strong>The developer name candidates will see.</strong> macOS shows the signing identity when the app is installed and when the extension is approved. With an individual account that is a person's name. Moving to a company account later changes the app's identity, and every installed copy has to be replaced.</li>
+      <li><strong>Should these notes be public?</strong> They sit in the repository, which will be public.</li>
     </ol>
 
     <h2>Sources</h2>
     <ul class="sources">
+      <li><a href="https://groups.google.com/g/discuss-webrtc/c/p0jI379kYHg">WebRTC connection failures and relays (discussion)</a></li>
+      <li><a href="https://piranna.github.io/2022/11/30/WebRTC-Bugs-and-Where-to-Find-Them">WebRTC: connection success with and without a relay</a></li>
       <li><a href="https://developers.zoom.us/docs/distribute/app-review-process/">Zoom: app review process</a></li>
       <li><a href="https://developers.zoom.us/docs/zoom-apps/architecture/">Zoom Apps: architecture</a></li>
       <li><a href="https://developer.apple.com/forums/thread/831492">Apple Developer Forums: App Attest on macOS 27</a></li>
