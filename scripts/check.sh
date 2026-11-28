@@ -49,6 +49,20 @@ if [ -n "$reaching" ]; then
     exit 1
 fi
 
+views_from_before_the_design_system='AppEvidenceView|DashboardView|DevicesView|LiveView|MenuBarView|NetworkView|OverviewView|PrivacyView|SettingsView|TimelineListView'
+classes_that_read_the_mac_or_write_files='ActivityStore|NetworkCollector|Permissions|MediaDeviceCollector|IdleMonitor|MacEnvironment|FocusResolver|ReportFiles|NetworkExtensionSetup|SystemSettingsPanes|AppLocation'
+step "App: views name nothing that reads the Mac or writes files"
+naming=$(grep -rnowE "(NS[A-Z][A-Za-z0-9_]*|AX[A-Z][A-Za-z0-9_]*|CG[A-Z][A-Za-z0-9_]*|$classes_that_read_the_mac_or_write_files)" \
+        apps/macos/Sapiens/UI --include='*.swift' \
+    | grep -vE ':(CGFloat|CGSize|CGPoint|CGRect)$' \
+    | grep -vE '^apps/macos/Sapiens/UI/CompanyLogo\.swift:[0-9]+:NSImage$' \
+    | grep -vE "^apps/macos/Sapiens/UI/($views_from_before_the_design_system)\.swift:" || true)
+if [ -n "$naming" ]; then
+    echo "$naming"
+    echo "error: a view in apps/macos/Sapiens/UI names an AppKit, Accessibility or Core Graphics type, or a class that reads the Mac or writes files." >&2
+    exit 1
+fi
+
 step "App: wording imports Foundation only"
 importing=$(grep -rnE '^[[:space:]]*import[[:space:]]+' apps/macos/Sapiens/Wording --include='*.swift' \
     | grep -vE 'import[[:space:]]+Foundation[[:space:]]*$' || true)
@@ -58,7 +72,6 @@ if [ -n "$importing" ]; then
     exit 1
 fi
 
-views_from_before_the_design_system='AppEvidenceView|DashboardView|DevicesView|LiveView|MenuBarView|NetworkView|OverviewView|PrivacyView|SettingsView|TimelineListView'
 step "App: colours, fonts and corners come from the design system"
 untokened=$(grep -rnE 'Color\(red:|\.(red|green|accentColor)([^A-Za-z0-9_]|$)|\.font\(\.system\(|cornerRadius:[[:space:]]*[0-9]' \
         apps/macos/Sapiens/UI --include='*.swift' \

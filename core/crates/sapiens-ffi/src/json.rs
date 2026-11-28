@@ -2,7 +2,8 @@
 use std::collections::BTreeMap;
 
 use sapiens_domain::{
-    Environment, EvidenceThisSecond, Invitation, Origin, SecondSnapshot, SessionClosing, SessionOpening, SessionReport,
+    not_covered_by_the_machine, BlindSpot, Environment, EvidenceThisSecond, Invitation, Origin, SecondSnapshot,
+    SessionClosing, SessionOpening, SessionReport,
 };
 use sapiens_ports::driving::EvidenceSession;
 use serde::{Deserialize, Serialize};
@@ -28,6 +29,12 @@ struct InvitationLinkRequest {
     link: String,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct MachineRequest {
+    environment: Environment,
+}
+
 const REPLY_WHEN_A_REPLY_CANNOT_BE_WRITTEN_AS_JSON: &str = r#"{"error":"the reply could not be written as JSON"}"#;
 
 #[derive(Serialize)]
@@ -37,6 +44,7 @@ enum Reply {
     Opening(SessionOpening),
     Invitation(Invitation),
     Refusal(LinkRefusal),
+    NotCovered(Vec<BlindSpot>),
     Error(String),
 }
 
@@ -95,5 +103,12 @@ pub fn invitation_from_link_json(request: &str) -> String {
             Err(refusal) => Reply::Refusal(refusal).into_json(),
         },
         Err(refusal) => error_json(format!("the invitation link request is not valid: {refusal}")),
+    }
+}
+
+pub fn not_covered_by_the_machine_json(request: &str) -> String {
+    match serde_json::from_str::<MachineRequest>(request) {
+        Ok(request) => Reply::NotCovered(not_covered_by_the_machine(&request.environment)).into_json(),
+        Err(refusal) => error_json(format!("the machine request is not valid: {refusal}")),
     }
 }

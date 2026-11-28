@@ -142,13 +142,14 @@ sequenceDiagram
 | `sapiens_session_learn` | `{"origins": {"App name": Origin}}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
 | `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | [The report](formats.md#the-report) itself, with nothing around it: the reply is the document a host saves |
 | `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}`, or `{"refusal": {"reason": …, "problems": […]}}` when the link carries no invitation it can read, for [the reasons the site gives](formats.md#as-a-link) |
-| any of the five that take a request, on failure | | `{"error": "what went wrong"}` |
+| `sapiens_not_covered_by_the_machine` | `{"environment": Environment}` | `{"notCovered": [BlindSpot]}`: what the machine itself will leave out of view in a session (more displays, mirroring, a virtual machine), in the words a session uses for them while they last. Keyboard focus and the network are left out, because a host asks for them separately before a session |
+| any of the six that take a request, on failure | | `{"error": "what went wrong"}` |
 | `sapiens_session_reset` | a session | None. The session forgets its history and its opening |
 | `sapiens_session_free` | a session | None. The session is released |
 | `sapiens_string_free` | a reply | None. The reply is released |
 | `sapiens_core_version` | none | The version of the rules, as a static string |
 
-A request is passed as two arguments, `request_utf8_json` and `request_byte_count`: the JSON as UTF-8 and its length in bytes. A time is UTC in ISO 8601 with a `Z`, as in [the formats](formats.md). Reading an invitation from its link needs no session.
+A request is passed as two arguments, `request_utf8_json` and `request_byte_count`: the JSON as UTF-8 and its length in bytes. A time is UTC in ISO 8601 with a `Z`, as in [the formats](formats.md). Reading an invitation from its link needs no session, and neither does asking what the machine will leave uncovered.
 
 Properties of the protocol worth knowing:
 
@@ -216,7 +217,7 @@ What they do not cover: the code in the macOS app that reads the Mac and fills t
 apps/macos/Sapiens/
   App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the states a session moves through and the screen each one shows, opening the window, and the app's actions on Finder, the site and saving
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
-  System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …)
+  System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …), setting up the network observer, and the System Settings panes the app opens
   Observing/  the collectors, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, what getting ready has found, and the session's settings
   Storage/    the session record and its types, the report files, and the invitation held between launches
   Wording/    the words and order the screens show, made from the values the other folders publish
@@ -226,6 +227,8 @@ apps/macos/Sapiens/
 ```
 
 The window shows one screen at a time. `App/Screen.swift` decides which, from the engine's state and failure, as a pure function with tests; `UI/Screens/SessionWindow.swift` shows that screen and does nothing else. Each screen lays out the plain values it is given and calls the engine's actions; its words come from `Wording/`, or are written in the screen when only that screen says them. `App/AppDelegate.swift` receives invitation links, keeps the app open when the window closes, and asks `App/WindowRequests.swift` to bring the window forward.
+
+Getting ready is read by `Observing/Readiness.swift`, once a second and whenever the app comes forward, the displays change or the filter's configuration changes, for as long as its screen is shown: Accessibility, the conditions of the machine the core would note (asked of the core, so they are in its words), where the app is, and the network observer. `System/NetworkExtensionSetup.swift` asks macOS for the extension's properties and the filter's configuration, activates the extension and turns the filter on, and writes down what the system answered as `System/NetworkExtensionFacts.swift`; `Observing/NetworkObserverState.swift` turns those facts into the one state the checklist shows, as a pure function with tests. Asking for the extension's properties, rather than remembering what the app asked for, is what keeps the state right after a relaunch while macOS still waits for the candidate's approval.
 
 `Observing/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the evidence of that second to the views, together with the names of the apps seen inside an app bundle, which the evidence view uses to decide which rows to show. `App/SapiensApp.swift` creates the one `CoreSession` and gives it to the monitor and to `App/SessionEngine.swift`. The engine begins the session through the core when the candidate starts it, with the invitation and the start time, and concludes it when the candidate ends it or the invitation's minutes run out. It then hands the report, as the bytes the core answered with, to `Storage/ReportFiles.swift`, which writes them to a file unchanged.
 
@@ -241,7 +244,7 @@ The intended direction of use between these folders:
 | `Observing` | `System`, `Core`, `Storage`, `Support` |
 | `Core` | nothing else in the app |
 | `System` | `Core` (for the types it fills in), `Support` |
-| `Storage` | `Support` |
+| `Storage` | `Core` types (the invitation it holds), `Support` |
 
 ### How the Mac is read
 

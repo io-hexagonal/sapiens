@@ -76,6 +76,13 @@ pub unsafe extern "C" fn sapiens_invitation_from_link(request: *const u8, length
 }
 
 /// # Safety
+/// As for [`sapiens_invitation_from_link`].
+#[no_mangle]
+pub unsafe extern "C" fn sapiens_not_covered_by_the_machine(request: *const u8, length: usize) -> *mut c_char {
+    unsafe { sapiens_ffi::not_covered_by_the_machine_raw(request, length) }
+}
+
+/// # Safety
 /// `string` must be null or an unfreed reply from this library.
 #[no_mangle]
 pub unsafe extern "C" fn sapiens_string_free(string: *mut c_char) {

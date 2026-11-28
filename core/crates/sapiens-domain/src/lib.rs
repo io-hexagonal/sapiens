@@ -33,7 +33,7 @@ pub use evidence_line::{EvidenceLine, InvalidEvidenceLine};
 pub use focus_stretch::FocusStretch;
 pub use format_version::{FormatVersion, UnknownVersion};
 pub use invitation::{InvalidInvitation, Invitation};
-pub use judge::EvidenceJudge;
+pub use judge::{not_covered_by_the_machine, EvidenceJudge};
 pub use logo::{InvalidLogo, Logo, MOST_LOGO_BYTES};
 pub use observation_level::ObservationLevel;
 pub use origin::{Origin, Signature};

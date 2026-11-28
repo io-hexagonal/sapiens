@@ -7,11 +7,12 @@ struct ChecklistRow: View {
         case action(String, perform: () -> Void)
     }
 
-    let mark: ChecklistMark.Kind
+    let mark: ChecklistMarkKind
     let subject: String
     let reason: String
-    var longestReason: String?
+    var everyReasonItMayShow: [String] = []
     let state: State
+    var details: [String] = []
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.betweenRows) {
@@ -21,11 +22,15 @@ struct ChecklistRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: subject).textStyle(.body)
                 ZStack(alignment: .topLeading) {
-                    if let longestReason { Text(verbatim: longestReason).hidden() }
+                    ForEach(everyReasonItMayShow, id: \.self) { Text(verbatim: $0).hidden() }
                     Text(verbatim: reason)
                 }
                 .textStyle(.reason)
                 .fixedSize(horizontal: false, vertical: true)
+                if !details.isEmpty {
+                    DetailsDisclosure(details: details)
+                        .padding(.top, Spacing.unit)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             stateView

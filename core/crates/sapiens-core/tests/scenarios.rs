@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_application::{JudgeSession, Poller, Ports};
 use sapiens_core::{
-    sapiens_core_version, sapiens_invitation_from_link, sapiens_session_begin, sapiens_session_conclude,
-    sapiens_session_free, sapiens_session_learn, sapiens_session_new, sapiens_session_observe, sapiens_session_reset,
-    sapiens_string_free,
+    sapiens_core_version, sapiens_invitation_from_link, sapiens_not_covered_by_the_machine, sapiens_session_begin,
+    sapiens_session_conclude, sapiens_session_free, sapiens_session_learn, sapiens_session_new,
+    sapiens_session_observe, sapiens_session_reset, sapiens_string_free,
 };
 use sapiens_domain::{EvidenceThisSecond, SessionReport};
 
@@ -330,6 +330,17 @@ fn an_invitation_is_read_from_its_link_through_the_c_interface() {
     assert_eq!(read(&serde_json::json!({"link": "sapiens://invite/AAAA"}))["refusal"]["reason"], "unreadable");
     assert!(read(&serde_json::json!({"href": link}))["error"].is_string());
     assert!(unsafe { take(sapiens_invitation_from_link(std::ptr::null(), 0)) }["error"].is_string());
+}
+
+#[test]
+fn what_the_machine_leaves_uncovered_is_read_through_the_c_interface() {
+    let environment = serde_json::json!({
+        "canReadKeyboardFocus": true, "displayCount": 1, "isMirrored": true, "isVirtualMachine": false
+    });
+    let bytes = serde_json::to_vec(&serde_json::json!({"environment": environment})).unwrap();
+    let reply = unsafe { take(sapiens_not_covered_by_the_machine(bytes.as_ptr(), bytes.len())) };
+    assert_eq!(reply["notCovered"][0]["what"], "Display mirroring");
+    assert!(unsafe { take(sapiens_not_covered_by_the_machine(std::ptr::null(), 0)) }["error"].is_string());
 }
 
 #[test]
