@@ -15,13 +15,18 @@ enum Screen: Equatable {
         let hasALinkSetAside = linkSetAside != nil
         switch state {
         case .noInvitation:
-            self = .noInvitation(failure: failure.filter { if case .sessionEndedWithoutReport = $0 { true } else { false } })
+            self = .noInvitation(failure: failure.filter {
+                switch $0 {
+                case .rehearsalNotBegun, .rehearsalEndedWithoutReport: true
+                case .sessionNotBegun, .sessionEndedWithoutReport, .reportNotSaved: false
+                }
+            })
         case .invited(let invitation):
             self = .invited(invitation)
         case .gettingReady(let invitation):
             self = .gettingReady(invitation, failure: failure.filter {
                 switch $0 {
-                case .sessionNotBegun, .sessionEndedWithoutReport: true
+                case .sessionNotBegun, .rehearsalNotBegun, .sessionEndedWithoutReport, .rehearsalEndedWithoutReport: true
                 case .reportNotSaved: false
                 }
             })

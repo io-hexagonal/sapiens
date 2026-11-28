@@ -9,6 +9,7 @@ final class ScreenTests: XCTestCase {
     private let refusal = LinkRefusal(reason: .missing, problems: [])
     private let failures: [SessionEngine.Failure?] = [
         nil, .sessionNotBegun(reason: "a"), .sessionEndedWithoutReport(reason: "b"), .reportNotSaved(reason: "c"),
+        .rehearsalNotBegun(reason: "d"), .rehearsalEndedWithoutReport(reason: "e"),
     ]
 
     private func concluded(isRehearsal: Bool) throws -> CoreSession.ConcludedSession {
@@ -21,17 +22,19 @@ final class ScreenTests: XCTestCase {
         failures.map { Screen(state: state, failure: $0, reportFile: file, linkSetAside: link) }
     }
 
-    func testWithNoInvitationOnlyARehearsalThatEndedWithoutAReportIsShown() {
+    func testWithNoInvitationOnlyARehearsalThatDidNotBeginOrEndedWithoutAReportIsShown() {
         XCTAssertEqual(screens(of: .noInvitation), [
-            .noInvitation(failure: nil), .noInvitation(failure: nil),
-            .noInvitation(failure: .sessionEndedWithoutReport(reason: "b")), .noInvitation(failure: nil),
+            .noInvitation(failure: nil), .noInvitation(failure: nil), .noInvitation(failure: nil), .noInvitation(failure: nil),
+            .noInvitation(failure: .rehearsalNotBegun(reason: "d")), .noInvitation(failure: .rehearsalEndedWithoutReport(reason: "e")),
         ])
     }
 
-    func testGettingReadyShowsASessionThatDidNotBeginOrEndedWithoutAReport() {
+    func testGettingReadyShowsASessionOrRehearsalThatDidNotBeginOrEndedWithoutAReport() {
         XCTAssertEqual(screens(of: .gettingReady(invitation)), [
             .gettingReady(invitation, failure: nil), .gettingReady(invitation, failure: .sessionNotBegun(reason: "a")),
             .gettingReady(invitation, failure: .sessionEndedWithoutReport(reason: "b")), .gettingReady(invitation, failure: nil),
+            .gettingReady(invitation, failure: .rehearsalNotBegun(reason: "d")),
+            .gettingReady(invitation, failure: .rehearsalEndedWithoutReport(reason: "e")),
         ])
     }
 
@@ -55,7 +58,7 @@ final class ScreenTests: XCTestCase {
         XCTAssertEqual(screens(of: .finished(session)).map { screen -> SessionEngine.Failure? in
             guard case .report(_, _, let failure, true) = screen else { return .reportNotSaved(reason: "not a report") }
             return failure
-        }, [nil, nil, nil, .reportNotSaved(reason: "c")])
+        }, [nil, nil, nil, .reportNotSaved(reason: "c"), nil, nil])
 
         let rehearsal = try concluded(isRehearsal: true)
         XCTAssertEqual(Screen(state: .finished(rehearsal), failure: .reportNotSaved(reason: "c"), reportFile: file, linkSetAside: nil),

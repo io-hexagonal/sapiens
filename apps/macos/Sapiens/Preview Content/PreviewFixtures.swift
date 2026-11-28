@@ -41,7 +41,7 @@ enum PreviewFixtures {
         LinkRefusal(reason: .invalid, problems: ["the invitation in the link is not valid: minutes must be 5 to 480 at line 1 column 214"]),
     ]
 
-    static let rehearsalEndedWithoutReport = SessionEngine.Failure.sessionEndedWithoutReport(
+    static let rehearsalEndedWithoutReport = SessionEngine.Failure.rehearsalEndedWithoutReport(
         reason: "The evidence rules refused the request: no session was begun")
     static let sessionNotBegun = SessionEngine.Failure.sessionNotBegun(reason: "The evidence rules refused the request: a session needs an invitation")
     static let reportNotSaved = SessionEngine.Failure.reportNotSaved(reason: "You don't have permission to save the file in the folder Reports.")

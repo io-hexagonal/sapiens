@@ -307,6 +307,22 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertTrue(engine.isSessionRunning)
     }
 
+    func testARehearsalTheCoreCannotConcludeSaysItWasARehearsalWhereverItLands() throws {
+        try getReady(for: .example())
+        engine.beginRehearsal()
+        session.reset()
+        engine.endSession()
+        XCTAssertEqual(engine.state, .gettingReady(.example()))
+        guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+
+        engine.decline()
+        engine.beginRehearsal()
+        session.reset()
+        engine.endSession()
+        XCTAssertEqual(engine.state, .noInvitation)
+        guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+    }
+
     func testAReportThatCannotBeSavedIsStillHeldAndTheFailureIsSaid() throws {
         let fileWhereTheFolderShouldBe = directory.appendingPathComponent("occupied")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
