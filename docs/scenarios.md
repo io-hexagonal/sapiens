@@ -46,8 +46,11 @@ This is `video-call-with-hidden-toolbar`, shortened a little.
 | `steps` | The session, in order. Each step is one snapshot, played `repeat` times (default 1), with an optional `context`. |
 | `loops` | Plays the whole list of steps this many times, for sessions with a rhythm (default 1). |
 | `origins` | Where named apps come from. An app not listed is an ordinary one: signed by a developer, installed normally, started by nothing in particular. |
-| `expect.apps` | What the last report must say about each named app. |
-| `expect.notes` | How many blind-spot notes the last report must carry. |
+| `session.begin` | How the session begins, exactly as a host says it: `invitation` (an [invitation](formats.md#the-invitation) or `null`), `startedAt` and `isRehearsal`. Left out, the scenario runs as a rehearsal with no invitation. |
+| `session.conclude` | How the session is concluded: `endedAt` and `endedBy`. Left out, it ends on schedule. |
+| `expect.apps` | What the verdicts of the last second must say about each named app. |
+| `expect.notCovered` | What the last second must list as not covered: the `what` of each blind spot, in order. |
+| `expect.report` | What [the report](formats.md#the-report) of the concluded session must say. |
 
 A `snapshot` is one second: the fields of [`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs), in camelCase. Everything defaults to "nothing seen", so a snapshot lists only what happened.
 
@@ -57,9 +60,24 @@ An expectation checks only what it names:
 |---|---|
 | `ai` | `"none"`, `"aiUse"`, `"suspected"` or `"hiddenAssistant"` |
 | `assessment` | `"activeUse"`, `"passiveUse"`, `"background"` or `"idle"` |
-| `evidenceContains` | Each text appears somewhere in the AI evidence |
+| `evidenceContains` | Each entry matches a line of the AI evidence: `seen` appears in the line's `seen`, and `measure`, when stated, equals the line's `measure` |
 | `flagsContain` | Each text appears somewhere in the privacy flags |
 | `absent` | The app is not in the report at all |
+
+What can be expected of the report:
+
+| Field | Checks |
+|---|---|
+| `hasInvitation` | Whether the report carries an invitation |
+| `isRehearsal` | Whether the report is marked as a rehearsal |
+| `endedBy` | `"schedule"` or `"candidate"` |
+| `secondsCovered` | How many seconds were observed |
+| `notCovered` | The `what` of everything not covered at any time in the session, in order |
+| `timeline` | The stretches of focus, exactly: `app`, `fromSecond`, `toSecond` |
+| `apps[].isWithinPolicy` | Whether the named app's finding is within the invitation's policy. Fails when the app has no finding |
+| `apps[].microphoneSeconds` | Seconds the named app used the microphone |
+
+Whatever a scenario expects, every scenario is begun and concluded, and the finding and evidence of each app in the report must be those of the last second.
 
 A misspelt field anywhere is an error. A typo cannot quietly weaken a scenario.
 
@@ -71,7 +89,7 @@ Every scenario runs three ways:
 2. Through the C interface, as a foreign host would call it.
 3. Through the macOS app's Swift bridge.
 
-Ways 1 and 2 must produce identical reports, and both are checked against the scenario's expectations by the same code. Way 3 checks the same expectations with a checker of its own, written in Swift, so a new kind of expectation has to be added in both places.
+Ways 1 and 2 must produce identical verdicts and an identical report of the session, and both are checked against the scenario's expectations by the same code. Way 3 checks the same expectations with a checker of its own, written in Swift, so a new kind of expectation has to be added in both places.
 
 ```sh
 cargo test -p sapiens-core --test scenarios   # ways 1 and 2
@@ -118,6 +136,13 @@ sh scripts/check.sh                           # all three
 | Scenario | Shows |
 |---|---|
 | `blind-spots-are-reported` | What could not be seen is said |
+| `policy-ai-not-allowed` | AI in plain view is outside a policy that does not allow AI |
+| `policy-ai-allowed-if-disclosed` | The same session is within a policy that allows disclosed AI |
+| `policy-ai-allowed` | The same session is within a policy that allows AI |
+| `policy-ai-allowed-hidden-assistant` | A tool kept out of sight is never within policy |
+| `rehearsal-with-no-invitation` | A rehearsal alone is reported as one, with no invitation and nothing within policy |
+| `session-ended-by-the-candidate` | The report says who ended the session |
+| `timeline-merges-consecutive-seconds` | The timeline has one stretch per run of seconds in the same app |
 
 ## Adding one
 

@@ -54,7 +54,7 @@ A word on "core": in this project it means the Rust library a host links, and by
 
 | Crate | Role | Depends on |
 |---|---|---|
-| `sapiens-domain` | The rules. One second of observations in, a report out. Reads nothing. | nothing of ours |
+| `sapiens-domain` | The rules. One second of observations in, a verdict per app out; an invitation in at the start, the report of the session out at the end. Reads nothing. | nothing of ours |
 | `sapiens-ports` | The two sides of the rules, as traits: what a host may ask (driving) and what the rules need from a machine (driven). | domain |
 | `sapiens-application` | The session that runs the rules, and the poller that fills a snapshot from the driven ports. | domain, ports |
 | `sapiens-ffi` | Driving adapter: a session as JSON over a C interface, for hosts not written in Rust. | domain, ports |
@@ -78,8 +78,14 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/reaction` | Does its activity follow the user's input? |
 | `judge/family` | Which apps started which? |
 | `judge/ai` | Does it look like AI tooling, and how sure are we? |
-| `judge/notes` | What could not be seen at all? |
+| `judge/blind_spots` | What could not be seen, right now and over the session? |
+| `judge/timeline` | Which app had focus, and when? |
+| `judge/conclusion` | What did the whole session produce? |
 | `signatures` | Which hosts are AI services, and which names are known tools? |
+
+Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version` and `utc_timestamp`, each of which refuses a value the format does not allow), `invitation_link` and `base64url` for the link an invitation travels as, `session_opening` and `session_closing` for what a host says at the start and the end, and `session_report`.
+
+The domain uses no JSON library, so it cannot turn a link into an invitation by itself: it supplies the two link forms and the base64url coding, and the JSON adapter (`sapiens-ffi`) joins them with the JSON step.
 
 ## The driven ports
 
@@ -103,7 +109,7 @@ An adapter reads the machine and translates what it finds into the facts a port 
 
 A host reaches the rules in one of two ways.
 
-**A host written in Rust** implements the driven ports and hands them to a `Poller`. Each `tick()` reads every port, builds the snapshot and returns the report. This is how the Windows host works.
+**A host written in Rust** implements the driven ports and hands them to a `Poller`. `begin()` starts a session, each `tick()` reads every port, builds the snapshot and returns the verdicts, and `conclude()` returns the report of the session. This is how the Windows host works.
 
 **A host written in anything else** links `sapiens-core` and speaks JSON through the C functions in [`sapiens_core.h`](../core/crates/sapiens-core/include/sapiens_core.h). It builds the snapshot itself. This is how the macOS app works, from Swift.
 
@@ -111,20 +117,38 @@ A host reaches the rules in one of two ways.
 sequenceDiagram
     participant Host
     participant Core as sapiens-core
+    Host->>Core: begin {"invitation": … or null, "startedAt": …, "isRehearsal": …}
+    Core-->>Host: {"session": …}
     loop once a second
         Host->>Core: observe {"snapshot": …, "context": …}
-        Core-->>Host: {"report": {apps, notes, wantsOrigin}}
+        Core-->>Host: {"report": {apps, notCovered, wantsOrigin}}
         opt wantsOrigin is not empty
             Host->>Core: learn {"origins": {"App": …}}
             Core-->>Host: {"report": …}
         end
     end
+    Host->>Core: conclude {"endedAt": …, "endedBy": "schedule" or "candidate"}
+    Core-->>Host: {"sessionReport": …}
 ```
+
+| C function | Request | Reply |
+|---|---|---|
+| `sapiens_session_begin` | `{"invitation": Invitation or null, "startedAt": time, "isRehearsal": bool}` | `{"session": …}`, the request as it was accepted |
+| `sapiens_session_observe` | `{"snapshot": SecondSnapshot, "context": SessionContext}` | `{"report": Report}` |
+| `sapiens_session_learn` | `{"origins": {"App name": Provenance}}` | `{"report": Report}` |
+| `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | `{"sessionReport": …}`, [the report](formats.md#the-report) |
+| `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}` |
+| any of them, on failure | | `{"error": "what went wrong"}` |
+
+A time is UTC in ISO 8601 with a `Z`, as in [the formats](formats.md). Reading an invitation from its link needs no session.
 
 Properties of the protocol worth knowing:
 
 - **Unknown fields are refused.** A misspelt field name is an error, not a silent "nothing seen".
 - **`learn` does not move time.** Only `observe` adds a second, so asking again never counts anything twice.
+- **The core does not read a clock.** The host says when the session started and ended; the core counts the seconds it was shown.
+- **`begin` forgets the session before it, and `conclude` ends the session.** A session that is not a rehearsal needs an invitation. Concluding a session that was not begun is an error, and so is concluding while `wantsOrigin` is not empty: the host answers with `learn` and concludes again. After `conclude` the core keeps nothing of the session.
+- **Observing without `begin` still gives verdicts**, as it did before sessions had a beginning. Such a session cannot be concluded.
 - **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until it is reset. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
 
 And of the C interface:
@@ -138,7 +162,7 @@ The field names on the wire are the camelCase names of the types in `sapiens-dom
 
 ### What the tests hold the two ways to
 
-Every [recorded scenario](scenarios.md) is run through the driven ports and through the C interface, and the two reports must be identical. The macOS app's tests run the same scenarios through its Swift bridge (`CoreSession`).
+Every [recorded scenario](scenarios.md) is begun, run and concluded through the driven ports and through the C interface, and the two must give identical verdicts and an identical report of the session. The macOS app's tests run the same scenarios through its Swift bridge (`CoreSession`).
 
 What they do not cover: the code in the macOS app that reads the Mac and fills the snapshot. That part has no automated test.
 

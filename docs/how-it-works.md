@@ -74,6 +74,20 @@ flowchart TD
 
 Two apps are judged in the light of each other when **one started the other**: a program that hides a window and the program it launched that talks to a model are one tool in two parts.
 
+### How the evidence is written
+
+A finding comes with the evidence it rests on, one line per fact. Each line has two parts: `seen`, the fact in the past tense, and `measure`, how much of it there was.
+
+| `seen` | `measure` |
+|---|---|
+| Contacted listed AI services | OpenAI, Deepgram |
+| Had windows that screen capture cannot see | 28m 10s |
+| Windows that screen capture cannot see were last on screen | 1h 05m ago |
+| Made connections to bare addresses, which have no name to check against the list | 60 |
+| Not signed by any developer | *(none)* |
+
+A measure is a duration, a count, or a list of names. A fact that has no amount has no measure. What a related app did is written the same way, one line per fact: "Started engine, which contacted listed AI services", with the measure "OpenAI".
+
 ## Why the rules are built this way
 
 **Every threshold is a duration.** One odd second never decides anything. A browser that shows a one-pixel hidden window for a second and then behaves normally for two hours ends the session as plain AI use.
@@ -98,7 +112,22 @@ Each of these is pinned by a [recorded scenario](scenarios.md) that must keep pa
 
 **The last two minutes are kept second by second; the session is kept as totals.** How long an app hid windows, listened, or reacted is counted for the whole session, which is why a finding outlives the behaviour.
 
-**A quiet app with nothing to keep is forgotten.** An app that shows nothing at all for two minutes, and never did anything that bears on an AI finding, is dropped. If it comes back it is counted afresh, so its time totals start again. An app that hid a window, used the microphone, reacted to input, contacted a listed service or carries a listed name is never dropped during a session.
+**A quiet app with nothing to keep is forgotten.** An app that shows nothing at all for two minutes, and never did anything that bears on an AI finding, is dropped from the verdicts given each second. If it comes back it is counted afresh there, so its time totals start again. An app that hid a window, used the microphone, reacted to input, contacted a listed service or carries a listed name is never dropped during a session. The seconds a forgotten app was used are kept aside, so the report of the session still lists it.
+
+## The session and its report
+
+A session begins when the host says so, with the [invitation](formats.md#the-invitation) it runs under, the time it started, and whether it is a rehearsal. It ends when the host concludes it, with the time it ended and who ended it. The rules never read a clock: everything in between is counted in seconds observed.
+
+Concluding a session produces [the report](formats.md#the-report). It is assembled by the rules from what they counted:
+
+- **Every app seen**, most actively used over the session first, with the seconds it spent in each kind of use and the seconds it used the microphone.
+- **Each finding, held against the policy.** The rules give the same findings whatever the invitation says. The policy only decides whether a finding is within what the interviewer allowed: AI in plain view is within a policy that allows AI, and a tool kept out of sight is never within any. A rehearsal with no invitation has no policy, so nothing in it is within one.
+- **What was not covered**, at any time in the session, with how long it lasted. A second display that was connected for ten minutes of an hour is in the report even if it was unplugged before the end.
+- **The timeline**: which app had focus, in seconds from the start. Consecutive seconds in the same app are one stretch, and seconds with no app in focus are left out.
+
+Two refusals protect the report. A session that was never begun cannot be concluded. And a session is not concluded while the rules are still waiting to learn where an app comes from, because findings are withheld until then and a report written at that moment would silently leave them out; the host answers and concludes again.
+
+Once a session is concluded, the rules keep nothing of it.
 
 ## The list
 
@@ -125,7 +154,7 @@ The list lives in one file, [`signatures.rs`](../core/crates/sapiens-domain/src/
 | Hiding and AI use are "together" within | 5 minutes. Connections are only seen when they open, so a tool in steady use shows up as an occasional new connection |
 | A reaction needs | 15 seconds of each kind to compare, 4 answered bursts, 50% of following seconds, 3 times the baseline |
 | "Just after" input means within | 3 seconds |
-| Hidden windows are described as past ("most recently … ago") after | 60 seconds |
+| Evidence says how long ago hidden windows were last on screen after | 60 seconds |
 | Recent destinations shown per app | 4 |
 
 The source of truth is the code: these are named constants at the top of the files in [`sapiens-domain/src/judge/`](../core/crates/sapiens-domain/src/judge/). If this page and a constant disagree, the constant is right and this page needs fixing.
