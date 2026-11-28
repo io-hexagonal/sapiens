@@ -133,6 +133,28 @@ strong {
   pointer-events: none;
 }
 
+.page.sculpted {
+  padding-bottom: 7rem;
+  isolation: isolate;
+}
+
+.page.sculpted::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(44rem, 70vw);
+  aspect-ratio: 1672 / 941;
+  background: url("backdrop.jpg") center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to left, transparent 30%, #000 72%), linear-gradient(to bottom, transparent, #000 42%);
+  mask-image: linear-gradient(to left, transparent 30%, #000 72%), linear-gradient(to bottom, transparent, #000 42%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transform: scaleX(-1);
+  z-index: -1;
+  pointer-events: none;
+}
+
 .page > * {
   position: relative;
 }
@@ -505,26 +527,6 @@ main h1 {
 .specimen-stage {
   position: relative;
   padding: 4.5rem 0;
-}
-
-.specimen-stage::before {
-  content: "";
-  position: absolute;
-  bottom: -7rem;
-  left: 10%;
-  right: calc(min(-1.5rem, (70rem - 100vw) / 2 - 1.5rem) - 23.5rem);
-  height: 46rem;
-  background: url("backdrop.jpg") left bottom / 100% auto no-repeat;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent), linear-gradient(to bottom, transparent 10%, #000 40%, #000 88%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent), linear-gradient(to bottom, transparent 10%, #000 40%, #000 88%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-}
-
-.product > h2,
-.claims,
-.onward {
-  position: relative;
 }
 
 .specimen .glass {
@@ -1439,13 +1441,6 @@ dialog.glass .glass-content {
 
   .claims > div:last-child {
     border-bottom: 0;
-  }
-
-  .specimen-stage::before {
-    bottom: 0;
-    left: 20%;
-    right: -1.5rem;
-    height: 24rem;
   }
 }
 
