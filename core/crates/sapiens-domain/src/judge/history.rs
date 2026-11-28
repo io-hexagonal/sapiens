@@ -54,6 +54,7 @@ pub(super) struct History {
     /// Seconds in which it reached a listed AI service while showing nothing capture can see.
     pub unseen_ai_seconds: u32,
     pub address_connections: u32,
+    pub ai_connections: u32,
     /// Whether it ever hid a window on screen close in time to contacting a listed AI service.
     pub hid_around_ai_contact: bool,
     /// The second of the session in which it last hid a window on screen.
@@ -112,6 +113,7 @@ impl History {
         self.shown_seconds += u32::from(sample.shown_windows > 0);
         self.listening_seconds += u32::from(sample.recording);
         self.address_connections = self.address_connections.saturating_add(sample.address_connections);
+        self.ai_connections = self.ai_connections.saturating_add(sample.ai_connections);
         self.samples.push(sample);
         keep_newest(&mut self.samples, HISTORY_LENGTH);
     }

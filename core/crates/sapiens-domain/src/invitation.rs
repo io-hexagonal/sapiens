@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+use crate::base64url;
+use crate::format_version::FormatVersion;
+use crate::observation_level::ObservationLevel;
+use crate::policy::Policy;
+use crate::utc_timestamp::UtcTimestamp;
+
+const ID_BYTE_COUNT: usize = 16;
+const MOST_CHARACTERS_SHOWN: usize = 120;
+const FEWEST_MINUTES: u32 = 5;
+const MOST_MINUTES: u32 = 480;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", try_from = "InvitationFields")]
+pub struct Invitation {
+    version: FormatVersion,
+    id: String,
+    company: String,
+    interviewer: String,
+    title: String,
+    starts_at: UtcTimestamp,
+    minutes: u32,
+    policy: Policy,
+    level: ObservationLevel,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InvitationFields {
+    pub version: FormatVersion,
+    pub id: String,
+    pub company: String,
+    pub interviewer: String,
+    pub title: String,
+    pub starts_at: UtcTimestamp,
+    pub minutes: u32,
+    pub policy: Policy,
+    pub level: ObservationLevel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InvalidInvitation {
+    Id,
+    TextLength { field: &'static str },
+    Minutes,
+}
+
+impl fmt::Display for InvalidInvitation {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            InvalidInvitation::Id => {
+                write!(formatter, "id must be {ID_BYTE_COUNT} bytes as base64url without padding")
+            }
+            InvalidInvitation::TextLength { field } => {
+                write!(formatter, "{field} must be 1 to {MOST_CHARACTERS_SHOWN} characters")
+            }
+            InvalidInvitation::Minutes => write!(formatter, "minutes must be {FEWEST_MINUTES} to {MOST_MINUTES}"),
+        }
+    }
+}
+
+impl Invitation {
+    pub fn policy(&self) -> Policy {
+        self.policy
+    }
+
+    pub fn level(&self) -> ObservationLevel {
+        self.level
+    }
+}
+
+impl TryFrom<InvitationFields> for Invitation {
+    type Error = InvalidInvitation;
+
+    fn try_from(fields: InvitationFields) -> Result<Self, Self::Error> {
+        if base64url::decode(&fields.id).is_none_or(|bytes| bytes.len() != ID_BYTE_COUNT) {
+            return Err(InvalidInvitation::Id);
+        }
+        let shown = [("company", &fields.company), ("interviewer", &fields.interviewer), ("title", &fields.title)];
+        for (field, text) in shown {
+            if !(1..=MOST_CHARACTERS_SHOWN).contains(&text.chars().count()) {
+                return Err(InvalidInvitation::TextLength { field });
+            }
+        }
+        if !(FEWEST_MINUTES..=MOST_MINUTES).contains(&fields.minutes) {
+            return Err(InvalidInvitation::Minutes);
+        }
+        Ok(Invitation {
+            version: fields.version,
+            id: fields.id,
+            company: fields.company,
+            interviewer: fields.interviewer,
+            title: fields.title,
+            starts_at: fields.starts_at,
+            minutes: fields.minutes,
+            policy: fields.policy,
+            level: fields.level,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AS_SPECIFIED: &str = r#"{
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "interviewer": "Dana Okafor",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard"
+    }"#;
+
+    fn read(json: &str) -> Result<Invitation, String> {
+        serde_json::from_str(json).map_err(|refusal| refusal.to_string())
+    }
+
+    fn with(field: &str, value: &serde_json::Value) -> Result<Invitation, String> {
+        let mut invitation: serde_json::Value = serde_json::from_str(AS_SPECIFIED).unwrap();
+        invitation[field] = value.clone();
+        read(&invitation.to_string())
+    }
+
+    fn text_of_length(characters: usize) -> serde_json::Value {
+        "é".repeat(characters).into()
+    }
+
+    #[test]
+    fn the_invitation_in_the_specification_is_read_and_written_back_field_for_field() {
+        let invitation = read(AS_SPECIFIED).unwrap();
+        assert_eq!(invitation.policy(), Policy::NotAllowed);
+        assert_eq!(invitation.level(), ObservationLevel::Standard);
+        let written = serde_json::to_value(&invitation).unwrap();
+        assert_eq!(written, serde_json::from_str::<serde_json::Value>(AS_SPECIFIED).unwrap());
+    }
+
+    #[test]
+    fn a_version_other_than_one_is_refused() {
+        assert!(with("version", &2.into()).unwrap_err().contains("version 2 is not known"));
+        assert!(with("version", &0.into()).is_err());
+    }
+
+    #[test]
+    fn a_field_the_format_does_not_have_is_refused() {
+        assert!(with("recordScreen", &true.into()).unwrap_err().contains("recordScreen"));
+    }
+
+    #[test]
+    fn a_missing_field_is_refused_and_no_field_has_a_default() {
+        let all: serde_json::Value = serde_json::from_str(AS_SPECIFIED).unwrap();
+        for field in all.as_object().unwrap().keys() {
+            let mut without = all.clone();
+            without.as_object_mut().unwrap().remove(field);
+            assert!(read(&without.to_string()).unwrap_err().contains(field.as_str()), "{field}");
+        }
+    }
+
+    #[test]
+    fn the_id_is_sixteen_bytes_as_base64url_without_padding() {
+        assert!(with("id", &"q3J8m0Yw2bq1sVfXkT9cUA".into()).is_ok());
+        let refused = [
+            "",
+            "q3J8m0Yw2bq1sVfXkT9c",
+            "q3J8m0Yw2bq1sVfXkT9cUAAA",
+            "q3J8m0Yw2bq1sVfXkT9cUA==",
+            "q3J8m0Yw2bq1sVfXkT9cU+",
+        ];
+        for id in refused {
+            assert!(with("id", &id.into()).unwrap_err().contains("id must be 16 bytes"), "{id}");
+        }
+    }
+
+    #[test]
+    fn what_is_shown_to_the_candidate_is_1_to_120_characters() {
+        for field in ["company", "interviewer", "title"] {
+            assert!(with(field, &text_of_length(1)).is_ok(), "{field}");
+            assert!(with(field, &text_of_length(120)).is_ok(), "{field}");
+            let too_short = with(field, &text_of_length(0)).unwrap_err();
+            assert!(too_short.contains(&format!("{field} must be 1 to 120 characters")), "{too_short}");
+            assert!(with(field, &text_of_length(121)).is_err(), "{field}");
+        }
+    }
+
+    #[test]
+    fn the_session_may_run_5_to_480_minutes() {
+        assert!(with("minutes", &5.into()).is_ok());
+        assert!(with("minutes", &480.into()).is_ok());
+        assert!(with("minutes", &4.into()).unwrap_err().contains("minutes must be 5 to 480"));
+        assert!(with("minutes", &481.into()).is_err());
+        assert!(with("minutes", &(-45).into()).is_err());
+    }
+
+    #[test]
+    fn the_start_is_a_time_in_utc() {
+        assert!(with("startsAt", &"2026-12-04T10:00:00+01:00".into()).unwrap_err().contains("not a time in UTC"));
+    }
+
+    #[test]
+    fn the_policy_and_the_level_are_chosen_from_the_named_values() {
+        for policy in ["notAllowed", "allowedIfDisclosed", "allowed"] {
+            assert!(with("policy", &policy.into()).is_ok(), "{policy}");
+        }
+        assert!(with("policy", &"".into()).is_err());
+        assert!(with("policy", &serde_json::Value::Null).is_err());
+        assert_eq!(with("level", &"full".into()).unwrap().level(), ObservationLevel::Full);
+        assert!(with("level", &"maximum".into()).is_err());
+    }
+}

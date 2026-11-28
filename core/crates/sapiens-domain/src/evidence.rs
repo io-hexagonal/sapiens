@@ -4,6 +4,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::blind_spot::BlindSpot;
+use crate::evidence_line::EvidenceLine;
+
 /// How an app is being used, judged from its surfaces over the last minute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,12 +70,11 @@ impl Level {
 pub struct AiFinding {
     pub level: Level,
     pub label: String,
-    /// The dots that were connected, one per line.
-    pub evidence: Vec<String>,
+    pub evidence: Vec<EvidenceLine>,
 }
 
 impl AiFinding {
-    pub(crate) fn new(level: Level, evidence: Vec<String>) -> Self {
+    pub(crate) fn new(level: Level, evidence: Vec<EvidenceLine>) -> Self {
         AiFinding { level, label: level.label().to_string(), evidence }
     }
 }
@@ -154,8 +156,7 @@ impl Provenance {
 pub struct Report {
     /// Every app, most actively used first.
     pub apps: Vec<AppEvidence>,
-    /// What this machine or this session keeps out of view.
-    pub notes: Vec<String>,
+    pub not_covered: Vec<BlindSpot>,
     /// Apps the judge needs to know the origin of. While this list is not empty, no AI
     /// verdict is given for any app: one app's origin can change how another is judged, so
     /// nothing is guessed. Supply their provenance and ask again.

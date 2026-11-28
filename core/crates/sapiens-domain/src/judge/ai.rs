@@ -22,11 +22,11 @@
 //! are not withdrawn when an app goes quiet or quits: the evidence says how long ago it was.
 
 use crate::evidence::{short_duration, AiFinding, Level, Provenance, Signature};
+use crate::evidence_line::EvidenceLine;
 use crate::signatures::ServiceKind;
 
 use super::family::{Relative, Tie};
 use super::history::History;
-use super::wording::plural;
 
 /// Seconds of windows hidden from capture before hiding counts.
 const HIDING_HOLD: u32 = 10;
@@ -53,6 +53,13 @@ pub(super) struct Session<'a> {
     pub now: u64,
     /// The programs seen this session that run AI models on this computer.
     pub local_runtimes: &'a [&'a str],
+    pub read: Read,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Read {
+    WhileTheSessionRuns,
+    AfterTheSessionEnded,
 }
 
 /// The answers to the three questions for one app.
@@ -129,150 +136,168 @@ fn verdict(subject: &Subject) -> Option<(Level, Option<Reason>)> {
 /// Judges one app whose origin is known. `None` means there is nothing to report.
 pub(super) fn judge(subject: &Subject, session: &Session) -> Option<AiFinding> {
     let (level, reason) = verdict(subject)?;
-    let mut evidence = what_was_seen(subject.seen, session.now);
-    evidence.extend(subject.relatives.iter().map(what_a_relative_did));
+    let mut evidence = what_was_seen(subject.seen, session);
+    evidence.extend(subject.relatives.iter().flat_map(what_a_relative_did));
     if subject.relatives.iter().all(|relative| relative.tie != Tie::StartedIt) {
-        evidence.extend(subject.origin.launcher.as_ref().map(|launcher| format!("Was started by {launcher}.")));
+        let launcher = subject.origin.launcher.as_ref();
+        evidence.extend(launcher.map(|launcher| EvidenceLine::stating(format!("Was started by {launcher}"))));
     }
     if reason == Some(Reason::NoAiSeen) {
         evidence.extend(why_no_ai_was_seen(subject.seen, session.local_runtimes));
     }
     if level != Level::AiUse {
-        evidence.extend(where_it_comes_from(subject.origin));
+        evidence.extend(where_it_comes_from(subject.origin, session.read));
     }
     Some(AiFinding::new(level, evidence))
 }
 
-/// What this app itself was seen doing, one line each. Only what was observed, in the past
-/// tense, with how long it lasted.
-fn what_was_seen(seen: &History, now: u64) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
+fn what_was_seen(seen: &History, session: &Session) -> Vec<EvidenceLine> {
+    let mut lines: Vec<EvidenceLine> = Vec::new();
     if seen.is_named_assistant {
-        lines.push("Its name is that of a known interview assistant.".into());
+        lines.push(EvidenceLine::stating("Carried the name of a known interview assistant"));
     }
     if seen.is_named_local_runtime {
-        lines.push(
-            "Its name is that of a program that runs AI models on this computer, where answers need no connection to \
-             a listed service."
-                .into(),
-        );
+        lines.push(EvidenceLine::stating(
+            "Carried the name of a program that runs AI models on this computer, where answers need no connection \
+             to a listed service",
+        ));
     }
     if !seen.ai_services.is_empty() {
-        let names = service_names(seen, |_| true);
-        let recent = seen.recent().iter().map(|sample| sample.ai_connections).fold(0, u32::saturating_add);
-        lines.push(match recent {
-            0 => format!("Contacted listed AI services this session: {names}."),
-            recent => format!(
-                "Contacted listed AI services this session: {names} ({recent} connection{} in the last minute).",
-                plural(recent)
-            ),
-        });
+        lines.push(EvidenceLine::stating("Contacted listed AI services").measured(service_names(seen, |_| true)));
+        lines.extend(how_many_connections_it_opened(seen, session.read));
     }
     if seen.hidden_on_screen_seconds > 0 {
-        let duration = short_duration(seen.hidden_on_screen_seconds);
-        let ago = seen.last_hidden_at.map_or(0, |at| now.saturating_sub(at));
-        lines.push(if ago > A_WHILE_AGO {
-            let ago = short_duration(u32::try_from(ago).unwrap_or(u32::MAX));
-            format!("Had windows that screen capture cannot see for {duration} this session, most recently {ago} ago.")
-        } else {
-            format!("Had windows that screen capture cannot see for {duration} this session.")
-        });
+        let line = EvidenceLine::stating("Had windows that screen capture cannot see");
+        lines.push(line.lasting(seen.hidden_on_screen_seconds));
+        lines.extend(when_it_last_hid_on_screen(seen, session));
     }
     if seen.hidden_off_screen_seconds > 0 {
-        let duration = short_duration(seen.hidden_off_screen_seconds);
-        lines.push(format!(
-            "Has windows that screen capture cannot see which were not on screen ({duration} this session)."
-        ));
+        let line = EvidenceLine::stating("Had windows that screen capture cannot see which were not on screen");
+        lines.push(line.lasting(seen.hidden_off_screen_seconds));
     }
     if seen.unseen_ai_seconds > 0 && seen.shown_seconds == 0 {
-        lines.push("No window of its own that capture can see was on screen while it was watched.".into());
+        lines.push(EvidenceLine::stating("Had no window of its own on screen that screen capture can see"));
     }
     if seen.listening_seconds > 0 {
-        let duration = short_duration(seen.listening_seconds);
-        let speech = service_names(seen, |kind| kind == ServiceKind::Speech);
-        lines.push(if speech.is_empty() {
-            format!("Used the microphone for {duration} this session.")
-        } else {
-            format!("Used the microphone for {duration} and contacted a speech-to-text service ({speech}).")
-        });
+        lines.extend(how_it_listened(seen));
     }
     if seen.reacting_seconds >= REACTION_HOLD {
-        let duration = short_duration(seen.reacting_seconds);
-        lines.push(format!(
-            "For {duration} of this session its activity rose just after you typed or clicked in other apps."
-        ));
+        let line = EvidenceLine::stating("Its activity rose just after typing or clicking in other apps");
+        lines.push(line.lasting(seen.reacting_seconds));
     }
     lines
 }
 
-/// One line about an app that started this one or was started by it.
-fn what_a_relative_did(relative: &Relative) -> String {
-    let (name, seen) = (relative.name, relative.seen);
+fn how_many_connections_it_opened(seen: &History, read: Read) -> Option<EvidenceLine> {
+    let line = EvidenceLine::stating("Opened connections to listed AI services");
+    match read {
+        Read::WhileTheSessionRuns => {
+            let in_the_last_minute =
+                seen.recent().iter().map(|sample| sample.ai_connections).fold(0, u32::saturating_add);
+            (in_the_last_minute > 0).then(|| line.measured(format!("{in_the_last_minute} in the last minute")))
+        }
+        Read::AfterTheSessionEnded => (seen.ai_connections > 0).then(|| line.counted(seen.ai_connections)),
+    }
+}
+
+fn when_it_last_hid_on_screen(seen: &History, session: &Session) -> Option<EvidenceLine> {
+    let seconds_since = seen.last_hidden_at.map_or(0, |at| session.now.saturating_sub(at));
+    if seconds_since <= A_WHILE_AGO {
+        return None;
+    }
+    let how_long = short_duration(u32::try_from(seconds_since).unwrap_or(u32::MAX));
+    let counted_back_from = match session.read {
+        Read::WhileTheSessionRuns => "ago",
+        Read::AfterTheSessionEnded => "before the end",
+    };
+    let line = EvidenceLine::stating("Windows that screen capture cannot see were last on screen");
+    Some(line.measured(format!("{how_long} {counted_back_from}")))
+}
+
+fn how_it_listened(seen: &History) -> Vec<EvidenceLine> {
+    let speech_services = service_names(seen, |kind| kind == ServiceKind::Speech);
+    if speech_services.is_empty() {
+        return vec![EvidenceLine::stating("Used the microphone").lasting(seen.listening_seconds)];
+    }
+    vec![
+        EvidenceLine::stating("Used the microphone, and contacted a speech-to-text service")
+            .lasting(seen.listening_seconds),
+        EvidenceLine::stating("Contacted listed speech-to-text services").measured(speech_services),
+    ]
+}
+
+fn what_a_relative_did(relative: &Relative) -> Vec<EvidenceLine> {
+    let tie = match relative.tie {
+        Tie::StartedIt => format!("Was started by {}", relative.name),
+        Tie::StartedByIt => format!("Started {}", relative.name),
+    };
+    let deeds = what_bears_on_ai_in(relative.seen);
+    if deeds.is_empty() {
+        return vec![EvidenceLine::stating(tie)];
+    }
+    deeds
+        .into_iter()
+        .map(|deed| EvidenceLine { seen: format!("{tie}, which {}", deed.seen), measure: deed.measure })
+        .collect()
+}
+
+fn what_bears_on_ai_in(seen: &History) -> Vec<EvidenceLine> {
     let traits = Traits::of(seen);
-    let mut did: Vec<String> = Vec::new();
+    let mut deeds: Vec<EvidenceLine> = Vec::new();
     if seen.is_named_assistant {
-        did.push("is named like a known interview assistant".into());
+        deeds.push(EvidenceLine::stating("carried the name of a known interview assistant"));
     }
     if seen.is_named_local_runtime {
-        did.push("is named like a program that runs AI models on this computer".into());
+        deeds.push(EvidenceLine::stating("carried the name of a program that runs AI models on this computer"));
     }
     if !seen.ai_services.is_empty() {
-        did.push(format!("contacted listed AI services ({})", service_names(seen, |_| true)));
+        deeds.push(EvidenceLine::stating("contacted listed AI services").measured(service_names(seen, |_| true)));
     }
     if traits.hides_on_screen {
-        did.push("had windows that screen capture cannot see".into());
+        let deed = EvidenceLine::stating("had windows that screen capture cannot see");
+        deeds.push(deed.lasting(seen.hidden_on_screen_seconds));
     }
     if traits.listens {
-        did.push("used the microphone".into());
+        deeds.push(EvidenceLine::stating("used the microphone").lasting(seen.listening_seconds));
     }
-    let tie = match relative.tie {
-        Tie::StartedIt => format!("Was started by {name}"),
-        Tie::StartedByIt => format!("Started {name}"),
-    };
-    if did.is_empty() {
-        format!("{tie}.")
-    } else {
-        format!("{tie}, which {}.", did.join(" and "))
-    }
+    deeds
 }
 
-/// What can and cannot be said when an app hides and follows along but no AI was seen.
-fn why_no_ai_was_seen(seen: &History, local_runtimes: &[&str]) -> Vec<String> {
-    let mut lines = vec!["No listed AI service was seen. It may use one that is not listed or a model on this \
-                          computer, or have nothing to do with AI."
-        .to_string()];
+fn why_no_ai_was_seen(seen: &History, local_runtimes: &[&str]) -> Vec<EvidenceLine> {
+    let mut lines = vec![EvidenceLine::stating(
+        "No listed AI service was seen; it may use one that is not listed or a model on this computer, or have \
+         nothing to do with AI",
+    )];
     if seen.address_connections > 0 {
-        lines.push(format!(
-            "Made {} connection{} to bare addresses, which have no name to check against the list.",
-            seen.address_connections,
-            plural(seen.address_connections)
-        ));
+        let line =
+            EvidenceLine::stating("Made connections to bare addresses, which have no name to check against the list");
+        lines.push(line.counted(seen.address_connections));
     }
     if !local_runtimes.is_empty() {
-        lines.push(format!(
-            "A program that runs AI models on this computer was open this session: {}.",
-            local_runtimes.join(", ")
-        ));
+        let line = EvidenceLine::stating("A program that runs AI models on this computer was open");
+        lines.push(line.measured(local_runtimes.join(", ")));
     }
     lines
 }
 
-/// Who made it and where it runs from, when that is out of the ordinary. An origin that
-/// could not be read says nothing.
-fn where_it_comes_from(origin: &Provenance) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
+fn where_it_comes_from(origin: &Provenance, read: Read) -> Vec<EvidenceLine> {
+    let mut lines: Vec<EvidenceLine> = Vec::new();
     match origin.signature {
-        Signature::Unsigned => lines.push("Not signed by any developer.".into()),
-        Signature::SelfSigned => {
-            lines.push("Signed without a developer identity, as a program built on this computer would be.".into());
-        }
+        Signature::Unsigned => lines.push(EvidenceLine::stating("Not signed by any developer")),
+        Signature::SelfSigned => lines.push(EvidenceLine::stating(
+            "Signed without a developer identity, as a program built on this computer would be",
+        )),
         Signature::Developer | Signature::Unknown => {}
     }
     if origin.is_in_unusual_place && !origin.location.is_empty() {
-        lines.push(format!("Runs from outside the usual app folders: {}.", origin.location));
+        let line = EvidenceLine::stating("Ran from outside the usual app folders");
+        lines.push(match read {
+            Read::WhileTheSessionRuns => line.measured(origin.location.clone()),
+            Read::AfterTheSessionEnded => line,
+        });
     }
     if origin.has_name_twin {
-        lines.push("Another app with the same name runs from a different place.".into());
+        lines.push(EvidenceLine::stating("Another app with the same name ran from a different place"));
     }
     lines
 }
@@ -351,7 +376,7 @@ mod tests {
 
     fn judged_with(recorder: &Recorder, origin: &Provenance, relatives: &[Relative]) -> Option<AiFinding> {
         let subject = Subject { seen: &recorder.history, origin, relatives };
-        judge(&subject, &Session { now: recorder.now, local_runtimes: &[] })
+        judge(&subject, &Session { now: recorder.now, local_runtimes: &[], read: Read::WhileTheSessionRuns })
     }
 
     fn judged(recorder: &Recorder) -> Option<AiFinding> {
@@ -360,6 +385,10 @@ mod tests {
 
     fn level(recorder: &Recorder) -> Option<Level> {
         judged(recorder).map(|finding| finding.level)
+    }
+
+    fn fact(seen: &str) -> EvidenceLine {
+        EvidenceLine::stating(seen)
     }
 
     // Plain use.
@@ -372,7 +401,10 @@ mod tests {
         assert_eq!(finding.label, "Uses AI services");
         assert_eq!(
             finding.evidence,
-            ["Contacted listed AI services this session: OpenAI (1 connection in the last minute)."]
+            [
+                fact("Contacted listed AI services").measured("OpenAI"),
+                fact("Opened connections to listed AI services").measured("1 in the last minute"),
+            ]
         );
     }
 
@@ -391,9 +423,7 @@ mod tests {
         let finding = judged(&app).unwrap();
         assert_eq!(finding.level, Level::HiddenAssistant);
         assert_eq!(finding.label, "Likely hidden AI assistant");
-        assert!(finding
-            .evidence
-            .contains(&"Had windows that screen capture cannot see for 10s this session.".to_string()));
+        assert!(finding.evidence.contains(&fact("Had windows that screen capture cannot see").measured("10s")));
     }
 
     #[test]
@@ -423,10 +453,13 @@ mod tests {
     fn a_named_assistant_in_plain_view_is_reported_as_ai_use_with_its_name_as_the_evidence() {
         let finding = judged(&Recorder::named("Cluely").then(5, &shown())).unwrap();
         assert_eq!(finding.level, Level::AiUse);
-        assert_eq!(finding.evidence, ["Its name is that of a known interview assistant."]);
+        assert_eq!(finding.evidence, [fact("Carried the name of a known interview assistant")]);
         let finding = judged(&Recorder::named("ollama").then(5, &quiet())).unwrap();
         assert_eq!(finding.level, Level::AiUse);
-        assert!(finding.evidence[0].starts_with("Its name is that of a program that runs AI models on this computer"));
+        assert!(finding.evidence[0]
+            .seen
+            .starts_with("Carried the name of a program that runs AI models on this computer"));
+        assert_eq!(finding.evidence[0].measure, None);
     }
 
     #[test]
@@ -437,17 +470,22 @@ mod tests {
         assert_eq!(
             finding.evidence,
             [
-                "Contacted listed AI services this session: OpenAI.",
-                "Had windows that screen capture cannot see for 20s this session, most recently 1h 05m ago.",
-                "No window of its own that capture can see was on screen while it was watched.",
+                fact("Contacted listed AI services").measured("OpenAI"),
+                fact("Had windows that screen capture cannot see").measured("20s"),
+                fact("Windows that screen capture cannot see were last on screen").measured("1h 05m ago"),
+                fact("Had no window of its own on screen that screen capture can see"),
             ]
         );
     }
 
     #[test]
     fn hidden_windows_seen_within_the_last_minute_are_not_described_as_past() {
-        let app = Recorder::default().contacting("api.openai.com").then(20, &hiding()).then(60, &quiet());
-        assert!(judged(&app).unwrap().evidence[1].ends_with("for 20s this session."));
+        let hid_then_went_quiet_for =
+            |seconds| Recorder::default().contacting("api.openai.com").then(20, &hiding()).then(seconds, &quiet());
+        let says_when =
+            |app: &Recorder| judged(app).unwrap().evidence.iter().any(|line| line.seen.contains("were last on screen"));
+        assert!(!says_when(&hid_then_went_quiet_for(60)));
+        assert!(says_when(&hid_then_went_quiet_for(61)));
     }
 
     // One level down.
@@ -459,9 +497,9 @@ mod tests {
         let finding = judged(&app).unwrap();
         assert_eq!(finding.level, Level::Suspected);
         assert_eq!(finding.label, "Worth a closer look");
-        assert!(finding.evidence.contains(
-            &"Has windows that screen capture cannot see which were not on screen (10s this session).".to_string()
-        ));
+        assert!(finding
+            .evidence
+            .contains(&fact("Had windows that screen capture cannot see which were not on screen").measured("10s")));
         let briefly = Recorder::default().contacting("claude.ai").then(HIDING_HOLD - 1, &kept);
         assert_eq!(level(&briefly), Some(Level::AiUse));
     }
@@ -474,9 +512,11 @@ mod tests {
         assert_eq!(
             finding.evidence,
             [
-                "Contacted listed AI services this session: Deepgram (1 connection in the last minute).",
-                "No window of its own that capture can see was on screen while it was watched.",
-                "Used the microphone for 10s and contacted a speech-to-text service (Deepgram).",
+                fact("Contacted listed AI services").measured("Deepgram"),
+                fact("Opened connections to listed AI services").measured("1 in the last minute"),
+                fact("Had no window of its own on screen that screen capture can see"),
+                fact("Used the microphone, and contacted a speech-to-text service").measured("10s"),
+                fact("Contacted listed speech-to-text services").measured("Deepgram"),
             ]
         );
     }
@@ -491,7 +531,7 @@ mod tests {
         let started = Provenance { launcher: Some("Terminal".into()), ..Provenance::default() };
         let finding = judged_with(&hidden_helper, &started, &[]).unwrap();
         assert_eq!(finding.level, Level::AiUse);
-        assert_eq!(finding.evidence.last().unwrap(), "Was started by Terminal.");
+        assert_eq!(finding.evidence.last().unwrap(), &fact("Was started by Terminal"));
 
         let silent = Recorder::default().contacting("api.deepgram.com").then(LISTENING_HOLD - 1, &listening());
         assert_eq!(level(&silent), Some(Level::AiUse));
@@ -506,7 +546,7 @@ mod tests {
         assert_eq!(finding.level, Level::Suspected);
         assert_eq!(
             finding.evidence.last().unwrap(),
-            "For 30s of this session its activity rose just after you typed or clicked in other apps."
+            &fact("Its activity rose just after typing or clicking in other apps").measured("30s")
         );
     }
 
@@ -526,11 +566,13 @@ mod tests {
         assert_eq!(
             finding.evidence,
             [
-                "Had windows that screen capture cannot see for 30s this session.",
-                "Used the microphone for 30s this session.",
-                "No listed AI service was seen. It may use one that is not listed or a model on this computer, or have \
-                 nothing to do with AI.",
-                "Not signed by any developer.",
+                fact("Had windows that screen capture cannot see").measured("30s"),
+                fact("Used the microphone").measured("30s"),
+                fact(
+                    "No listed AI service was seen; it may use one that is not listed or a model on this computer, \
+                     or have nothing to do with AI"
+                ),
+                fact("Not signed by any developer"),
             ]
         );
     }
@@ -554,22 +596,23 @@ mod tests {
         let sample = Sample { recording: true, address_connections: 2, ..hiding() };
         let app = Recorder::default().then(FOLLOWING_HOLD, &sample);
         let subject = Subject { seen: &app.history, origin: &unsigned(), relatives: &[] };
-        let finding = judge(&subject, &Session { now: app.now, local_runtimes: &["LM Studio", "ollama"] }).unwrap();
-        assert!(finding.evidence.contains(
-            &"Made 60 connections to bare addresses, which have no name to check against the list.".to_string()
-        ));
-        assert!(finding.evidence.contains(
-            &"A program that runs AI models on this computer was open this session: LM Studio, ollama.".to_string()
-        ));
+        let finding = judge(
+            &subject,
+            &Session { now: app.now, local_runtimes: &["LM Studio", "ollama"], read: Read::WhileTheSessionRuns },
+        )
+        .unwrap();
+        let bare_addresses = fact("Made connections to bare addresses, which have no name to check against the list");
+        assert!(finding.evidence.contains(&bare_addresses.clone().measured("60")));
+        assert!(finding
+            .evidence
+            .contains(&fact("A program that runs AI models on this computer was open").measured("LM Studio, ollama")));
 
         let one = Recorder::default()
             .then(1, &Sample { address_connections: 1, ..Sample::default() })
             .then(FOLLOWING_HOLD, &Sample { recording: true, ..hiding() });
         let lines = judged_with(&one, &unsigned(), &[]).unwrap().evidence;
-        assert!(lines.contains(
-            &"Made 1 connection to bare addresses, which have no name to check against the list.".to_string()
-        ));
-        assert!(!lines.iter().any(|line| line.contains("was open this session")));
+        assert!(lines.contains(&bare_addresses.measured("1")));
+        assert!(!lines.iter().any(|line| line.seen.contains("was open")));
     }
 
     // Relatives.
@@ -583,16 +626,19 @@ mod tests {
         let children = [Relative { name: "engine", tie: Tie::StartedByIt, seen: &engine.history }];
         let finding = judged_with(&overlay, &Provenance::default(), &children).unwrap();
         assert_eq!(finding.level, Level::HiddenAssistant);
-        assert_eq!(finding.evidence.last().unwrap(), "Started engine, which contacted listed AI services (OpenAI).");
+        assert_eq!(
+            finding.evidence.last().unwrap(),
+            &fact("Started engine, which contacted listed AI services").measured("OpenAI")
+        );
 
         let parent = [Relative { name: "Overlay", tie: Tie::StartedIt, seen: &overlay.history }];
         let finding = judged_with(&engine, &engine_origin, &parent).unwrap();
         assert_eq!(finding.level, Level::HiddenAssistant);
         assert_eq!(
             finding.evidence.last().unwrap(),
-            "Was started by Overlay, which had windows that screen capture cannot see."
+            &fact("Was started by Overlay, which had windows that screen capture cannot see").measured("10s")
         );
-        assert!(!finding.evidence.iter().any(|line| line == "Was started by Overlay."), "said once, not twice");
+        assert!(!finding.evidence.contains(&fact("Was started by Overlay")), "said once, not twice");
     }
 
     #[test]
@@ -602,7 +648,7 @@ mod tests {
         let starter = [Relative { name: "Overlay", tie: Tie::StartedIt, seen: &overlay.history }];
         let finding = judged_with(&engine, &Provenance::default(), &starter).unwrap();
         assert_eq!(finding.level, Level::AiUse);
-        assert_eq!(finding.evidence.last().unwrap(), "Was started by Overlay.");
+        assert_eq!(finding.evidence.last().unwrap(), &fact("Was started by Overlay"));
     }
 
     #[test]
@@ -613,22 +659,26 @@ mod tests {
         assert_eq!(judged_with(&overlay, &Provenance::default(), &started).map(|finding| finding.level), None);
         let finding = judged_with(&overlay, &unsigned(), &started).unwrap();
         assert_eq!(finding.level, Level::Suspected);
-        assert!(finding.evidence.contains(&"Started ears, which used the microphone.".to_string()));
+        assert!(finding.evidence.contains(&fact("Started ears, which used the microphone").measured("10s")));
     }
 
     #[test]
     fn a_relative_is_described_by_everything_it_did() {
         let mut relative = Recorder::named("ollama").then(HIDING_HOLD, &Sample { recording: true, ..hiding() });
         relative.history.remember_destinations(&["claude.ai".to_string()]);
-        let line = what_a_relative_did(&Relative { name: "ollama", tie: Tie::StartedByIt, seen: &relative.history });
+        let lines = what_a_relative_did(&Relative { name: "ollama", tie: Tie::StartedByIt, seen: &relative.history });
         assert_eq!(
-            line,
-            "Started ollama, which is named like a program that runs AI models on this computer and contacted listed \
-             AI services (Anthropic) and had windows that screen capture cannot see and used the microphone."
+            lines,
+            [
+                fact("Started ollama, which carried the name of a program that runs AI models on this computer"),
+                fact("Started ollama, which contacted listed AI services").measured("Anthropic"),
+                fact("Started ollama, which had windows that screen capture cannot see").measured("10s"),
+                fact("Started ollama, which used the microphone").measured("10s"),
+            ]
         );
         let assistant = Recorder::named("Cluely");
-        let line = what_a_relative_did(&Relative { name: "Cluely", tie: Tie::StartedIt, seen: &assistant.history });
-        assert_eq!(line, "Was started by Cluely, which is named like a known interview assistant.");
+        let lines = what_a_relative_did(&Relative { name: "Cluely", tie: Tie::StartedIt, seen: &assistant.history });
+        assert_eq!(lines, [fact("Was started by Cluely, which carried the name of a known interview assistant")]);
     }
 
     // Where it comes from.
@@ -636,16 +686,13 @@ mod tests {
     #[test]
     fn an_unusual_origin_is_spelled_out_and_an_unknown_one_says_nothing() {
         let app = Recorder::default().contacting("api.openai.com").then(HIDING_HOLD, &hiding());
-        let lines = |origin: Provenance| judged_with(&app, &origin, &[]).unwrap().evidence[3..].to_vec();
-        assert_eq!(lines(Provenance::default()), Vec::<String>::new());
-        assert_eq!(
-            lines(Provenance { signature: Signature::Developer, ..Provenance::default() }),
-            Vec::<String>::new()
-        );
-        assert_eq!(lines(unsigned()), ["Not signed by any developer."]);
+        let lines = |origin: Provenance| judged_with(&app, &origin, &[]).unwrap().evidence[4..].to_vec();
+        assert_eq!(lines(Provenance::default()), []);
+        assert_eq!(lines(Provenance { signature: Signature::Developer, ..Provenance::default() }), []);
+        assert_eq!(lines(unsigned()), [fact("Not signed by any developer")]);
         assert_eq!(
             lines(Provenance { signature: Signature::SelfSigned, ..Provenance::default() }),
-            ["Signed without a developer identity, as a program built on this computer would be."]
+            [fact("Signed without a developer identity, as a program built on this computer would be")]
         );
         assert_eq!(
             lines(Provenance {
@@ -655,21 +702,18 @@ mod tests {
                 ..Provenance::default()
             }),
             [
-                "Runs from outside the usual app folders: ~/Downloads/App.app.",
-                "Another app with the same name runs from a different place."
+                fact("Ran from outside the usual app folders").measured("~/Downloads/App.app"),
+                fact("Another app with the same name ran from a different place"),
             ]
         );
-        assert_eq!(
-            lines(Provenance { is_in_unusual_place: true, ..Provenance::default() }),
-            Vec::<String>::new(),
-            "no place to name"
-        );
+        assert_eq!(lines(Provenance { is_in_unusual_place: true, ..Provenance::default() }), [], "no place to name");
     }
 
     #[test]
     fn where_an_app_comes_from_is_not_held_against_plain_ai_use() {
         let app = Recorder::default().then(5, &shown()).contacting("chatgpt.com");
-        assert_eq!(judged_with(&app, &unsigned(), &[]).unwrap().evidence.len(), 1);
+        let evidence = judged_with(&app, &unsigned(), &[]).unwrap().evidence;
+        assert!(!evidence.iter().any(|line| line.seen.contains("igned")), "{evidence:?}");
     }
 
     #[test]
@@ -679,8 +723,14 @@ mod tests {
             .contacting("api.openai.com")
             .contacting("api.anthropic.com")
             .then(60, &shown());
-        assert_eq!(judged(&app).unwrap().evidence, ["Contacted listed AI services this session: OpenAI, Anthropic."]);
+        assert_eq!(
+            judged(&app).unwrap().evidence,
+            [fact("Contacted listed AI services").measured("OpenAI, Anthropic")]
+        );
         let busy = Recorder::default().then(1, &shown()).contacting("api.openai.com").contacting("api.openai.com");
-        assert!(judged(&busy).unwrap().evidence[0].ends_with("(2 connections in the last minute)."));
+        assert_eq!(
+            judged(&busy).unwrap().evidence[1],
+            fact("Opened connections to listed AI services").measured("2 in the last minute")
+        );
     }
 }

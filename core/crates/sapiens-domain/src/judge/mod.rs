@@ -20,30 +20,36 @@
 //! * [`reaction`]: does its activity follow the user's input?
 //! * [`family`]: which apps started which?
 //! * [`ai`]: does it look like AI tooling, and how sure are we?
-//! * [`notes`]: what could not be seen at all?
+//! * [`blind_spots`]: what could not be seen at all?
 //!
 //! Apps are told apart by name, as the host reports it. Two different programs that share a
 //! name share a record; a host that can tell them apart should give them different names.
 
 mod ai;
+mod blind_spots;
+mod conclusion;
 mod family;
 mod history;
 mod input;
-mod notes;
 mod reaction;
 mod sample;
 mod standing;
+mod timeline;
 mod usage;
 mod wording;
 
 use std::collections::BTreeMap;
 
 use crate::evidence::{AiFinding, AppEvidence, Assessment, Provenance, Report, TotalSeconds};
+use crate::session_opening::SessionOpening;
 use crate::snapshot::{SecondSnapshot, SessionContext};
+
+use blind_spots::BlindSpots;
 
 use history::{keep_newest, History, HISTORY_LENGTH};
 use input::InputSecond;
 use sample::Sample;
+use timeline::FocusTimeline;
 
 /// Keeps the history of a session and judges it. Create one per session, or call [`reset`](Self::reset).
 #[derive(Debug, Default)]
@@ -53,10 +59,12 @@ pub struct EvidenceJudge {
     input: Vec<InputSecond>,
     /// Where apps come from, as far as the host has said. Kept only for apps that are asked about.
     origins: BTreeMap<String, Provenance>,
-    context: SessionContext,
-    is_network_visible: bool,
     /// How many seconds have been observed this session.
     now: u64,
+    blind_spots: BlindSpots,
+    timeline: FocusTimeline,
+    seconds_by_assessment_of_forgotten_apps: BTreeMap<String, BTreeMap<Assessment, u32>>,
+    opening: Option<SessionOpening>,
 }
 
 impl EvidenceJudge {
@@ -74,8 +82,8 @@ impl EvidenceJudge {
     /// When the report lists apps under `wants_origin`, every AI verdict is being withheld
     /// until [`learn`](Self::learn) says where those apps come from.
     pub fn observe(&mut self, snapshot: &SecondSnapshot, context: &SessionContext) -> Report {
-        self.context = context.clone();
-        self.is_network_visible = snapshot.is_network_visible;
+        self.blind_spots.record(context, snapshot.is_network_visible);
+        self.timeline.record(snapshot.focused_app.as_deref(), self.now);
         self.now = self.now.saturating_add(1);
         self.record(snapshot);
         self.report()
@@ -112,7 +120,7 @@ impl EvidenceJudge {
             }
             history.is_bundled |= snapshot.bundled_apps.contains(app);
         }
-        self.history.retain(|_, history| !history.is_forgettable());
+        self.forget_quiet_apps_keeping_their_seconds();
         self.origins.retain(|app, _| self.history.contains_key(app));
 
         for (app, history) in &mut self.history {
@@ -122,30 +130,26 @@ impl EvidenceJudge {
         }
     }
 
-    /// The verdicts as they stand. Reads the history without changing it.
-    fn report(&self) -> Report {
-        // One app's origin can change how another is judged (it may have started it), so
-        // no AI verdict is given until every app that bears on one has a known origin.
-        let wants_origin: Vec<String> = self
-            .history
-            .iter()
-            .filter(|(app, history)| history.bears_on_ai() && !self.origins.contains_key(*app))
-            .map(|(app, _)| app.clone())
-            .collect();
-        let local_runtimes: Vec<&str> = self
-            .history
-            .iter()
-            .filter(|(_, history)| history.is_named_local_runtime)
-            .map(|(app, _)| app.as_str())
-            .collect();
-        let session = ai::Session { now: self.now, local_runtimes: &local_runtimes };
+    fn forget_quiet_apps_keeping_their_seconds(&mut self) {
+        let forgettable: Vec<String> =
+            self.history.iter().filter(|(_, history)| history.is_forgettable()).map(|(app, _)| app.clone()).collect();
+        for app in forgettable {
+            if let Some(history) = self.history.remove(&app) {
+                let kept = self.seconds_by_assessment_of_forgotten_apps.entry(app).or_default();
+                add_seconds(kept, &history.totals);
+            }
+        }
+    }
 
+    fn report(&self) -> Report {
+        let wants_origin = self.apps_whose_origin_is_wanted();
+        let mut findings =
+            if wants_origin.is_empty() { self.ai_findings(ai::Read::WhileTheSessionRuns) } else { BTreeMap::new() };
         let mut apps: Vec<AppEvidence> = self
             .history
             .iter()
             .filter_map(|(name, history)| {
                 let standing = history.standing.as_ref()?;
-                let ai = if wants_origin.is_empty() { self.ai_finding(name, history, &session) } else { None };
                 Some(AppEvidence {
                     name: name.clone(),
                     is_bundled_app: history.is_bundled,
@@ -153,7 +157,7 @@ impl EvidenceJudge {
                     assessment_label: standing.assessment.label().to_string(),
                     reason: standing.reason.clone(),
                     flags: standing.flags.clone(),
-                    ai,
+                    ai: findings.remove(name.as_str()),
                     leaves: standing.leaves.clone(),
                     totals: totals(&history.totals),
                     is_user_facing: standing.is_user_facing,
@@ -161,7 +165,29 @@ impl EvidenceJudge {
             })
             .collect();
         apps.sort_by_cached_key(|app| (app.assessment, app.name.to_lowercase()));
-        Report { apps, notes: notes::for_session(&self.context, self.is_network_visible), wants_origin }
+        Report { apps, not_covered: self.blind_spots.right_now(), wants_origin }
+    }
+
+    fn apps_whose_origin_is_wanted(&self) -> Vec<String> {
+        self.history
+            .iter()
+            .filter(|(app, history)| history.bears_on_ai() && !self.origins.contains_key(*app))
+            .map(|(app, _)| app.clone())
+            .collect()
+    }
+
+    fn ai_findings(&self, read: ai::Read) -> BTreeMap<&str, AiFinding> {
+        let local_runtimes: Vec<&str> = self
+            .history
+            .iter()
+            .filter(|(_, history)| history.is_named_local_runtime)
+            .map(|(app, _)| app.as_str())
+            .collect();
+        let session = ai::Session { now: self.now, local_runtimes: &local_runtimes, read };
+        self.history
+            .iter()
+            .filter_map(|(name, history)| Some((name.as_str(), self.ai_finding(name, history, &session)?)))
+            .collect()
     }
 
     fn ai_finding(&self, name: &str, seen: &History, session: &ai::Session) -> Option<AiFinding> {
@@ -180,4 +206,11 @@ fn totals(seconds_by_assessment: &BTreeMap<Assessment, u32>) -> Vec<TotalSeconds
             seconds: *seconds,
         })
         .collect()
+}
+
+fn add_seconds(sum: &mut BTreeMap<Assessment, u32>, more: &BTreeMap<Assessment, u32>) {
+    for (assessment, seconds) in more {
+        let total = sum.entry(*assessment).or_default();
+        *total = total.saturating_add(*seconds);
+    }
 }

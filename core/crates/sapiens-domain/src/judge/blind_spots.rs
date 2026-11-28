@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+use std::collections::BTreeMap;
+
+use crate::blind_spot::BlindSpot;
+use crate::evidence::short_duration;
+use crate::snapshot::SessionContext;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Kind {
+    Network,
+    KeyboardFocus,
+    MoreDisplays,
+    Mirroring,
+    VirtualMachine,
+}
+
+#[derive(Debug, Default)]
+pub(super) struct BlindSpots {
+    in_the_latest_second: Vec<Kind>,
+    seconds_by_kind: BTreeMap<Kind, u32>,
+    display_count_in_the_latest_second: u32,
+    most_displays_at_once: u32,
+}
+
+impl BlindSpots {
+    pub fn record(&mut self, context: &SessionContext, is_network_visible: bool) {
+        let applies = [
+            (Kind::Network, !is_network_visible),
+            (Kind::KeyboardFocus, !context.can_read_keyboard_focus),
+            (Kind::MoreDisplays, context.display_count > 1),
+            (Kind::Mirroring, context.is_mirrored),
+            (Kind::VirtualMachine, context.is_virtual_machine),
+        ];
+        self.in_the_latest_second = applies.iter().filter(|(_, applies)| *applies).map(|(kind, _)| *kind).collect();
+        for kind in &self.in_the_latest_second {
+            let seconds = self.seconds_by_kind.entry(*kind).or_default();
+            *seconds = seconds.saturating_add(1);
+        }
+        self.display_count_in_the_latest_second = context.display_count;
+        self.most_displays_at_once = self.most_displays_at_once.max(context.display_count);
+    }
+
+    pub fn right_now(&self) -> Vec<BlindSpot> {
+        self.in_the_latest_second.iter().map(|kind| self.as_it_stands(*kind)).collect()
+    }
+
+    pub fn over_the_session(&self, seconds_covered: u64) -> Vec<BlindSpot> {
+        self.seconds_by_kind
+            .iter()
+            .map(|(kind, seconds)| {
+                let how_long = if u64::from(*seconds) >= seconds_covered {
+                    "throughout".to_string()
+                } else {
+                    format!("for {}", short_duration(*seconds))
+                };
+                self.as_it_was(*kind, &how_long)
+            })
+            .collect()
+    }
+
+    fn as_it_stands(&self, kind: Kind) -> BlindSpot {
+        let displays = self.display_count_in_the_latest_second;
+        let detail = match kind {
+            Kind::Network => {
+                "Connections cannot be observed right now, so contact with AI services cannot be seen.".to_string()
+            }
+            Kind::KeyboardFocus => {
+                "Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."
+                    .to_string()
+            }
+            Kind::MoreDisplays if is_one_more(displays) => "Connected. What it shows cannot be known.".to_string(),
+            Kind::MoreDisplays => "Connected. What they show cannot be known.".to_string(),
+            Kind::Mirroring => "The main display is being mirrored to another screen or device.".to_string(),
+            Kind::VirtualMachine => {
+                "Sapiens is running inside one, so programs on the host computer are out of view.".to_string()
+            }
+        };
+        BlindSpot { what: name_of(kind, displays), detail }
+    }
+
+    fn as_it_was(&self, kind: Kind, how_long: &str) -> BlindSpot {
+        let displays = self.most_displays_at_once;
+        let detail = match kind {
+            Kind::Network => format!(
+                "Connections could not be observed {how_long}, so contact with AI services in that time was not seen."
+            ),
+            Kind::KeyboardFocus => format!(
+                "Keyboard focus could not be read {how_long}, so focus moving to a panel or overlay in that time \
+                 went unseen."
+            ),
+            Kind::MoreDisplays if is_one_more(displays) => {
+                format!("Connected {how_long}. What it showed is not known.")
+            }
+            Kind::MoreDisplays => format!("Connected {how_long}. What they showed is not known."),
+            Kind::Mirroring => format!("The main display was mirrored to another screen or device {how_long}."),
+            Kind::VirtualMachine => {
+                format!("Sapiens ran inside one {how_long}, so programs on the host computer were out of view.")
+            }
+        };
+        BlindSpot { what: name_of(kind, displays), detail }
+    }
+}
+
+fn is_one_more(display_count: u32) -> bool {
+    display_count == 2
+}
+
+fn name_of(kind: Kind, display_count: u32) -> String {
+    match kind {
+        Kind::Network => "Network connections".to_string(),
+        Kind::KeyboardFocus => "Keyboard focus".to_string(),
+        Kind::MoreDisplays if is_one_more(display_count) => "A second display".to_string(),
+        Kind::MoreDisplays => format!("{} more displays", display_count.saturating_sub(1)),
+        Kind::Mirroring => "Display mirroring".to_string(),
+        Kind::VirtualMachine => "A virtual machine".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn everything_in_view() -> SessionContext {
+        SessionContext::default()
+    }
+
+    fn after(seconds: u32, context: &SessionContext, is_network_visible: bool) -> BlindSpots {
+        let mut blind_spots = BlindSpots::default();
+        for _ in 0..seconds {
+            blind_spots.record(context, is_network_visible);
+        }
+        blind_spots
+    }
+
+    fn the_only(blind_spots: Vec<BlindSpot>) -> BlindSpot {
+        assert_eq!(blind_spots.len(), 1, "{blind_spots:?}");
+        blind_spots.into_iter().next().unwrap()
+    }
+
+    #[test]
+    fn nothing_is_listed_when_everything_is_in_view() {
+        let blind_spots = after(5, &everything_in_view(), true);
+        assert_eq!(blind_spots.right_now(), []);
+        assert_eq!(blind_spots.over_the_session(5), []);
+    }
+
+    #[test]
+    fn each_blind_spot_is_named_in_a_few_words_and_explained_in_the_present_while_it_lasts() {
+        let now = |context: SessionContext, is_network_visible: bool| {
+            let spot = the_only(after(1, &context, is_network_visible).right_now());
+            (spot.what, spot.detail)
+        };
+        let base = everything_in_view;
+        assert_eq!(
+            now(base(), false),
+            (
+                "Network connections".into(),
+                "Connections cannot be observed right now, so contact with AI services cannot be seen.".into()
+            )
+        );
+        assert_eq!(
+            now(SessionContext { can_read_keyboard_focus: false, ..base() }, true),
+            (
+                "Keyboard focus".into(),
+                "Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."
+                    .into()
+            )
+        );
+        assert_eq!(
+            now(SessionContext { display_count: 2, ..base() }, true),
+            ("A second display".into(), "Connected. What it shows cannot be known.".into())
+        );
+        assert_eq!(
+            now(SessionContext { is_mirrored: true, ..base() }, true),
+            ("Display mirroring".into(), "The main display is being mirrored to another screen or device.".into())
+        );
+        assert_eq!(
+            now(SessionContext { is_virtual_machine: true, ..base() }, true),
+            (
+                "A virtual machine".into(),
+                "Sapiens is running inside one, so programs on the host computer are out of view.".into()
+            )
+        );
+    }
+
+    #[test]
+    fn a_single_display_or_none_reported_is_not_a_blind_spot() {
+        assert_eq!(after(1, &SessionContext { display_count: 0, ..everything_in_view() }, true).right_now(), []);
+        assert_eq!(after(1, &SessionContext { display_count: 1, ..everything_in_view() }, true).right_now(), []);
+    }
+
+    #[test]
+    fn more_than_one_extra_display_is_counted() {
+        let three = SessionContext { display_count: 3, ..everything_in_view() };
+        let spot = the_only(after(1, &three, true).right_now());
+        assert_eq!(spot.what, "2 more displays");
+        assert_eq!(spot.detail, "Connected. What they show cannot be known.");
+        let spot = the_only(after(1, &three, true).over_the_session(1));
+        assert_eq!(spot.detail, "Connected throughout. What they showed is not known.");
+    }
+
+    #[test]
+    fn a_blind_spot_that_has_passed_is_no_longer_listed_right_now_and_stays_in_the_session() {
+        let mut blind_spots = after(90, &everything_in_view(), false);
+        for _ in 0..30 {
+            blind_spots.record(&everything_in_view(), true);
+        }
+        assert_eq!(blind_spots.right_now(), []);
+        let spot = the_only(blind_spots.over_the_session(120));
+        assert_eq!(spot.what, "Network connections");
+        assert_eq!(
+            spot.detail,
+            "Connections could not be observed for 1m 30s, so contact with AI services in that time was not seen."
+        );
+    }
+
+    #[test]
+    fn a_blind_spot_that_lasted_every_second_is_described_as_throughout() {
+        let two_displays = SessionContext { display_count: 2, ..everything_in_view() };
+        let all_but_one_second = {
+            let mut blind_spots = after(59, &two_displays, true);
+            blind_spots.record(&everything_in_view(), true);
+            blind_spots
+        };
+        assert_eq!(
+            the_only(all_but_one_second.over_the_session(60)).detail,
+            "Connected for 59s. What it showed is not known."
+        );
+        assert_eq!(
+            the_only(after(60, &two_displays, true).over_the_session(60)).detail,
+            "Connected throughout. What it showed is not known."
+        );
+    }
+
+    #[test]
+    fn over_the_session_each_blind_spot_is_told_in_the_past() {
+        let everything_out_of_view = SessionContext {
+            can_read_keyboard_focus: false,
+            display_count: 2,
+            is_mirrored: true,
+            is_virtual_machine: true,
+        };
+        let details: Vec<String> = after(10, &everything_out_of_view, false)
+            .over_the_session(10)
+            .into_iter()
+            .map(|spot| format!("{}: {}", spot.what, spot.detail))
+            .collect();
+        assert_eq!(
+            details,
+            [
+                "Network connections: Connections could not be observed throughout, so contact with AI services in \
+                 that time was not seen.",
+                "Keyboard focus: Keyboard focus could not be read throughout, so focus moving to a panel or overlay \
+                 in that time went unseen.",
+                "A second display: Connected throughout. What it showed is not known.",
+                "Display mirroring: The main display was mirrored to another screen or device throughout.",
+                "A virtual machine: Sapiens ran inside one throughout, so programs on the host computer were out of \
+                 view.",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_session_names_the_most_displays_that_were_connected_at_once() {
+        let mut blind_spots = after(5, &SessionContext { display_count: 3, ..everything_in_view() }, true);
+        blind_spots.record(&SessionContext { display_count: 2, ..everything_in_view() }, true);
+        assert_eq!(the_only(blind_spots.right_now()).what, "A second display");
+        assert_eq!(the_only(blind_spots.over_the_session(6)).what, "2 more displays");
+    }
+}

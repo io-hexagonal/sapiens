@@ -261,7 +261,8 @@ fn the_verdict_survives_the_app_going_quiet_and_says_when_it_was() {
     let later = bench.run(300, |_| typing_in("Editor", 1));
     assert_eq!(level(&later, "Helper"), Some(Level::HiddenAssistant));
     let evidence = &later["Helper"].ai.as_ref().unwrap().evidence;
-    assert!(evidence.iter().any(|line| line.ends_with("most recently 5m 00s ago.")), "{evidence:?}");
+    let when = evidence.iter().find(|line| line.seen == "Windows that screen capture cannot see were last on screen");
+    assert_eq!(when.and_then(|line| line.measure.as_deref()), Some("5m 00s ago"), "{evidence:?}");
 }
 
 // One level down.
@@ -325,8 +326,8 @@ fn the_same_behaviour_from_an_unsigned_program_is_worth_a_closer_look() {
     });
     assert_eq!(level(&apps, "Helper"), Some(Level::Suspected));
     let evidence = &apps["Helper"].ai.as_ref().unwrap().evidence;
-    assert!(evidence.iter().any(|line| line.contains("bare addresses")));
-    assert!(evidence.iter().any(|line| line == "Not signed by any developer."));
+    assert!(evidence.iter().any(|line| line.seen.contains("bare addresses")));
+    assert!(evidence.iter().any(|line| line.seen == "Not signed by any developer" && line.measure.is_none()));
 }
 
 #[test]
@@ -365,7 +366,8 @@ fn an_app_that_hides_and_the_program_it_started_that_talks_to_ai_are_judged_toge
     assert_eq!(level(&apps, "engine"), Some(Level::HiddenAssistant));
     let overlay = &apps["Overlay"].ai.as_ref().unwrap().evidence;
     assert!(
-        overlay.iter().any(|line| line == "Started engine, which contacted listed AI services (OpenAI)."),
+        overlay.iter().any(|line| line.seen == "Started engine, which contacted listed AI services"
+            && line.measure.as_deref() == Some("OpenAI")),
         "{overlay:?}"
     );
 }
@@ -539,18 +541,19 @@ fn an_origin_that_could_not_be_read_is_never_reported_as_unsigned() {
         report = judge.learn([("Helper".to_string(), Provenance::default())]);
     }
     let evidence = &report.apps[0].ai.as_ref().unwrap().evidence;
-    assert!(!evidence.iter().any(|line| line.contains("signed")), "{evidence:?}");
+    assert!(!evidence.iter().any(|line| line.seen.contains("igned")), "{evidence:?}");
 }
 
-// Notes.
+// What was not covered.
 
 #[test]
-fn the_report_carries_notes_about_what_is_out_of_view() {
+fn the_report_lists_what_is_out_of_view() {
     let mut judge = EvidenceJudge::new();
     let unseen = SecondSnapshot { is_network_visible: false, ..SecondSnapshot::default() };
     let context = SessionContext { display_count: 2, ..SessionContext::default() };
-    assert_eq!(judge.observe(&unseen, &context).notes.len(), 2);
-    assert_eq!(judge.observe(&SecondSnapshot::default(), &SessionContext::default()).notes.len(), 0);
+    let whats: Vec<String> = judge.observe(&unseen, &context).not_covered.into_iter().map(|spot| spot.what).collect();
+    assert_eq!(whats, ["Network connections", "A second display"]);
+    assert_eq!(judge.observe(&SecondSnapshot::default(), &SessionContext::default()).not_covered, []);
 }
 
 #[test]
