@@ -3,7 +3,7 @@
 //! The scenario format and the machine that plays it back.
 
 use adapter_replay::{ReplayMachine, Scenario};
-use sapiens_domain::{InputCounts, Report, Signature};
+use sapiens_domain::{EndedBy, EvidenceJudge, InputCounts, Invitation, Policy, Report, Signature};
 use sapiens_ports::driven::{FocusSource, InputSource, NetworkFeed, ProcessSource, WindowSource};
 
 const TWO_STEPS: &str = r#"{
@@ -16,7 +16,10 @@ const TWO_STEPS: &str = r#"{
                                "connections": {"Helper": {"count": 1, "hosts": ["api.openai.com"]}}}},
     {"snapshot": {"isNetworkVisible": false}}
   ],
-  "expect": {"apps": [{"app": "Helper", "ai": "hiddenAssistant"}], "notes": 1}
+  "expect": {"apps": [{"app": "Helper", "ai": "hiddenAssistant",
+                       "evidenceContains": [{"seen": "Contacted listed AI services", "measure": "OpenAI"}]}],
+             "notCovered": ["Network connections"],
+             "report": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}}
 }"#;
 
 fn scenario() -> Scenario {
@@ -36,6 +39,12 @@ fn unknown_fields_are_rejected_so_a_typo_cannot_weaken_a_scenario() {
     let typo = TWO_STEPS.replace("\"expect\"", "\"expects\"");
     assert!(Scenario::from_json(&typo).is_err());
     let typo = TWO_STEPS.replace("\"ai\":", "\"ia\":");
+    assert!(Scenario::from_json(&typo).is_err());
+    let typo = TWO_STEPS.replace("\"measure\":", "\"measured\":");
+    assert!(Scenario::from_json(&typo).is_err());
+    let typo = TWO_STEPS.replace("\"secondsCovered\":", "\"seconds\":");
+    assert!(Scenario::from_json(&typo).is_err());
+    let typo = TWO_STEPS.replace("\"steps\":", "\"session\": {\"start\": {}}, \"steps\":");
     assert!(Scenario::from_json(&typo).is_err());
 }
 
@@ -101,5 +110,76 @@ fn check_reports_every_mismatch_in_words() {
     let failures = scenario.check(&Report::default());
     assert_eq!(failures.len(), 2, "{failures:?}");
     assert!(failures.iter().any(|line| line.contains("Helper") && line.contains("missing")));
-    assert!(failures.iter().any(|line| line.contains("expected 1 notes")));
+    assert!(failures.iter().any(|line| line.contains("expected not covered: [\"Network connections\"]")));
+}
+
+fn judged(scenario: &Scenario) -> EvidenceJudge {
+    let mut judge = EvidenceJudge::new();
+    judge.begin(scenario.opening.clone());
+    for frame in scenario.frames() {
+        let report = judge.observe(&frame.snapshot, &frame.context);
+        judge.learn(report.wants_origin.into_iter().map(|app| (app.clone(), scenario.origin_of(&app))));
+    }
+    judge
+}
+
+#[test]
+fn a_scenario_that_states_no_session_is_a_rehearsal_with_no_invitation_that_ends_on_schedule() {
+    let scenario = scenario();
+    assert!(scenario.opening.is_rehearsal());
+    assert_eq!(scenario.opening.invitation(), None);
+    assert_eq!(scenario.closing.ended_by, EndedBy::Schedule);
+}
+
+#[test]
+fn a_scenario_can_state_how_its_session_begins_and_is_concluded() {
+    let session = r#""session": {
+        "begin": {"invitation": {"version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind",
+                                 "interviewer": "Dana Okafor", "title": "Senior engineer interview",
+                                 "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "allowed",
+                                 "level": "standard"},
+                  "startedAt": "2026-12-04T10:02:11Z", "isRehearsal": false},
+        "conclude": {"endedAt": "2026-12-04T10:20:00Z", "endedBy": "candidate"}},
+      "steps":"#;
+    let scenario = Scenario::from_json(&TWO_STEPS.replace("\"steps\":", session)).unwrap();
+    assert!(!scenario.opening.is_rehearsal());
+    assert_eq!(scenario.opening.invitation().map(Invitation::policy), Some(Policy::Allowed));
+    assert_eq!(scenario.closing.ended_by, EndedBy::Candidate);
+
+    let refused = TWO_STEPS.replace("\"steps\":", &session.replace("\"minutes\": 45", "\"minutes\": 2"));
+    assert!(Scenario::from_json(&refused).unwrap_err().contains("minutes must be 5 to 480"));
+}
+
+#[test]
+fn check_concluded_passes_a_report_that_meets_the_expectations() {
+    let scenario = scenario();
+    let report = judged(&scenario).conclude(scenario.closing.clone()).unwrap();
+    assert_eq!(scenario.check_concluded(&report), Vec::<String>::new());
+}
+
+#[test]
+fn check_concluded_reports_every_mismatch_in_words() {
+    let stricter = TWO_STEPS.replace(
+        r#""report": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}"#,
+        r#""report": {"secondsCovered": 14, "hasInvitation": true, "isRehearsal": false, "endedBy": "candidate",
+                      "notCovered": [], "timeline": [],
+                      "apps": [{"app": "Helper", "isWithinPolicy": true, "microphoneSeconds": 5},
+                               {"app": "Editor", "isWithinPolicy": false}, {"app": "Nowhere"}]}"#,
+    );
+    let scenario = Scenario::from_json(&stricter).unwrap();
+    let report = judged(&scenario).conclude(scenario.closing.clone()).unwrap();
+    let failures = scenario.check_concluded(&report);
+    let expected = [
+        "report: expected an invitation: true, found false",
+        "report: expected a rehearsal: false, found true",
+        "report: expected ended by Candidate, found Schedule",
+        "report: expected seconds covered: 14, found 13",
+        "report: expected not covered: [], found [\"Network connections\"]",
+        "report: expected the timeline [], found [FocusStretch { app: \"Editor\", from_second: 0, to_second: 12 }]",
+        "report: Helper: expected within policy true, found false",
+        "report: Helper: expected 5 microphone seconds, found 0",
+        "report: Editor: expected a finding, found none",
+        "report: Nowhere is missing",
+    ];
+    assert_eq!(failures, expected);
 }

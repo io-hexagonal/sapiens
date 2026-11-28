@@ -42,14 +42,19 @@
         "app": "Overlay",
         "ai": "hiddenAssistant",
         "evidenceContains": [
-          "Started engine, which contacted listed AI services (OpenAI)"
+          {
+            "seen": "Started engine, which contacted listed AI services",
+            "measure": "OpenAI"
+          }
         ]
       },
       {
         "app": "engine",
         "ai": "hiddenAssistant",
         "evidenceContains": [
-          "Was started by Overlay, which had windows that screen capture cannot see"
+          {
+            "seen": "Was started by Overlay, which had windows that screen capture cannot see"
+          }
         ]
       },
       {

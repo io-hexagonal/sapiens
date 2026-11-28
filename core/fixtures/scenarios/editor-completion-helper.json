@@ -68,7 +68,9 @@
         "app": "completion-helper",
         "ai": "aiUse",
         "evidenceContains": [
-          "Was started by Code"
+          {
+            "seen": "Was started by Code"
+          }
         ],
         "flagsContain": [
           "Reacts to your input"

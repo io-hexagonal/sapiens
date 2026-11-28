@@ -68,10 +68,25 @@
         "app": "Helper",
         "ai": "hiddenAssistant",
         "evidenceContains": [
-          "speech-to-text service (Deepgram)",
-          "Not signed by any developer",
-          "~/Downloads/Helper.app",
-          "screen capture cannot see for 30s"
+          {
+            "seen": "Used the microphone, and contacted a speech-to-text service",
+            "measure": "30s"
+          },
+          {
+            "seen": "Contacted listed speech-to-text services",
+            "measure": "Deepgram"
+          },
+          {
+            "seen": "Not signed by any developer"
+          },
+          {
+            "seen": "Ran from outside the usual app folders",
+            "measure": "~/Downloads/Helper.app"
+          },
+          {
+            "seen": "Had windows that screen capture cannot see",
+            "measure": "30s"
+          }
         ],
         "flagsContain": [
           "hidden from screen capture"

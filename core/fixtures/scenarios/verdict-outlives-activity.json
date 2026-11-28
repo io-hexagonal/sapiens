@@ -53,7 +53,10 @@
         "ai": "hiddenAssistant",
         "assessment": "idle",
         "evidenceContains": [
-          "most recently 5m 00s ago"
+          {
+            "seen": "Windows that screen capture cannot see were last on screen",
+            "measure": "5m 00s ago"
+          }
         ]
       },
       {

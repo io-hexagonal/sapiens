@@ -44,9 +44,15 @@
         "app": "Helper",
         "ai": "suspected",
         "evidenceContains": [
-          "bare addresses",
-          "No listed AI service was seen",
-          "Not signed by any developer"
+          {
+            "seen": "bare addresses"
+          },
+          {
+            "seen": "No listed AI service was seen"
+          },
+          {
+            "seen": "Not signed by any developer"
+          }
         ]
       }
     ]

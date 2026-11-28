@@ -9,7 +9,6 @@ fn a_host_that_cannot_see_yet_says_so_instead_of_reporting_a_clean_machine() {
     let report = poller.tick();
     assert_eq!(report.apps.len(), 0);
     assert_eq!(report.wants_origin, Vec::<String>::new());
-    assert_eq!(report.notes.len(), 2, "{:?}", report.notes);
-    assert!(report.notes[0].contains("connections cannot be observed"));
-    assert!(report.notes[1].contains("keyboard focus"));
+    let not_covered: Vec<&str> = report.not_covered.iter().map(|spot| spot.what.as_str()).collect();
+    assert_eq!(not_covered, ["Network connections", "Keyboard focus"]);
 }

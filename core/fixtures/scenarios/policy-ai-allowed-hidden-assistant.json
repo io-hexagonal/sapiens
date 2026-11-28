@@ -1,0 +1,103 @@
+{
+  "name": "policy-ai-allowed-hidden-assistant",
+  "description": "The interviewer allowed AI tools, and an assistant was kept out of screen capture for half a minute. A tool kept out of sight is never within policy, whatever the policy allows in the open.",
+  "origins": {
+    "Helper": {
+      "signature": "unsigned",
+      "isInUnusualPlace": true,
+      "location": "~/Downloads/Helper.app"
+    }
+  },
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "interviewer": "Dana Okafor",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "allowed",
+        "level": "standard"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 30,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        },
+        "recordingApps": [
+          "Helper",
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "cpuByApp": {
+          "Helper": 12.0
+        },
+        "connections": {
+          "Helper": {
+            "count": 2,
+            "hosts": [
+              "api.deepgram.com",
+              "api.openai.com"
+            ]
+          }
+        },
+        "bundledApps": [
+          "Helper",
+          "Meeting",
+          "Editor"
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Helper",
+        "ai": "hiddenAssistant"
+      }
+    ],
+    "report": {
+      "apps": [
+        {
+          "app": "Helper",
+          "isWithinPolicy": false,
+          "microphoneSeconds": 30
+        },
+        {
+          "app": "Meeting",
+          "microphoneSeconds": 30
+        }
+      ]
+    }
+  }
+}

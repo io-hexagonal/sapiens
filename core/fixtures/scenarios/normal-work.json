@@ -63,7 +63,7 @@
     }
   ],
   "expect": {
-    "notes": 0,
+    "notCovered": [],
     "apps": [
       {
         "app": "Editor",

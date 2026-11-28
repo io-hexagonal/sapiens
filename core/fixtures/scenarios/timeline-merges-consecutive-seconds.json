@@ -1,0 +1,135 @@
+{
+  "name": "timeline-merges-consecutive-seconds",
+  "description": "Twenty seconds in the call, thirty in the editor, ten with no app in focus, then fifteen in the editor again. The timeline has one stretch per run of seconds in the same app, in seconds from the start, and leaves out the seconds with no app in focus.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "interviewer": "Dana Okafor",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 20,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Meeting",
+        "input": {
+          "keys": 3
+        }
+      }
+    },
+    {
+      "repeat": 30,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        }
+      }
+    },
+    {
+      "repeat": 10,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ]
+      }
+    },
+    {
+      "repeat": 15,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Editor",
+        "ai": "none"
+      },
+      {
+        "app": "Meeting",
+        "ai": "none"
+      }
+    ],
+    "report": {
+      "secondsCovered": 75,
+      "timeline": [
+        {
+          "app": "Meeting",
+          "fromSecond": 0,
+          "toSecond": 20
+        },
+        {
+          "app": "Editor",
+          "fromSecond": 20,
+          "toSecond": 50
+        },
+        {
+          "app": "Editor",
+          "fromSecond": 60,
+          "toSecond": 75
+        }
+      ]
+    }
+  }
+}

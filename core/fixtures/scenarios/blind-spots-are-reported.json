@@ -20,12 +20,22 @@
     }
   ],
   "expect": {
-    "notes": 2,
+    "notCovered": [
+      "Network connections",
+      "A second display"
+    ],
     "apps": [
       {
         "app": "Editor",
         "ai": "none"
       }
-    ]
+    ],
+    "report": {
+      "notCovered": [
+        "Network connections",
+        "A second display"
+      ],
+      "secondsCovered": 5
+    }
   }
 }

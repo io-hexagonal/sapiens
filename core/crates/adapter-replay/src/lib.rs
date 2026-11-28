@@ -7,8 +7,12 @@
 //! driven port from the scenario. The same files are run by the macOS app's tests through the
 //! C interface, so the two ways into the rules are held to the same answers.
 
+mod expectations;
 mod machine;
+mod report_expectations;
 mod scenario;
 
+pub use expectations::{Expectation, Expectations, ExpectedAi, ExpectedEvidence};
 pub use machine::ReplayMachine;
-pub use scenario::{Expectation, Expectations, ExpectedAi, Frame, Scenario, Step};
+pub use report_expectations::{ReportExpectations, ReportedAppExpectation};
+pub use scenario::{Frame, Scenario, Step};

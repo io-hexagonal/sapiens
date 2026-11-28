@@ -81,7 +81,9 @@
     }
   ],
   "expect": {
-    "notes": 1,
+    "notCovered": [
+      "Keyboard focus"
+    ],
     "apps": [
       {
         "app": "Notes",

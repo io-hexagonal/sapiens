@@ -1,25 +1,79 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use sapiens_domain::{AiFinding, Assessment, Level, Provenance, Report, SecondSnapshot, SessionContext, Signature};
+use sapiens_domain::{
+    EndedBy, NotAUtcTimestamp, Provenance, Report, SecondSnapshot, SessionClosing, SessionContext, SessionOpening,
+    SessionReport, Signature, UtcTimestamp,
+};
 use serde::{Deserialize, Serialize};
 
+use crate::expectations::Expectations;
+
+const START_WHEN_NONE_IS_STATED: &str = "2026-12-04T10:00:00Z";
+const END_WHEN_NONE_IS_STATED: &str = "2026-12-04T10:45:00Z";
+
 /// A session described second by second, with the verdict it should end on.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(try_from = "StatedScenario")]
 pub struct Scenario {
     pub name: String,
-    /// What the scenario is about, for people.
     pub description: String,
-    /// Where apps come from. An app not listed here is an ordinary one: signed by a
-    /// developer, installed in the usual place, and started by nothing in particular.
-    #[serde(default)]
     pub origins: BTreeMap<String, Provenance>,
+    pub opening: SessionOpening,
+    pub closing: SessionClosing,
     pub steps: Vec<Step>,
-    /// How many times the whole list of steps is played, for sessions with a rhythm.
-    #[serde(default = "once")]
     pub loops: u32,
     pub expect: Expectations,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct StatedScenario {
+    name: String,
+    description: String,
+    #[serde(default)]
+    origins: BTreeMap<String, Provenance>,
+    #[serde(default)]
+    session: StatedSession,
+    steps: Vec<Step>,
+    #[serde(default = "once")]
+    loops: u32,
+    expect: Expectations,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct StatedSession {
+    begin: Option<SessionOpening>,
+    conclude: Option<SessionClosing>,
+}
+
+impl TryFrom<StatedScenario> for Scenario {
+    type Error = NotAUtcTimestamp;
+
+    fn try_from(stated: StatedScenario) -> Result<Self, Self::Error> {
+        let opening = match stated.session.begin {
+            Some(opening) => opening,
+            None => SessionOpening::rehearsal(None, UtcTimestamp::try_from(START_WHEN_NONE_IS_STATED)?),
+        };
+        let closing = match stated.session.conclude {
+            Some(closing) => closing,
+            None => SessionClosing {
+                ended_at: UtcTimestamp::try_from(END_WHEN_NONE_IS_STATED)?,
+                ended_by: EndedBy::Schedule,
+            },
+        };
+        Ok(Scenario {
+            name: stated.name,
+            description: stated.description,
+            origins: stated.origins,
+            opening,
+            closing,
+            steps: stated.steps,
+            loops: stated.loops,
+            expect: stated.expect,
+        })
+    }
 }
 
 /// The same second, repeated.
@@ -39,36 +93,6 @@ pub struct Step {
 pub struct Frame {
     pub snapshot: SecondSnapshot,
     pub context: SessionContext,
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Expectations {
-    #[serde(default)]
-    pub apps: Vec<Expectation>,
-    /// How many notes about blind spots the last report should carry.
-    #[serde(default)]
-    pub notes: Option<usize>,
-}
-
-/// What the last report should say about one app. Anything left out is not checked.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Expectation {
-    pub app: String,
-    /// The app should not be in the report at all.
-    #[serde(default)]
-    pub absent: bool,
-    #[serde(default)]
-    pub ai: Option<ExpectedAi>,
-    #[serde(default)]
-    pub assessment: Option<Assessment>,
-    /// Each of these must appear somewhere in the AI evidence.
-    #[serde(default)]
-    pub evidence_contains: Vec<String>,
-    /// Each of these must appear somewhere in the privacy flags.
-    #[serde(default)]
-    pub flags_contain: Vec<String>,
 }
 
 fn once() -> u32 {
@@ -102,74 +126,11 @@ impl Scenario {
         self.origins.get(app).cloned().unwrap_or_else(ordinary)
     }
 
-    /// Compares the last report with the expectations. Returns one line per mismatch.
     pub fn check(&self, report: &Report) -> Vec<String> {
-        let mut failures: Vec<String> = Vec::new();
-        if !report.wants_origin.is_empty() {
-            failures.push(format!("questions about origins were left unanswered: {:?}", report.wants_origin));
-        }
-        if let Some(notes) = self.expect.notes {
-            if report.notes.len() != notes {
-                failures.push(format!("expected {notes} notes, found {}: {:?}", report.notes.len(), report.notes));
-            }
-        }
-        for expected in &self.expect.apps {
-            let app = &expected.app;
-            let found = report.apps.iter().find(|evidence| &evidence.name == app);
-            let Some(found) = found else {
-                if !expected.absent {
-                    failures.push(format!("{app}: expected in the report, but it is missing"));
-                }
-                continue;
-            };
-            if expected.absent {
-                failures.push(format!("{app}: expected to be absent, but it is in the report"));
-                continue;
-            }
-            if let Some(expected_ai) = expected.ai {
-                let actual = ExpectedAi::describing(found.ai.as_ref());
-                if actual != expected_ai {
-                    failures.push(format!("{app}: expected AI verdict {expected_ai:?}, found {actual:?}"));
-                }
-            }
-            if let Some(assessment) = expected.assessment {
-                if found.assessment != assessment {
-                    failures.push(format!("{app}: expected {assessment:?}, found {:?}", found.assessment));
-                }
-            }
-            let evidence = found.ai.as_ref().map(|finding| finding.evidence.as_slice()).unwrap_or_default();
-            for needle in &expected.evidence_contains {
-                if !evidence.iter().any(|line| line.contains(needle)) {
-                    failures.push(format!("{app}: no AI evidence contains {needle:?}; evidence was {evidence:?}"));
-                }
-            }
-            for needle in &expected.flags_contain {
-                if !found.flags.iter().any(|flag| flag.contains(needle)) {
-                    failures.push(format!("{app}: no flag contains {needle:?}; flags were {:?}", found.flags));
-                }
-            }
-        }
-        failures
+        self.expect.unmet_by(report)
     }
-}
 
-/// The AI verdict an app should end on: one of the levels, or none at all.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ExpectedAi {
-    None,
-    AiUse,
-    Suspected,
-    HiddenAssistant,
-}
-
-impl ExpectedAi {
-    fn describing(finding: Option<&AiFinding>) -> ExpectedAi {
-        match finding.map(|finding| finding.level) {
-            None => ExpectedAi::None,
-            Some(Level::AiUse) => ExpectedAi::AiUse,
-            Some(Level::Suspected) => ExpectedAi::Suspected,
-            Some(Level::HiddenAssistant) => ExpectedAi::HiddenAssistant,
-        }
+    pub fn check_concluded(&self, report: &SessionReport) -> Vec<String> {
+        self.expect.report.unmet_by(report)
     }
 }

@@ -1,0 +1,58 @@
+{
+  "name": "rehearsal-with-no-invitation",
+  "description": "The candidate rehearses alone, with no invitation, and has a chat site open. The report is marked as a rehearsal and carries no invitation; with no policy to compare against, the finding is not within one.",
+  "session": {
+    "begin": {
+      "invitation": null,
+      "startedAt": "2026-12-03T18:00:00Z",
+      "isRehearsal": true
+    }
+  },
+  "steps": [
+    {
+      "repeat": 60,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Browser",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Browser",
+        "input": {
+          "keys": 4
+        },
+        "connections": {
+          "Browser": {
+            "count": 1,
+            "hosts": [
+              "chatgpt.com"
+            ]
+          }
+        },
+        "bundledApps": [
+          "Browser"
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Browser",
+        "ai": "aiUse"
+      }
+    ],
+    "report": {
+      "hasInvitation": false,
+      "isRehearsal": true,
+      "apps": [
+        {
+          "app": "Browser",
+          "isWithinPolicy": false
+        }
+      ]
+    }
+  }
+}

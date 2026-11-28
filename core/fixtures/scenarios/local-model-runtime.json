@@ -29,7 +29,9 @@
         "app": "ollama",
         "ai": "aiUse",
         "evidenceContains": [
-          "on this computer"
+          {
+            "seen": "on this computer"
+          }
         ]
       },
       {

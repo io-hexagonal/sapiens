@@ -37,7 +37,10 @@
         "ai": "aiUse",
         "assessment": "activeUse",
         "evidenceContains": [
-          "OpenAI"
+          {
+            "seen": "Contacted listed AI services",
+            "measure": "OpenAI"
+          }
         ]
       }
     ]

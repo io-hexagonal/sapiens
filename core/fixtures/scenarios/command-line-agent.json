@@ -45,7 +45,9 @@
         "app": "agent",
         "ai": "aiUse",
         "evidenceContains": [
-          "Was started by Terminal"
+          {
+            "seen": "Was started by Terminal"
+          }
         ]
       },
       {

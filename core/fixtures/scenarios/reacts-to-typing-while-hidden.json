@@ -80,8 +80,12 @@
         "app": "Helper",
         "ai": "suspected",
         "evidenceContains": [
-          "rose just after you typed or clicked",
-          "Signed without a developer identity"
+          {
+            "seen": "rose just after typing or clicking"
+          },
+          {
+            "seen": "Signed without a developer identity"
+          }
         ],
         "flagsContain": [
           "Reacts to your input"

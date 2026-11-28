@@ -1,0 +1,62 @@
+{
+  "name": "session-ended-by-the-candidate",
+  "description": "The candidate ends the session after twenty seconds, before the scheduled time. The report says who ended it and covers only the seconds that were observed.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "interviewer": "Dana Okafor",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    },
+    "conclude": {
+      "endedAt": "2026-12-04T10:02:31Z",
+      "endedBy": "candidate"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 20,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Editor",
+        "ai": "none",
+        "assessment": "activeUse"
+      }
+    ],
+    "report": {
+      "endedBy": "candidate",
+      "secondsCovered": 20,
+      "notCovered": []
+    }
+  }
+}

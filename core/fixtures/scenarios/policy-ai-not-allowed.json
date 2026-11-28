@@ -1,0 +1,70 @@
+{
+  "name": "policy-ai-not-allowed",
+  "description": "A chat site open in an ordinary browser window for a minute: AI use in plain view, the same session under each policy. The interviewer did not allow AI tools, so the finding is outside the policy.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "interviewer": "Dana Okafor",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 60,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Browser",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Browser",
+        "input": {
+          "keys": 4
+        },
+        "connections": {
+          "Browser": {
+            "count": 1,
+            "hosts": [
+              "chatgpt.com"
+            ]
+          }
+        },
+        "bundledApps": [
+          "Browser"
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Browser",
+        "ai": "aiUse"
+      }
+    ],
+    "report": {
+      "hasInvitation": true,
+      "isRehearsal": false,
+      "endedBy": "schedule",
+      "secondsCovered": 60,
+      "apps": [
+        {
+          "app": "Browser",
+          "isWithinPolicy": false
+        }
+      ]
+    }
+  }
+}

@@ -52,7 +52,10 @@
         "app": "Code",
         "ai": "aiUse",
         "evidenceContains": [
-          "GitHub Copilot"
+          {
+            "seen": "Contacted listed AI services",
+            "measure": "GitHub Copilot"
+          }
         ]
       }
     ]

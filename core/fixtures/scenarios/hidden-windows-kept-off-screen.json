@@ -37,7 +37,9 @@
         "app": "Helper",
         "ai": "suspected",
         "evidenceContains": [
-          "which were not on screen"
+          {
+            "seen": "which were not on screen"
+          }
         ]
       }
     ]
