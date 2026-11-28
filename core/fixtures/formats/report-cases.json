@@ -1,17 +1,17 @@
 [
   {
-    "name": "the report as specified",
+    "case": "the report as specified",
     "isAccepted": true
   },
   {
-    "name": "no invitation outside a rehearsal",
+    "case": "no invitation outside a rehearsal",
     "set": {
       "/invitation": null
     },
     "isAccepted": false
   },
   {
-    "name": "a rehearsal with no invitation",
+    "case": "a rehearsal with no invitation",
     "set": {
       "/invitation": null,
       "/session/isRehearsal": true
@@ -19,28 +19,28 @@
     "isAccepted": true
   },
   {
-    "name": "a rehearsal with an invitation",
+    "case": "a rehearsal with an invitation",
     "set": {
       "/session/isRehearsal": true
     },
     "isAccepted": true
   },
   {
-    "name": "an invitation that is not valid",
+    "case": "an invitation that is not valid",
     "set": {
       "/invitation/minutes": 4
     },
     "isAccepted": false
   },
   {
-    "name": "a stretch of the timeline with no length",
+    "case": "a stretch of the timeline with no length",
     "set": {
       "/timeline/0/toSecond": 0
     },
     "isAccepted": false
   },
   {
-    "name": "a stretch of the timeline that runs backwards",
+    "case": "a stretch of the timeline that runs backwards",
     "set": {
       "/timeline/0/fromSecond": 9,
       "/timeline/0/toSecond": 2
@@ -48,84 +48,84 @@
     "isAccepted": false
   },
   {
-    "name": "the most seconds in a use",
+    "case": "the most seconds in a use",
     "set": {
       "/apps/0/secondsByUsage/0/seconds": 4294967295
     },
     "isAccepted": true
   },
   {
-    "name": "one second more than the most in a use",
+    "case": "one second more than the most in a use",
     "set": {
       "/apps/0/secondsByUsage/0/seconds": 4294967296
     },
     "isAccepted": false
   },
   {
-    "name": "the most microphone seconds",
+    "case": "the most microphone seconds",
     "set": {
       "/apps/0/microphoneSeconds": 4294967295
     },
     "isAccepted": true
   },
   {
-    "name": "one microphone second more than the most",
+    "case": "one microphone second more than the most",
     "set": {
       "/apps/0/microphoneSeconds": 4294967296
     },
     "isAccepted": false
   },
   {
-    "name": "an app with no finding",
+    "case": "an app with no finding",
     "set": {
       "/apps/0/finding": null
     },
     "isAccepted": true
   },
   {
-    "name": "an app whose finding is left out",
+    "case": "an app whose finding is left out",
     "remove": [
       "/apps/0/finding"
     ],
     "isAccepted": false
   },
   {
-    "name": "evidence whose measure is left out",
+    "case": "evidence whose measure is left out",
     "remove": [
       "/apps/0/finding/evidence/2/measure"
     ],
     "isAccepted": false
   },
   {
-    "name": "ended by the candidate",
+    "case": "ended by the candidate",
     "set": {
       "/session/endedBy": "candidate"
     },
     "isAccepted": true
   },
   {
-    "name": "ended by somebody else",
+    "case": "ended by somebody else",
     "set": {
       "/session/endedBy": "interviewer"
     },
     "isAccepted": false
   },
   {
-    "name": "a use that does not exist",
+    "case": "a use that does not exist",
     "set": {
       "/apps/0/usage": "sleeping"
     },
     "isAccepted": false
   },
   {
-    "name": "a level of finding that does not exist",
+    "case": "a level of finding that does not exist",
     "set": {
       "/apps/0/finding/level": "proven"
     },
     "isAccepted": false
   },
   {
-    "name": "nothing out of view, no apps and no timeline",
+    "case": "nothing out of view, no apps and no timeline",
     "set": {
       "/notCovered": [],
       "/apps": [],
@@ -134,21 +134,21 @@
     "isAccepted": true
   },
   {
-    "name": "version 2",
+    "case": "version 2",
     "set": {
       "/version": 2
     },
     "isAccepted": false
   },
   {
-    "name": "a field the format does not have",
+    "case": "a field the format does not have",
     "set": {
       "/apps/0/windowTitle": "x"
     },
     "isAccepted": false
   },
   {
-    "name": "no timeline",
+    "case": "no timeline",
     "remove": [
       "/timeline"
     ],

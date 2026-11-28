@@ -1,248 +1,248 @@
 [
   {
-    "name": "the invitation as specified",
+    "case": "the invitation as specified",
     "isAccepted": true
   },
   {
-    "name": "4 minutes",
+    "case": "4 minutes",
     "set": {
       "/minutes": 4
     },
     "isAccepted": false
   },
   {
-    "name": "5 minutes",
+    "case": "5 minutes",
     "set": {
       "/minutes": 5
     },
     "isAccepted": true
   },
   {
-    "name": "480 minutes",
+    "case": "480 minutes",
     "set": {
       "/minutes": 480
     },
     "isAccepted": true
   },
   {
-    "name": "481 minutes",
+    "case": "481 minutes",
     "set": {
       "/minutes": 481
     },
     "isAccepted": false
   },
   {
-    "name": "company of 0 characters",
+    "case": "company of 0 characters",
     "set": {
       "/company": ""
     },
     "isAccepted": false
   },
   {
-    "name": "company of 1 characters",
+    "case": "company of 1 characters",
     "set": {
       "/company": "é"
     },
     "isAccepted": true
   },
   {
-    "name": "company of 120 characters",
+    "case": "company of 120 characters",
     "set": {
       "/company": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
     },
     "isAccepted": true
   },
   {
-    "name": "company of 121 characters",
+    "case": "company of 121 characters",
     "set": {
       "/company": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
     },
     "isAccepted": false
   },
   {
-    "name": "interviewer of 0 characters",
+    "case": "interviewer of 0 characters",
     "set": {
       "/interviewer": ""
     },
     "isAccepted": false
   },
   {
-    "name": "interviewer of 1 characters",
+    "case": "interviewer of 1 characters",
     "set": {
       "/interviewer": "é"
     },
     "isAccepted": true
   },
   {
-    "name": "interviewer of 120 characters",
+    "case": "interviewer of 120 characters",
     "set": {
       "/interviewer": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
     },
     "isAccepted": true
   },
   {
-    "name": "interviewer of 121 characters",
+    "case": "interviewer of 121 characters",
     "set": {
       "/interviewer": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
     },
     "isAccepted": false
   },
   {
-    "name": "title of 0 characters",
+    "case": "title of 0 characters",
     "set": {
       "/title": ""
     },
     "isAccepted": false
   },
   {
-    "name": "title of 1 characters",
+    "case": "title of 1 characters",
     "set": {
       "/title": "é"
     },
     "isAccepted": true
   },
   {
-    "name": "title of 120 characters",
+    "case": "title of 120 characters",
     "set": {
       "/title": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
     },
     "isAccepted": true
   },
   {
-    "name": "title of 121 characters",
+    "case": "title of 121 characters",
     "set": {
       "/title": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
     },
     "isAccepted": false
   },
   {
-    "name": "120 characters that each take two UTF-16 units",
+    "case": "120 characters that each take two UTF-16 units",
     "set": {
       "/company": "𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳"
     },
     "isAccepted": true
   },
   {
-    "name": "121 characters that each take two UTF-16 units",
+    "case": "121 characters that each take two UTF-16 units",
     "set": {
       "/company": "𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳𝒳"
     },
     "isAccepted": false
   },
   {
-    "name": "policy notAllowed",
+    "case": "policy notAllowed",
     "set": {
       "/policy": "notAllowed"
     },
     "isAccepted": true
   },
   {
-    "name": "policy allowedIfDisclosed",
+    "case": "policy allowedIfDisclosed",
     "set": {
       "/policy": "allowedIfDisclosed"
     },
     "isAccepted": true
   },
   {
-    "name": "policy allowed",
+    "case": "policy allowed",
     "set": {
       "/policy": "allowed"
     },
     "isAccepted": true
   },
   {
-    "name": "a policy that does not exist",
+    "case": "a policy that does not exist",
     "set": {
       "/policy": "sometimes"
     },
     "isAccepted": false
   },
   {
-    "name": "no policy",
+    "case": "no policy",
     "remove": [
       "/policy"
     ],
     "isAccepted": false
   },
   {
-    "name": "level standard",
+    "case": "level standard",
     "set": {
       "/level": "standard"
     },
     "isAccepted": true
   },
   {
-    "name": "level full",
+    "case": "level full",
     "set": {
       "/level": "full"
     },
     "isAccepted": true
   },
   {
-    "name": "a level that does not exist",
+    "case": "a level that does not exist",
     "set": {
       "/level": "everything"
     },
     "isAccepted": false
   },
   {
-    "name": "no level",
+    "case": "no level",
     "remove": [
       "/level"
     ],
     "isAccepted": false
   },
   {
-    "name": "version 2",
+    "case": "version 2",
     "set": {
       "/version": 2
     },
     "isAccepted": false
   },
   {
-    "name": "no version",
+    "case": "no version",
     "remove": [
       "/version"
     ],
     "isAccepted": false
   },
   {
-    "name": "an id of 15 bytes",
+    "case": "an id of 15 bytes",
     "set": {
       "/id": "q3J8m0Yw2bq1sVfXkT9c"
     },
     "isAccepted": false
   },
   {
-    "name": "an id of 17 bytes",
+    "case": "an id of 17 bytes",
     "set": {
       "/id": "q3J8m0Yw2bq1sVfXkT9cUAA"
     },
     "isAccepted": false
   },
   {
-    "name": "an id with padding",
+    "case": "an id with padding",
     "set": {
       "/id": "q3J8m0Yw2bq1sVfXkT9cUA=="
     },
     "isAccepted": false
   },
   {
-    "name": "a start with no Z",
+    "case": "a start with no Z",
     "set": {
       "/startsAt": "2026-12-04T10:00:00"
     },
     "isAccepted": false
   },
   {
-    "name": "a start that is not a time",
+    "case": "a start that is not a time",
     "set": {
       "/startsAt": "soon"
     },
     "isAccepted": false
   },
   {
-    "name": "a field the format does not have",
+    "case": "a field the format does not have",
     "set": {
       "/note": "x"
     },
