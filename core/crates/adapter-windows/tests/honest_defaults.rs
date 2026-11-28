@@ -34,7 +34,6 @@ fn until_their_readings_are_written_nothing_is_invented_about_windows_processes_
     processes.reset();
     assert_eq!(processes.cpu_by_app().len(), 0);
     assert_eq!(processes.app_of(4), None);
-    assert_eq!(processes.bundled_apps(), Vec::<String>::new());
     assert_eq!(processes.origin_of("anything"), Origin::default(), "an origin that is not known");
 
     assert_eq!(WindowsInputSource::new().totals(), InputTotals::default());

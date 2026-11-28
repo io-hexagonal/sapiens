@@ -121,7 +121,7 @@ mod tests {
     use super::*;
 
     fn everything_in_view() -> Environment {
-        Environment::default()
+        Environment::with_nothing_out_of_view()
     }
 
     fn after(seconds: u32, environment: &Environment, is_network_visible: bool) -> BlindSpots {

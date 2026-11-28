@@ -39,26 +39,33 @@ pub struct InputCounts {
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct ConnectionBurst {
     pub count: u32,
-    pub hosts: Vec<String>,
+    pub destinations: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SecondSnapshot {
+    #[serde(default)]
     pub cpu_by_app: BTreeMap<String, f64>,
+    #[serde(default)]
     pub windows: Vec<WindowFact>,
+    #[serde(default)]
     pub off_screen_hidden_apps: Vec<String>,
+    #[serde(default)]
     pub focused_app: Option<String>,
+    #[serde(default)]
     pub input: InputCounts,
+    #[serde(default)]
     pub playing_apps: Vec<String>,
-    pub recording_apps: Vec<String>,
+    #[serde(default)]
+    pub microphone_apps: Vec<String>,
+    #[serde(default)]
     pub connections: BTreeMap<String, ConnectionBurst>,
-    pub bundled_apps: Vec<String>,
     pub is_network_visible: bool,
 }
 
-impl Default for SecondSnapshot {
-    fn default() -> Self {
+impl SecondSnapshot {
+    pub fn quiet_with_the_network_in_view() -> Self {
         SecondSnapshot {
             cpu_by_app: BTreeMap::new(),
             windows: Vec::new(),
@@ -66,16 +73,15 @@ impl Default for SecondSnapshot {
             focused_app: None,
             input: InputCounts::default(),
             playing_apps: Vec::new(),
-            recording_apps: Vec::new(),
+            microphone_apps: Vec::new(),
             connections: BTreeMap::new(),
-            bundled_apps: Vec::new(),
             is_network_visible: true,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Environment {
     pub can_read_keyboard_focus: bool,
     pub display_count: u32,
@@ -83,8 +89,8 @@ pub struct Environment {
     pub is_virtual_machine: bool,
 }
 
-impl Default for Environment {
-    fn default() -> Self {
+impl Environment {
+    pub fn with_nothing_out_of_view() -> Self {
         Environment { can_read_keyboard_focus: true, display_count: 1, is_mirrored: false, is_virtual_machine: false }
     }
 }
@@ -93,11 +99,34 @@ impl Default for Environment {
 mod tests {
     use super::*;
 
+    const NOTHING_OUT_OF_VIEW: &str =
+        r#"{"canReadKeyboardFocus": true, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false}"#;
+
     #[test]
-    fn an_empty_object_is_a_quiet_second_with_the_network_in_view() {
-        let snapshot: SecondSnapshot = serde_json::from_str("{}").unwrap();
-        assert_eq!(snapshot, SecondSnapshot::default());
-        assert!(snapshot.is_network_visible);
+    fn a_snapshot_that_states_only_its_coverage_is_a_quiet_second() {
+        let snapshot: SecondSnapshot = serde_json::from_str(r#"{"isNetworkVisible": true}"#).unwrap();
+        assert_eq!(snapshot, SecondSnapshot::quiet_with_the_network_in_view());
+    }
+
+    #[test]
+    fn a_snapshot_that_does_not_say_whether_the_network_was_in_view_is_refused() {
+        let refusal = serde_json::from_str::<SecondSnapshot>(r#"{"focusedApp": "Editor"}"#).unwrap_err();
+        assert!(refusal.to_string().contains("isNetworkVisible"), "{refusal}");
+    }
+
+    #[test]
+    fn an_environment_that_leaves_out_any_coverage_fact_is_refused() {
+        let stated: serde_json::Value = serde_json::from_str(NOTHING_OUT_OF_VIEW).unwrap();
+        assert_eq!(
+            serde_json::from_value::<Environment>(stated.clone()).unwrap(),
+            Environment::with_nothing_out_of_view()
+        );
+        for fact in ["canReadKeyboardFocus", "displayCount", "isMirrored", "isVirtualMachine"] {
+            let mut without_it = stated.clone();
+            without_it.as_object_mut().unwrap().remove(fact);
+            let refusal = serde_json::from_value::<Environment>(without_it).unwrap_err();
+            assert!(refusal.to_string().contains(fact), "{refusal}");
+        }
     }
 
     #[test]
@@ -109,15 +138,12 @@ mod tests {
 
     #[test]
     fn a_misspelt_field_is_refused_rather_than_read_as_nothing_seen() {
-        assert!(serde_json::from_str::<SecondSnapshot>(r#"{"focussedApp": "Editor"}"#).is_err());
+        assert!(
+            serde_json::from_str::<SecondSnapshot>(r#"{"isNetworkVisible": true, "focussedApp": "Editor"}"#).is_err()
+        );
         assert!(serde_json::from_str::<WindowFact>(r#"{"app": "Editor", "isHiddenFromCapture ": true}"#).is_err());
-        assert!(serde_json::from_str::<Environment>(r#"{"displays": 2}"#).is_err());
-    }
-
-    #[test]
-    fn a_default_environment_has_nothing_out_of_view() {
-        let environment: Environment = serde_json::from_str("{}").unwrap();
-        assert!(environment.can_read_keyboard_focus);
-        assert_eq!(environment.display_count, 1);
+        let misspelt = NOTHING_OUT_OF_VIEW.replace("displayCount", "displays");
+        let refusal = serde_json::from_str::<Environment>(&misspelt).unwrap_err();
+        assert!(refusal.to_string().contains("unknown field"), "{refusal}");
     }
 }

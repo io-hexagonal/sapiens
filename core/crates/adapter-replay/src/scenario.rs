@@ -5,7 +5,8 @@ use sapiens_domain::{
     EndedBy, Environment, EvidenceThisSecond, NotAUtcTimestamp, Origin, SecondSnapshot, SessionClosing, SessionOpening,
     SessionReport, Signature, UtcTimestamp,
 };
-use serde::{Deserialize, Serialize};
+use serde::de::Error;
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::expectations::Expectations;
 
@@ -80,10 +81,44 @@ impl TryFrom<StatedScenario> for Scenario {
 pub struct Step {
     #[serde(default = "once")]
     pub repeat: u32,
-    #[serde(default)]
+    #[serde(
+        default = "SecondSnapshot::quiet_with_the_network_in_view",
+        deserialize_with = "snapshot_with_the_network_in_view_unless_stated"
+    )]
     pub snapshot: SecondSnapshot,
-    #[serde(default)]
-    pub context: Environment,
+    #[serde(
+        default = "Environment::with_nothing_out_of_view",
+        deserialize_with = "environment_with_nothing_out_of_view_unless_stated"
+    )]
+    pub environment: Environment,
+}
+
+fn snapshot_with_the_network_in_view_unless_stated<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<SecondSnapshot, D::Error> {
+    stated_over(&SecondSnapshot::quiet_with_the_network_in_view(), &["isNetworkVisible"], deserializer)
+}
+
+fn environment_with_nothing_out_of_view_unless_stated<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Environment, D::Error> {
+    let coverage_facts = ["canReadKeyboardFocus", "displayCount", "isMirrored", "isVirtualMachine"];
+    stated_over(&Environment::with_nothing_out_of_view(), &coverage_facts, deserializer)
+}
+
+fn stated_over<'de, Stated: Serialize + serde::de::DeserializeOwned, D: Deserializer<'de>>(
+    when_not_stated: &Stated,
+    coverage_facts: &[&str],
+    deserializer: D,
+) -> Result<Stated, D::Error> {
+    let mut stated = serde_json::Map::deserialize(deserializer)?;
+    let when_not_stated = serde_json::to_value(when_not_stated).map_err(D::Error::custom)?;
+    for fact in coverage_facts {
+        if !stated.contains_key(*fact) {
+            stated.insert((*fact).to_string(), when_not_stated[*fact].clone());
+        }
+    }
+    serde_json::from_value(serde_json::Value::Object(stated)).map_err(D::Error::custom)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -107,7 +142,7 @@ impl Scenario {
         let steps = self.steps.iter().cycle().take(self.steps.len() * self.loops as usize);
         steps
             .flat_map(|step| {
-                let frame = Frame { snapshot: step.snapshot.clone(), environment: step.context.clone() };
+                let frame = Frame { snapshot: step.snapshot.clone(), environment: step.environment.clone() };
                 std::iter::repeat_n(frame, step.repeat as usize)
             })
             .collect()
@@ -122,7 +157,7 @@ impl Scenario {
     }
 
     pub fn check_session_report(&self, report: &SessionReport) -> Vec<String> {
-        self.expect.report.unmet_by(report)
+        self.expect.session_report.unmet_by(report)
     }
 }
 pub(crate) fn origin_as_told(origins: &BTreeMap<String, Origin>, app: &str) -> Origin {

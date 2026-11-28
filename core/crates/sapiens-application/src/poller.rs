@@ -71,7 +71,6 @@ impl Poller {
         let sound = ports.audio.activity();
 
         let connections = ports.network.drain();
-        let bundled_apps_after_every_app_lookup = ports.processes.bundled_apps();
         let snapshot = SecondSnapshot {
             cpu_by_app,
             windows,
@@ -79,19 +78,18 @@ impl Poller {
             focused_app,
             input,
             playing_apps: sound.playing,
-            recording_apps: sound.using_microphone,
+            microphone_apps: sound.using_microphone,
             connections,
-            bundled_apps: bundled_apps_after_every_app_lookup,
             is_network_visible,
         };
         let environment = ports.environment.facts();
 
         let evidence = self.session.observe(&snapshot, &environment);
-        if evidence.wants_origin.is_empty() {
+        if evidence.origins_wanted.is_empty() {
             return evidence;
         }
         let origin_of_every_app_asked_about =
-            evidence.wants_origin.iter().map(|app| (app.clone(), ports.processes.origin_of(app))).collect();
+            evidence.origins_wanted.iter().map(|app| (app.clone(), ports.processes.origin_of(app))).collect();
         self.session.learn(origin_of_every_app_asked_about)
     }
 }

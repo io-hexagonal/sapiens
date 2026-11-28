@@ -17,7 +17,7 @@ pub struct SessionEvidence {
 #[derive(Debug, Clone, PartialEq)]
 pub struct AppOverTheSession {
     pub name: String,
-    pub usage: Usage,
+    pub usage_at_the_end: Usage,
     pub seconds_by_usage: BTreeMap<Usage, u32>,
     pub microphone_seconds: u32,
     pub finding: Option<AiFinding>,

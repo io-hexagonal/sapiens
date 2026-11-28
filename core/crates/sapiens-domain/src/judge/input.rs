@@ -37,7 +37,7 @@ mod tests {
         InputSecond::of(&SecondSnapshot {
             input: InputCounts { keys, clicks, scrolls: 9 },
             focused_app: focused.map(String::from),
-            ..SecondSnapshot::default()
+            ..SecondSnapshot::quiet_with_the_network_in_view()
         })
     }
 

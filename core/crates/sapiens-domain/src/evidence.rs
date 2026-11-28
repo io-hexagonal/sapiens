@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::blind_spot::BlindSpot;
@@ -28,7 +30,7 @@ impl Usage {
 #[serde(rename_all = "camelCase")]
 pub struct Surface {
     pub name: String,
-    pub active: bool,
+    pub is_active: bool,
     pub detail: String,
 }
 
@@ -64,35 +66,43 @@ impl AiFinding {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TotalSeconds {
-    pub assessment: Usage,
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UsageSeconds {
+    pub usage: Usage,
     pub label: String,
     pub seconds: u32,
+}
+
+impl UsageSeconds {
+    pub(crate) fn of_each_usage(seconds_by_usage: &BTreeMap<Usage, u32>) -> Vec<UsageSeconds> {
+        seconds_by_usage
+            .iter()
+            .map(|(usage, seconds)| UsageSeconds { usage: *usage, label: usage.label().to_string(), seconds: *seconds })
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppEvidence {
     pub name: String,
-    pub is_bundled_app: bool,
-    pub assessment: Usage,
-    pub assessment_label: String,
+    pub usage: Usage,
+    pub usage_label: String,
     pub reason: String,
     pub flags: Vec<String>,
-    pub ai: Option<AiFinding>,
-    pub leaves: Vec<Surface>,
-    pub totals: Vec<TotalSeconds>,
+    pub finding: Option<AiFinding>,
+    pub surfaces: Vec<Surface>,
+    pub seconds_by_usage: Vec<UsageSeconds>,
     pub is_user_facing: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EvidenceThisSecond {
     pub apps: Vec<AppEvidence>,
     pub not_covered: Vec<BlindSpot>,
-    pub wants_origin: Vec<String>,
+    pub origins_wanted: Vec<String>,
 }
 
 #[cfg(test)]

@@ -13,8 +13,7 @@ use crate::invitation_link::invitation_from_link;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ObserveRequest {
     snapshot: SecondSnapshot,
-    #[serde(default)]
-    context: Environment,
+    environment: Environment,
 }
 
 #[derive(Deserialize)]
@@ -34,9 +33,8 @@ const REPLY_WHEN_A_REPLY_CANNOT_BE_WRITTEN_AS_JSON: &str = r#"{"error":"the repl
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 enum Reply {
-    Report(EvidenceThisSecond),
-    Session(SessionOpening),
-    SessionReport(SessionReport),
+    EvidenceThisSecond(EvidenceThisSecond),
+    Opening(SessionOpening),
     Invitation(Invitation),
     Error(String),
 }
@@ -47,20 +45,24 @@ impl Reply {
     }
 }
 
+fn session_report_document(report: &SessionReport) -> String {
+    serde_json::to_string(report).unwrap_or_else(|_| REPLY_WHEN_A_REPLY_CANNOT_BE_WRITTEN_AS_JSON.to_string())
+}
+
 pub(crate) fn error_json(message: impl Into<String>) -> String {
     Reply::Error(message.into()).into_json()
 }
 
 pub fn observe_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<ObserveRequest>(request) {
-        Ok(request) => Reply::Report(session.observe(&request.snapshot, &request.context)).into_json(),
+        Ok(request) => Reply::EvidenceThisSecond(session.observe(&request.snapshot, &request.environment)).into_json(),
         Err(error) => error_json(format!("the observe request is not valid: {error}")),
     }
 }
 
 pub fn learn_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<LearnRequest>(request) {
-        Ok(request) => Reply::Report(session.learn(request.origins.into_iter().collect())).into_json(),
+        Ok(request) => Reply::EvidenceThisSecond(session.learn(request.origins.into_iter().collect())).into_json(),
         Err(error) => error_json(format!("the learn request is not valid: {error}")),
     }
 }
@@ -69,7 +71,7 @@ pub fn begin_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<SessionOpening>(request) {
         Ok(opening) => {
             session.begin(opening.clone());
-            Reply::Session(opening).into_json()
+            Reply::Opening(opening).into_json()
         }
         Err(refusal) => error_json(format!("the begin request is not valid: {refusal}")),
     }
@@ -78,7 +80,7 @@ pub fn begin_json(session: &mut dyn EvidenceSession, request: &str) -> String {
 pub fn conclude_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<SessionClosing>(request) {
         Ok(closing) => match session.conclude(closing) {
-            Ok(report) => Reply::SessionReport(report).into_json(),
+            Ok(report) => session_report_document(&report),
             Err(refusal) => error_json(format!("the session was not concluded: {refusal}")),
         },
         Err(refusal) => error_json(format!("the conclude request is not valid: {refusal}")),

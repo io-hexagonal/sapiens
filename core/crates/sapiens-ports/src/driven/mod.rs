@@ -25,7 +25,6 @@ pub trait ProcessSource {
     fn reset(&mut self);
     fn cpu_by_app(&mut self) -> BTreeMap<String, f64>;
     fn app_of(&mut self, pid: Pid) -> Option<String>;
-    fn bundled_apps(&mut self) -> Vec<String>;
     fn origin_of(&mut self, app: &str) -> Origin;
 }
 

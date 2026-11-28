@@ -42,7 +42,7 @@ impl EvidenceSession for Recorder {
 
     fn learn(&mut self, origins: Vec<(String, Origin)>) -> EvidenceThisSecond {
         self.learned.extend(origins);
-        EvidenceThisSecond { wants_origin: vec![], ..EvidenceThisSecond::default() }
+        EvidenceThisSecond { origins_wanted: vec![], ..EvidenceThisSecond::default() }
     }
 
     fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
@@ -65,6 +65,9 @@ const REPORT_OF_AN_EMPTY_REHEARSAL: &str = r#"{"version": 1, "invitation": null,
                 "isRehearsal": true, "secondsCovered": 0},
     "notCovered": [], "apps": [], "timeline": []}"#;
 
+const A_QUIET_SECOND: &str = r#"{"snapshot": {"isNetworkVisible": true},
+    "environment": {"canReadKeyboardFocus": true, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false}}"#;
+
 const CONCLUDE: &str = r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule"}"#;
 
 fn begin_under_the_invitation() -> String {
@@ -72,23 +75,46 @@ fn begin_under_the_invitation() -> String {
 }
 
 #[test]
-fn observe_decodes_the_snapshot_and_wraps_the_report() {
+fn observe_decodes_the_snapshot_and_wraps_the_evidence_of_this_second() {
     let mut session = Recorder::default();
     let reply = observe_json(
         &mut session,
-        r#"{"snapshot": {"focusedApp": "Editor", "input": {"keys": 4}}, "context": {"displayCount": 2}}"#,
+        r#"{"snapshot": {"focusedApp": "Editor", "input": {"keys": 4}, "isNetworkVisible": false},
+            "environment": {"canReadKeyboardFocus": true, "displayCount": 2, "isMirrored": false,
+                            "isVirtualMachine": false}}"#,
     );
-    assert_eq!(value(&reply)["report"]["notCovered"][0]["what"], "seen 1");
+    assert_eq!(value(&reply)["evidenceThisSecond"]["notCovered"][0]["what"], "seen 1");
+    assert!(!session.observed[0].0.is_network_visible);
     assert_eq!(session.observed[0].0.focused_app.as_deref(), Some("Editor"));
     assert_eq!(session.observed[0].0.input.keys, 4);
     assert_eq!(session.observed[0].1.display_count, 2);
 }
 
 #[test]
-fn observe_uses_a_default_environment_when_none_is_sent() {
+fn observe_refuses_a_request_that_leaves_out_a_coverage_fact_and_observes_nothing() {
     let mut session = Recorder::default();
-    observe_json(&mut session, r#"{"snapshot": {}}"#);
-    assert_eq!(session.observed[0].1, Environment::default());
+    let stated = value(A_QUIET_SECOND);
+    let coverage_facts = [
+        "/snapshot/isNetworkVisible",
+        "/environment",
+        "/environment/canReadKeyboardFocus",
+        "/environment/displayCount",
+        "/environment/isMirrored",
+        "/environment/isVirtualMachine",
+    ];
+    for fact in coverage_facts {
+        let (holder, field) = fact.rsplit_once('/').unwrap();
+        let mut without_it = stated.clone();
+        without_it.pointer_mut(holder).unwrap().as_object_mut().unwrap().remove(field);
+        let reply = value(&observe_json(&mut session, &without_it.to_string()));
+        let said = reply["error"].as_str().unwrap_or_else(|| panic!("a request without {fact} was accepted"));
+        assert!(said.contains("the observe request is not valid") && said.contains(field), "{said}");
+    }
+    assert_eq!(session.observed.len(), 0);
+
+    observe_json(&mut session, A_QUIET_SECOND);
+    assert_eq!(session.observed[0].0, SecondSnapshot::quiet_with_the_network_in_view());
+    assert_eq!(session.observed[0].1, Environment::with_nothing_out_of_view());
 }
 
 #[test]
@@ -111,7 +137,7 @@ fn learn_decodes_origins_by_app_name() {
     let mut session = Recorder::default();
     let reply =
         learn_json(&mut session, r#"{"origins": {"agent": {"signature": "developer", "launcher": "Terminal"}}}"#);
-    assert!(value(&reply)["report"].is_object());
+    assert!(value(&reply)["evidenceThisSecond"].is_object());
     assert_eq!(session.learned[0].0, "agent");
     assert_eq!(session.learned[0].1.launcher.as_deref(), Some("Terminal"));
     assert_eq!(session.learned[0].1.signature, Signature::Developer);
@@ -126,12 +152,12 @@ fn a_misspelt_origin_field_is_an_error_not_an_unknown_origin() {
 }
 
 #[test]
-fn begin_decodes_the_invitation_and_the_start_and_answers_with_the_session_it_began() {
+fn begin_decodes_the_invitation_and_the_start_and_answers_with_the_opening_it_accepted() {
     let mut session = Recorder::default();
     let reply = value(&begin_json(&mut session, &begin_under_the_invitation()));
-    assert_eq!(reply["session"]["startedAt"], "2026-12-04T10:02:11Z");
-    assert_eq!(reply["session"]["isRehearsal"], false);
-    assert_eq!(reply["session"]["invitation"], value(&invitation()));
+    assert_eq!(reply["opening"]["startedAt"], "2026-12-04T10:02:11Z");
+    assert_eq!(reply["opening"]["isRehearsal"], false);
+    assert_eq!(reply["opening"]["invitation"], value(&invitation()));
     let begun = &session.begun[0];
     assert_eq!(begun.invitation().unwrap().policy(), Policy::AllowedIfDisclosed);
     assert_eq!(begun.started_at().as_str(), "2026-12-04T10:02:11Z");
@@ -143,7 +169,7 @@ fn begin_accepts_a_rehearsal_with_no_invitation() {
     let mut session = Recorder::default();
     let reply =
         begin_json(&mut session, r#"{"invitation": null, "startedAt": "2026-12-03T18:00:00Z", "isRehearsal": true}"#);
-    assert_eq!(value(&reply)["session"]["invitation"], serde_json::Value::Null);
+    assert_eq!(value(&reply)["opening"]["invitation"], serde_json::Value::Null);
     assert!(session.begun[0].is_rehearsal());
 }
 
@@ -171,11 +197,13 @@ fn begin_refuses_what_the_format_does_not_allow_and_begins_nothing() {
 }
 
 #[test]
-fn conclude_decodes_the_end_and_wraps_the_session_report() {
+fn conclude_decodes_the_end_and_answers_with_the_session_report_itself_byte_for_byte() {
     let mut session = Recorder::default();
     begin_json(&mut session, &begin_under_the_invitation());
-    let reply = value(&conclude_json(&mut session, CONCLUDE));
-    assert_eq!(reply["sessionReport"], value(REPORT_OF_AN_EMPTY_REHEARSAL));
+    let reply = conclude_json(&mut session, CONCLUDE);
+    let report: SessionReport = serde_json::from_str(REPORT_OF_AN_EMPTY_REHEARSAL).unwrap();
+    assert_eq!(reply, serde_json::to_string(&report).unwrap());
+    assert_eq!(serde_json::from_str::<SessionReport>(&reply).unwrap(), report);
     assert_eq!(session.concluded[0].ended_at.as_str(), "2026-12-04T10:45:00Z");
     assert_eq!(session.concluded[0].ended_by, EndedBy::Schedule);
 }
@@ -183,8 +211,9 @@ fn conclude_decodes_the_end_and_wraps_the_session_report() {
 #[test]
 fn a_session_that_refuses_to_conclude_is_an_error_reply_that_says_why() {
     let mut session = Recorder::default();
-    let reply = value(&conclude_json(&mut session, CONCLUDE));
-    assert!(reply["error"].as_str().unwrap().contains("no session was begun"), "{reply}");
+    let reply = conclude_json(&mut session, CONCLUDE);
+    assert!(value(&reply)["error"].as_str().unwrap().contains("no session was begun"), "{reply}");
+    assert!(serde_json::from_str::<SessionReport>(&reply).is_err(), "a refusal is never read as a report");
 }
 
 #[test]
@@ -206,20 +235,22 @@ fn conclude_refuses_a_request_the_format_does_not_allow() {
 #[test]
 fn the_raw_calls_round_trip_through_pointers() {
     let handle = into_raw(Box::new(Recorder::default()));
-    let request = br#"{"snapshot": {}}"#;
+    let request = A_QUIET_SECOND.as_bytes();
     unsafe {
         assert_eq!(
-            reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["report"]["notCovered"][0]
-                ["what"],
+            reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["evidenceThisSecond"]
+                ["notCovered"][0]["what"],
             "seen 1"
         );
         assert_eq!(
-            reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["report"]["notCovered"][0]
-                ["what"],
+            reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["evidenceThisSecond"]
+                ["notCovered"][0]["what"],
             "seen 2"
         );
         let origins = br#"{"origins": {}}"#;
-        assert!(reply_read_then_freed(learn_raw(handle, origins.as_ptr(), origins.len()))["report"].is_object());
+        assert!(
+            reply_read_then_freed(learn_raw(handle, origins.as_ptr(), origins.len()))["evidenceThisSecond"].is_object()
+        );
         free_session(handle);
     }
 }
@@ -244,7 +275,7 @@ fn null_pointers_and_bad_bytes_are_error_replies_not_crashes() {
 #[test]
 fn a_panic_inside_the_rules_becomes_an_error_and_the_session_stays_closed_until_reset() {
     let handle = into_raw(Box::new(Recorder { panic_on_observe: true, ..Recorder::default() }));
-    let request = br#"{"snapshot": {}}"#;
+    let request = A_QUIET_SECOND.as_bytes();
     unsafe {
         assert!(reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["error"]
             .as_str()
@@ -257,7 +288,8 @@ fn a_panic_inside_the_rules_becomes_an_error_and_the_session_stays_closed_until_
         );
         reset_raw(handle);
         assert!(
-            reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["report"].is_object(),
+            reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["evidenceThisSecond"]
+                .is_object(),
             "open again"
         );
         free_session(handle);
@@ -274,11 +306,12 @@ fn a_session_is_begun_and_concluded_through_pointers() {
             "not begun"
         );
         assert_eq!(
-            reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["session"]["isRehearsal"],
+            reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"]["isRehearsal"],
             false
         );
-        assert!(
-            reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len()))["sessionReport"].is_object()
+        assert_eq!(
+            reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len())),
+            value(REPORT_OF_AN_EMPTY_REHEARSAL)
         );
         free_session(handle);
     }
@@ -301,7 +334,7 @@ fn null_pointers_to_begin_and_conclude_are_error_replies_not_crashes() {
 #[test]
 fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_reset() {
     let handle = into_raw(Box::new(Recorder { panic_on_observe: true, ..Recorder::default() }));
-    let observe = br#"{"snapshot": {}}"#;
+    let observe = A_QUIET_SECOND.as_bytes();
     let begin = begin_under_the_invitation();
     unsafe {
         assert!(reply_read_then_freed(observe_raw(handle, observe.as_ptr(), observe.len()))["error"].is_string());
@@ -312,7 +345,7 @@ fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_reset() {
         assert!(reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len()))["error"].is_string());
         reset_raw(handle);
         assert!(
-            reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["session"].is_object(),
+            reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"].is_object(),
             "open again"
         );
         free_session(handle);

@@ -23,17 +23,21 @@ fn on_schedule() -> SessionClosing {
 
 fn a_window_of(app: &str) -> SecondSnapshot {
     let window = WindowFact { app: app.into(), width: 800.0, height: 800.0, ..WindowFact::default() };
-    SecondSnapshot { windows: vec![window], focused_app: Some(app.into()), ..SecondSnapshot::default() }
+    SecondSnapshot {
+        windows: vec![window],
+        focused_app: Some(app.into()),
+        ..SecondSnapshot::quiet_with_the_network_in_view()
+    }
 }
 
 fn a_hidden_window_of(app: &str) -> SecondSnapshot {
     let hidden = WindowFact { is_hidden_from_capture: true, ..a_window_of(app).windows.remove(0) };
-    SecondSnapshot { windows: vec![hidden], ..SecondSnapshot::default() }
+    SecondSnapshot { windows: vec![hidden], ..SecondSnapshot::quiet_with_the_network_in_view() }
 }
 
 fn observe(session: &mut JudgeSession, seconds: usize, snapshot: &SecondSnapshot) {
     for _ in 0..seconds {
-        session.observe(snapshot, &Environment::default());
+        session.observe(snapshot, &Environment::with_nothing_out_of_view());
     }
 }
 
@@ -63,7 +67,7 @@ fn a_concluded_session_is_over_and_nothing_of_it_is_kept() {
     observe(&mut session, 30, &a_window_of("Browser"));
     assert!(session.conclude(on_schedule()).is_ok());
     assert_eq!(session.conclude(on_schedule()), Err(ConcludeRefusal::NotBegun));
-    let next = session.observe(&a_window_of("Editor"), &Environment::default());
+    let next = session.observe(&a_window_of("Editor"), &Environment::with_nothing_out_of_view());
     assert_eq!(next.apps.len(), 1, "the browser of the concluded session is gone");
 }
 
@@ -85,9 +89,13 @@ fn resetting_a_session_forgets_what_it_saw_and_the_origins_it_learned() {
     session.learn(vec![("Helper".to_string(), Origin { signature: Signature::Developer, ..Origin::default() })]);
     session.reset();
 
-    let first = session.observe(&a_hidden_window_of("Helper"), &Environment::default());
-    assert_eq!(first.wants_origin, ["Helper"], "the origin learned before the reset is gone");
-    assert_eq!(first.apps[0].totals.iter().map(|total| total.seconds).sum::<u32>(), 1, "and so are its seconds");
+    let first = session.observe(&a_hidden_window_of("Helper"), &Environment::with_nothing_out_of_view());
+    assert_eq!(first.origins_wanted, ["Helper"], "the origin learned before the reset is gone");
+    assert_eq!(
+        first.apps[0].seconds_by_usage.iter().map(|in_one_usage| in_one_usage.seconds).sum::<u32>(),
+        1,
+        "and so are its seconds"
+    );
 }
 
 #[test]

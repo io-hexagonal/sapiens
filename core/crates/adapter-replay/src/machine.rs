@@ -125,10 +125,6 @@ impl ProcessSource for ReplayMachine {
         state.apps_in_order_first_seen.get(place).cloned()
     }
 
-    fn bundled_apps(&mut self) -> Vec<String> {
-        self.state.borrow().frame().map(|frame| frame.snapshot.bundled_apps.clone()).unwrap_or_default()
-    }
-
     fn origin_of(&mut self, app: &str) -> Origin {
         origin_as_told(&self.state.borrow().origins, app)
     }
@@ -146,7 +142,7 @@ impl AudioSource for ReplayMachine {
         state
             .frame()
             .map(|frame| AudioActivity {
-                using_microphone: frame.snapshot.recording_apps.clone(),
+                using_microphone: frame.snapshot.microphone_apps.clone(),
                 playing: frame.snapshot.playing_apps.clone(),
             })
             .unwrap_or_default()
@@ -178,6 +174,9 @@ impl NetworkFeed for ReplayMachine {
 
 impl EnvironmentSource for ReplayMachine {
     fn facts(&mut self) -> Environment {
-        self.state.borrow().frame().map(|frame| frame.environment.clone()).unwrap_or_default()
+        self.state
+            .borrow()
+            .frame()
+            .map_or_else(Environment::with_nothing_out_of_view, |frame| frame.environment.clone())
     }
 }

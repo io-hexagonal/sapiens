@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_domain::{
-    EndedBy, EvidenceJudge, EvidenceThisSecond, InputCounts, Invitation, Policy, SessionReport, Signature,
+    EndedBy, Environment, EvidenceJudge, EvidenceThisSecond, InputCounts, Invitation, Policy, SecondSnapshot,
+    SessionReport, Signature,
 };
 use sapiens_ports::driven::{FocusSource, InputSource, NetworkFeed, ProcessSource, WindowSource};
 
@@ -12,13 +13,13 @@ const TWO_STEPS: &str = r#"{
   "steps": [
     {"repeat": 12, "snapshot": {"windows": [{"app": "Helper", "width": 300, "height": 200, "isHiddenFromCapture": true}],
                                "focusedApp": "Editor", "input": {"keys": 3},
-                               "connections": {"Helper": {"count": 1, "hosts": ["api.openai.com"]}}}},
+                               "connections": {"Helper": {"count": 1, "destinations": ["api.openai.com"]}}}},
     {"snapshot": {"isNetworkVisible": false}}
   ],
-  "expect": {"apps": [{"app": "Helper", "ai": "hiddenAssistant",
+  "expect": {"apps": [{"app": "Helper", "finding": "hiddenAssistant",
                        "evidenceContains": [{"seen": "Contacted listed AI services", "measure": "OpenAI"}]}],
              "notCovered": ["Network connections"],
-             "report": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}}
+             "sessionReport": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}}
 }"#;
 
 fn scenario() -> Scenario {
@@ -37,7 +38,7 @@ fn repeats_and_loops_expand_into_one_frame_per_second() {
 fn unknown_fields_are_rejected_so_a_typo_cannot_weaken_a_scenario() {
     let typo = TWO_STEPS.replace("\"expect\"", "\"expects\"");
     assert!(Scenario::from_json(&typo).is_err());
-    let typo = TWO_STEPS.replace("\"ai\":", "\"ia\":");
+    let typo = TWO_STEPS.replace("\"finding\":", "\"findings\":");
     assert!(Scenario::from_json(&typo).is_err());
     let typo = TWO_STEPS.replace("\"measure\":", "\"measured\":");
     assert!(Scenario::from_json(&typo).is_err());
@@ -45,6 +46,23 @@ fn unknown_fields_are_rejected_so_a_typo_cannot_weaken_a_scenario() {
     assert!(Scenario::from_json(&typo).is_err());
     let typo = TWO_STEPS.replace("\"steps\":", "\"session\": {\"start\": {}}, \"steps\":");
     assert!(Scenario::from_json(&typo).is_err());
+}
+
+#[test]
+fn a_step_that_does_not_state_its_coverage_has_everything_in_view() {
+    let frames = scenario().frames();
+    assert!(frames[0].snapshot.is_network_visible);
+    assert_eq!(frames[0].environment, Environment::with_nothing_out_of_view());
+    assert!(!frames[12].snapshot.is_network_visible, "what a step states is kept");
+}
+
+#[test]
+fn a_step_states_only_the_coverage_facts_that_differ() {
+    let with_a_second_display =
+        TWO_STEPS.replace(r#"{"snapshot": {"isNetworkVisible": false}}"#, r#"{"environment": {"displayCount": 2}}"#);
+    let frames = Scenario::from_json(&with_a_second_display).unwrap().frames();
+    assert_eq!(frames[12].snapshot, SecondSnapshot::quiet_with_the_network_in_view());
+    assert_eq!(frames[12].environment, Environment { display_count: 2, ..Environment::with_nothing_out_of_view() });
 }
 
 #[test]
@@ -115,8 +133,8 @@ fn check_evidence_this_second_reports_every_mismatch_in_words() {
 fn judged(scenario: &Scenario) -> EvidenceJudge {
     let mut judge = EvidenceJudge::new();
     for frame in scenario.frames() {
-        let report = judge.observe(&frame.snapshot, &frame.environment);
-        judge.learn(report.wants_origin.into_iter().map(|app| (app.clone(), scenario.origin_of(&app))));
+        let evidence = judge.observe(&frame.snapshot, &frame.environment);
+        judge.learn(evidence.origins_wanted.into_iter().map(|app| (app.clone(), scenario.origin_of(&app))));
     }
     judge
 }
@@ -161,9 +179,9 @@ fn check_session_report_passes_a_report_that_meets_the_expectations() {
 #[test]
 fn check_session_report_reports_every_mismatch_in_words() {
     let stricter = TWO_STEPS.replace(
-        r#""report": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}"#,
-        r#""report": {"secondsCovered": 14, "hasInvitation": true, "isRehearsal": false, "endedBy": "candidate",
-                      "notCovered": [], "timeline": [],
+        r#""sessionReport": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}"#,
+        r#""sessionReport": {"secondsCovered": 14, "hasInvitation": true, "isRehearsal": false,
+                      "endedBy": "candidate", "notCovered": [], "timeline": [],
                       "apps": [{"app": "Helper", "isWithinPolicy": true, "microphoneSeconds": 5},
                                {"app": "Editor", "isWithinPolicy": false}, {"app": "Nowhere"}]}"#,
     );

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 use crate::blind_spot::BlindSpot;
-use crate::evidence::{AiFinding, FindingLevel, Usage};
+use crate::evidence::{AiFinding, FindingLevel, Usage, UsageSeconds};
 use crate::evidence_line::EvidenceLine;
 use crate::focus_stretch::FocusStretch;
 use crate::format_version::FormatVersion;
@@ -37,12 +39,42 @@ struct SessionReportFields {
     timeline: Vec<FocusStretch>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InvalidSessionReport {
+    InvitationMissing(InvitationMissing),
+    PlacedDifferentlyByThePolicyTable { app: String, is_within_policy: bool },
+}
+
+impl fmt::Display for InvalidSessionReport {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            InvalidSessionReport::InvitationMissing(missing) => missing.fmt(formatter),
+            InvalidSessionReport::PlacedDifferentlyByThePolicyTable { app, is_within_policy } => write!(
+                formatter,
+                "the finding of {app} must have isWithinPolicy {is_within_policy}, by the policy table"
+            ),
+        }
+    }
+}
+
 impl TryFrom<SessionReportFields> for SessionReport {
-    type Error = InvitationMissing;
+    type Error = InvalidSessionReport;
 
     fn try_from(fields: SessionReportFields) -> Result<Self, Self::Error> {
         if fields.invitation.is_none() && !fields.session.is_rehearsal {
-            return Err(InvitationMissing);
+            return Err(InvalidSessionReport::InvitationMissing(InvitationMissing));
+        }
+        let policy = fields.invitation.as_ref().map(Invitation::policy);
+        for app in &fields.apps {
+            if let Some(finding) = &app.finding {
+                let is_within_policy = is_within(policy, finding.level);
+                if finding.is_within_policy != is_within_policy {
+                    return Err(InvalidSessionReport::PlacedDifferentlyByThePolicyTable {
+                        app: app.name.clone(),
+                        is_within_policy,
+                    });
+                }
+            }
         }
         Ok(SessionReport {
             version: fields.version,
@@ -89,8 +121,8 @@ pub struct SessionSummary {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AppReport {
     pub name: String,
-    pub usage: Usage,
-    pub usage_label: String,
+    pub usage_at_the_end: Usage,
+    pub usage_at_the_end_label: String,
     pub seconds_by_usage: Vec<UsageSeconds>,
     pub microphone_seconds: u32,
     #[serde(deserialize_with = "required_nullable")]
@@ -99,28 +131,15 @@ pub struct AppReport {
 
 impl AppReport {
     fn of(app: AppOverTheSession, policy: Option<Policy>) -> Self {
-        let seconds_by_usage = app
-            .seconds_by_usage
-            .iter()
-            .map(|(usage, seconds)| UsageSeconds { usage: *usage, label: usage.label().to_string(), seconds: *seconds })
-            .collect();
         AppReport {
             name: app.name,
-            usage: app.usage,
-            usage_label: app.usage.label().to_string(),
-            seconds_by_usage,
+            usage_at_the_end: app.usage_at_the_end,
+            usage_at_the_end_label: app.usage_at_the_end.label().to_string(),
+            seconds_by_usage: UsageSeconds::of_each_usage(&app.seconds_by_usage),
             microphone_seconds: app.microphone_seconds,
             finding: app.finding.map(|finding| SessionFinding::of(finding, policy)),
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct UsageSeconds {
-    pub usage: Usage,
-    pub label: String,
-    pub seconds: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,10 +156,14 @@ impl SessionFinding {
         SessionFinding {
             level: finding.level,
             label: finding.label,
-            is_within_policy: policy.is_some_and(|policy| policy.allows(finding.level)),
+            is_within_policy: is_within(policy, finding.level),
             evidence: finding.evidence,
         }
     }
+}
+
+fn is_within(policy: Option<Policy>, level: FindingLevel) -> bool {
+    policy.is_some_and(|policy| policy.allows(level))
 }
 
 #[cfg(test)]
@@ -196,7 +219,10 @@ mod tests {
             ("", &["version", "invitation", "session", "notCovered", "apps", "timeline"]),
             ("/session", &["startedAt", "endedAt", "endedBy", "isRehearsal", "secondsCovered"]),
             ("/notCovered/0", &["what", "detail"]),
-            ("/apps/0", &["name", "usage", "usageLabel", "secondsByUsage", "microphoneSeconds", "finding"]),
+            (
+                "/apps/0",
+                &["name", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"],
+            ),
             ("/apps/0/secondsByUsage/0", &["usage", "label", "seconds"]),
             ("/apps/0/finding", &["level", "label", "isWithinPolicy", "evidence"]),
         ];
@@ -216,6 +242,20 @@ mod tests {
         json["invitation"] = serde_json::Value::Null;
         let refusal = serde_json::from_value::<SessionReport>(json).unwrap_err();
         assert!(refusal.to_string().contains("needs an invitation"), "{refusal}");
+    }
+
+    #[test]
+    fn a_finding_the_policy_table_places_differently_is_refused() {
+        let mut json = as_specified();
+        json["apps"][0]["finding"]["isWithinPolicy"] = true.into();
+        let refusal = serde_json::from_value::<SessionReport>(json).unwrap_err();
+        assert!(refusal.to_string().contains("Helper must have isWithinPolicy false"), "{refusal}");
+
+        let mut rehearsal_with_no_invitation = as_specified();
+        rehearsal_with_no_invitation["invitation"] = serde_json::Value::Null;
+        rehearsal_with_no_invitation["session"]["isRehearsal"] = true.into();
+        rehearsal_with_no_invitation["apps"][0]["finding"]["isWithinPolicy"] = true.into();
+        assert!(serde_json::from_value::<SessionReport>(rehearsal_with_no_invitation).is_err());
     }
 
     #[test]

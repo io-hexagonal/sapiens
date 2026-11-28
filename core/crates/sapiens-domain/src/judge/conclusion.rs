@@ -32,7 +32,7 @@ impl EvidenceJudge {
             }
             Some(AppOverTheSession {
                 name: name.clone(),
-                usage: history.standing.as_ref()?.usage,
+                usage_at_the_end: history.standing.as_ref()?.usage,
                 seconds_by_usage,
                 microphone_seconds: history.microphone_seconds,
                 finding: findings.remove(name.as_str()),
@@ -42,7 +42,7 @@ impl EvidenceJudge {
             self.seconds_by_usage_of_forgotten_apps.iter().filter(|(name, _)| !self.history.contains_key(*name)).map(
                 |(name, seconds_by_usage)| AppOverTheSession {
                     name: name.clone(),
-                    usage: Usage::Idle,
+                    usage_at_the_end: Usage::Idle,
                     seconds_by_usage: seconds_by_usage.clone(),
                     microphone_seconds: 0,
                     finding: None,

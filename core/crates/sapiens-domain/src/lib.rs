@@ -26,7 +26,7 @@ mod wording;
 
 pub use blind_spot::BlindSpot;
 pub use conclude_refusal::ConcludeRefusal;
-pub use evidence::{AiFinding, AppEvidence, EvidenceThisSecond, FindingLevel, Surface, TotalSeconds, Usage};
+pub use evidence::{AiFinding, AppEvidence, EvidenceThisSecond, FindingLevel, Surface, Usage, UsageSeconds};
 pub use evidence_line::EvidenceLine;
 pub use focus_stretch::FocusStretch;
 pub use format_version::{FormatVersion, UnknownVersion};
@@ -38,6 +38,6 @@ pub use policy::Policy;
 pub use session_closing::{EndedBy, SessionClosing};
 pub use session_evidence::{AppOverTheSession, OriginsWanted, SessionEvidence};
 pub use session_opening::SessionOpening;
-pub use session_report::{AppReport, SessionFinding, SessionReport, SessionSummary, UsageSeconds};
+pub use session_report::{AppReport, InvalidSessionReport, SessionFinding, SessionReport, SessionSummary};
 pub use snapshot::{ConnectionBurst, Environment, InputCounts, SecondSnapshot, WindowFact};
 pub use utc_timestamp::{NotAUtcTimestamp, UtcTimestamp};

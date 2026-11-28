@@ -24,12 +24,10 @@ missing_debug_implementations = "warn"
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
-# Evidence text is built from many small counts; these casts are bounded by the window sizes.
 cast_possible_truncation = "allow"
 cast_precision_loss = "allow"
 module_name_repetitions = "allow"
 must_use_candidate = "allow"
-# The records that cross the boundary are plain facts about a window, an app or a machine.
 struct_excessive_bools = "allow"
 missing_panics_doc = "allow"
 

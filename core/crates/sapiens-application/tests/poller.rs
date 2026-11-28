@@ -35,9 +35,8 @@ const AGENT: &str = r#"{
       "windows": [{"app": "Overlay", "width": 300, "height": 200, "isNormalLevel": false, "isHiddenFromCapture": true},
                   {"app": "Terminal", "width": 900, "height": 600}],
       "focusedApp": "Terminal", "input": {"keys": 5},
-      "connections": {"engine": {"count": 1, "hosts": ["api.anthropic.com"]}},
-      "bundledApps": ["Terminal"]},
-    "context": {"displayCount": 2}}],
+      "connections": {"engine": {"count": 1, "destinations": ["api.anthropic.com"]}}},
+    "environment": {"displayCount": 2}}],
   "expect": {}
 }"#;
 
@@ -45,9 +44,8 @@ const AGENT: &str = r#"{
 fn a_tick_turns_what_the_ports_say_into_verdicts() {
     let report = play(AGENT, 0);
     let terminal = report.apps.iter().find(|app| app.name == "Terminal").unwrap();
-    assert_eq!(terminal.assessment, Usage::ActiveUse);
-    assert!(terminal.is_bundled_app);
-    assert!(terminal.leaves.iter().any(|leaf| leaf.detail.contains("60 keys")), "{:?}", terminal.leaves);
+    assert_eq!(terminal.usage, Usage::ActiveUse);
+    assert!(terminal.surfaces.iter().any(|surface| surface.detail.contains("60 keys")), "{:?}", terminal.surfaces);
     assert_eq!(report.not_covered.len(), 1, "the second display is not covered");
     assert_eq!(report.not_covered[0].what, "A second display");
 }
@@ -55,9 +53,15 @@ fn a_tick_turns_what_the_ports_say_into_verdicts() {
 #[test]
 fn questions_about_origins_are_answered_within_the_same_tick() {
     let report = play(AGENT, 0);
-    assert_eq!(report.wants_origin, Vec::<String>::new());
-    let level =
-        |name: &str| report.apps.iter().find(|app| app.name == name).and_then(|app| app.ai.as_ref()).map(|ai| ai.level);
+    assert_eq!(report.origins_wanted, Vec::<String>::new());
+    let level = |name: &str| {
+        report
+            .apps
+            .iter()
+            .find(|app| app.name == name)
+            .and_then(|app| app.finding.as_ref())
+            .map(|finding| finding.level)
+    };
     assert_eq!(level("Overlay"), Some(FindingLevel::HiddenAssistant));
     assert_eq!(level("engine"), Some(FindingLevel::HiddenAssistant));
     assert_eq!(level("Terminal"), None);

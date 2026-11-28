@@ -89,18 +89,18 @@ pub(super) fn per_app(snapshot: &SecondSnapshot) -> BTreeMap<String, Sample> {
     for app in &snapshot.playing_apps {
         samples.update(app, |sample| sample.is_playing = true);
     }
-    for app in &snapshot.recording_apps {
+    for app in &snapshot.microphone_apps {
         samples.update(app, |sample| sample.is_using_microphone = true);
     }
     for (app, burst) in &snapshot.connections {
-        let named_destinations = count(&burst.hosts, |_| true);
+        let named_destinations = count(&burst.destinations, |_| true);
         let connections = burst.count.max(named_destinations);
         if connections > 0 {
             samples.update(app, |sample| {
                 sample.connections = connections;
                 sample.ai_connections =
-                    count(&burst.hosts, |destination| service_for_destination(destination).is_some());
-                sample.bare_address_connections = count(&burst.hosts, is_bare_address);
+                    count(&burst.destinations, |destination| service_for_destination(destination).is_some());
+                sample.bare_address_connections = count(&burst.destinations, is_bare_address);
             });
         }
     }
@@ -231,7 +231,7 @@ mod tests {
             windows: vec![WindowFact { app: "Notes".into(), ..window(800.0, 600.0) }],
             focused_app: Some("Editor".into()),
             input: InputCounts { keys: 4, clicks: 2, scrolls: 1 },
-            ..SecondSnapshot::default()
+            ..SecondSnapshot::quiet_with_the_network_in_view()
         });
         let editor = &samples["Editor"];
         assert!(editor.is_focused);
@@ -247,18 +247,18 @@ mod tests {
             off_screen_hidden_apps: vec![String::new()],
             focused_app: Some(String::new()),
             playing_apps: vec![String::new()],
-            recording_apps: vec![String::new()],
-            ..SecondSnapshot::default()
+            microphone_apps: vec![String::new()],
+            ..SecondSnapshot::quiet_with_the_network_in_view()
         });
         assert_eq!(samples.keys().collect::<Vec<_>>(), ["Busy"]);
     }
 
     #[test]
     fn connections_are_sorted_into_listed_services_and_bare_addresses() {
-        let hosts = ["api.openai.com", "203.0.113.9", "example.org"].map(String::from).to_vec();
+        let destinations = ["api.openai.com", "203.0.113.9", "example.org"].map(String::from).to_vec();
         let samples = per_app(&SecondSnapshot {
-            connections: [("App".to_string(), ConnectionBurst { count: 5, hosts })].into(),
-            ..SecondSnapshot::default()
+            connections: [("App".to_string(), ConnectionBurst { count: 5, destinations })].into(),
+            ..SecondSnapshot::quiet_with_the_network_in_view()
         });
         let app = &samples["App"];
         assert_eq!((app.connections, app.ai_connections, app.bare_address_connections), (5, 1, 1));
@@ -268,11 +268,11 @@ mod tests {
     fn a_burst_is_at_least_as_large_as_its_named_destinations_and_an_empty_one_is_nothing() {
         let samples = per_app(&SecondSnapshot {
             connections: [
-                ("Named".to_string(), ConnectionBurst { count: 0, hosts: vec!["api.openai.com".into()] }),
+                ("Named".to_string(), ConnectionBurst { count: 0, destinations: vec!["api.openai.com".into()] }),
                 ("Ghost".to_string(), ConnectionBurst::default()),
             ]
             .into(),
-            ..SecondSnapshot::default()
+            ..SecondSnapshot::quiet_with_the_network_in_view()
         });
         assert_eq!(samples["Named"].connections, 1);
         assert!(!samples.contains_key("Ghost"));
@@ -283,8 +283,8 @@ mod tests {
         let samples = per_app(&SecondSnapshot {
             off_screen_hidden_apps: vec!["Helper".into(), "Helper".into()],
             playing_apps: vec!["Player".into()],
-            recording_apps: vec!["Call".into()],
-            ..SecondSnapshot::default()
+            microphone_apps: vec!["Call".into()],
+            ..SecondSnapshot::quiet_with_the_network_in_view()
         });
         assert_eq!(samples["Helper"].hidden_off_screen_windows, 2);
         assert!(samples["Player"].is_playing && !samples["Player"].is_using_microphone);

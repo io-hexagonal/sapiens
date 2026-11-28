@@ -139,11 +139,11 @@ fn surfaces(tally: &Tally, last: &Sample, destinations: &[String], is_network_vi
     let seconds = tally.seconds;
     let surface = |name: &str, is_active: bool, detail_when_active: String, detail_when_quiet: &str| Surface {
         name: name.to_string(),
-        active: is_active,
+        is_active,
         detail: if is_active { detail_when_active } else { detail_when_quiet.to_string() },
     };
     vec![
-        Surface { name: "Display".into(), active: last.usable_windows > 0, detail: display(tally, last) },
+        Surface { name: "Display".into(), is_active: last.usable_windows > 0, detail: display(tally, last) },
         surface(
             "Focus and input",
             tally.focused_seconds > 0,
@@ -405,7 +405,7 @@ mod tests {
         let details: Vec<(&str, bool, &str)> = standing
             .surfaces
             .iter()
-            .map(|surface| (surface.name.as_str(), surface.active, surface.detail.as_str()))
+            .map(|surface| (surface.name.as_str(), surface.is_active, surface.detail.as_str()))
             .collect();
         assert_eq!(
             details,
@@ -438,7 +438,7 @@ mod tests {
         history.remember_destinations(&["a.example".to_string(), "b.example".to_string()]);
         let standing = judge(&history, None, true);
         let details: Vec<&str> = standing.surfaces.iter().map(|surface| surface.detail.as_str()).collect();
-        assert!(standing.surfaces.iter().all(|surface| surface.active));
+        assert!(standing.surfaces.iter().all(|surface| surface.is_active));
         assert_eq!(
             details,
             [

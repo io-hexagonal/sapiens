@@ -19,7 +19,6 @@ pub(super) struct History {
     pub ai_services: Vec<Service>,
     pub seconds_by_usage: BTreeMap<Usage, u32>,
     pub standing: Option<Standing>,
-    pub is_bundled: bool,
     pub is_named_assistant: bool,
     pub is_named_local_runtime: bool,
 

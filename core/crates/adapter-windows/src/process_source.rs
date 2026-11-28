@@ -24,10 +24,6 @@ impl ProcessSource for WindowsProcessSource {
         None
     }
 
-    fn bundled_apps(&mut self) -> Vec<String> {
-        Vec::new()
-    }
-
     fn origin_of(&mut self, _app: &str) -> Origin {
         Origin::default()
     }

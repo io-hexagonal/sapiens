@@ -12,7 +12,7 @@ pub struct Expectations {
     #[serde(default)]
     pub not_covered: Option<Vec<String>>,
     #[serde(default)]
-    pub report: ReportExpectations,
+    pub session_report: ReportExpectations,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -20,11 +20,11 @@ pub struct Expectations {
 pub struct Expectation {
     pub app: String,
     #[serde(default)]
-    pub absent: bool,
+    pub is_absent: bool,
     #[serde(default)]
-    pub ai: Option<ExpectedFinding>,
+    pub finding: Option<ExpectedFinding>,
     #[serde(default)]
-    pub assessment: Option<Usage>,
+    pub usage: Option<Usage>,
     #[serde(default)]
     pub evidence_contains: Vec<ExpectedEvidence>,
     #[serde(default)]
@@ -70,8 +70,8 @@ impl ExpectedFinding {
 impl Expectations {
     pub fn unmet_by(&self, evidence: &EvidenceThisSecond) -> Vec<String> {
         let mut failures: Vec<String> = Vec::new();
-        if !evidence.wants_origin.is_empty() {
-            failures.push(format!("questions about origins were left unanswered: {:?}", evidence.wants_origin));
+        if !evidence.origins_wanted.is_empty() {
+            failures.push(format!("questions about origins were left unanswered: {:?}", evidence.origins_wanted));
         }
         if let Some(expected) = &self.not_covered {
             let found: Vec<&str> = evidence.not_covered.iter().map(|spot| spot.what.as_str()).collect();
@@ -91,25 +91,25 @@ impl Expectation {
     fn unmet_by(&self, found: Option<&AppEvidence>) -> Vec<String> {
         let app = &self.app;
         let Some(found) = found else {
-            let missing = format!("{app}: expected in the report, but it is missing");
-            return if self.absent { Vec::new() } else { vec![missing] };
+            let missing = format!("{app}: expected in the evidence, but it is missing");
+            return if self.is_absent { Vec::new() } else { vec![missing] };
         };
-        if self.absent {
-            return vec![format!("{app}: expected to be absent, but it is in the report")];
+        if self.is_absent {
+            return vec![format!("{app}: expected to be absent, but it is in the evidence")];
         }
         let mut failures: Vec<String> = Vec::new();
-        if let Some(expected_finding) = self.ai {
-            let actual = ExpectedFinding::describing(found.ai.as_ref());
+        if let Some(expected_finding) = self.finding {
+            let actual = ExpectedFinding::describing(found.finding.as_ref());
             if actual != expected_finding {
                 failures.push(format!("{app}: expected AI finding {expected_finding:?}, found {actual:?}"));
             }
         }
-        if let Some(assessment) = self.assessment {
-            if found.assessment != assessment {
-                failures.push(format!("{app}: expected {assessment:?}, found {:?}", found.assessment));
+        if let Some(usage) = self.usage {
+            if found.usage != usage {
+                failures.push(format!("{app}: expected {usage:?}, found {:?}", found.usage));
             }
         }
-        let evidence = found.ai.as_ref().map(|finding| finding.evidence.as_slice()).unwrap_or_default();
+        let evidence = found.finding.as_ref().map(|finding| finding.evidence.as_slice()).unwrap_or_default();
         for expected in &self.evidence_contains {
             if !evidence.iter().any(|line| expected.is_met_by(line)) {
                 failures.push(format!("{app}: no AI evidence matches {expected:?}; evidence was {evidence:?}"));

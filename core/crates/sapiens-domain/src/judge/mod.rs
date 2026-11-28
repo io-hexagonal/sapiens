@@ -15,7 +15,7 @@ mod usage;
 
 use std::collections::BTreeMap;
 
-use crate::evidence::{AiFinding, AppEvidence, EvidenceThisSecond, TotalSeconds, Usage};
+use crate::evidence::{AiFinding, AppEvidence, EvidenceThisSecond, Usage, UsageSeconds};
 use crate::origin::Origin;
 use crate::snapshot::{Environment, SecondSnapshot};
 
@@ -76,9 +76,8 @@ impl EvidenceJudge {
                 history.push(Sample::default(), self.seconds_observed);
             }
             if let Some(burst) = snapshot.connections.get(app) {
-                history.remember_destinations(&burst.hosts);
+                history.remember_destinations(&burst.destinations);
             }
-            history.is_bundled |= snapshot.bundled_apps.contains(app);
         }
         self.forget_quiet_apps_keeping_their_seconds();
         self.origins.retain(|app, _| self.history.contains_key(app));
@@ -103,9 +102,9 @@ impl EvidenceJudge {
     }
 
     fn evidence_this_second(&self) -> EvidenceThisSecond {
-        let wants_origin = self.origins_wanted();
+        let origins_wanted = self.origins_wanted();
         let mut findings =
-            if wants_origin.is_empty() { self.ai_findings(ai::Moment::WhileTheSessionRuns) } else { BTreeMap::new() };
+            if origins_wanted.is_empty() { self.ai_findings(ai::Moment::WhileTheSessionRuns) } else { BTreeMap::new() };
         let mut apps: Vec<AppEvidence> = self
             .history
             .iter()
@@ -113,20 +112,19 @@ impl EvidenceJudge {
                 let standing = history.standing.as_ref()?;
                 Some(AppEvidence {
                     name: name.clone(),
-                    is_bundled_app: history.is_bundled,
-                    assessment: standing.usage,
-                    assessment_label: standing.usage.label().to_string(),
+                    usage: standing.usage,
+                    usage_label: standing.usage.label().to_string(),
                     reason: standing.reason.clone(),
                     flags: standing.flags.clone(),
-                    ai: findings.remove(name.as_str()),
-                    leaves: standing.surfaces.clone(),
-                    totals: totals(&history.seconds_by_usage),
+                    finding: findings.remove(name.as_str()),
+                    surfaces: standing.surfaces.clone(),
+                    seconds_by_usage: UsageSeconds::of_each_usage(&history.seconds_by_usage),
                     is_user_facing: standing.is_user_facing,
                 })
             })
             .collect();
-        apps.sort_by_cached_key(|app| (app.assessment, app.name.to_lowercase()));
-        EvidenceThisSecond { apps, not_covered: self.blind_spots.right_now(), wants_origin }
+        apps.sort_by_cached_key(|app| (app.usage, app.name.to_lowercase()));
+        EvidenceThisSecond { apps, not_covered: self.blind_spots.right_now(), origins_wanted }
     }
 
     fn origins_wanted(&self) -> Vec<String> {
@@ -160,17 +158,6 @@ impl EvidenceJudge {
         let relatives = family::relatives_of(name, &self.origins, &self.history);
         ai::judge(&ai::Subject { history, origin, relatives: &relatives }, surroundings)
     }
-}
-
-fn totals(seconds_by_usage: &BTreeMap<Usage, u32>) -> Vec<TotalSeconds> {
-    seconds_by_usage
-        .iter()
-        .map(|(usage, seconds)| TotalSeconds {
-            assessment: *usage,
-            label: usage.label().to_string(),
-            seconds: *seconds,
-        })
-        .collect()
 }
 
 fn add_seconds(sum: &mut BTreeMap<Usage, u32>, more: &BTreeMap<Usage, u32>) {
