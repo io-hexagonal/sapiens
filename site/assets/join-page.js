@@ -31,11 +31,16 @@ function showInvitation(invitation) {
   });
   fillWithEmphasis(document.getElementById("policy"), policyWithEmphasis(invitation.policy));
   showImageOrHide(document.getElementById("company-logo"), invitation.logo);
-  document.getElementById("observed").replaceChildren(...listItems(whatIsObserved(invitation.level)));
-  document.getElementById("never-read").replaceChildren(...listItems(WHAT_IS_NEVER_READ));
+  showWhatIsObservedAndNeverRead(whatIsObserved(invitation.level), WHAT_IS_NEVER_READ);
   document.getElementById("open-in-app").href = appLink(payload);
   linkToReleasesWhenTheAddressIsKnown();
   show(page);
+}
+
+function showWhatIsObservedAndNeverRead(observed, neverRead) {
+  document.getElementById("observed").replaceChildren(...listItems(observed));
+  document.getElementById("never-read").replaceChildren(...listItems(neverRead));
+  document.getElementById("observation").style.setProperty("--rows", Math.max(observed.length, neverRead.length));
 }
 
 function linkToReleasesWhenTheAddressIsKnown() {

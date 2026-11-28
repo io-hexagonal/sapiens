@@ -29,15 +29,15 @@
       <h1>You have been invited to a session</h1>
       <p class="lede"><span data-slot="title"></span>. <span data-slot="when"></span>, in your local time.</p>
 
-      <div class="columns">
-        <div>
-          <h2>What Sapiens observes</h2>
-          <ul class="plain-list" id="observed"></ul>
-        </div>
-        <div>
-          <h2>What it never reads</h2>
-          <ul class="plain-list quiet" id="never-read"></ul>
-        </div>
+      <div class="observation" id="observation">
+        <section aria-labelledby="observed-heading">
+          <h2 id="observed-heading">What Sapiens observes</h2>
+          <ul id="observed"></ul>
+        </section>
+        <section class="never" aria-labelledby="never-read-heading">
+          <h2 id="never-read-heading">What it never reads</h2>
+          <ul id="never-read"></ul>
+        </section>
       </div>
 
       <p class="statement"><strong><span data-slot="company"></span>'s policy for this interview:</strong> <span id="policy"></span> <span data-slot="how-the-report-travels"></span></p>
