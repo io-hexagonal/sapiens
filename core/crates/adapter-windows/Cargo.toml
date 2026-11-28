@@ -1,0 +1,20 @@
+[package]
+name = "adapter-windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The Windows adapters for Sapiens' driven ports. Inception: the structure is in place, the readings are not."
+
+[dependencies]
+sapiens-domain.workspace = true
+sapiens-ports.workspace = true
+
+# Windows API bindings go here when the first real reading is written, for Windows only:
+#
+#   [target.'cfg(windows)'.dependencies]
+#   windows = { version = "...", features = [...] }
+#
+# and the crate's name is added to THIRD_PARTY in core/crates/sapiens-core/tests/architecture.rs.
+
+[lints]
+workspace = true

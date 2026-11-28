@@ -1,0 +1,14 @@
+[package]
+name = "sapiens-windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The Windows host for Sapiens. Inception: it runs the rules over the Windows adapters and prints what they say."
+
+[dependencies]
+adapter-windows.workspace = true
+sapiens-application.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
