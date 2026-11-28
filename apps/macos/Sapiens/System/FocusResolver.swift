@@ -11,10 +11,6 @@ final class FocusResolver {
     struct Target {
         let pid: pid_t
         let name: String
-        let identity: String
-        let windowTitle: String
-        let window: AXUIElement?
-        let source: Source
     }
 
     private struct Signal {
@@ -23,6 +19,8 @@ final class FocusResolver {
         var windowID: CGWindowID?
         var ownerName: String?
     }
+
+    private static let secondsToWaitForAHungApp: Float = 0.25
 
     private var mostRecentSignal: Signal?
     private var lastFrontmostPID: pid_t?
@@ -52,15 +50,13 @@ final class FocusResolver {
         let keyboardPID = Self.keyboardFocusPID()
         noteIfKeyboardFocusMoved(to: keyboardPID)
 
-        var windows: [WindowList.Window] = []
         if let signal = mostRecentSignal {
             let isStillTrue: Bool
             switch signal.source {
             case .frontmost: isStillTrue = frontmost?.processIdentifier == signal.pid
             case .keyboardFocus: isStillTrue = keyboardPID == signal.pid
             case .click:
-                windows = WindowList.onScreen()
-                let clickedWindowIsStillOnScreen = windows.contains { $0.id == signal.windowID }
+                let clickedWindowIsStillOnScreen = WindowList.onScreen().contains { $0.id == signal.windowID }
                 isStillTrue = clickedWindowIsStillOnScreen
             }
             if !isStillTrue { mostRecentSignal = nil }
@@ -74,19 +70,13 @@ final class FocusResolver {
         let source: Source = pid == frontmost?.processIdentifier ? .frontmost : (mostRecentSignal?.source ?? .frontmost)
 
         let name = app?.localizedName ?? mostRecentSignal?.ownerName ?? "Process \(pid)"
-        let standInForAnAppWithoutBundleID = app?.executableURL?.path ?? "process:\(name)"
-        let identity = app?.bundleIdentifier ?? standInForAnAppWithoutBundleID
-
-        let window = WindowInspector.focusedWindow(pid: pid)
-        var title = window.flatMap { WindowInspector.string($0, attribute: "AXTitle") } ?? ""
-        if title.isEmpty { title = titleFromWindowList(pid: pid, windows: &windows) }
 
         if source == .frontmost {
             summary = source.rawValue
         } else {
             summary = "\(source.rawValue) (macOS reports \(frontmost?.localizedName ?? "nothing") as frontmost)"
         }
-        return Target(pid: pid, name: name, identity: identity, windowTitle: title, window: window, source: source)
+        return Target(pid: pid, name: name)
     }
 
     private func noteIfFrontmostChanged(to frontmost: NSRunningApplication?) {
@@ -99,13 +89,6 @@ final class FocusResolver {
         guard keyboardPID != lastKeyboardPID else { return }
         lastKeyboardPID = keyboardPID
         if let keyboardPID { mostRecentSignal = Signal(pid: keyboardPID, source: .keyboardFocus) }
-    }
-
-    private func titleFromWindowList(pid: pid_t, windows: inout [WindowList.Window]) -> String {
-        if windows.isEmpty { windows = WindowList.onScreen() }
-        let clickedWindow = windows.first { $0.id == mostRecentSignal?.windowID && $0.pid == pid }
-        let frontmostTitledNormalWindow = windows.first { $0.pid == pid && $0.isNormalLevel && !($0.title ?? "").isEmpty }
-        return clickedWindow?.title ?? frontmostTitledNormalWindow?.title ?? ""
     }
 
     private func clicked(_ event: NSEvent) {
@@ -128,7 +111,7 @@ final class FocusResolver {
     private static func keyboardFocusPID() -> pid_t? {
         guard AXIsProcessTrusted() else { return nil }
         let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, WindowInspector.secondsToWaitForAHungApp)
+        AXUIElementSetMessagingTimeout(system, secondsToWaitForAHungApp)
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(system, "AXFocusedUIElement" as CFString, &value) == .success,
               let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }

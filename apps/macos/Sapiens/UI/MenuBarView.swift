@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct MenuBarView: View {
-    @Environment(TrackingEngine.self) private var engine
+    @Environment(SessionEngine.self) private var engine
     @Environment(ActivityStore.self) private var store
     @Environment(\.openWindow) private var openWindow
 
@@ -10,21 +10,21 @@ struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Circle()
-                    .fill(engine.isTracking ? Color.red : Color.secondary)
+                    .fill(engine.isSessionRunning ? Color.red : Color.secondary)
                     .frame(width: 9, height: 9)
-                Text(engine.isTracking ? "Tracking is on" : "Tracking is off")
+                Text(engine.isSessionRunning ? "A session is running" : "No session is running")
                     .font(.headline)
             }
 
             TimelineView(.periodic(from: .now, by: 1)) { _ in
-                Text("Today: \(Format.duration(store.trackedToday))")
+                Text("In session today: \(Format.duration(store.timeInSessionToday))")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
 
-            Button(engine.isTracking ? "Clock out" : "Clock in") { engine.toggle() }
+            Button(engine.isSessionRunning ? "End session" : "Start session") { engine.beginOrEndSession() }
                 .buttonStyle(.borderedProminent)
-                .tint(engine.isTracking ? .red : .accentColor)
+                .tint(engine.isSessionRunning ? .red : .accentColor)
                 .controlSize(.large)
                 .frame(maxWidth: .infinity)
 

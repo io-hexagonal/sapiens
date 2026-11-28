@@ -8,14 +8,13 @@ protocol Collector: AnyObject {
 }
 
 @Observable
-final class TrackingEngine {
+final class SessionEngine {
     let store = ActivityStore()
-    let settings = TrackingSettings()
+    let settings = SessionSettings()
     let permissions = Permissions()
 
-    private(set) var isTracking = false
+    private(set) var isSessionRunning = false
 
-    @ObservationIgnored let screenshots: ScreenshotCollector
     @ObservationIgnored let network: NetworkCollector
     @ObservationIgnored let activity: ActivityCollector
     @ObservationIgnored let evidence: EvidenceMonitor
@@ -24,15 +23,12 @@ final class TrackingEngine {
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
     init() {
-        screenshots = ScreenshotCollector(store: store, settings: settings)
         network = NetworkCollector(store: store)
         activity = ActivityCollector(store: store, settings: settings)
         evidence = EvidenceMonitor(session: session, activity: activity, network: network)
         collectors = [
             activity,
             InputActivityCollector(store: store),
-            screenshots,
-            ScreenRecordingCollector(store: store, settings: settings),
             MediaDeviceCollector(store: store),
             network,
             evidence,
@@ -41,41 +37,38 @@ final class TrackingEngine {
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            self?.clockOut()
+            self?.endSession()
             self?.store.save()
         }
     }
 
-    func clockIn() {
-        guard !isTracking else { return }
+    func beginSession() {
+        guard !isSessionRunning else { return }
         permissions.refresh()
-        store.sessions.append(WorkSession(start: Date()))
+        store.sessions.append(SessionPeriod(start: Date()))
         session.reset()
         collectors.forEach { $0.start() }
-        isTracking = true
+        isSessionRunning = true
     }
 
-    func clockOut() {
-        guard isTracking else { return }
+    func endSession() {
+        guard isSessionRunning else { return }
         collectors.forEach { $0.stop() }
         if let index = store.sessions.indices.last, store.sessions[index].end == nil {
             store.sessions[index].end = Date()
         }
-        isTracking = false
+        isSessionRunning = false
         store.save()
     }
 
-    func toggle() {
-        isTracking ? clockOut() : clockIn()
+    func beginOrEndSession() {
+        isSessionRunning ? endSession() : beginSession()
     }
 
     private func closeRecordsLeftOpenByAnUnexpectedQuit() {
         for index in store.sessions.indices where store.sessions[index].end == nil {
             let lastActivity = store.segments.last(where: { $0.start >= store.sessions[index].start })?.end
             store.sessions[index].end = lastActivity ?? store.sessions[index].start
-        }
-        for index in store.recordings.indices where store.recordings[index].end == nil {
-            store.recordings[index].end = store.recordings[index].start
         }
         for index in store.deviceUsage.indices where store.deviceUsage[index].end == nil {
             store.deviceUsage[index].end = store.deviceUsage[index].start

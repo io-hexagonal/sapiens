@@ -19,8 +19,8 @@ final class NetworkCollector: NSObject, Collector {
             case .unknown: "Checking…"
             case .notInstalled: "Not installed"
             case .needsApproval: "Waiting for approval in System Settings"
-            case .filterOn: "Installed (records while clocked in)"
-            case .receivingReports: "Tracking"
+            case .filterOn: "Installed (reports while a session is running)"
+            case .receivingReports: "Receiving reports"
             case .failed(let message): "Error: \(message)"
             }
         }
@@ -31,7 +31,7 @@ final class NetworkCollector: NSObject, Collector {
     private(set) var state: State = .unknown
 
     @ObservationIgnored private let store: ActivityStore
-    @ObservationIgnored private var tracking = false
+    @ObservationIgnored private var isCollecting = false
     @ObservationIgnored private var connection: NSXPCConnection?
     @ObservationIgnored private var retryTimer: Timer?
     @ObservationIgnored private var removing = false
@@ -47,14 +47,14 @@ final class NetworkCollector: NSObject, Collector {
     }
 
     func start() {
-        tracking = true
+        isCollecting = true
         burstByAppSinceLastDrain = [:]
         connect()
         retryConnectingWhileTheExtensionIsAway()
     }
 
     func stop() {
-        tracking = false
+        isCollecting = false
         retryTimer?.invalidate()
         retryTimer = nil
         disconnect()
@@ -131,7 +131,7 @@ final class NetworkCollector: NSObject, Collector {
                     guard let self else { return }
                     if let error { return self.fail(error) }
                     self.state = .filterOn
-                    if self.tracking { self.connect() }
+                    if self.isCollecting { self.connect() }
                 }
             }
         }
@@ -248,7 +248,7 @@ extension NetworkCollector: OSSystemExtensionRequestDelegate {
 extension NetworkCollector: NetworkExtensionClient {
     func newConnection(appID: String, appPath: String, pid: Int32, host: String, port: String, direction: String, transport: String) {
         DispatchQueue.main.async {
-            guard self.tracking else { return }
+            guard self.isCollecting else { return }
             let extensionSandboxCouldNotReadTheProgram = appPath.isEmpty && pid > 0
             let path = extensionSandboxCouldNotReadTheProgram ? AppIdentity.path(pid: pid) : appPath
             self.record(appID: appID, appPath: path, host: host, port: port, direction: direction, transport: transport)

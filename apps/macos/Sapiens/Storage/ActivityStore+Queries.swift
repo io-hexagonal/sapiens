@@ -10,13 +10,12 @@ struct UsageRow: Identifiable {
 extension ActivityStore {
     private var startOfToday: Date { Calendar.current.startOfDay(for: Date()) }
 
-    var todaySessions: [WorkSession] { sessions.filter { ($0.end ?? Date()) >= startOfToday } }
+    var todaySessions: [SessionPeriod] { sessions.filter { ($0.end ?? Date()) >= startOfToday } }
     var todaySegments: [ActivitySegment] { segments.filter { $0.end >= startOfToday } }
     var todaySamples: [InputSample] { inputSamples.filter { $0.start >= startOfToday } }
-    var todayScreenshots: [Screenshot] { screenshots.filter { $0.takenAt >= startOfToday } }
     var todayDeviceUsage: [DeviceUsage] { deviceUsage.filter { ($0.end ?? Date()) >= startOfToday } }
 
-    var trackedToday: TimeInterval {
+    var timeInSessionToday: TimeInterval {
         todaySessions.reduce(0) { $0 + ($1.end ?? Date()).timeIntervalSince($1.start) }
     }
 
@@ -32,19 +31,10 @@ extension ActivityStore {
     }
 
     var appUsageToday: [UsageRow] {
-        usage(todaySegments.filter { $0.kind == .active }) { $0.appName }
-    }
-
-    var siteUsageToday: [UsageRow] {
-        usage(todaySegments.filter { $0.kind == .active }) { $0.host }
-    }
-
-    private func usage(_ segments: [ActivitySegment], by key: (ActivitySegment) -> String?) -> [UsageRow] {
-        var totals: [String: TimeInterval] = [:]
-        for segment in segments {
-            guard let name = key(segment), !name.isEmpty else { continue }
-            totals[name, default: 0] += segment.duration
+        var secondsByApp: [String: TimeInterval] = [:]
+        for segment in todaySegments where segment.kind == .active && !segment.appName.isEmpty {
+            secondsByApp[segment.appName, default: 0] += segment.duration
         }
-        return totals.map { UsageRow(name: $0.key, seconds: $0.value) }.sorted { $0.seconds > $1.seconds }
+        return secondsByApp.map { UsageRow(name: $0.key, seconds: $0.value) }.sorted { $0.seconds > $1.seconds }
     }
 }

@@ -44,7 +44,6 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSAppleEventsUsageDescription: "Sapiens reads the address of the page open in your browser while you are clocked in."
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Development signing (the network extension can't run ad-hoc signed). The team comes
@@ -84,7 +83,7 @@ targets:
         CFBundlePackageType: $(PRODUCT_BUNDLE_PACKAGE_TYPE)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSSystemExtensionUsageDescription: "Records which apps open network connections while you are clocked in."
+        NSSystemExtensionUsageDescription: "Records which apps open network connections while a session is running."
         NetworkExtension:
           # The version is part of the name on purpose: when macOS swaps in a new extension version the old
           # one still owns its name for a moment, and a new version with the same name loses it until reboot.
@@ -104,7 +103,7 @@ targets:
         PRODUCT_MODULE_NAME: SapiensNetworkExtension
         MARKETING_VERSION: "0.1"
         # Bump on every extension change, or macOS keeps running the old copy.
-        CURRENT_PROJECT_VERSION: "4"
+        CURRENT_PROJECT_VERSION: "5"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"

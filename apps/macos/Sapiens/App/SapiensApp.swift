@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct SapiensApp: App {
-    @State private var engine = TrackingEngine()
+    @State private var engine = SessionEngine()
 
     var body: some Scene {
         Window("Sapiens", id: "dashboard") {
@@ -22,7 +22,7 @@ struct SapiensApp: App {
                 .environment(engine)
                 .environment(engine.store)
         } label: {
-            Image(systemName: engine.isTracking ? "record.circle.fill" : "clock")
+            Image(systemName: engine.isSessionRunning ? "record.circle.fill" : "circle")
         }
         .menuBarExtraStyle(.window)
     }

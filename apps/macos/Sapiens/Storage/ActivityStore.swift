@@ -4,11 +4,9 @@ import Observation
 
 @Observable
 final class ActivityStore {
-    var sessions: [WorkSession] = []
+    var sessions: [SessionPeriod] = []
     var segments: [ActivitySegment] = []
     var inputSamples: [InputSample] = []
-    var screenshots: [Screenshot] = []
-    var recordings: [Recording] = []
     var deviceUsage: [DeviceUsage] = []
     var networkConnections: [NetworkConnection] = []
 
@@ -16,22 +14,7 @@ final class ActivityStore {
         let files = FileManager.default
         let base = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("Sapiens", isDirectory: true)
-        adoptDataKeptUnderTheAppsFormerName(in: base, as: dir)
         try? files.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
-    }()
-
-    private static func adoptDataKeptUnderTheAppsFormerName(in base: URL, as directory: URL) {
-        let files = FileManager.default
-        let formerDirectory = base.appendingPathComponent("TimeTracker", isDirectory: true)
-        if !files.fileExists(atPath: directory.path), files.fileExists(atPath: formerDirectory.path) {
-            try? files.moveItem(at: formerDirectory, to: directory)
-        }
-    }
-
-    static let mediaDirectory: URL = {
-        let dir = directory.appendingPathComponent("Media", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
 
@@ -41,13 +24,11 @@ final class ActivityStore {
     @ObservationIgnored private var autosaveTimer: Timer?
 
     private struct Snapshot: Codable {
-        var sessions: [WorkSession]
+        var sessions: [SessionPeriod]
         var segments: [ActivitySegment]
         var inputSamples: [InputSample]
-        var screenshots: [Screenshot]
-        var recordings: [Recording]
         var deviceUsage: [DeviceUsage]
-        var networkConnections: [NetworkConnection]?
+        var networkConnections: [NetworkConnection]
     }
 
     init() {
@@ -55,14 +36,9 @@ final class ActivityStore {
         autosaveTimer = Timer.repeating(every: Self.secondsBetweenAutosaves) { [weak self] in self?.save() }
     }
 
-    func mediaURL(_ fileName: String) -> URL {
-        ActivityStore.mediaDirectory.appendingPathComponent(fileName)
-    }
-
     func save() {
         let snapshot = Snapshot(sessions: sessions, segments: segments, inputSamples: inputSamples,
-                                screenshots: screenshots, recordings: recordings, deviceUsage: deviceUsage,
-                                networkConnections: networkConnections)
+                                deviceUsage: deviceUsage, networkConnections: networkConnections)
         do {
             try JSONEncoder().encode(snapshot).write(to: fileURL, options: .atomic)
         } catch {
@@ -76,22 +52,16 @@ final class ActivityStore {
         sessions = snapshot.sessions
         segments = snapshot.segments
         inputSamples = snapshot.inputSamples
-        screenshots = snapshot.screenshots
-        recordings = snapshot.recordings
         deviceUsage = snapshot.deviceUsage
-        networkConnections = snapshot.networkConnections ?? []
+        networkConnections = snapshot.networkConnections
     }
 
     func clearAll() {
         sessions = []
         segments = []
         inputSamples = []
-        screenshots = []
-        recordings = []
         deviceUsage = []
         networkConnections = []
-        let files = (try? FileManager.default.contentsOfDirectory(at: ActivityStore.mediaDirectory, includingPropertiesForKeys: nil)) ?? []
-        files.forEach { try? FileManager.default.removeItem(at: $0) }
         save()
     }
 }

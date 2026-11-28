@@ -30,7 +30,7 @@ struct NetworkView: View {
             let rows = today
             if rows.isEmpty {
                 ContentUnavailableView("No network connections recorded today", systemImage: "network",
-                                       description: Text("Install the network extension, approve it in System Settings, then clock in. Only the app, destination and port are recorded, never the content."))
+                                       description: Text("Install the network extension, approve it in System Settings, then start a session. Only the app, destination and port are recorded, never the content."))
             } else {
                 Table(rows) {
                     TableColumn("Application") { Text($0.appName).lineLimit(1) }

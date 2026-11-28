@@ -2,9 +2,10 @@
 import AppKit
 
 final class ActivityCollector: Collector {
+    private static let nameShownWhileNoInputArrives = "Idle"
+
     private let store: ActivityStore
-    private let settings: TrackingSettings
-    private let browser = BrowserURLReader()
+    private let settings: SessionSettings
     private let focus = FocusResolver()
     private var timer: Timer?
     private var isExtendingLastSegment = false
@@ -12,7 +13,7 @@ final class ActivityCollector: Collector {
     var detectionSummary: String { focus.summary }
     private(set) var focusedPID: pid_t?
 
-    init(store: ActivityStore, settings: TrackingSettings) {
+    init(store: ActivityStore, settings: SessionSettings) {
         self.store = store
         self.settings = settings
     }
@@ -39,8 +40,7 @@ final class ActivityCollector: Collector {
         if idleSeconds >= settings.secondsWithoutInputBeforeIdle {
             focusedPID = nil
             let momentInputStopped = now.addingTimeInterval(-idleSeconds)
-            record(kind: .idle, appName: "Idle", bundleID: "", title: "", url: nil,
-                   now: now, startedAt: momentInputStopped)
+            record(kind: .idle, appName: Self.nameShownWhileNoInputArrives, now: now, startedAt: momentInputStopped)
             return
         }
 
@@ -54,28 +54,22 @@ final class ActivityCollector: Collector {
             isExtendingLastSegment = false
             return
         }
-        let url = browser.currentURL(bundleID: target.identity, window: target.window, windowTitle: target.windowTitle)
-
-        record(kind: .active, appName: target.name, bundleID: target.identity,
-               title: target.windowTitle, url: url, now: now, startedAt: now)
+        record(kind: .active, appName: target.name, now: now, startedAt: now)
     }
 
-    private func record(kind: ActivitySegment.Kind, appName: String, bundleID: String, title: String,
-                        url: String?, now: Date, startedAt: Date) {
+    private func record(kind: ActivitySegment.Kind, appName: String, now: Date, startedAt: Date) {
         if isExtendingLastSegment, let index = store.segments.indices.last {
             let last = store.segments[index]
-            if last.kind == kind, last.bundleID == bundleID, last.windowTitle == title, last.url == url {
+            if last.kind == kind, last.appName == appName {
                 store.segments[index].end = now
                 return
             }
             let boundaryBetweenSegments = max(last.start, min(startedAt, now))
             store.segments[index].end = boundaryBetweenSegments
-            store.segments.append(ActivitySegment(kind: kind, start: boundaryBetweenSegments, end: now,
-                                                  appName: appName, bundleID: bundleID, windowTitle: title, url: url))
+            store.segments.append(ActivitySegment(kind: kind, start: boundaryBetweenSegments, end: now, appName: appName))
             return
         }
-        store.segments.append(ActivitySegment(kind: kind, start: now, end: now, appName: appName,
-                                              bundleID: bundleID, windowTitle: title, url: url))
+        store.segments.append(ActivitySegment(kind: kind, start: now, end: now, appName: appName))
         isExtendingLastSegment = true
     }
 }

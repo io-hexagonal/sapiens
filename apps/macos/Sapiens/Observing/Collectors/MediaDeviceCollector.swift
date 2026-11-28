@@ -83,8 +83,6 @@ extension MediaDeviceCollector {
         return (recording.sorted(), playing.sorted())
     }
 
-    static var microphoneInUse: Bool { !audioActivity().recording.isEmpty }
-
     private static func appName(pid: pid_t) -> String {
         AppIdentity.name(pid: pid) ?? NSRunningApplication(processIdentifier: pid)?.localizedName ?? "Process \(pid)"
     }

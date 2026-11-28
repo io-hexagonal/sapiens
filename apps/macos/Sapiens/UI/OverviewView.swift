@@ -9,15 +9,15 @@ struct OverviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if !permissions.accessibility || !permissions.screenRecording {
-                    Label("Some permissions are missing, so part of the data won't be captured. See \"What's tracked\".",
+                if !permissions.accessibility {
+                    Label("The Accessibility permission is missing, so keyboard focus cannot be read. See \"What's observed\".",
                           systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
                 }
 
                 let samples = store.todaySamples
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
-                    StatTile(title: "Tracked today", value: Format.duration(store.trackedToday))
+                    StatTile(title: "In session today", value: Format.duration(store.timeInSessionToday))
                     StatTile(title: "Active", value: Format.duration(store.timeToday(.active)))
                     StatTile(title: "Idle", value: Format.duration(store.timeToday(.idle)))
                     StatTile(title: "Activity level", value: "\(Int((store.shareOfSampledTimeWithInputToday * 100).rounded()))%")
@@ -28,7 +28,7 @@ struct OverviewView: View {
                 let apps = Array(store.appUsageToday.prefix(8))
                 GroupBox("Time per application") {
                     if apps.isEmpty {
-                        EmptyNote("Clock in to start collecting data.")
+                        EmptyNote("Start a session to collect data.")
                     } else {
                         Chart(apps) { row in
                             BarMark(x: .value("Minutes", row.seconds / 60), y: .value("App", row.name))
@@ -38,24 +38,6 @@ struct OverviewView: View {
                         }
                         .chartXAxisLabel("Minutes")
                         .frame(height: CGFloat(apps.count) * 34 + 30)
-                        .padding(.top, 6)
-                    }
-                }
-
-                let sites = Array(store.siteUsageToday.prefix(10))
-                GroupBox("Websites") {
-                    if sites.isEmpty {
-                        EmptyNote("No browser activity recorded yet.")
-                    } else {
-                        VStack(spacing: 6) {
-                            ForEach(sites) { row in
-                                HStack {
-                                    Text(row.name)
-                                    Spacer()
-                                    Text(Format.duration(row.seconds)).monospacedDigit().foregroundStyle(.secondary)
-                                }
-                            }
-                        }
                         .padding(.top, 6)
                     }
                 }

@@ -6,7 +6,6 @@ enum WindowList {
         let id: CGWindowID
         let pid: pid_t
         let ownerName: String
-        let title: String?
         let layer: Int
         let bounds: CGRect
         let alpha: Double
@@ -40,7 +39,6 @@ enum WindowList {
             let sharingState = info[kCGWindowSharingState as String] as? Int
             return Window(id: id, pid: pid,
                           ownerName: info[kCGWindowOwnerName as String] as? String ?? "",
-                          title: info[kCGWindowName as String] as? String,
                           layer: info[kCGWindowLayer as String] as? Int ?? 0,
                           bounds: bounds,
                           alpha: info[kCGWindowAlpha as String] as? Double ?? 1,

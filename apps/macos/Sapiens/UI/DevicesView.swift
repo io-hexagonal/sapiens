@@ -8,7 +8,7 @@ struct DevicesView: View {
         let usage = Array(store.todayDeviceUsage.reversed())
         if usage.isEmpty {
             ContentUnavailableView("No microphone, audio or camera use today", systemImage: "mic.slash",
-                                   description: Text("Only the on/off status is recorded while you are clocked in."))
+                                   description: Text("Only the on/off status is recorded while a session is running."))
         } else {
             Table(usage) {
                 TableColumn("Activity") { item in

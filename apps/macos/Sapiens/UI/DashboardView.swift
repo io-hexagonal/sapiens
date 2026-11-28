@@ -7,10 +7,9 @@ struct DashboardView: View {
         case evidence = "App evidence"
         case overview = "Overview"
         case timeline = "Timeline"
-        case screenshots = "Screenshots"
         case devices = "Audio & Camera"
         case network = "Network"
-        case privacy = "What's tracked"
+        case privacy = "What's observed"
         case settings = "Settings"
 
         var id: String { rawValue }
@@ -21,7 +20,6 @@ struct DashboardView: View {
             case .evidence: "point.3.connected.trianglepath.dotted"
             case .overview: "chart.bar"
             case .timeline: "list.bullet.rectangle"
-            case .screenshots: "photo.on.rectangle"
             case .devices: "mic"
             case .network: "network"
             case .privacy: "hand.raised"
@@ -30,7 +28,7 @@ struct DashboardView: View {
         }
     }
 
-    @Environment(TrackingEngine.self) private var engine
+    @Environment(SessionEngine.self) private var engine
     @State private var selection: Section? = .live
 
     var body: some View {
@@ -46,7 +44,6 @@ struct DashboardView: View {
                 case .evidence: AppEvidenceView()
                 case .overview: OverviewView()
                 case .timeline: TimelineListView()
-                case .screenshots: ScreenshotsView()
                 case .devices: DevicesView()
                 case .network: NetworkView()
                 case .privacy: PrivacyView()
@@ -56,9 +53,9 @@ struct DashboardView: View {
             .navigationTitle((selection ?? .live).rawValue)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(engine.isTracking ? "Clock out" : "Clock in") { engine.toggle() }
+                    Button(engine.isSessionRunning ? "End session" : "Start session") { engine.beginOrEndSession() }
                         .buttonStyle(.borderedProminent)
-                        .tint(engine.isTracking ? .red : .accentColor)
+                        .tint(engine.isSessionRunning ? .red : .accentColor)
                 }
             }
         }

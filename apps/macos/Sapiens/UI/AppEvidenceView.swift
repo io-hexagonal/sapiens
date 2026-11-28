@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct AppEvidenceView: View {
-    @Environment(TrackingEngine.self) private var engine
+    @Environment(SessionEngine.self) private var engine
     @Environment(EvidenceMonitor.self) private var monitor
     @State private var showBackground = false
     @State private var expanded: Set<String> = []
@@ -20,7 +20,7 @@ struct AppEvidenceView: View {
             }
             .padding(12)
 
-            if engine.isTracking, !monitor.notCovered.isEmpty {
+            if engine.isSessionRunning, !monitor.notCovered.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(monitor.notCovered, id: \.self) { blindSpot in
                         Label("\(blindSpot.what): \(blindSpot.detail)", systemImage: "eye.slash").foregroundStyle(.orange)
@@ -31,9 +31,9 @@ struct AppEvidenceView: View {
                 .padding(.bottom, 8)
             }
 
-            if !engine.isTracking {
-                ContentUnavailableView("Clock in to start collecting evidence", systemImage: "point.3.connected.trianglepath.dotted",
-                                       description: Text("Evidence is sampled once a second while you are clocked in, and kept in memory only."))
+            if !engine.isSessionRunning {
+                ContentUnavailableView("Start a session to collect evidence", systemImage: "point.3.connected.trianglepath.dotted",
+                                       description: Text("Evidence is sampled once a second while a session is running, and kept in memory only."))
             } else if apps.isEmpty {
                 ContentUnavailableView("Collecting…", systemImage: "hourglass")
             } else {
@@ -56,7 +56,7 @@ struct AppEvidenceView: View {
                             Label(flag, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                         }
                         if !app.totals.isEmpty {
-                            Text("Since clock-in: " + totals(app))
+                            Text("Since the session began: " + totals(app))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
