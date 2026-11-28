@@ -1,0 +1,14 @@
+# Build output
+build/
+target/
+.DS_Store
+
+# Generated from apps/macos/project.yml by xcodegen
+*.xcodeproj/
+
+# Your own signing team and bundle prefix (see apps/macos/Config/Signing.xcconfig)
+apps/macos/Config/Signing.local.xcconfig
+
+# Tool caches
+.zoner_cache/
+mutants.out*/

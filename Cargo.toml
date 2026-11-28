@@ -1,0 +1,59 @@
+# Sapiens: everything written in Rust.
+#
+# The core does not know which operating system it runs on:
+#
+#   core/crates/sapiens-domain       the evidence rules and the AI verdict. Values in, values out.
+#   core/crates/sapiens-ports        what the rules need from the machine (driven) and what a host may ask of them (driving).
+#   core/crates/sapiens-application  the session that runs the rules, and the poller that reads the driven ports once a second.
+#   core/crates/sapiens-ffi          driving adapter: the session as JSON over a C interface, for hosts not written in Rust.
+#   core/crates/sapiens-core         composition root for such hosts: the static library the macOS app links.
+#
+# Around it, one driven adapter per way of reading a machine, and one host per system:
+#
+#   core/crates/adapter-replay       a recorded session played back through the ports, for tests.
+#   core/crates/adapter-windows      Windows. Inception: structure in place, readings not written.
+#   apps/windows                     the Windows host. (The macOS host is the Swift app in apps/macos.)
+#
+# Which crate may depend on which is checked by core/crates/sapiens-core/tests/architecture.rs.
+[workspace]
+resolver = "2"
+members = ["core/crates/*", "apps/windows"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sapiens-domain = { path = "core/crates/sapiens-domain" }
+sapiens-ports = { path = "core/crates/sapiens-ports" }
+sapiens-application = { path = "core/crates/sapiens-application" }
+sapiens-ffi = { path = "core/crates/sapiens-ffi" }
+adapter-replay = { path = "core/crates/adapter-replay" }
+adapter-windows = { path = "core/crates/adapter-windows" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Evidence text is built from many small counts; these casts are bounded by the window sizes.
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+# The records that cross the boundary are plain facts about a window, an app or a machine.
+struct_excessive_bools = "allow"
+missing_panics_doc = "allow"
+
+# The C interface turns a panic in the rules into an error reply, which only works while
+# panics unwind. Say so here, so that nobody switches to "abort" without noticing.
+[profile.dev]
+panic = "unwind"
+
+[profile.release]
+panic = "unwind"
