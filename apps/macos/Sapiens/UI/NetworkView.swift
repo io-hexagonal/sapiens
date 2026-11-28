@@ -2,7 +2,6 @@
 import SwiftUI
 
 struct NetworkView: View {
-    @Environment(NetworkCollector.self) private var network
     @Environment(ActivityStore.self) private var store
 
     private var today: [NetworkConnection] {
@@ -12,25 +11,10 @@ struct NetworkView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Circle()
-                    .fill(network.isReceivingReports ? Color.green : Color.secondary)
-                    .frame(width: 8, height: 8)
-                Text(network.state.label)
-                Spacer()
-                switch network.state {
-                case .filterOn, .receivingReports:
-                    Button("Remove network extension") { network.remove() }
-                default:
-                    Button("Install network extension…") { network.install() }
-                }
-            }
-            .padding(12)
-
             let rows = today
             if rows.isEmpty {
                 ContentUnavailableView("No network connections recorded today", systemImage: "network",
-                                       description: Text("Install the network extension, approve it in System Settings, then start a session. Only the app, destination and port are recorded, never the content."))
+                                       description: Text("Set up the network observer while getting ready, then start a session. Only the app, destination and port are recorded, never the content."))
             } else {
                 Table(rows) {
                     TableColumn("Application") { Text($0.appName).lineLimit(1) }
@@ -49,6 +33,5 @@ struct NetworkView: View {
                 }
             }
         }
-        .onAppear { network.refreshState() }
     }
 }
