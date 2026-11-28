@@ -182,6 +182,23 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(observation.timesStopped, 1)
     }
 
+    func testOnlyASessionThatEndsOnScheduleCallsTheCandidateBack() throws {
+        var timesCalledBack = 0
+        engine.whenASessionEndsOnSchedule = { timesCalledBack += 1 }
+        try getReady(for: .example(minutes: 45))
+        engine.beginSession()
+        engine.endSession()
+        XCTAssertEqual(timesCalledBack, 0, "the candidate ended it, and is looking")
+        engine.leaveReport()
+
+        try getReady(for: .example(minutes: 45))
+        engine.beginSession()
+        timeNow = Self.start.addingTimeInterval(45 * 60)
+        engine.endSessionIfItsMinutesHaveRunOut()
+        engine.endSessionIfItsMinutesHaveRunOut()
+        XCTAssertEqual(timesCalledBack, 1)
+    }
+
     func testARehearsalHasNoScheduleAndEndsOnlyWhenTheCandidateEndsIt() throws {
         try getReady(for: .example(minutes: 5))
         engine.beginRehearsal()

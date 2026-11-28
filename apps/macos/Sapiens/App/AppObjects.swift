@@ -16,5 +16,6 @@ final class AppObjects {
         actions = AppActions(reports: reports)
         engine = SessionEngine(session: session, observation: observation, networkCollection: observation.network,
                                reports: reports, heldInvitation: HeldInvitation())
+        engine.whenASessionEndsOnSchedule = windowRequests.bringForwardWithoutTakingFocus
     }
 }

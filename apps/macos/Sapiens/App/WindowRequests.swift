@@ -11,6 +11,15 @@ final class WindowRequests {
 
     func open() {
         requestsToOpen += 1
-        NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(Self.idOfTheSessionWindow) ?? false }?.makeKeyAndOrderFront(nil)
+        sessionWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func bringForwardWithoutTakingFocus() {
+        if let sessionWindow, sessionWindow.isVisible { sessionWindow.orderFrontRegardless() }
+        NSApp.requestUserAttention(.informationalRequest)
+    }
+
+    private var sessionWindow: NSWindow? {
+        NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(Self.idOfTheSessionWindow) ?? false }
     }
 }

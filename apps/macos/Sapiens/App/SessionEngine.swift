@@ -29,6 +29,7 @@ final class SessionEngine {
     private(set) var failure: Failure?
     private(set) var linkSetAside: URL?
     private var fileOfTheLastReport: URL?
+    @ObservationIgnored var whenASessionEndsOnSchedule: () -> Void = {}
 
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private let observation: SessionObservation
@@ -230,6 +231,7 @@ final class SessionEngine {
             failure = wasARehearsal ? .rehearsalEndedWithoutReport(reason: Self.reason(of: error))
                 : .sessionEndedWithoutReport(reason: Self.reason(of: error))
         }
+        if endedBy == .schedule { whenASessionEndsOnSchedule() }
     }
 
     private func concludeAnsweringQuestionsAboutOrigins(endedBy: EndedBy) throws -> CoreSession.ConcludedSession {
