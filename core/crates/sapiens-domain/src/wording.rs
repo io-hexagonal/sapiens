@@ -30,11 +30,14 @@ mod tests {
     }
 
     #[test]
-    fn formats_durations_at_each_scale() {
-        assert_eq!(short_duration(0), "0s");
-        assert_eq!(short_duration(8), "8s");
-        assert_eq!(short_duration(750), "12m 30s");
-        assert_eq!(short_duration(65), "1m 05s");
-        assert_eq!(short_duration(3900), "1h 05m");
+    fn every_duration_is_written_as_the_wording_shared_with_the_site_and_the_app_says() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../../fixtures/wording/durations.json")).unwrap();
+        let durations = fixture["durations"].as_array().unwrap();
+        assert!(durations.len() > 5, "the durations are missing");
+        for duration in durations {
+            let seconds = u32::try_from(duration["seconds"].as_u64().unwrap()).unwrap();
+            assert_eq!(short_duration(seconds), duration["inWords"].as_str().unwrap(), "{seconds} seconds");
+        }
     }
 }

@@ -11,7 +11,7 @@ const HOW_THE_SESSION_ENDED = { schedule: "It ended on schedule.", candidate: "T
 export function durationInWords(seconds) {
   const { hours, minutes, remainingSeconds } = hoursMinutesAndSeconds(seconds);
   if (hours > 0) {
-    return `${hours}h ${twoDigits(minutes)}m ${twoDigits(remainingSeconds)}s`;
+    return `${hours}h ${twoDigits(minutes)}m`;
   }
   if (minutes > 0) {
     return `${minutes}m ${twoDigits(remainingSeconds)}s`;
