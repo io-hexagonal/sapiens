@@ -46,7 +46,7 @@ Beside the evidence, the macOS app keeps a record of the session: which app was 
 | Overview | Time in session today, active and idle time, activity level, counts of key presses and clicks, time per app. |
 | Timeline | The sequence of apps in use, by name, with when each started and for how long. |
 | Audio & Camera | When each app used the microphone or played audio, and when the camera was on. |
-| Network | Which app connected to which host and port, in which direction, and how often. Installing and removing the network extension. |
+| Network | Which app connected to which host and port, in which direction, and how often. The network extension is set up while getting ready. |
 | What's observed | Every kind of data collected, and the permission it depends on. |
 | Settings | The idle threshold, where the record and the report files are stored, and deleting the record. Report files are deleted in that folder. |
 
