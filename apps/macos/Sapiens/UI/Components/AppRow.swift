@@ -5,6 +5,7 @@ struct AppRow<Below: View>: View {
     let name: String
     var use: String?
     var isInAReport = false
+    var isNew = false
     let status: StatusLabel
     @ViewBuilder var below: Below
 
@@ -12,7 +13,9 @@ struct AppRow<Below: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: Spacing.betweenRows) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: name).textStyle(isInAReport ? .findingName : .bodyEmphasis)
+                    Text(verbatim: name)
+                        .foregroundStyle(isNew ? Palette.ember : Palette.onGlass)
+                        .textStyle(isInAReport ? .findingName : .bodyEmphasis)
                     if let use {
                         Text(verbatim: use).textStyle(.reason).fixedSize(horizontal: false, vertical: true)
                     }
@@ -27,8 +30,8 @@ struct AppRow<Below: View>: View {
 }
 
 extension AppRow where Below == EmptyView {
-    init(name: String, use: String? = nil, isInAReport: Bool = false, status: StatusLabel) {
-        self.init(name: name, use: use, isInAReport: isInAReport, status: status) { EmptyView() }
+    init(name: String, use: String? = nil, isInAReport: Bool = false, isNew: Bool = false, status: StatusLabel) {
+        self.init(name: name, use: use, isInAReport: isInAReport, isNew: isNew, status: status) { EmptyView() }
     }
 }
 
