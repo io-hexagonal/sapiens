@@ -45,7 +45,7 @@ Use goes one way. The modules that touch the page (`dom.js`, the two form compon
 | `report-summary.js` | The words and values the report page derives: the title and summary, the coverage, each app's use over the session and, said apart from it, how the app stood when the session ended, whether nothing was found, durations, findings in order of seriousness, the lanes of focus and how a lane is said aloud. |
 | `strict-json.js` | Reading JSON as strictly as the app does: a whole number is written without a fraction or an exponent, and no object writes a field twice. |
 | `reading-help.js` | The words shown to the interviewer under a finding. |
-| `policy.js` | The three policies and the table that says whether a finding is within one. |
+| `policy.js` | The three policies, each in words with the word it emphasises (the "not" of "AI tools are not allowed.", which the join page sets in bold), and the table that says whether a finding is within one. |
 | `observation.js` | The levels of observation, what is observed at each, and what is never read. |
 | `wording.js` | The suggested wording. |
 | `calendar.js`, `mail-draft.js` | The calendar file, and the link that opens a mail draft. |

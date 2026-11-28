@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { declineAdvice, howTheReportTravels } from "./consent.js";
-import { fillSlots, hide, listItems, show, showImageOrHide } from "./dom.js";
+import { fillSlots, fillWithEmphasis, hide, listItems, show, showImageOrHide } from "./dom.js";
 import { appLink, decodeInvitation, payloadFromFragment } from "./invitation.js";
 import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
 import { WHAT_IS_NEVER_READ, whatIsObserved } from "./observation.js";
-import { policyInWords } from "./policy.js";
+import { policyWithEmphasis } from "./policy.js";
 import { releasesAddressOfPagesSite } from "./repository.js";
 
 const payload = payloadFromFragment(location.hash);
@@ -26,10 +26,10 @@ function showInvitation(invitation) {
     company: invitation.company,
     title: invitation.title,
     when: sessionTimeInWords(invitation.startsAt, invitation.minutes),
-    policy: policyInWords(invitation.policy),
     "how-the-report-travels": howTheReportTravels(invitation),
     "decline-advice": declineAdvice(invitation),
   });
+  fillWithEmphasis(document.getElementById("policy"), policyWithEmphasis(invitation.policy));
   showImageOrHide(document.getElementById("company-logo"), invitation.logo);
   document.getElementById("observed").replaceChildren(...listItems(whatIsObserved(invitation.level)));
   document.getElementById("never-read").replaceChildren(...listItems(WHAT_IS_NEVER_READ));
