@@ -147,8 +147,8 @@
   .cols li { padding: 5px 0; margin: 0; font-size: 13.5px; color: var(--on-glass); }
   .cols .not li { color: var(--on-glass-2); }
 
-  .panel { background: rgba(248,236,230,0.055); border: 1px solid var(--glass-line); border-radius: var(--r-card); padding: 14px 16px; margin: 0 0 16px; }
-  .panel b { font-weight: 600; }
+  .panel { border-top: 1px solid var(--glass-line); padding: 14px 0 0; margin: 0 0 4px; color: var(--on-glass-2); }
+  .panel b { color: var(--on-glass); }
 
   .actions { display: flex; gap: 10px; align-items: center; margin-top: 22px; }
   .actions .spacer { margin-left: auto; }
@@ -174,10 +174,16 @@
   .app-row:first-of-type { border-top: 0; }
   .app-row .name { font-weight: 600; }
   .app-row .use { display: block; color: var(--on-glass-2); font-size: 13px; font-weight: 400; }
-  .evidence-list { margin: 8px 0 4px; padding: 12px 16px; border-left: 2px solid var(--ember); background: rgba(242,112,47,0.07); border-radius: 0 var(--r-control) var(--r-control) 0; }
-  .evidence-list p { margin: 0 0 6px; }
-  .evidence-list p:last-child { margin: 0; }
-  .evidence-list .limit { color: var(--on-glass-2); font-family: var(--sans); font-size: 13px; }
+  /* Evidence is a ledger: what was seen on the left, how much of it on the right. No box, no stripe. */
+  .ledger { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--glass-line); }
+  .ledger li { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--glass-line); margin: 0; }
+  .ledger .seen { font-family: var(--serif); font-size: 15.5px; line-height: 1.45; color: var(--on-glass); }
+  .ledger .measure { font-family: var(--sans); font-size: 13px; color: var(--on-glass-2); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .reading { margin: 18px 0 0; display: grid; grid-template-columns: 7.5rem 1fr; gap: 24px; }
+  .reading .who { font-size: 12.5px; color: var(--on-glass-3); padding-top: 2px; }
+  .reading p { margin: 0; color: var(--on-glass-2); font-size: 14px; line-height: 1.5; }
+  .reading p + p { margin-top: 8px; }
+  .reading .ask { color: var(--on-glass); }
 
   /* Menu bar */
   .menubar { width: min(100%, 46rem); height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 14px; font-size: 13px; color: var(--on-glass-2); }
@@ -353,6 +359,8 @@
       <tr><td>Width of a window</td><td>About 720 pt for reading, 500 pt for a single decision. One column, never two competing ones</td></tr>
       <tr><td>Primary action</td><td>One per screen, bottom right, in Marble on glass. Everything else is quieter</td></tr>
       <tr><td>Motion</td><td>Only in answer to an action, and one live indicator while a session runs. Nothing moves to get attention</td></tr>
+      <tr><td>Evidence</td><td>A ledger: plain rows divided by hairlines, what was seen on the left and its measure on the right. Never a tinted box, and never a coloured stripe down one side</td></tr>
+      <tr><td>Boxes</td><td>A surface is a window or it is nothing. Content inside a window is separated by space and hairlines, not by more boxes</td></tr>
     </tbody>
   </table>
 
@@ -595,7 +603,7 @@
   </div>
 
   <h3>3. A finding</h3>
-  <p class="caption">When something is found, the page shows the evidence in the product's own sentences, then help that only the interviewer sees: how it compares with the policy, what it does not prove, and what to ask. <strong>There is no score.</strong></p>
+  <p class="caption">When something is found, the page lists the evidence as a ledger: what was seen on the left, how much of it on the right. Below it is help that only the interviewer sees: how it compares with the policy, what it does not prove, and what to ask. <strong>There is no score.</strong></p>
   <div class="stage page">
     <div class="browser">
       <div class="bar"><i></i><i></i><i></i><span>sapiens.github.io/session</span></div>
@@ -603,14 +611,18 @@
         <div class="glass deep">
           <div class="content">
             <div class="app-row"><span class="name" style="font-family:var(--serif);font-size:18px">Helper<span class="use" style="font-family:var(--sans)">In the background for 31 minutes</span></span><span class="pill likely">Likely hidden AI assistant</span></div>
-            <div class="evidence-list g-evidence">
-              <p>Contacted listed AI services this session: OpenAI, Deepgram.</p>
-              <p>Had windows that screen capture cannot see for 28m 10s this session.</p>
-              <p>Used the microphone for 30m 02s and contacted a speech-to-text service (Deepgram).</p>
-              <p>Not signed by any developer.</p>
-            </div>
-            <div class="panel" style="margin:14px 0 0">
-              <b>For you only.</b> Your policy does not allow AI tools, so this would be a breach if it is what it looks like. It is evidence, not proof: it shows what this program did, not what the candidate did with it. Ask what Helper is and what it was for.
+            <ul class="ledger">
+              <li><span class="seen">Contacted listed AI services</span><span class="measure">OpenAI, Deepgram</span></li>
+              <li><span class="seen">Had windows that screen capture cannot see</span><span class="measure">28m 10s</span></li>
+              <li><span class="seen">Used the microphone, and contacted a speech-to-text service</span><span class="measure">30m 02s</span></li>
+              <li><span class="seen">Not signed by any developer</span><span class="measure"></span></li>
+            </ul>
+            <div class="reading">
+              <span class="who">For you only</span>
+              <div>
+                <p>Your policy does not allow AI tools, so this would be a breach if it is what it looks like. It is evidence, not proof: it shows what this program did, not what the candidate did with it.</p>
+                <p class="ask">Ask what Helper is and what it was for.</p>
+              </div>
             </div>
           </div>
         </div>
