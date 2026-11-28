@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Foundation
+
+final class AppObjects {
+    let observation: MacObservation
+    let engine: SessionEngine
+    let readiness = Readiness()
+    let windowRequests = WindowRequests()
+    let actions: AppActions
+    let removal = Removal()
+
+    init() {
+        let session = CoreSession()
+        let reports = ReportFiles(directory: ActivityStore.directory)
+        observation = MacObservation(session: session)
+        actions = AppActions(reports: reports)
+        engine = SessionEngine(session: session, observation: observation, networkCollection: observation.network,
+                               reports: reports, heldInvitation: HeldInvitation())
+    }
+}

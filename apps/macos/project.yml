@@ -40,6 +40,7 @@ targets:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER).invitation
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes: [sapiens]
+        SapiensSiteAddress: $(SAPIENS_SITE_ADDRESS)
     entitlements:
       path: Sapiens/Sapiens.entitlements
       properties:
@@ -56,6 +57,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SAPIENS_SITE_ADDRESS: http://127.0.0.1:8765
         # Development signing (the network extension can't run ad-hoc signed). The team comes
         # from Config/Signing.xcconfig.
         # No sandbox: Accessibility on other apps needs it off.
