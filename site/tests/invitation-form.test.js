@@ -33,6 +33,19 @@ test("complete answers make an invitation that follows the format", () => {
   assert.equal(invitation.startsAt, new Date("2026-12-04T10:00").toISOString().replace(".000Z", "Z"));
 });
 
+test("no logo, or an empty answer for it, makes an invitation with a null logo", () => {
+  assert.equal(invitationFromAnswers(answers()).invitation.logo, null);
+  assert.equal(invitationFromAnswers(answers({ logo: "" })).invitation.logo, null);
+});
+
+test("a logo made in the browser is carried as it was made, and one that breaks the format is a problem", () => {
+  const logo = "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==";
+  assert.equal(invitationFromAnswers(answers({ logo })).invitation.logo, logo);
+  assert.deepEqual(problemsWith({ logo: "data:image/gif;base64,R0lGODlh" }), [
+    { answers: ["logo"], message: "Company logo could not be used. Choose another image, or remove it." },
+  ]);
+});
+
 test("a name of spaces only is a problem said with the label of its answer", () => {
   assert.deepEqual(problemsWith({ company: "   " }), [{ answers: ["company"], message: "Company needs 1 to 120 characters." }]);
   assert.deepEqual(problemsWith({ interviewer: " " }), [{ answers: ["interviewer"], message: "Your name needs 1 to 120 characters." }]);

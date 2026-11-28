@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { base64urlToText, bytesToBase64url, textToBase64url } from "./base64url.js";
+import { logoDataUrl } from "./logo.js";
 import { OBSERVATION_LEVELS } from "./observation.js";
 import { POLICIES } from "./policy.js";
 import { readStrictJson } from "./strict-json.js";
-import { exactly, isJsonObject, objectWith, oneOf, textMatching, textOfLength, utcTimestamp, wholeNumberBetween } from "./shape.js";
+import { exactly, isJsonObject, nullOr, objectWith, oneOf, textMatching, textOfLength, utcTimestamp, wholeNumberBetween } from "./shape.js";
 
 const INVITATION_VERSION = 1;
 export const FEWEST_MINUTES = 5;
@@ -21,6 +22,7 @@ const checkOfEachField = {
   version: exactly(INVITATION_VERSION),
   id: textMatching(SIXTEEN_BYTES_AS_BASE64URL, "16 random bytes as base64url without padding"),
   company: textShownToTheCandidate,
+  logo: nullOr(logoDataUrl()),
   interviewer: textShownToTheCandidate,
   title: textShownToTheCandidate,
   startsAt: utcTimestamp(),
@@ -39,11 +41,12 @@ export function fieldsThatBreakTheFormat(invitation) {
   return Object.keys(checkOfEachField).filter((field) => checkOfEachField[field](invitation[field], field).length > 0);
 }
 
-export function createInvitation({ company, interviewer, title, startsAt, minutes, policy, level }, fillWithRandomBytes = fillFromTheBrowser) {
+export function createInvitation({ company, logo, interviewer, title, startsAt, minutes, policy, level }, fillWithRandomBytes = fillFromTheBrowser) {
   return {
     version: INVITATION_VERSION,
     id: bytesToBase64url(fillWithRandomBytes(new Uint8Array(ID_BYTE_COUNT))),
     company,
+    logo,
     interviewer,
     title,
     startsAt: utcTimestampToTheSecond(startsAt),

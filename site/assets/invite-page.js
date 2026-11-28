@@ -4,6 +4,7 @@ import { startDatePicker } from "./date-picker.js";
 import { listItems } from "./dom.js";
 import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, joinLink } from "./invitation.js";
 import { invitationFromAnswers } from "./invitation-form.js";
+import { startLogoField } from "./logo-field.js";
 import { mailDraftLink } from "./mail-draft.js";
 import { startTimeField } from "./time-field.js";
 import { suggestedWording } from "./wording.js";
@@ -26,6 +27,7 @@ let whatWasMade = null;
 
 startDatePicker(document.getElementById("date-picker"));
 startTimeField(document.getElementById("time-field"));
+startLogoField(document.getElementById("logo-field"));
 holdAnswersToTheLimitsOfAnInvitation();
 form.hidden = false;
 

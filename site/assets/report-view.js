@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { copyOfTemplate, fillSlots } from "./dom.js";
+import { copyOfTemplate, fillSlots, showImageOrHide } from "./dom.js";
 import { readingHelp } from "./reading-help.js";
 import {
   appsWithAFinding,
@@ -13,6 +13,7 @@ import {
   titleOfReport,
   useInWords,
 } from "./report-summary.js";
+import { markOfService, servicesInWords } from "./service-marks.js";
 
 const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
 
@@ -23,6 +24,7 @@ export function showReport(report) {
   const quietApps = appsWithoutAFinding(report);
 
   fillSlots(page, { title: titleOfReport(report), summary: summaryOfReport(report) });
+  showImageOrHide(document.getElementById("company-logo"), report.invitation?.logo ?? null);
   document.getElementById("rehearsal-notice").hidden = !report.session.isRehearsal;
   document.getElementById("observed").replaceChildren(
     coverageRow(report),
@@ -73,7 +75,30 @@ function findingSection(app, report) {
 function evidenceRow(evidence) {
   const row = copyOfTemplate("evidence");
   fillSlots(row, { seen: evidence.seen, measure: evidence.measure ?? "" });
+  if (evidence.services.length > 0) {
+    row.querySelector(".measure").replaceWith(servicesMeasure(evidence.services));
+  }
   return row;
+}
+
+function servicesMeasure(services) {
+  const measure = copyOfTemplate("services");
+  measure.setAttribute("aria-label", servicesInWords(services));
+  measure.replaceChildren(...services.map((name) => serviceMark(markOfService(name))));
+  return measure;
+}
+
+function serviceMark({ name, file, monogram }) {
+  if (file === null) {
+    const plainMark = copyOfTemplate("plain-service-mark");
+    plainMark.title = name;
+    plainMark.textContent = monogram;
+    return plainMark;
+  }
+  const mark = copyOfTemplate("service-mark");
+  mark.src = new URL(file, import.meta.url).href;
+  mark.title = name;
+  return mark;
 }
 
 function appWithNothingFoundRow(app) {

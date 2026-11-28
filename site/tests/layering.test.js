@@ -8,6 +8,7 @@ const MODULES_THAT_TOUCH_THE_PAGE = [
   "assets/dom.js",
   "assets/invite-page.js",
   "assets/join-page.js",
+  "assets/logo-field.js",
   "assets/report-page.js",
   "assets/report-view.js",
   "assets/time-field.js",

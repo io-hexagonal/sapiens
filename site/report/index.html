@@ -45,7 +45,7 @@
     <article id="report" hidden>
       <p class="rehearsal-notice" id="rehearsal-notice" hidden>This is a rehearsal. It was sent to nobody.</p>
       <h1 data-slot="title" tabindex="-1"></h1>
-      <p class="lede" data-slot="summary"></p>
+      <p class="lede with-logo"><img class="company-logo" id="company-logo" alt="" hidden><span data-slot="summary"></span></p>
 
       <section class="glass" aria-labelledby="observed-heading">
         <h2 class="visually-hidden" id="observed-heading">What was observed</h2>
@@ -101,6 +101,18 @@
 
 <template id="evidence">
   <li><span class="seen" data-slot="seen"></span><span class="measure" data-slot="measure"></span></li>
+</template>
+
+<template id="services">
+  <span class="measure services" role="img"></span>
+</template>
+
+<template id="service-mark">
+  <img class="service-mark" alt="">
+</template>
+
+<template id="plain-service-mark">
+  <span class="service-mark plain"></span>
 </template>
 
 <template id="app-with-nothing-found">

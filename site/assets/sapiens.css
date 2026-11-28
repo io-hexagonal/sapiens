@@ -1293,6 +1293,92 @@ dialog.glass .glass-content {
   text-align: right;
 }
 
+.ledger .services {
+  display: flex;
+  align-self: center;
+  justify-content: flex-end;
+  align-items: center;
+  margin-right: -3px;
+}
+
+.service-mark {
+  display: block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: -4px -3px;
+  object-fit: contain;
+}
+
+.service-mark.plain {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin: 0 3.5px;
+  border: 1px solid var(--on-glass-2);
+  border-radius: 50%;
+  color: var(--on-glass);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.with-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.company-logo {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 6px;
+  object-fit: contain;
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+
+.glass .company-logo {
+  box-shadow: 0 0 0 1px var(--glass-line);
+}
+
+.specimen .company-logo {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 5px;
+}
+
+.logo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.logo-row .company-logo {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 10px;
+}
+
+.logo-row .btn:has(input:focus-visible) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.field .hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--stone-dark);
+}
+
+.field .refusal {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--orange);
+}
+
 .reading-help {
   margin: 1.1rem 0 1rem;
 }
@@ -1562,6 +1648,12 @@ dialog.glass .glass-content {
 
   .ledger .measure {
     text-align: left;
+  }
+
+  .ledger .services {
+    justify-content: flex-start;
+    align-self: start;
+    margin: 0 0 0 -3px;
   }
 
   .lanes li {

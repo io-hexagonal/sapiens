@@ -19,6 +19,16 @@ export function listItems(texts) {
   });
 }
 
+export function showImageOrHide(image, source) {
+  if (source === null) {
+    image.removeAttribute("src");
+    image.hidden = true;
+  } else {
+    image.src = source;
+    image.hidden = false;
+  }
+}
+
 export function show(element) {
   element.hidden = false;
 }

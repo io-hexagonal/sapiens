@@ -6,6 +6,7 @@ const FROM_ONE_CHARACTER_TO_THE_MOST = `needs 1 to ${MOST_CHARACTERS_SHOWN} char
 const PROBLEM_WITH_EACH_FIELD = {
   interviewer: { answers: ["interviewer"], message: `Your name ${FROM_ONE_CHARACTER_TO_THE_MOST}` },
   company: { answers: ["company"], message: `Company ${FROM_ONE_CHARACTER_TO_THE_MOST}` },
+  logo: { answers: ["logo"], message: "Company logo could not be used. Choose another image, or remove it." },
   title: { answers: ["title"], message: `Interview ${FROM_ONE_CHARACTER_TO_THE_MOST}` },
   startsAt: { answers: ["date", "time"], message: "Date and start time need a day and a time that exist." },
   minutes: { answers: ["minutes"], message: `Length in minutes needs a whole number from ${FEWEST_MINUTES} to ${MOST_MINUTES}.` },
@@ -21,6 +22,7 @@ export function invitationFromAnswers(answers, fillWithRandomBytes) {
   const invitation = createInvitation(
     {
       company: answers.company.trim(),
+      logo: answers.logo === undefined || answers.logo === "" ? null : answers.logo,
       interviewer: answers.interviewer.trim(),
       title: answers.title.trim(),
       startsAt,

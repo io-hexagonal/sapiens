@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fillSlots, hide, listItems, show } from "./dom.js";
+import { fillSlots, hide, listItems, show, showImageOrHide } from "./dom.js";
 import { appLink, decodeInvitation, payloadFromFragment } from "./invitation.js";
 import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
@@ -27,6 +27,7 @@ function showInvitation(invitation) {
     when: sessionTimeInWords(invitation.startsAt, invitation.minutes),
     policy: policyInWords(invitation.policy),
   });
+  showImageOrHide(document.getElementById("company-logo"), invitation.logo);
   document.getElementById("observed").replaceChildren(...listItems(whatIsObserved(invitation.level)));
   document.getElementById("never-read").replaceChildren(...listItems(WHAT_IS_NEVER_READ));
   document.getElementById("open-in-app").href = appLink(payload);

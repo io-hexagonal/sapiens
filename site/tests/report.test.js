@@ -219,14 +219,23 @@ test("the label of a finding is text and whether it is within policy is true or 
   assert.ok(isRefused(reportWithFinding({ isWithinPolicy: null })));
 });
 
-test("evidence is a list of what was seen and its measure, which may be null", () => {
+test("evidence is a list of what was seen, its measure, which may be null, and the services it names", () => {
   assert.ok(!isRefused(reportWithFinding({ evidence: [] })));
-  assert.ok(!isRefused(reportWithFinding({ evidence: [{ seen: "Not signed by any developer", measure: null }] })));
+  assert.ok(!isRefused(reportWithFinding({ evidence: [{ seen: "Not signed by any developer", measure: null, services: [] }] })));
   assert.ok(isRefused(reportWithFinding({ evidence: null })));
-  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: "Not signed by any developer" }] })));
-  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: null, measure: null }] })));
-  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: "Used the microphone", measure: 1802 }] })));
-  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: "Used the microphone", measure: null, windowTitle: "Inbox" }] })));
+  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: "Not signed by any developer", services: [] }] })));
+  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: "Not signed by any developer", measure: null }] })));
+  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: null, measure: null, services: [] }] })));
+  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: "Used the microphone", measure: 1802, services: [] }] })));
+  assert.ok(isRefused(reportWithFinding({ evidence: [{ seen: "Used the microphone", measure: null, services: [], windowTitle: "Inbox" }] })));
+});
+
+test("a line about services names them as a list of text and has no measure of its own", () => {
+  const named = (services, measure = null) => reportWithFinding({ evidence: [{ seen: "Contacted listed AI services", measure, services }] });
+  assert.ok(!isRefused(named(["OpenAI", "Deepgram"])));
+  assert.ok(isRefused(named("OpenAI, Deepgram")));
+  assert.ok(isRefused(named([7])));
+  assert.ok(isRefused(named(["OpenAI"], "OpenAI")));
 });
 
 test("the timeline is a list of an app and the seconds between which it had focus", () => {

@@ -15,7 +15,7 @@ import {
 } from "../assets/invitation.js";
 import { sampleInvitation, without } from "./samples.js";
 
-const INVITATION_FIELDS = ["version", "id", "company", "interviewer", "title", "startsAt", "minutes", "policy", "level"];
+const INVITATION_FIELDS = ["version", "id", "company", "logo", "interviewer", "title", "startsAt", "minutes", "policy", "level"];
 const NAMES_SHOWN_TO_THE_CANDIDATE = ["company", "interviewer", "title"];
 
 function isRefused(changes) {
@@ -42,6 +42,14 @@ test("a field the format does not know is refused", () => {
   assert.deepEqual(problemsWithInvitation(sampleInvitation({ candidate: "Sam" })), [
     "invitation.candidate is not a field this version knows.",
   ]);
+});
+
+test("the logo is null or a small PNG or WebP image written as a data URL", () => {
+  assert.ok(!isRefused({ logo: null }));
+  assert.ok(!isRefused({ logo: "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==" }));
+  assert.ok(isRefused({ logo: "" }));
+  assert.ok(isRefused({ logo: "data:image/svg+xml;base64,PHN2Zy8+" }));
+  assert.ok(isRefused({ logo: "https://example.org/logo.png" }));
 });
 
 test("the version must be the number 1", () => {
@@ -127,6 +135,7 @@ test("every problem is reported, not only the first", () => {
 test("a made invitation follows the format, with its fields in the order of the specification", () => {
   const invitation = createInvitation({
     company: "Northwind",
+    logo: null,
     interviewer: "Dana Okafor",
     title: "Senior engineer interview",
     startsAt: new Date("2026-12-04T11:00:00+01:00"),

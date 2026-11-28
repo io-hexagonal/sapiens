@@ -29,6 +29,7 @@ const notCoveredShape = objectWith({
 const evidenceShape = objectWith({
   seen: text(),
   measure: nullOr(text()),
+  services: listOf(text()),
 });
 
 const findingShape = objectWith({
@@ -73,7 +74,12 @@ export function problemsWithReport(value) {
   if (problemsWithItsShape.length > 0) {
     return problemsWithItsShape;
   }
-  return [...invitationMissingOutsideARehearsal(value), ...stretchesWithoutLength(value), ...findingsThePolicyTablePlacesDifferently(value)];
+  return [
+    ...invitationMissingOutsideARehearsal(value),
+    ...stretchesWithoutLength(value),
+    ...findingsThePolicyTablePlacesDifferently(value),
+    ...evidenceMeasuredTwice(value),
+  ];
 }
 
 export function readReport(fileText) {
@@ -111,6 +117,16 @@ function findingsThePolicyTablePlacesDifferently(report) {
       ? []
       : [`report.apps[${index}].finding.isWithinPolicy must be ${placeInTheTable}, by the policy table.`];
   });
+}
+
+function evidenceMeasuredTwice(report) {
+  return report.apps.flatMap((app, appIndex) =>
+    (app.finding?.evidence ?? []).flatMap((line, lineIndex) =>
+      line.measure !== null && line.services.length > 0
+        ? [`report.apps[${appIndex}].finding.evidence[${lineIndex}] must have a measure or name services, never both.`]
+        : [],
+    ),
+  );
 }
 
 function refused(reason, problems = []) {
