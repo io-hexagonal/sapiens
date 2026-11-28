@@ -56,6 +56,10 @@ The macOS app asks for one permission, Accessibility, and uses it for one thing:
 
 To see which app opened which connection, macOS requires a system extension, which you approve once in System Settings. Sapiens' extension is a content filter that **allows every connection and never looks inside one**: for each new connection it reports the program that opened it, the host, the port, the direction and the transport, and nothing else. It reports only to the Sapiens app, and only while a session is running. Once installed it stays in place between sessions, and a connection it sees while no session is running is dropped and stored nowhere.
 
+## Removing Sapiens
+
+*Remove Sapiens from this Mac…*, in the app menu and on the report, takes away what Sapiens put on the computer. It first offers to keep a copy of your reports and rehearsals in a folder you choose, because they are deleted with the rest. Then it removes the network extension and its filter (macOS may ask for your password), deletes `~/Library/Application Support/Sapiens` with everything in it, and moves the app to the Bin. If one of these cannot be done, it says which and how to do it yourself, and does not quit. One thing it cannot do: macOS keeps Sapiens in the Accessibility list, and you remove it there, in System Settings › Privacy & Security › Accessibility.
+
 ## Windows hidden from capture
 
 Sapiens notices windows that exclude themselves from screenshots and screen sharing by asking the system which windows carry that setting. It does not capture them or try to see inside them.

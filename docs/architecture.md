@@ -216,9 +216,9 @@ What they do not cover: the code in the macOS app that reads the Mac and fills t
 
 ```
 apps/macos/Sapiens/
-  App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the states a session moves through and the screen each one shows, opening the window, and the app's actions on Finder, the site and saving
+  App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the states a session moves through and the screen each one shows, opening the window, the app's actions on Finder, the site and saving, and removing Sapiens from the Mac
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
-  System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …)
+  System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …), and taking the network extension off it
   Observing/  the collectors, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, what getting ready has found, and the session's settings
   Storage/    the session record and its types, the report files, and the invitation held between launches
   Wording/    the words and order the screens show, made from the values the other folders publish
