@@ -61,7 +61,7 @@ impl Sample {
             || self.recording
     }
 
-    fn count_window(&mut self, window: &WindowFact, is_front_taken: &mut bool) {
+    fn count_window(&mut self, window: &WindowFact, is_in_front_of_every_other: bool) {
         let is_transparent = window.alpha <= 0.0;
         // Hiding from capture counts at any size and any opacity: a window does not have
         // to be large or solid to matter.
@@ -70,16 +70,12 @@ impl Sample {
         } else if !is_transparent {
             self.shown_windows += 1;
         }
-        if is_transparent || window.width < USABLE_SIDE || window.height < USABLE_SIDE {
+        if !is_usable(window) {
             return;
         }
         self.windows += 1;
         if window.is_normal_level {
-            // The list is front to back, so the first normal window is the one in front.
-            if !*is_front_taken {
-                self.in_front = true;
-                *is_front_taken = true;
-            }
+            self.in_front |= is_in_front_of_every_other;
         } else if window.width >= PROMINENT_SIDE && window.height >= PROMINENT_SIDE {
             self.floating = true;
         }
@@ -93,9 +89,8 @@ pub(super) fn per_app(snapshot: &SecondSnapshot) -> BTreeMap<String, Sample> {
     for (app, percent) in snapshot.cpu_by_app.iter().filter(|(_, percent)| **percent > 0.0) {
         samples.update(app, |sample| sample.cpu = *percent);
     }
-    let mut is_front_taken = false;
     for window in &snapshot.windows {
-        samples.update(&window.app, |sample| sample.count_window(window, &mut is_front_taken));
+        samples.count_window(window);
     }
     for app in &snapshot.off_screen_hidden_apps {
         samples.update(app, |sample| sample.hidden_off_screen += 1);
@@ -129,12 +124,27 @@ pub(super) fn per_app(snapshot: &SecondSnapshot) -> BTreeMap<String, Sample> {
     samples.by_app
 }
 
+fn is_usable(window: &WindowFact) -> bool {
+    window.alpha > 0.0 && window.width >= USABLE_SIDE && window.height >= USABLE_SIDE
+}
+
 #[derive(Default)]
 struct Samples {
     by_app: BTreeMap<String, Sample>,
+    is_front_window_found: bool,
 }
 
 impl Samples {
+    /// Windows come front to back, so the first usable normal one is the one in front.
+    fn count_window(&mut self, window: &WindowFact) {
+        if window.app.is_empty() {
+            return;
+        }
+        let is_in_front_of_every_other = !self.is_front_window_found && window.is_normal_level && is_usable(window);
+        self.is_front_window_found |= is_in_front_of_every_other;
+        self.update(&window.app, |sample| sample.count_window(window, is_in_front_of_every_other));
+    }
+
     /// Changes the sample of a named app, creating it on first mention.
     fn update(&mut self, app: &str, change: impl FnOnce(&mut Sample)) {
         if !app.is_empty() {
@@ -157,12 +167,11 @@ mod tests {
     }
 
     fn counted(windows: &[WindowFact]) -> Sample {
-        let mut sample = Sample::default();
-        let mut is_front_taken = false;
+        let mut samples = Samples::default();
         for window in windows {
-            sample.count_window(window, &mut is_front_taken);
+            samples.count_window(window);
         }
-        sample
+        samples.by_app.remove("App").unwrap_or_default()
     }
 
     #[test]
@@ -219,11 +228,11 @@ mod tests {
 
     #[test]
     fn only_the_first_normal_window_is_in_front() {
-        let mut is_front_taken = false;
-        let (mut first, mut second) = (Sample::default(), Sample::default());
-        first.count_window(&window(800.0, 600.0), &mut is_front_taken);
-        second.count_window(&window(800.0, 600.0), &mut is_front_taken);
-        assert!(first.in_front && !second.in_front);
+        let mut samples = Samples::default();
+        for app in ["First", "Second"] {
+            samples.count_window(&WindowFact { app: app.into(), ..window(800.0, 600.0) });
+        }
+        assert!(samples.by_app["First"].in_front && !samples.by_app["Second"].in_front);
     }
 
     #[test]
