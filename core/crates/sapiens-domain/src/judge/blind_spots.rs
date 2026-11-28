@@ -2,8 +2,8 @@
 use std::collections::BTreeMap;
 
 use crate::blind_spot::BlindSpot;
-use crate::evidence::short_duration;
 use crate::snapshot::SessionContext;
+use crate::wording::short_duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {

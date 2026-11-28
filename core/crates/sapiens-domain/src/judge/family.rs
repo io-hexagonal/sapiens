@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::evidence::Provenance;
+use crate::provenance::Provenance;
 
 use super::history::History;
 

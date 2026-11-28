@@ -21,9 +21,11 @@
 //! Every threshold is a duration, so a single odd second never decides a verdict. Verdicts
 //! are not withdrawn when an app goes quiet or quits: the evidence says how long ago it was.
 
-use crate::evidence::{short_duration, AiFinding, Level, Provenance, Signature};
+use crate::evidence::{AiFinding, Level};
 use crate::evidence_line::EvidenceLine;
+use crate::provenance::{Provenance, Signature};
 use crate::signatures::ServiceKind;
+use crate::wording::short_duration;
 
 use super::family::{Relative, Tie};
 use super::history::History;
@@ -336,14 +338,16 @@ mod tests {
             for _ in 0..seconds {
                 self.now += 1;
                 self.history.push(sample.clone(), self.now);
-                self.history.settle(Standing {
-                    assessment: Assessment::Idle,
-                    reason: String::new(),
-                    flags: Vec::new(),
-                    leaves: Vec::new(),
-                    is_user_facing: false,
+                self.history.settle(
+                    Standing {
+                        assessment: Assessment::Idle,
+                        reason: String::new(),
+                        flags: Vec::new(),
+                        leaves: Vec::new(),
+                        is_user_facing: false,
+                    },
                     reacts_to_input,
-                });
+                );
             }
             self
         }

@@ -36,11 +36,11 @@ mod sample;
 mod standing;
 mod timeline;
 mod usage;
-mod wording;
 
 use std::collections::BTreeMap;
 
-use crate::evidence::{AiFinding, AppEvidence, Assessment, Provenance, Report, TotalSeconds};
+use crate::evidence::{AiFinding, AppEvidence, Assessment, Report, TotalSeconds};
+use crate::provenance::Provenance;
 use crate::snapshot::{SecondSnapshot, SessionContext};
 
 use blind_spots::BlindSpots;
@@ -123,8 +123,9 @@ impl EvidenceJudge {
 
         for (app, history) in &mut self.history {
             let reaction = reaction::describe(app, &history.samples, &self.input);
+            let reacts_to_input = reaction.is_some();
             let standing = usage::judge(history, reaction, snapshot.is_network_visible);
-            history.settle(standing);
+            history.settle(standing, reacts_to_input);
         }
     }
 

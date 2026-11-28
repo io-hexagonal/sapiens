@@ -16,6 +16,7 @@ pub mod invitation_link;
 mod judge;
 mod observation_level;
 mod policy;
+mod provenance;
 mod required_nullable;
 mod session_closing;
 mod session_evidence;
@@ -24,22 +25,22 @@ mod session_report;
 mod signatures;
 mod snapshot;
 mod utc_timestamp;
+mod wording;
 
 pub use blind_spot::BlindSpot;
 pub use conclude_refusal::ConcludeRefusal;
-pub use evidence::{
-    AiFinding, AppEvidence, Assessment, EvidenceLeaf, Level, Provenance, Report, Signature, TotalSeconds,
-};
+pub use evidence::{AiFinding, AppEvidence, Assessment, EvidenceLeaf, Level, Report, TotalSeconds};
 pub use evidence_line::EvidenceLine;
-pub use focus_stretch::{FocusStretch, StretchWithoutLength};
+pub use focus_stretch::FocusStretch;
 pub use format_version::{FormatVersion, UnknownVersion};
-pub use invitation::{InvalidInvitation, Invitation, InvitationFields};
+pub use invitation::{InvalidInvitation, Invitation};
 pub use judge::EvidenceJudge;
 pub use observation_level::ObservationLevel;
 pub use policy::Policy;
+pub use provenance::{Provenance, Signature};
 pub use session_closing::{EndedBy, SessionClosing};
 pub use session_evidence::{AppOverTheSession, OriginsWanted, SessionEvidence};
-pub use session_opening::{InvitationMissing, SessionOpening};
+pub use session_opening::SessionOpening;
 pub use session_report::{AppReport, SessionFinding, SessionReport, SessionSummary, UsageSeconds};
 pub use snapshot::{ConnectionBurst, InputCounts, SecondSnapshot, SessionContext, WindowFact};
 pub use utc_timestamp::{NotAUtcTimestamp, UtcTimestamp};

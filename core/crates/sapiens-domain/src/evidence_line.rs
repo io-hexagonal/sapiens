@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use serde::{Deserialize, Serialize};
 
-use crate::evidence::short_duration;
 use crate::required_nullable::required_nullable;
+use crate::wording::short_duration;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
