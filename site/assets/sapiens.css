@@ -134,23 +134,19 @@ strong {
 }
 
 .page.sculpted {
-  padding-bottom: 7rem;
+  --sculpture-width: min(48rem, 100vw);
+  padding-bottom: calc(var(--sculpture-width) * 661 / 1180 - 10rem);
   isolation: isolate;
 }
 
 .page.sculpted::after {
   content: "";
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: 0;
-  width: min(44rem, 70vw);
-  aspect-ratio: 1672 / 941;
-  background: url("backdrop.jpg") center / cover no-repeat;
-  -webkit-mask-image: linear-gradient(to left, transparent 30%, #000 72%), linear-gradient(to bottom, transparent, #000 42%);
-  mask-image: linear-gradient(to left, transparent 30%, #000 72%), linear-gradient(to bottom, transparent, #000 42%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-  transform: scaleX(-1);
+  width: var(--sculpture-width);
+  aspect-ratio: 1180 / 661;
+  background: url("backdrop.jpg") left bottom / cover no-repeat;
   z-index: -1;
   pointer-events: none;
 }
