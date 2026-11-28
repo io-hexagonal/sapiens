@@ -132,7 +132,8 @@ fn what_was_seen(history: &History, surroundings: &Surroundings) -> Vec<Evidence
     }
     if !history.ai_services.is_empty() {
         lines.push(
-            EvidenceLine::stating(as_a_sentence(CONTACTED_AI_SERVICES)).measured(service_names(history, |_| true)),
+            EvidenceLine::stating(as_a_sentence(CONTACTED_AI_SERVICES))
+                .naming_services(service_names(history, |_| true)),
         );
         lines.extend(how_many_connections_it_opened(history, surroundings.moment));
     }
@@ -192,7 +193,7 @@ fn how_it_listened(history: &History) -> Vec<EvidenceLine> {
     vec![
         EvidenceLine::stating("Used the microphone, and contacted a speech-to-text service")
             .lasting(history.microphone_seconds),
-        EvidenceLine::stating("Contacted listed speech-to-text services").measured(speech_services),
+        EvidenceLine::stating("Contacted listed speech-to-text services").naming_services(speech_services),
     ]
 }
 
@@ -205,10 +206,7 @@ fn what_a_relative_did(relative: &Relative) -> Vec<EvidenceLine> {
     if deeds.is_empty() {
         return vec![EvidenceLine::stating(tie)];
     }
-    deeds
-        .into_iter()
-        .map(|deed| EvidenceLine { seen: format!("{tie}, which {}", deed.seen), measure: deed.measure })
-        .collect()
+    deeds.into_iter().map(|deed| EvidenceLine { seen: format!("{tie}, which {}", deed.seen), ..deed }).collect()
 }
 
 fn what_bears_on_ai_in(history: &History) -> Vec<EvidenceLine> {
@@ -221,7 +219,7 @@ fn what_bears_on_ai_in(history: &History) -> Vec<EvidenceLine> {
         deeds.push(EvidenceLine::stating("carried the name of a program that runs AI models on this computer"));
     }
     if !history.ai_services.is_empty() {
-        deeds.push(EvidenceLine::stating(CONTACTED_AI_SERVICES).measured(service_names(history, |_| true)));
+        deeds.push(EvidenceLine::stating(CONTACTED_AI_SERVICES).naming_services(service_names(history, |_| true)));
     }
     if traits.hides_on_screen {
         let deed = EvidenceLine::stating(HAD_WINDOWS_HIDDEN_FROM_CAPTURE);
@@ -277,10 +275,8 @@ fn as_a_sentence(phrase: &str) -> String {
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
 }
 
-fn service_names(history: &History, of_kind: fn(ServiceKind) -> bool) -> String {
-    let names: Vec<&str> =
-        history.ai_services.iter().filter(|service| of_kind(service.kind)).map(|service| service.name).collect();
-    names.join(", ")
+fn service_names(history: &History, of_kind: fn(ServiceKind) -> bool) -> Vec<String> {
+    history.ai_services.iter().filter(|service| of_kind(service.kind)).map(|service| service.name.to_string()).collect()
 }
 
 #[cfg(test)]
@@ -359,6 +355,10 @@ mod tests {
         EvidenceLine::stating(history)
     }
 
+    fn names(services: &[&str]) -> Vec<String> {
+        services.iter().map(ToString::to_string).collect()
+    }
+
     #[test]
     fn an_app_that_shows_itself_and_contacts_ai_uses_ai_in_the_open() {
         let app = Recorder::default().then(5, &shown()).contacting("chatgpt.com");
@@ -368,7 +368,7 @@ mod tests {
         assert_eq!(
             finding.evidence,
             [
-                fact("Contacted listed AI services").measured("OpenAI"),
+                fact("Contacted listed AI services").naming_services(names(&["OpenAI"])),
                 fact("Opened connections to listed AI services").measured("1 in the last minute"),
             ]
         );
@@ -435,7 +435,7 @@ mod tests {
         assert_eq!(
             finding.evidence,
             [
-                fact("Contacted listed AI services").measured("OpenAI"),
+                fact("Contacted listed AI services").naming_services(names(&["OpenAI"])),
                 fact("Had windows that screen capture cannot see").measured("20s"),
                 fact("Windows that screen capture cannot see were last on screen").measured("1h 05m ago"),
                 fact("Had no window of its own on screen that screen capture can see"),
@@ -475,11 +475,11 @@ mod tests {
         assert_eq!(
             finding.evidence,
             [
-                fact("Contacted listed AI services").measured("Deepgram"),
+                fact("Contacted listed AI services").naming_services(names(&["Deepgram"])),
                 fact("Opened connections to listed AI services").measured("1 in the last minute"),
                 fact("Had no window of its own on screen that screen capture can see"),
                 fact("Used the microphone, and contacted a speech-to-text service").measured("10s"),
-                fact("Contacted listed speech-to-text services").measured("Deepgram"),
+                fact("Contacted listed speech-to-text services").naming_services(names(&["Deepgram"])),
             ]
         );
     }
@@ -595,7 +595,7 @@ mod tests {
         assert_eq!(finding.level, FindingLevel::HiddenAssistant);
         assert_eq!(
             finding.evidence.last().unwrap(),
-            &fact("Started engine, which contacted listed AI services").measured("OpenAI")
+            &fact("Started engine, which contacted listed AI services").naming_services(names(&["OpenAI"]))
         );
 
         let parent = [Relative { name: "Overlay", tie: Tie::StartedIt, history: &overlay.history }];
@@ -640,7 +640,7 @@ mod tests {
             lines,
             [
                 fact("Started ollama, which carried the name of a program that runs AI models on this computer"),
-                fact("Started ollama, which contacted listed AI services").measured("Anthropic"),
+                fact("Started ollama, which contacted listed AI services").naming_services(names(&["Anthropic"])),
                 fact("Started ollama, which had windows that screen capture cannot see").measured("10s"),
                 fact("Started ollama, which used the microphone").measured("10s"),
             ]
@@ -692,7 +692,7 @@ mod tests {
             .then(60, &shown());
         assert_eq!(
             judged(&app).unwrap().evidence,
-            [fact("Contacted listed AI services").measured("OpenAI, Anthropic")]
+            [fact("Contacted listed AI services").naming_services(names(&["OpenAI", "Anthropic"]))]
         );
         let busy = Recorder::default().then(1, &shown()).contacting("api.openai.com").contacting("api.openai.com");
         assert_eq!(

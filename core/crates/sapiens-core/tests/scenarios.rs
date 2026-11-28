@@ -253,9 +253,11 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
     assert_eq!(helper["finding"]["isWithinPolicy"], false);
     let evidence = helper["finding"]["evidence"].as_array().unwrap();
     assert!(
-        evidence.contains(&serde_json::json!({"seen": "Contacted listed AI services", "measure": "Deepgram, OpenAI"}))
+        evidence.contains(&serde_json::json!({"seen": "Contacted listed AI services", "measure": null, "services": ["Deepgram", "OpenAI"]}))
     );
-    assert!(evidence.contains(&serde_json::json!({"seen": "Not signed by any developer", "measure": null})));
+    assert!(
+        evidence.contains(&serde_json::json!({"seen": "Not signed by any developer", "measure": null, "services": []}))
+    );
     let editor = report["apps"].as_array().unwrap().iter().find(|app| app["name"] == "Editor").unwrap();
     assert_eq!(editor["finding"], serde_json::Value::Null);
     assert_eq!(editor["microphoneSeconds"], 0);

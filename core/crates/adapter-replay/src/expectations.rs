@@ -37,13 +37,16 @@ pub struct ExpectedEvidence {
     pub seen: String,
     #[serde(default)]
     pub measure: Option<String>,
+    #[serde(default)]
+    pub services: Option<Vec<String>>,
 }
 
 impl ExpectedEvidence {
     fn is_met_by(&self, line: &EvidenceLine) -> bool {
         let is_the_measure_as_stated =
             self.measure.as_ref().is_none_or(|measure| line.measure.as_ref() == Some(measure));
-        line.seen.contains(&self.seen) && is_the_measure_as_stated
+        let are_the_services_as_stated = self.services.as_ref().is_none_or(|services| line.services == *services);
+        line.seen.contains(&self.seen) && is_the_measure_as_stated && are_the_services_as_stated
     }
 }
 

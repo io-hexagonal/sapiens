@@ -17,7 +17,7 @@ const TWO_STEPS: &str = r#"{
     {"snapshot": {"isNetworkVisible": false}}
   ],
   "expect": {"apps": [{"app": "Helper", "finding": "hiddenAssistant",
-                       "evidenceContains": [{"seen": "Contacted listed AI services", "measure": "OpenAI"}]}],
+                       "evidenceContains": [{"seen": "Contacted listed AI services", "services": ["OpenAI"]}]}],
              "notCovered": ["Network connections"],
              "sessionReport": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}}
 }"#;
@@ -40,7 +40,7 @@ fn unknown_fields_are_rejected_so_a_typo_cannot_weaken_a_scenario() {
     assert!(Scenario::from_json(&typo).is_err());
     let typo = TWO_STEPS.replace("\"finding\":", "\"findings\":");
     assert!(Scenario::from_json(&typo).is_err());
-    let typo = TWO_STEPS.replace("\"measure\":", "\"measured\":");
+    let typo = TWO_STEPS.replace("\"services\":", "\"service\":");
     assert!(Scenario::from_json(&typo).is_err());
     let typo = TWO_STEPS.replace("\"secondsCovered\":", "\"seconds\":");
     assert!(Scenario::from_json(&typo).is_err());

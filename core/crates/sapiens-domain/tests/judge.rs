@@ -334,8 +334,9 @@ fn an_app_that_hides_and_the_program_it_started_that_talks_to_ai_are_judged_toge
     assert_eq!(level(&apps, "engine"), Some(FindingLevel::HiddenAssistant));
     let overlay = &apps["Overlay"].finding.as_ref().unwrap().evidence;
     assert!(
-        overlay.iter().any(|line| line.seen == "Started engine, which contacted listed AI services"
-            && line.measure.as_deref() == Some("OpenAI")),
+        overlay.iter().any(
+            |line| line.seen == "Started engine, which contacted listed AI services" && line.services == ["OpenAI"]
+        ),
         "{overlay:?}"
     );
 }

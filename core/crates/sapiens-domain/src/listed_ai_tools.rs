@@ -192,6 +192,19 @@ mod tests {
     }
 
     #[test]
+    fn the_shared_list_of_service_names_is_every_listed_service_once_in_the_order_listed() {
+        let shared: Vec<String> =
+            serde_json::from_str(include_str!("../../../fixtures/formats/listed-ai-services.json")).unwrap();
+        let mut listed: Vec<&str> = Vec::new();
+        for listing in LISTINGS {
+            if !listed.contains(&listing.service.name) {
+                listed.push(listing.service.name);
+            }
+        }
+        assert_eq!(shared, listed);
+    }
+
+    #[test]
     fn the_kind_of_service_is_kept() {
         assert_eq!(service_for_destination("api.deepgram.com").map(|service| service.kind), Some(SpeechToText));
         assert_eq!(service_for_destination("www.cluely.com").map(|service| service.kind), Some(InterviewAssistant));

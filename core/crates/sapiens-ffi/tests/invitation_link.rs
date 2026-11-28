@@ -9,7 +9,7 @@ use sapiens_ffi::{
     invitation_link_the_interviewer_sends,
 };
 
-const INVITATION: &str = r#"{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","company":"Nørthwind","interviewer":"Dana Okafor","title":"Senior engineer interview","startsAt":"2026-12-04T10:00:00Z","minutes":45,"policy":"notAllowed","level":"standard"}"#;
+const INVITATION: &str = r#"{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","company":"Nørthwind","logo":null,"interviewer":"Dana Okafor","title":"Senior engineer interview","startsAt":"2026-12-04T10:00:00Z","minutes":45,"policy":"notAllowed","level":"standard"}"#;
 
 fn invitation() -> Invitation {
     serde_json::from_str(INVITATION).unwrap()

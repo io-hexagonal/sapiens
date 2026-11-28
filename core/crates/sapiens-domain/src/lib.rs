@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #![forbid(unsafe_code)]
 
+mod base64;
 pub mod base64url;
 mod blind_spot;
 mod conclude_refusal;
@@ -12,6 +13,7 @@ mod invitation;
 pub mod invitation_link;
 mod judge;
 mod listed_ai_tools;
+mod logo;
 mod observation_level;
 mod origin;
 mod policy;
@@ -27,11 +29,12 @@ mod wording;
 pub use blind_spot::BlindSpot;
 pub use conclude_refusal::ConcludeRefusal;
 pub use evidence::{AiFinding, AppEvidence, EvidenceThisSecond, FindingLevel, Surface, Usage, UsageSeconds};
-pub use evidence_line::EvidenceLine;
+pub use evidence_line::{EvidenceLine, InvalidEvidenceLine};
 pub use focus_stretch::FocusStretch;
 pub use format_version::{FormatVersion, UnknownVersion};
 pub use invitation::{InvalidInvitation, Invitation};
 pub use judge::EvidenceJudge;
+pub use logo::{InvalidLogo, Logo, MOST_LOGO_BYTES};
 pub use observation_level::ObservationLevel;
 pub use origin::{Origin, Signature};
 pub use policy::Policy;
