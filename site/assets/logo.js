@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { base64urlToBytes } from "./base64url.js";
 
-export const MOST_LOGO_BYTES = 4096;
+export const MOST_LOGO_BYTES = 768;
 export const SIDES_TO_TRY_IN_PIXELS = [96, 80, 64, 48];
 export const WEBP_QUALITIES_TO_TRY = [0.9, 0.8, 0.7, 0.6];
 

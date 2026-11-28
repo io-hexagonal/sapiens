@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::base64;
 
-pub const MOST_LOGO_BYTES: usize = 4096;
+pub const MOST_LOGO_BYTES: usize = 768;
 
 const DATA_URL_START: &str = "data:";
 const BASE64_MARKER: &str = ";base64,";
