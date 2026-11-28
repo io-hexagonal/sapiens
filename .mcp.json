@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "zoner": {
+      "type": "stdio",
+      "command": "zoner",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}
