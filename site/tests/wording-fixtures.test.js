@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { declineAdvice, howTheReportTravels } from "../assets/consent.js";
+import { EVIDENCE_IS_NOT_PROOF, NOT_COVERED, NOTHING_FOUND } from "../assets/evidence-wording.js";
 import { invitationRefusalInWords } from "../assets/invitation-refusal.js";
 import { OBSERVATION_LEVELS, WHAT_IS_NEVER_READ, whatIsObserved } from "../assets/observation.js";
 import { POLICIES, policyInWords } from "../assets/policy.js";
@@ -32,4 +33,11 @@ test("every refused link is put in the words the app shows", () => {
   for (const [reason, inWords] of Object.entries(words.linkRefusals)) {
     assert.deepEqual(invitationRefusalInWords({ reason, problems: [] }), inWords, reason);
   }
+});
+
+test("the not-proof line and the labels of a quiet app and of what was not covered are the words the app shows", () => {
+  assert.deepEqual(
+    { notProofLine: EVIDENCE_IS_NOT_PROOF, nothingFound: NOTHING_FOUND, notCovered: NOT_COVERED },
+    sharedWordingFixture("evidence.json"),
+  );
 });

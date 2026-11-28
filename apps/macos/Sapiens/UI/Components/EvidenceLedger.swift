@@ -31,8 +31,14 @@ struct EvidenceLedger: View {
 
     @ViewBuilder private func measure(of line: EvidenceLine) -> some View {
         if !line.services.isEmpty {
-            ServiceMarkRow(services: line.services, side: ImageSize.serviceMark)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Spacing.unit }
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.besideAServiceMark) {
+                ServiceMarkRow(services: line.services, side: ImageSize.serviceMark)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Spacing.unit }
+                    .accessibilityHidden(true)
+                Text(verbatim: line.services.joined(separator: ", "))
+                    .textStyle(.measure)
+                    .fixedSize()
+            }
         } else if let measure = line.measure {
             Text(verbatim: measure)
                 .textStyle(.measure)

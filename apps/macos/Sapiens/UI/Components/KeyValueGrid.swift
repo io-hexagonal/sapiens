@@ -6,7 +6,7 @@ struct KeyValueGrid: View {
         let key: String
         let value: String
         var isNew = false
-        var id: String { key }
+        var id: String { "\(key)\n\(value)" }
     }
 
     let rows: [Row]

@@ -13,15 +13,14 @@ struct SapiensApp: App {
     }
 
     private var glyph: MenuBarGlyphState {
-        let evidence = objects.observation.evidence
-        return MenuBarGlyphState(notCoveredInTheFirstSecond: evidence.notCoveredInTheFirstSecond, notCoveredNow: evidence.notCovered,
-                                 isSessionRunning: objects.engine.isSessionRunning)
+        MenuBarGlyphState(live: objects.observation.evidence.live, isSessionRunning: objects.engine.isSessionRunning)
     }
 
     var body: some Scene {
         Window("Sapiens", id: WindowRequests.idOfTheSessionWindow) {
             SessionWindow(screen: screen, readiness: objects.readiness.facts, live: objects.observation.evidence.live)
                 .environment(objects.engine)
+                .environment(objects.sessionEndQuestion)
                 .environment(objects.readiness)
                 .environment(objects.actions)
                 .environment(objects.removal)
@@ -56,9 +55,9 @@ struct SapiensApp: App {
         .restorationBehavior(.disabled)
 
         MenuBarExtra {
-            MenuBarView()
-                .environment(objects.engine)
-                .environment(objects.observation.store)
+            SessionPanel(screen: screen, live: objects.observation.evidence.live)
+                .environment(objects.sessionEndQuestion)
+                .environment(objects.actions)
         } label: {
             MenuBarLabel(state: glyph)
                 .opensTheSessionWindow(on: objects.windowRequests, activating: objects.actions.activate)

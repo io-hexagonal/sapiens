@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { copyOfTemplate, fillSlots, showImageOrHide } from "./dom.js";
+import { NOT_COVERED, NOTHING_FOUND } from "./evidence-wording.js";
 import { readingHelp } from "./reading-help.js";
 import {
   appsWithAFinding,
@@ -39,7 +40,7 @@ export function showReport(report) {
 }
 
 function coverageRow(report) {
-  const row = observedRow({ name: "Covered", use: coverageInWords(report.session), pill: "Nothing found" });
+  const row = observedRow({ name: "Covered", use: coverageInWords(report.session), pill: NOTHING_FOUND });
   if (!hasNoFindings(report)) {
     row.querySelector(".pill").remove();
   }
@@ -47,7 +48,7 @@ function coverageRow(report) {
 }
 
 function notCoveredRow(blindSpot) {
-  const row = observedRow({ name: blindSpot.what, use: blindSpot.detail, pill: "Not covered" });
+  const row = observedRow({ name: blindSpot.what, use: blindSpot.detail, pill: NOT_COVERED });
   row.querySelector(".pill").classList.add("blind");
   return row;
 }

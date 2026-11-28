@@ -4,12 +4,11 @@ import Foundation
 enum MenuBarGlyphState: Equatable {
     case noSession, sessionRunning, needsYou
 
-    init(notCoveredInTheFirstSecond: [BlindSpot]?, notCoveredNow: [BlindSpot], isSessionRunning: Bool) {
+    init(live: LiveEvidence, isSessionRunning: Bool) {
         guard isSessionRunning else {
             self = .noSession
             return
         }
-        let notCoveredFromTheStart = Set((notCoveredInTheFirstSecond ?? notCoveredNow).map(\.what))
-        self = notCoveredNow.contains { !notCoveredFromTheStart.contains($0.what) } ? .needsYou : .sessionRunning
+        self = live.notCoveredSinceTheFirstSecond.isEmpty ? .sessionRunning : .needsYou
     }
 }
