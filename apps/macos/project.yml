@@ -29,7 +29,7 @@ targets:
         script: sh "$SRCROOT/../../scripts/build-core.sh"
         basedOnDependencyAnalysis: false
     scheme:
-      testTargets: [SapiensCoreTests]
+      testTargets: [SapiensCoreTests, SapiensScreenTests]
     info:
       path: Sapiens/Info.plist
       properties:
@@ -96,6 +96,26 @@ targets:
       groups: [core]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensCoreTests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "Apple Development"
+  SapiensScreenTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - ScreenTests
+      - Shared
+      - path: Sapiens
+        excludes: [App/SapiensApp.swift, Info.plist, Sapiens.entitlements]
+    preBuildScripts:
+      - name: Build the Rust core
+        script: sh "$SRCROOT/../../scripts/build-core.sh"
+        basedOnDependencyAnalysis: false
+    settings:
+      groups: [core]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensScreenTests
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
