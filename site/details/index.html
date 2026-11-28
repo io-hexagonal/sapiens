@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Sapiens sees, in full. Sapiens</title>
+<meta name="description" content="Everything Sapiens observes during an interview, what it never reads, what it cannot see, and what a finding means.">
+<link rel="icon" href="../assets/mark.png">
+<link rel="stylesheet" href="../assets/sapiens.css">
+</head>
+<body>
+<div class="page marked">
+  <header class="masthead">
+    <div class="wrap reading masthead-row">
+      <a class="masthead-home" href="../"><img class="wordmark" src="../assets/wordmark.png" alt="Sapiens, front page" width="2172" height="724"></a>
+      <nav aria-label="Pages">
+        <a href="../invite/">Invite a candidate</a>
+        <a href="../report/">Read a report</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap reading">
+    <h1>What Sapiens sees, in full</h1>
+    <p class="lede">What it observes and what it never reads, what it cannot see, and what a finding means.</p>
+
+    <section class="section">
+      <h2>Observed, and never read</h2>
+      <p>Sapiens records how apps behave. It never reads what is in them. Each line says what is observed, and beside it what stays unread.</p>
+      <table class="pairs">
+        <thead>
+          <tr><th scope="col">It observes</th><th scope="col">It never reads</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Which windows exist, their size, and whether they hide from screen sharing</td><td>What a window shows, or its title</td></tr>
+          <tr><td>Which app has focus, and how busy each app is</td><td>What an app is working on</td></tr>
+          <tr><td>How many keys, clicks and scrolls happened</td><td>Which keys were pressed, any text, or where the pointer was</td></tr>
+          <tr><td>That an app opened a connection, and the host it asked for</td><td>Anything sent or received, or the path of a web address</td></tr>
+          <tr><td>That an app is playing audio or using the microphone</td><td>The audio. The devices are never opened</td></tr>
+          <tr><td>Who made each app, where it runs from, and which app started it</td><td>An app's files</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>What it cannot see</h2>
+      <p>Sapiens reports evidence from one computer, and says so in the report whenever it knows its view was limited.</p>
+      <ul class="plain-list">
+        <li><b>Anything not on this computer.</b> Another device in the room is invisible to software running on this one.</li>
+        <li><b>Another display.</b> Sapiens reports how many displays are connected. It cannot know what a display that is not being shared was showing.</li>
+        <li><b>A computer inside a computer.</b> If the candidate works inside a virtual machine, Sapiens sees only what is inside it, and says that it is in one.</li>
+        <li><b>Connections it was not allowed to observe.</b> Seeing which services apps contact needs the Full level, which the candidate approves. Without it, AI services cannot be seen at all, and the report says so.</li>
+        <li><b>Services Sapiens does not know, and models that run on the computer itself.</b> Sapiens names an AI service only when it is on its list of known ones. For the rest it goes by how an app behaves, and reports that less confidently.</li>
+        <li><b>Other systems.</b> The app works on macOS 15 and later. There is no app for Windows or Linux yet.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>What a finding means</h2>
+      <p>Every finding is a statement about behaviour, with the evidence listed. It is not proof: there can be an innocent reason. The rules are built to avoid flagging ordinary software, and they will still sometimes be wrong.</p>
+      <p>No finding is not proof either. It means the rules saw nothing that met their thresholds on this computer during this session.</p>
+      <ul class="plain-list">
+        <li>It does not decide anything. It shows evidence to a person, who should look at it and ask.</li>
+        <li>It does not block, close or interfere with any app.</li>
+        <li>It does not judge a person's answers, speech or skill.</li>
+        <li>It does not identify who is at the keyboard.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>What candidates see</h2>
+      <p>The link you send opens a page that says who is asking, for which interview and when, your policy on AI tools, what is observed and what is never read. It says that the report is a file the candidate sends to the interviewer after the session, and how to say no.</p>
+      <p>Before the interview they can rehearse alone, and a rehearsal is sent to nobody. They can read the report before they send it.</p>
+      <div class="actions">
+        <a class="btn light" href="../invite/">Invite a candidate</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap reading footer">
+    <p>Sapiens is free and open source under the AGPL-3.0 licence. These pages store nothing and send nothing.</p>
+  </footer>
+</div>
+</body>
+</html>
