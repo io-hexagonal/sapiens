@@ -12,5 +12,4 @@ pub(super) struct Standing {
     pub flags: Vec<String>,
     pub leaves: Vec<EvidenceLeaf>,
     pub is_user_facing: bool,
-    pub reacts_to_input: bool,
 }

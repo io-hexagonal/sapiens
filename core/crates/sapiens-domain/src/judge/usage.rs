@@ -7,7 +7,7 @@ use crate::evidence::{Assessment, EvidenceLeaf};
 use super::history::History;
 use super::sample::Sample;
 use super::standing::Standing;
-use super::wording::plural;
+use crate::wording::plural;
 
 /// An app counts as working once it has been busy for this many seconds of the last minute,
 /// or has opened any connection in it.
@@ -77,7 +77,6 @@ pub(super) fn judge(history: &History, reaction: Option<String>, is_network_visi
     let tally = Tally::of(history.recent());
     let last = history.recent().last().cloned().unwrap_or_default();
     let (assessment, reason) = assess(&tally);
-    let reacts_to_input = reaction.is_some();
     Standing {
         assessment,
         reason,
@@ -87,7 +86,6 @@ pub(super) fn judge(history: &History, reaction: Option<String>, is_network_visi
             || tally.focused_seconds > 0
             || tally.playing_seconds > 0
             || tally.recording_seconds > 0,
-        reacts_to_input,
     }
 }
 
@@ -408,11 +406,9 @@ mod tests {
     }
 
     #[test]
-    fn a_reaction_is_passed_on_as_a_flag_and_recorded() {
+    fn a_reaction_is_passed_on_as_a_flag() {
         let standing = judge(&history_of(vec![Sample::default()]), Some("Reacts to your input: ...".into()), true);
         assert_eq!(standing.flags, ["Reacts to your input: ..."]);
-        assert!(standing.reacts_to_input);
-        assert!(!judged(vec![Sample::default()]).reacts_to_input);
     }
 
     #[test]

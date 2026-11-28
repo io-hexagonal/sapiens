@@ -131,12 +131,12 @@ impl History {
     }
 
     /// Takes in the verdict about use for the latest second.
-    pub fn settle(&mut self, standing: Standing) {
+    pub fn settle(&mut self, standing: Standing, reacts_to_input: bool) {
         let last = self.samples.last();
         let is_hiding = last.is_some_and(|sample| sample.hidden_windows > 0);
-        let is_following = standing.reacts_to_input || last.is_some_and(|sample| sample.recording);
+        let is_following = reacts_to_input || last.is_some_and(|sample| sample.recording);
         self.hidden_while_following_seconds += u32::from(is_hiding && is_following);
-        self.reacting_seconds += u32::from(standing.reacts_to_input);
+        self.reacting_seconds += u32::from(reacts_to_input);
         *self.totals.entry(standing.assessment).or_default() += 1;
         self.standing = Some(standing);
     }
@@ -152,14 +152,13 @@ pub(super) fn keep_newest<T>(items: &mut Vec<T>, length: usize) {
 mod tests {
     use super::*;
 
-    fn standing(reacts_to_input: bool) -> Standing {
+    fn idle() -> Standing {
         Standing {
             assessment: Assessment::Idle,
             reason: String::new(),
             flags: Vec::new(),
             leaves: Vec::new(),
             is_user_facing: false,
-            reacts_to_input,
         }
     }
 
@@ -266,13 +265,13 @@ mod tests {
     fn settling_counts_the_assessment_the_reaction_and_hiding_while_following() {
         let mut history = History::default();
         history.push(Sample { hidden_windows: 1, recording: true, ..Sample::default() }, 0);
-        history.settle(standing(false));
+        history.settle(idle(), false);
         history.push(hiding(), 1);
-        history.settle(standing(true));
+        history.settle(idle(), true);
         history.push(hiding(), 2);
-        history.settle(standing(false));
+        history.settle(idle(), false);
         history.push(Sample { recording: true, ..Sample::default() }, 3);
-        history.settle(standing(true));
+        history.settle(idle(), true);
         assert_eq!(history.hidden_while_following_seconds, 2, "hiding while listening, then hiding while reacting");
         assert_eq!(history.reacting_seconds, 2);
         assert_eq!(history.totals[&Assessment::Idle], 4);
@@ -312,7 +311,7 @@ mod tests {
 
         let mut reacted = History::default();
         reacted.push(Sample::default(), 0);
-        reacted.settle(standing(true));
+        reacted.settle(idle(), true);
         assert!(!quiet(reacted).is_forgettable());
     }
 
