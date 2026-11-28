@@ -38,7 +38,7 @@ final class NetworkCollector: NSObject, Collector {
     @ObservationIgnored private var hasOfferedThisBuildsExtensionToTheSystem = false
     @ObservationIgnored private var positionInStoreByConnectionKey: [String: Int] = [:]
     @ObservationIgnored private var appNames: [String: String] = [:]
-    @ObservationIgnored var onConnection: ((_ appName: String, _ host: String) -> Void)?
+    @ObservationIgnored private var burstByAppSinceLastDrain: [String: ConnectionBurst] = [:]
 
     init(store: ActivityStore) {
         self.store = store
@@ -48,6 +48,7 @@ final class NetworkCollector: NSObject, Collector {
 
     func start() {
         tracking = true
+        burstByAppSinceLastDrain = [:]
         connect()
         retryConnectingWhileTheExtensionIsAway()
     }
@@ -58,6 +59,11 @@ final class NetworkCollector: NSObject, Collector {
         retryTimer = nil
         disconnect()
         refreshState()
+    }
+
+    func drainConnections() -> [String: ConnectionBurst] {
+        defer { burstByAppSinceLastDrain = [:] }
+        return burstByAppSinceLastDrain
     }
 
     private func retryConnectingWhileTheExtensionIsAway() {
@@ -170,7 +176,7 @@ final class NetworkCollector: NSObject, Collector {
     private func record(appID: String, appPath: String, host: String, port: String, direction: String, transport: String) {
         let now = Date()
         let name = appName(appID: appID, path: appPath)
-        onConnection?(name, host)
+        addToTheBurst(of: name, host: host)
         let key = [name, host, port, direction, transport].joined(separator: "|")
         if let position = positionInStoreByConnectionKey[key], store.networkConnections.indices.contains(position),
            store.networkConnections[position].appName == name, store.networkConnections[position].host == host {
@@ -191,6 +197,11 @@ final class NetworkCollector: NSObject, Collector {
                                                           port: port, direction: direction, transport: transport,
                                                           count: 1, firstSeen: now, lastSeen: now))
         positionInStoreByConnectionKey[key] = store.networkConnections.count - 1
+    }
+
+    private func addToTheBurst(of app: String, host: String) {
+        burstByAppSinceLastDrain[app, default: ConnectionBurst()].count += 1
+        if !host.isEmpty { burstByAppSinceLastDrain[app]?.hosts.append(host) }
     }
 
     private func countOneMoreConnection(at position: Int, seenAt now: Date) {
