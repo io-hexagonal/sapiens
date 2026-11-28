@@ -218,7 +218,7 @@ final class CoreSessionTests: XCTestCase {
     func testASessionTheFormatDoesNotAllowIsRefused() {
         let session = CoreSession()
         XCTAssertThrowsError(try session.begin(invitation: nil, startedAt: Date(), isRehearsal: false)) { error in
-            guard case CoreSession.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
+            guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(reason.contains("needs an invitation"), reason)
         }
         let unknownField = "{\"invitation\": null, \"startedAt\": \"2026-12-04T10:00:00Z\", \"isRehearsal\": true, \"record\": true}"
@@ -229,25 +229,25 @@ final class CoreSessionTests: XCTestCase {
 
     func testAnInvitationIsReadFromEitherFormOfItsLink() throws {
         let sent = invitation(policy: .allowed, level: .full)
-        XCTAssertEqual(try CoreSession.invitation(fromLink: link(carrying: sent)), sent)
-        XCTAssertEqual(try CoreSession.invitation(fromLink: link(carrying: sent, start: "https://sapiens.example/join/#")), sent)
+        XCTAssertEqual(try Invitation(link: link(carrying: sent)), sent)
+        XCTAssertEqual(try Invitation(link: link(carrying: sent, start: "https://sapiens.example/join/#")), sent)
     }
 
     func testALinkThatDoesNotCarryAValidInvitationIsRefused() throws {
-        XCTAssertThrowsError(try CoreSession.invitation(fromLink: "https://example.com/")) { error in
-            guard case CoreSession.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
+        XCTAssertThrowsError(try Invitation(link: "https://example.com/")) { error in
+            guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertEqual(reason, "the link is not an invitation link")
         }
         let tooLong = Invitation(version: 1, id: "q3J8m0Yw2bq1sVfXkT9cUA", company: "Northwind", interviewer: "Dana Okafor",
                                  title: "Senior engineer interview", startsAt: "2026-12-04T10:00:00Z", minutes: 481,
                                  policy: .notAllowed, level: .standard)
-        XCTAssertThrowsError(try CoreSession.invitation(fromLink: link(carrying: tooLong))) { error in
+        XCTAssertThrowsError(try Invitation(link: link(carrying: tooLong))) { error in
             XCTAssertTrue(String(describing: error).contains("minutes must be 5 to 480"), "\(error)")
         }
         let versionTwo = Invitation(version: 2, id: "q3J8m0Yw2bq1sVfXkT9cUA", company: "Northwind", interviewer: "Dana Okafor",
                                     title: "Senior engineer interview", startsAt: "2026-12-04T10:00:00Z", minutes: 45,
                                     policy: .notAllowed, level: .standard)
-        XCTAssertThrowsError(try CoreSession.invitation(fromLink: link(carrying: versionTwo)))
+        XCTAssertThrowsError(try Invitation(link: link(carrying: versionTwo)))
     }
 
     func testEveryKindOfSignatureIsUnderstood() throws {
@@ -279,7 +279,7 @@ final class CoreSessionTests: XCTestCase {
     func testARequestTheCoreCannotReadComesBackAsAnError() {
         let session = CoreSession()
         XCTAssertThrowsError(try session.send(.observe, json: Data("{\"snapshot\": {\"focussedApp\": \"x\"}}".utf8))) { error in
-            guard case CoreSession.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
+            guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(reason.contains("focussedApp"), reason)
         }
         XCTAssertThrowsError(try session.send(.learn, json: Data("{\"origins\": {\"x\": {\"launchedBy\": \"y\"}}}".utf8)))
@@ -311,6 +311,6 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testTheCoreReportsItsVersion() {
-        XCTAssertFalse(CoreSession.coreVersion.isEmpty)
+        XCTAssertFalse(CoreVersion.current.isEmpty)
     }
 }

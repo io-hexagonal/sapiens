@@ -2,18 +2,6 @@
 import Foundation
 
 final class CoreSession {
-    enum Failure: Error, CustomStringConvertible {
-        case refused(String)
-        case unreadableReply(String)
-
-        var description: String {
-            switch self {
-            case .refused(let reason): "The evidence rules refused the request: \(reason)"
-            case .unreadableReply(let reason): "The reply from the evidence rules could not be read: \(reason)"
-            }
-        }
-    }
-
     enum Request {
         case observe, learn
     }
@@ -32,32 +20,22 @@ final class CoreSession {
         let origins: [String: Provenance]
     }
 
-    private struct InvitationLinkBody: Encodable {
-        let link: String
+    private struct BeginReply: Decodable {
+        let session: SessionOpening
     }
 
-    private struct Reply: Decodable {
-        let report: Report?
-        let session: SessionOpening?
-        let sessionReport: SessionReport?
-        let invitation: Invitation?
-        let error: String?
+    private struct ReportReply: Decodable {
+        let report: Report
     }
 
-    private typealias CoreCall = (UnsafePointer<UInt8>?, Int) -> UnsafeMutablePointer<CChar>?
+    private struct ConcludeReply: Decodable {
+        static let nameOfTheSessionReport = CodingKeys.sessionReport.stringValue
 
-    private static let nameOfTheSessionReportInTheReply = "sessionReport"
+        let sessionReport: SessionReport
+    }
 
     private let handle: OpaquePointer
     private let encoder = JSONEncoder()
-
-    static var coreVersion: String { String(cString: sapiens_core_version()) }
-
-    static func invitation(fromLink link: String) throws -> Invitation {
-        let request = try JSONEncoder().encode(InvitationLinkBody(link: link))
-        let reply = try reply(to: request) { sapiens_invitation_from_link($0, $1) }
-        return try answer(\.invitation, in: reply.decoded)
-    }
 
     init() {
         handle = sapiens_session_new()
@@ -79,8 +57,7 @@ final class CoreSession {
 
     @discardableResult
     func begin(json: Data) throws -> SessionOpening {
-        let reply = try Self.reply(to: json) { sapiens_session_begin(self.handle, $0, $1) }
-        return try Self.answer(\.session, in: reply.decoded)
+        try CoreCall.reply(to: json) { sapiens_session_begin(self.handle, $0, $1) }.read(BeginReply.self).session
     }
 
     func observe(_ snapshot: SecondSnapshot, context: SessionContext) throws -> Report {
@@ -92,13 +69,13 @@ final class CoreSession {
     }
 
     func send(_ request: Request, json: Data) throws -> Report {
-        let reply = try Self.reply(to: json) { start, count in
+        let reply = try CoreCall.reply(to: json) { start, count in
             switch request {
             case .observe: sapiens_session_observe(self.handle, start, count)
             case .learn: sapiens_session_learn(self.handle, start, count)
             }
         }
-        return try Self.answer(\.report, in: reply.decoded)
+        return try reply.read(ReportReply.self).report
     }
 
     func conclude(endedAt: Date, endedBy: EndedBy) throws -> ConcludedSession {
@@ -106,8 +83,8 @@ final class CoreSession {
     }
 
     func conclude(json: Data) throws -> ConcludedSession {
-        let reply = try Self.reply(to: json) { sapiens_session_conclude(self.handle, $0, $1) }
-        let report = try Self.answer(\.sessionReport, in: reply.decoded)
+        let reply = try CoreCall.reply(to: json) { sapiens_session_conclude(self.handle, $0, $1) }
+        let report = try reply.read(ConcludeReply.self).sessionReport
         return ConcludedSession(report: report, reportAsJSON: try Self.sessionReportAsTheCoreWroteIt(in: reply.bytes))
     }
 
@@ -115,30 +92,10 @@ final class CoreSession {
         ISO8601DateFormatter().string(from: date)
     }
 
-    private static func reply(to request: Data, from call: CoreCall) throws -> (decoded: Reply, bytes: Data) {
-        let pointer = request.withUnsafeBytes { bytes in
-            call(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count)
-        }
-        guard let pointer else { throw Failure.unreadableReply("no reply at all") }
-        defer { sapiens_string_free(pointer) }
-
-        let bytes = Data(bytes: pointer, count: strlen(pointer))
-        do {
-            return (try JSONDecoder().decode(Reply.self, from: bytes), bytes)
-        } catch {
-            throw Failure.unreadableReply(String(describing: error))
-        }
-    }
-
-    private static func answer<Answer>(_ answer: KeyPath<Reply, Answer?>, in reply: Reply) throws -> Answer {
-        if let answer = reply[keyPath: answer] { return answer }
-        throw Failure.refused(reply.error ?? "no reason given")
-    }
-
     private static func sessionReportAsTheCoreWroteIt(in reply: Data) throws -> Data {
         let fields = try JSONSerialization.jsonObject(with: reply) as? [String: Any]
-        guard let report = fields?[nameOfTheSessionReportInTheReply] else {
-            throw Failure.unreadableReply("the reply holds no session report")
+        guard let report = fields?[ConcludeReply.nameOfTheSessionReport] else {
+            throw CoreCall.Failure.unreadableReply("the reply holds no session report")
         }
         return try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys, .withoutEscapingSlashes])
     }
