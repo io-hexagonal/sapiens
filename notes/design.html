@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sapiens: design guideline and first screens</title>
+<style>
+  :root {
+    /* Colour */
+    --marble: #f8ece6;
+    --marble-2: #efdfd6;
+    --stone: #b8a69b;
+    --stone-dark: #7d6c63;
+    --ink: #000000;
+    --text: #2a2320;
+    --orange: #ad3100;          /* the mark; text and fills on light surfaces */
+    --ember: #f2702f;           /* the same orange, lifted so it reads on black glass */
+    /* Glass */
+    --glass: rgba(10, 8, 7, 0.80);
+    --glass-deep: rgba(7, 5, 5, 0.90);
+    --glass-edge: rgba(255, 255, 255, 0.11);
+    --glass-line: rgba(248, 236, 230, 0.10);
+    --on-glass: #f8ece6;
+    --on-glass-2: rgba(248, 236, 230, 0.62);
+    --on-glass-3: rgba(248, 236, 230, 0.38);
+    /* Type */
+    --serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    /* Shape */
+    --r-window: 22px;
+    --r-card: 14px;
+    --r-control: 10px;
+    --r-pill: 999px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--marble); }
+  body { margin: 0; color: var(--text); font-family: var(--serif); font-size: 1.125rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  img { display: block; max-width: 100%; }
+  a { color: var(--orange); text-underline-offset: 0.18em; }
+
+  .doc { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem 7rem; }
+  .measure { max-width: 40rem; }
+  h1, h2, h3, h4 { color: var(--ink); font-weight: 600; line-height: 1.14; letter-spacing: -0.012em; margin: 0; }
+  h1 { font-size: clamp(2.5rem, 5.6vw, 4.2rem); margin-top: 5rem; max-width: 16ch; }
+  h2 { font-size: clamp(1.9rem, 3.4vw, 2.5rem); margin: 7rem 0 1.25rem; }
+  h3 { font-size: 1.35rem; margin: 3.5rem 0 0.6rem; letter-spacing: 0; }
+  h4 { font-family: var(--sans); font-size: 0.95rem; font-weight: 600; letter-spacing: 0; margin: 0 0 0.35rem; }
+  p { margin: 0 0 1.1rem; }
+  .lede { font-size: 1.4rem; line-height: 1.45; margin-top: 1.5rem; max-width: 36ch; }
+  .note { font-family: var(--sans); font-size: 0.95rem; line-height: 1.5; color: var(--stone-dark); }
+  ul { padding-left: 1.25rem; margin: 0 0 1.2rem; }
+  li { margin-bottom: 0.45rem; }
+  strong { color: var(--ink); font-weight: 600; }
+
+  .contents { font-family: var(--sans); font-size: 0.98rem; list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0 2rem; }
+  .contents li { border-top: 1px solid var(--marble-2); padding: 0.6rem 0; margin: 0; }
+  .contents a { color: var(--ink); text-decoration: none; }
+  .contents a:hover { color: var(--orange); }
+
+  /* ---------- Guideline pieces ---------- */
+  .principles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem 3rem; margin-top: 2rem; }
+  .principles h3 { margin-top: 0; }
+  .principles p { font-size: 1.05rem; margin: 0; }
+
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1.25rem; margin-top: 1.5rem; font-family: var(--sans); font-size: 0.86rem; line-height: 1.4; }
+  .swatch i { display: block; height: 5.5rem; border-radius: var(--r-card); border: 1px solid rgba(0,0,0,0.08); margin-bottom: 0.6rem; }
+  .swatch b { display: block; color: var(--ink); font-size: 0.95rem; }
+  .swatch code { color: var(--stone-dark); }
+  .swatch span { color: var(--stone-dark); display: block; }
+
+  .spec { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 0.95rem; line-height: 1.5; margin: 1.25rem 0 1.5rem; }
+  .spec th { text-align: left; font-weight: 600; color: var(--ink); padding: 0 1rem 0.55rem 0; border-bottom: 2px solid var(--ink); }
+  .spec td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--marble-2); vertical-align: top; }
+  .spec td:first-child { color: var(--ink); white-space: nowrap; }
+  .spec code { font-size: 0.88rem; }
+
+  .type-row { display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; align-items: baseline; padding: 1rem 0; border-top: 1px solid var(--marble-2); }
+  .type-row .meta { font-family: var(--sans); font-size: 0.85rem; color: var(--stone-dark); line-height: 1.4; }
+  .t-display { font-family: var(--serif); font-size: 2.1rem; font-weight: 600; color: var(--ink); line-height: 1.1; letter-spacing: -0.012em; }
+  .t-title { font-family: var(--serif); font-size: 1.45rem; font-weight: 600; color: var(--ink); line-height: 1.2; }
+  .t-body { font-family: var(--sans); font-size: 1rem; color: var(--text); }
+  .t-small { font-family: var(--sans); font-size: 0.86rem; color: var(--stone-dark); }
+  .t-evidence { font-family: var(--serif); font-size: 1.06rem; color: var(--text); }
+
+  .voice { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; margin-top: 1rem; font-family: var(--sans); font-size: 0.98rem; }
+  .voice div { padding: 0.7rem 0; border-top: 1px solid var(--marble-2); }
+  .voice .yes { color: var(--ink); }
+  .voice .no { color: var(--stone-dark); text-decoration: line-through; text-decoration-color: rgba(125,108,99,0.5); }
+
+  /* ---------- The stage: what sits behind the glass ---------- */
+  .stage { position: relative; border-radius: 26px; overflow: hidden; margin: 1.75rem 0 0.9rem; padding: 3.25rem 2rem; display: grid; place-items: center; gap: 1.5rem; isolation: isolate; }
+  .stage.desktop { background: #1b1513 url("../docs/assets/hero.png") 100% 30% / 165% auto no-repeat; min-height: 34rem; }
+  .stage.desktop::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,14,11,0.18), rgba(20,14,11,0.42)); z-index: -1; }
+  .stage.page { background-color: var(--marble-2); background-image:
+      radial-gradient(circle at 78% 30%, transparent 0 6.0rem, rgba(173,49,0,0.20) 6.0rem 6.3rem, transparent 6.3rem 8.6rem, rgba(173,49,0,0.17) 8.6rem 8.9rem, transparent 8.9rem 11.4rem, rgba(173,49,0,0.14) 11.4rem 11.7rem, transparent 11.7rem 14.4rem, rgba(173,49,0,0.11) 14.4rem 14.7rem, transparent 14.7rem 17.6rem, rgba(173,49,0,0.08) 17.6rem 17.9rem, transparent 17.9rem);
+    min-height: 30rem; }
+  .caption { font-family: var(--sans); font-size: 0.93rem; line-height: 1.5; color: var(--stone-dark); max-width: 44rem; margin: 0 0 0.5rem; }
+  .caption strong { color: var(--ink); }
+
+  /* ---------- Glass ---------- */
+  .glass {
+    position: relative;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(34px) saturate(170%);
+    backdrop-filter: blur(34px) saturate(170%);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--r-window);
+    box-shadow: 0 30px 70px -20px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.16) inset;
+    color: var(--on-glass);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(168deg, rgba(255,255,255,0.11), rgba(255,255,255,0) 26%); }
+  .glass.deep { background: var(--glass-deep); }
+  .window { width: min(100%, 46rem); }
+  .window.narrow { width: min(100%, 31rem); }
+  .chrome { display: flex; align-items: center; gap: 7px; padding: 14px 16px 0; }
+  .chrome i { width: 12px; height: 12px; border-radius: 50%; background: rgba(248,236,230,0.20); }
+  .chrome span { margin-left: auto; margin-right: auto; padding-right: 50px; font-size: 13px; color: var(--on-glass-3); }
+  .content { padding: 22px 32px 30px; position: relative; z-index: 1; }
+
+  .g-display { font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 6px; color: var(--on-glass); }
+  .g-title { font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.2; margin: 0 0 4px; color: var(--on-glass); }
+  .g-sub { color: var(--on-glass-2); margin: 0 0 18px; font-size: 14.5px; }
+  .g-small { color: var(--on-glass-3); font-size: 12.5px; }
+  .g-evidence { font-family: var(--serif); font-size: 15.5px; line-height: 1.5; color: var(--on-glass); }
+
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows li { display: grid; grid-template-columns: 1.5rem 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--glass-line); margin: 0; }
+  .rows li:first-child { border-top: 0; }
+  .rows .what { color: var(--on-glass); }
+  .rows .why { color: var(--on-glass-2); font-size: 13px; display: block; margin-top: 1px; }
+  .rows .state { font-size: 12.5px; color: var(--on-glass-3); white-space: nowrap; padding-top: 1px; }
+  .rows .state.act { color: var(--ember); }
+  .mark { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--on-glass-3); margin-top: 1px; display: grid; place-items: center; }
+  .mark.done { background: var(--on-glass); border-color: var(--on-glass); }
+  .mark.done::after { content: ""; width: 8px; height: 4px; border-left: 2px solid #120d0b; border-bottom: 2px solid #120d0b; transform: rotate(-45deg) translate(1px,-1px); }
+  .mark.blind { border-style: dashed; border-color: var(--ember); }
+  .mark.no { border-color: var(--on-glass-3); }
+  .mark.no::after { content: ""; width: 8px; height: 1.5px; background: var(--on-glass-3); }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin: 4px 0 20px; }
+  .cols h5 { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--on-glass-2); }
+  .cols ul { list-style: none; padding: 0; margin: 0; }
+  .cols li { padding: 5px 0; margin: 0; font-size: 13.5px; color: var(--on-glass); }
+  .cols .not li { color: var(--on-glass-2); }
+
+  .panel { background: rgba(248,236,230,0.055); border: 1px solid var(--glass-line); border-radius: var(--r-card); padding: 14px 16px; margin: 0 0 16px; }
+  .panel b { font-weight: 600; }
+
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 22px; }
+  .actions .spacer { margin-left: auto; }
+  .btn { font: inherit; font-weight: 600; border-radius: var(--r-control); padding: 9px 18px; border: 1px solid transparent; cursor: default; }
+  .btn.primary { background: var(--on-glass); color: #120d0b; }
+  .btn.quiet { background: rgba(248,236,230,0.08); color: var(--on-glass); border-color: var(--glass-line); }
+  .btn.text { background: none; color: var(--on-glass-2); padding-left: 0; font-weight: 400; }
+  .btn.light { background: var(--ink); color: var(--marble); }
+  .btn.light-quiet { background: transparent; color: var(--ink); border-color: rgba(0,0,0,0.25); }
+
+  .pill { display: inline-flex; align-items: center; gap: 7px; border-radius: var(--r-pill); padding: 4px 11px; font-size: 12.5px; font-weight: 600; border: 1px solid var(--glass-line); color: var(--on-glass-2); white-space: nowrap; }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.none { color: var(--on-glass-2); }
+  .pill.use { color: var(--on-glass); border-color: rgba(248,236,230,0.3); }
+  .pill.look { color: var(--ember); border-color: rgba(242,112,47,0.55); }
+  .pill.likely { color: #120d0b; background: var(--ember); border-color: var(--ember); }
+  .pill.blind { color: var(--ember); border-style: dashed; border-color: rgba(242,112,47,0.6); }
+  .pill.blind::before { background: none; border: 1.5px dashed currentColor; width: 6px; height: 6px; }
+  .pill.live { color: var(--on-glass); }
+  .pill.live::before { background: var(--ember); box-shadow: 0 0 0 3px rgba(242,112,47,0.25); }
+
+  .app-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--glass-line); }
+  .app-row:first-of-type { border-top: 0; }
+  .app-row .name { font-weight: 600; }
+  .app-row .use { display: block; color: var(--on-glass-2); font-size: 13px; font-weight: 400; }
+  .evidence-list { margin: 8px 0 4px; padding: 12px 16px; border-left: 2px solid var(--ember); background: rgba(242,112,47,0.07); border-radius: 0 var(--r-control) var(--r-control) 0; }
+  .evidence-list p { margin: 0 0 6px; }
+  .evidence-list p:last-child { margin: 0; }
+  .evidence-list .limit { color: var(--on-glass-2); font-family: var(--sans); font-size: 13px; }
+
+  /* Menu bar */
+  .menubar { width: min(100%, 46rem); height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 14px; font-size: 13px; color: var(--on-glass-2); }
+  .glyph { width: 17px; height: 17px; display: inline-block; vertical-align: -3px; }
+  .popover { width: min(100%, 21rem); justify-self: end; margin-right: max(0px, calc((100% - 46rem) / 2 + 0.5rem)); }
+  .popover .content { padding: 16px 18px 18px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13px; margin: 12px 0 2px; }
+  .kv span:nth-child(odd) { color: var(--on-glass-2); }
+
+  /* Web pages (interviewer, hiring lead) */
+  .browser { width: min(100%, 52rem); border-radius: 16px; overflow: hidden; background: var(--marble); box-shadow: 0 30px 70px -24px rgba(60,30,15,0.45); border: 1px solid rgba(0,0,0,0.10); font-family: var(--sans); font-size: 14px; color: var(--text); }
+  .browser .bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; background: var(--marble-2); border-bottom: 1px solid rgba(0,0,0,0.07); }
+  .browser .bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(0,0,0,0.14); }
+  .browser .bar span { margin-left: 14px; flex: 1; background: rgba(255,255,255,0.6); border-radius: 7px; padding: 4px 12px; font-size: 12px; color: var(--stone-dark); }
+  .browser .body { padding: 30px 38px 36px; position: relative; overflow: hidden; }
+  .browser .body.ridged { background-image: radial-gradient(circle at 92% 8%, transparent 0 5rem, rgba(173,49,0,0.16) 5rem 5.22rem, transparent 5.22rem 7.2rem, rgba(173,49,0,0.13) 7.2rem 7.42rem, transparent 7.42rem 9.6rem, rgba(173,49,0,0.10) 9.6rem 9.82rem, transparent 9.82rem 12.2rem, rgba(173,49,0,0.07) 12.2rem 12.42rem, transparent 12.42rem); }
+  .browser img.logo { width: 8.6rem; margin-bottom: 26px; }
+  .w-display { font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.12; letter-spacing: -0.012em; color: var(--ink); margin: 0 0 8px; max-width: 20ch; }
+  .w-sub { font-size: 15px; color: var(--text); max-width: 46ch; margin: 0 0 22px; }
+  .field { display: grid; gap: 5px; margin-bottom: 14px; }
+  .field label { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .field .input { border: 1px solid rgba(0,0,0,0.22); border-radius: var(--r-control); padding: 9px 12px; background: rgba(255,255,255,0.65); color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .choice { border: 1px solid rgba(0,0,0,0.22); border-radius: var(--r-card); padding: 11px 13px; background: rgba(255,255,255,0.5); }
+  .choice b { display: block; color: var(--ink); font-size: 13.5px; }
+  .choice span { font-size: 12.5px; color: var(--stone-dark); line-height: 1.35; display: block; margin-top: 2px; }
+  .choice.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fff; }
+  .browser .glass { margin-top: 6px; }
+  .browser .glass .content { padding: 20px 24px 22px; }
+  .link-box { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; background: rgba(248,236,230,0.07); border: 1px solid var(--glass-line); border-radius: var(--r-control); padding: 10px 12px; color: var(--on-glass-2); word-break: break-all; margin: 10px 0 14px; }
+  .waiting { display: flex; gap: 14px; align-items: center; }
+  .ridges { width: 46px; height: 46px; flex: none; }
+  .hero-web { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0; }
+  .hero-web .art { background: #e9d8ce url("../docs/assets/hero.png") 78% 20% / cover no-repeat; min-height: 21rem; }
+  .hero-web .words { padding: 34px 34px 36px; }
+  .threecol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 22px 34px 30px; border-top: 1px solid rgba(0,0,0,0.08); }
+  .threecol b { display: block; color: var(--ink); font-family: var(--serif); font-size: 16px; margin-bottom: 3px; }
+  .threecol span { font-size: 13px; color: var(--stone-dark); line-height: 1.45; }
+
+  /* Icon */
+  .icons { display: flex; align-items: flex-end; gap: 2.2rem; flex-wrap: wrap; }
+  .icons figure { margin: 0; text-align: center; font-family: var(--sans); font-size: 0.8rem; color: var(--on-glass-2); }
+  .icons.on-light figure { color: var(--stone-dark); }
+  .icons img { margin: 0 auto 0.5rem; }
+  .glyph-states { display: flex; gap: 2.5rem; flex-wrap: wrap; margin-top: 1.5rem; font-family: var(--sans); font-size: 0.9rem; }
+  .glyph-states div { display: flex; align-items: center; gap: 0.7rem; }
+  .glyph-states .chip { background: #17110f; border-radius: 8px; padding: 6px 9px; display: inline-flex; }
+
+  .persona { font-family: var(--sans); font-size: 1rem; color: var(--stone-dark); max-width: 40rem; margin: 0 0 0.5rem; }
+  .go { counter-reset: go; list-style: none; padding: 0; margin: 1.5rem 0 0; }
+  .go li { counter-increment: go; position: relative; padding: 1.1rem 0 1.1rem 3rem; border-top: 1px solid var(--marble-2); margin: 0; }
+  .go li::before { content: counter(go); position: absolute; left: 0; top: 0.95rem; font-size: 1.6rem; font-weight: 600; color: var(--orange); }
+
+  @media (max-width: 52rem) {
+    .principles, .voice, .cols, .two, .choices, .hero-web, .threecol { grid-template-columns: 1fr; }
+    .type-row { grid-template-columns: 1fr; gap: 0.3rem; }
+    .stage { padding: 2rem 1rem; }
+    .content { padding: 18px 20px 24px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ridge-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+      <path d="M7.2 5.6c2.9-1.9 6.7-1.9 9.6 0"/>
+      <path d="M4.6 11.2c1.9-3.4 4.5-4.9 7.4-4.9s5.5 1.5 7.4 4.9"/>
+      <path d="M7.4 18.6c-.6-4.6 1.4-8 4.6-8s5.2 3.4 4.6 8"/>
+      <path d="M12 14.4v5"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="doc">
+
+  <h1>Design guideline and first screens</h1>
+  <p class="lede">How Sapiens looks and speaks, and the set-up screens for each person who meets it. For review before anything is built.</p>
+  <p class="note measure" style="margin-top:1.5rem">Everything below is drawn in the browser, not exported from the app. The glass is real translucency: what you see through each window is the image behind it. Nothing here is built into the product yet.</p>
+
+  <ul class="contents">
+    <li><a href="#principles">Principles</a></li>
+    <li><a href="#colour">Colour</a></li>
+    <li><a href="#glass">Glass</a></li>
+    <li><a href="#type">Type</a></li>
+    <li><a href="#shape">Shape and spacing</a></li>
+    <li><a href="#findings">How findings are shown</a></li>
+    <li><a href="#voice">Voice</a></li>
+    <li><a href="#icon">The icon</a></li>
+    <li><a href="#candidate">Screens: the candidate</a></li>
+    <li><a href="#interviewer">Screens: the interviewer</a></li>
+    <li><a href="#lead">Screens: the hiring lead</a></li>
+    <li><a href="#go">What needs your go</a></li>
+  </ul>
+
+  <h2 id="principles">Principles</h2>
+  <div class="principles">
+    <section>
+      <h3>Glass, because nothing is hidden</h3>
+      <p>The app is black glass you can see through. That is the product's promise made visible: Sapiens shows what it sees, and the candidate can always look through it at what is being sent.</p>
+    </section>
+    <section>
+      <h3>Calm, never an alarm</h3>
+      <p>No red, no warning triangles, no flashing. A finding is a reason for a question, so it is shown the way a careful person would say it: plainly, with its evidence.</p>
+    </section>
+    <section>
+      <h3>One accent, used for what matters</h3>
+      <p>Orange appears only where attention is owed: a finding, a blind spot, the one thing to do next. If everything is orange, nothing is.</p>
+    </section>
+    <section>
+      <h3>What could not be seen is shown as clearly as what was</h3>
+      <p>A blind spot is never small print. It has its own shape, a dashed outline, so a quiet result is never mistaken for a complete one.</p>
+    </section>
+  </div>
+
+  <h2 id="colour">Colour</h2>
+  <p class="measure">Five colours. Marble and black come from the hero image and the wordmark; the orange is the mark's own, with one lifted version for use on glass, where the original is too dark to read.</p>
+  <div class="swatches">
+    <div class="swatch"><i style="background:#f8ece6"></i><b>Marble</b><code>#F8ECE6</code><span>Pages. Text on glass.</span></div>
+    <div class="swatch"><i style="background:#000"></i><b>Black</b><code>#000000</code><span>Lettering. The base of the glass.</span></div>
+    <div class="swatch"><i style="background:#ad3100"></i><b>Orange</b><code>#AD3100</code><span>The mark. Accent on marble.</span></div>
+    <div class="swatch"><i style="background:#f2702f"></i><b>Ember</b><code>#F2702F</code><span>The accent on glass.</span></div>
+    <div class="swatch"><i style="background:#b8a69b"></i><b>Stone</b><code>#B8A69B</code><span>Secondary text and rules.</span></div>
+  </div>
+  <table class="spec measure" style="max-width:46rem">
+    <thead><tr><th>Rule</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>No red or green</td><td>They read as guilty and innocent. Sapiens reports evidence, not a judgement.</td></tr>
+      <tr><td>Orange on marble, Ember on glass</td><td>The mark's orange has too little contrast on black for text; Ember keeps the hue and is readable.</td></tr>
+      <tr><td>Text on glass is Marble, never pure white</td><td>It keeps the warmth of the brand and is easier on the eye over a dark surface.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="glass">Glass</h2>
+  <p class="measure">The app's surface is black liquid glass: mostly black, slightly translucent, so the desktop behind it is felt and not read. It is one material at two depths.</p>
+  <div class="stage desktop" style="min-height:22rem; grid-template-columns: 1fr 1fr; align-items: stretch;">
+    <div class="glass" style="padding:22px 24px"><div style="position:relative;z-index:1"><p class="g-title">Glass</p><p class="g-sub" style="margin:0">Windows and popovers. Black at 80%, blurred and slightly saturated, so colour behind it glows through without becoming legible.</p></div></div>
+    <div class="glass deep" style="padding:22px 24px"><div style="position:relative;z-index:1"><p class="g-title">Deep glass</p><p class="g-sub" style="margin:0">Where there is a lot to read. Black at 90%. Used for the evidence window and the report.</p></div></div>
+  </div>
+  <table class="spec" style="max-width:52rem">
+    <thead><tr><th>Property</th><th>Glass</th><th>Deep glass</th></tr></thead>
+    <tbody>
+      <tr><td>Fill</td><td>Black <code>rgb(10 8 7)</code> at 80%</td><td>Black <code>rgb(7 5 5)</code> at 90%</td></tr>
+      <tr><td>Behind it</td><td colspan="2">Blur 34 pt, saturation 170%</td></tr>
+      <tr><td>Edge</td><td colspan="2">1 pt, white at 11%, with a 1 pt highlight inside the top edge</td></tr>
+      <tr><td>Sheen</td><td colspan="2">A diagonal highlight, white at 11% fading to nothing over the top quarter</td></tr>
+      <tr><td>Shadow</td><td colspan="2">Soft and low: 30 pt down, 70 pt blur, black at 55%</td></tr>
+      <tr><td>On macOS</td><td colspan="2">The system's glass material with a black tint, so it follows the system's own behaviour, including Reduce Transparency, where it becomes solid black</td></tr>
+    </tbody>
+  </table>
+  <p class="note measure">The web pages for the interviewer are marble, not glass: they are documents to read in daylight. Glass appears on them only for the live session panel, so the two sides share one object.</p>
+
+  <h2 id="type">Type</h2>
+  <p class="measure">Two families, each with one job. The serif speaks; the sans operates. Both are the system's own, so nothing is downloaded and the app looks native.</p>
+  <div>
+    <div class="type-row"><div class="meta">Display<br>Serif, 600, 28 pt</div><div class="t-display">You have been invited to a session</div></div>
+    <div class="type-row"><div class="meta">Title<br>Serif, 600, 20 pt</div><div class="t-title">What will be observed</div></div>
+    <div class="type-row"><div class="meta">Evidence<br>Serif, 400, 15.5 pt</div><div class="t-evidence">Had windows that screen capture cannot see for 12s this session.</div></div>
+    <div class="type-row"><div class="meta">Body and controls<br>Sans, 400 and 600, 14 pt</div><div class="t-body">Grant Accessibility so Sapiens can tell which app has keyboard focus.</div></div>
+    <div class="type-row"><div class="meta">Small<br>Sans, 400, 12.5 pt</div><div class="t-small">Session ends at 10:47</div></div>
+  </div>
+  <p class="note measure" style="margin-top:1.25rem">Evidence is set in the serif on purpose. It is the product speaking about a person, and it should read like a sentence someone wrote, not like a log line. The serif here is the system's (New York on a Mac); the wordmark's own lettering is not used for text.</p>
+
+  <h2 id="shape">Shape and spacing</h2>
+  <table class="spec" style="max-width:46rem">
+    <thead><tr><th>Thing</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Window corner</td><td>22 pt</td></tr>
+      <tr><td>Card and panel corner</td><td>14 pt</td></tr>
+      <tr><td>Button and field corner</td><td>10 pt</td></tr>
+      <tr><td>Status label</td><td>Fully rounded</td></tr>
+      <tr><td>Spacing</td><td>Multiples of 4 pt. 32 pt inside a window, 16 pt inside a panel, 12 pt between rows</td></tr>
+      <tr><td>Width of a window</td><td>About 720 pt for reading, 500 pt for a single decision. One column, never two competing ones</td></tr>
+      <tr><td>Primary action</td><td>One per screen, bottom right, in Marble on glass. Everything else is quieter</td></tr>
+      <tr><td>Motion</td><td>Only in answer to an action, and one live indicator while a session runs. Nothing moves to get attention</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="findings">How findings are shown</h2>
+  <p class="measure">Four states and one mark for what could not be seen. They are told apart by weight and outline, not by a traffic-light colour.</p>
+  <div class="stage desktop" style="min-height:15rem">
+    <div class="glass deep window narrow"><div class="content" style="display:flex;flex-wrap:wrap;gap:10px 12px;padding:22px 24px">
+      <span class="pill none">Nothing found</span>
+      <span class="pill use">Uses AI services</span>
+      <span class="pill look">Worth a closer look</span>
+      <span class="pill likely">Likely hidden AI assistant</span>
+      <span class="pill blind">Not covered</span>
+    </div></div>
+  </div>
+  <table class="spec" style="max-width:52rem">
+    <thead><tr><th>State</th><th>Looks like</th><th>Always comes with</th></tr></thead>
+    <tbody>
+      <tr><td>Nothing found</td><td>Quiet outline</td><td>What was covered, and what was not</td></tr>
+      <tr><td>Uses AI services</td><td>Marble outline</td><td>Which services. Shown as a finding only when the policy does not allow it</td></tr>
+      <tr><td>Worth a closer look</td><td>Ember outline</td><td>The evidence, and why it stops short of the next level</td></tr>
+      <tr><td>Likely hidden AI assistant</td><td>Solid Ember</td><td>The evidence, with durations, and what it does not prove</td></tr>
+      <tr><td>Not covered</td><td>Dashed Ember outline</td><td>What exactly could not be seen</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="voice">Voice</h2>
+  <p class="measure">The app speaks to the candidate as someone on their side of the table. It says what happened, in the past tense, and never what it means about them.</p>
+  <div class="voice measure" style="max-width:52rem">
+    <div class="yes">Start session</div><div class="no">Clock in</div>
+    <div class="yes">This is what was sent to Dana Okafor.</div><div class="no">Your activity has been reported.</div>
+    <div class="yes">A second display was connected, so it was not covered.</div><div class="no">Warning: multiple monitors detected!</div>
+    <div class="yes">Worth a closer look</div><div class="no">Suspicious activity</div>
+    <div class="yes">Nothing found on this computer.</div><div class="no">Candidate verified. No cheating.</div>
+    <div class="yes">You can end the session at any time. Dana will see that it ended.</div><div class="no">Do not close this app during your interview.</div>
+  </div>
+
+  <h2 id="icon">The icon</h2>
+  <p class="measure">Your artwork, set up as the app's icon at every size macOS asks for. It already has the right margins, so nothing was redrawn.</p>
+  <div class="stage desktop" style="min-height:17rem">
+    <div class="icons">
+      <figure><img src="../docs/assets/app-icon.png" width="192" height="192" alt="The Sapiens icon at 192 points"><span>Dock</span></figure>
+      <figure><img src="../docs/assets/app-icon.png" width="96" height="96" alt=""><span>96</span></figure>
+      <figure><img src="../docs/assets/app-icon.png" width="64" height="64" alt=""><span>64</span></figure>
+      <figure><img src="../docs/assets/app-icon.png" width="32" height="32" alt=""><span>32</span></figure>
+      <figure><img src="../docs/assets/app-icon.png" width="16" height="16" alt=""><span>16</span></figure>
+    </div>
+  </div>
+  <div class="stage page" style="min-height:13rem">
+    <div class="icons on-light">
+      <figure><img src="../docs/assets/app-icon.png" width="128" height="128" alt=""><span>On a light desktop</span></figure>
+      <figure><img src="../docs/assets/app-icon.png" width="32" height="32" alt=""><span>32</span></figure>
+      <figure><img src="../docs/assets/app-icon.png" width="16" height="16" alt=""><span>16</span></figure>
+    </div>
+  </div>
+  <p class="note measure"><strong>One thing to decide.</strong> At 16 and 32 points the seven ridges of the fingerprint run together. Icons are usually simplified at those sizes. A version with three or four thicker ridges for the two smallest sizes would stay crisp in Finder lists and Spotlight. That needs new artwork from you; I have not altered yours.</p>
+
+  <h3>In the menu bar</h3>
+  <p class="measure">The menu bar shows a small mark, four ridges, drawn as a template so macOS colours it. Its state says whether a session is running.</p>
+  <div class="glyph-states">
+    <div><span class="chip" style="color:rgba(248,236,230,0.55)"><svg class="glyph"><use href="#ridge-glyph"/></svg></span>No session</div>
+    <div><span class="chip" style="color:#f8ece6"><svg class="glyph"><use href="#ridge-glyph"/></svg></span>Session running, interviewer connected</div>
+    <div><span class="chip" style="color:#f2702f"><svg class="glyph"><use href="#ridge-glyph"/></svg></span>Needs you: something is not covered, or the connection dropped</div>
+  </div>
+
+  <!-- ====================== CANDIDATE ====================== -->
+  <h2 id="candidate">Screens: the candidate</h2>
+  <p class="persona">The candidate is not the customer and did not choose this. Each screen has to earn the next click. They meet Sapiens in the Mac app, as black glass over their own desktop.</p>
+
+  <h3>1. Invited</h3>
+  <p class="caption">Opening the invitation link shows who is asking and exactly what will happen, before anything is granted. The policy the interviewer chose is stated. <strong>One decision: agree, or not.</strong></p>
+  <div class="stage desktop">
+    <div class="glass window">
+      <div class="chrome"><i></i><i></i><i></i><span>Sapiens</span></div>
+      <div class="content">
+        <p class="g-small" style="margin:0 0 6px">Dana Okafor at Northwind is asking</p>
+        <p class="g-display">You have been invited to a session</p>
+        <p class="g-sub">Senior engineer interview. Thursday 4 December, 10:00 to 10:45.</p>
+        <div class="cols">
+          <div><h5>What Sapiens observes</h5><ul>
+            <li>Which apps are running and in use</li>
+            <li>Windows that hide from screen sharing</li>
+            <li>Which apps use the microphone</li>
+            <li>How much you type and click, as counts</li>
+          </ul></div>
+          <div class="not"><h5>What it never reads</h5><ul>
+            <li>Your screen, or anything in a window</li>
+            <li>What you type or say</li>
+            <li>Window titles or web addresses</li>
+            <li>Anything outside the session</li>
+          </ul></div>
+        </div>
+        <div class="panel"><b>Northwind's policy for this interview:</b> AI tools are not allowed. Sapiens will send what it finds to Dana as the session runs. You can see everything that is sent, while it is sent.</div>
+        <div class="actions">
+          <button class="btn text">I would rather not use this</button>
+          <span class="spacer"></span>
+          <button class="btn quiet">Read how it works</button>
+          <button class="btn primary">Agree and get ready</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>2. Getting ready</h3>
+  <p class="caption">A checklist, done the day before, not while the interviewer waits. Each line says why it is needed. Anything left undone is not an error: it becomes a line in the report under "not covered", and the screen says so.</p>
+  <div class="stage desktop">
+    <div class="glass window">
+      <div class="chrome"><i></i><i></i><i></i><span>Sapiens</span></div>
+      <div class="content">
+        <p class="g-display">Getting ready</p>
+        <p class="g-sub">About two minutes. You can stop and come back.</p>
+        <ul class="rows">
+          <li><span class="mark done"></span><span><span class="what">Accessibility</span><span class="why">So Sapiens can tell which app has keyboard focus. It does not read what is in the app.</span></span><span class="state">Granted</span></li>
+          <li><span class="mark"></span><span><span class="what">Network observer</span><span class="why">So Sapiens can see which app contacts which service. macOS will ask for your password. Optional for this interview.</span></span><span class="state act">Set up</span></li>
+          <li><span class="mark blind"></span><span><span class="what">A second display is connected</span><span class="why">Sapiens cannot know what a display that is not shared shows. If you keep it connected, the report will say so.</span></span><span class="state">Will be noted</span></li>
+          <li><span class="mark done"></span><span><span class="what">Not a virtual machine</span><span class="why">Checked automatically.</span></span><span class="state">Fine</span></li>
+        </ul>
+        <div class="actions">
+          <button class="btn text">Back</button>
+          <span class="spacer"></span>
+          <button class="btn quiet">Rehearse alone</button>
+          <button class="btn primary">Done for now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>3. Rehearsal</h3>
+  <p class="caption">A practice session that is sent to nobody. The candidate sees what their own setup would look like, including the honest tools they use, and learns before it counts that a password manager or a dictation tool is not a finding.</p>
+  <div class="stage desktop">
+    <div class="glass deep window">
+      <div class="chrome"><i></i><i></i><i></i><span>Rehearsal. Nothing is being sent.</span></div>
+      <div class="content">
+        <p class="g-display">This is what would be reported</p>
+        <p class="g-sub">From two minutes of your computer as it is now.</p>
+        <div class="app-row"><span class="name">Vault<span class="use">Has a window hidden from screen capture. That alone is not a finding.</span></span><span class="pill none">Nothing found</span></div>
+        <div class="app-row"><span class="name">Code<span class="use">Contacted GitHub Copilot.</span></span><span class="pill use">Uses AI services</span></div>
+        <div class="app-row"><span class="name">Meeting<span class="use">Used the microphone. Has a toolbar hidden from capture.</span></span><span class="pill none">Nothing found</span></div>
+        <div class="app-row"><span class="name">A second display<span class="use">What it shows cannot be known.</span></span><span class="pill blind">Not covered</span></div>
+        <div class="panel" style="margin-top:16px">Northwind does not allow AI tools in this interview. If your editor's coding assistant is on during the session, it will be reported. You may want to turn it off, or tell Dana beforehand.</div>
+        <div class="actions"><span class="spacer"></span><button class="btn primary">End rehearsal</button></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>4. In session</h3>
+  <p class="caption">During the interview Sapiens is a mark in the menu bar and nothing else. Clicking it shows who is connected and what is being sent. <strong>The candidate can end the session; the interviewer sees that it ended.</strong></p>
+  <div class="stage desktop" style="align-content:start; gap:10px; padding-top:1.5rem; min-height:19rem">
+    <div class="glass deep menubar"><span>Thu 4 Dec 10:22</span><span style="color:#f8ece6"><svg class="glyph"><use href="#ridge-glyph"/></svg></span></div>
+    <div class="glass popover">
+      <div class="content">
+        <span class="pill live">Session running</span>
+        <div class="kv">
+          <span>Sending to</span><span>Dana Okafor</span>
+          <span>Ends at</span><span>10:45</span>
+          <span>Findings so far</span><span>None</span>
+          <span>Not covered</span><span style="color:#f2702f">A second display</span>
+        </div>
+        <div class="actions" style="margin-top:14px"><button class="btn text">End session</button><span class="spacer"></span><button class="btn quiet">See what is sent</button></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>5. Finished</h3>
+  <p class="caption">When the session ends the candidate sees exactly what the interviewer received, in the same words. Then one action removes the app and everything it stored.</p>
+  <div class="stage desktop">
+    <div class="glass deep window">
+      <div class="chrome"><i></i><i></i><i></i><span>Sapiens</span></div>
+      <div class="content">
+        <p class="g-display">The session has ended</p>
+        <p class="g-sub">This is what was sent to Dana Okafor. Nothing more will be.</p>
+        <div class="app-row"><span class="name">Covered<span class="use">10:02 to 10:45. Meeting was in use for 42 minutes.</span></span><span class="pill none">Nothing found</span></div>
+        <div class="app-row"><span class="name">A second display<span class="use">Connected throughout. What it showed is not known.</span></span><span class="pill blind">Not covered</span></div>
+        <div class="actions">
+          <button class="btn text">Remove Sapiens from this Mac</button>
+          <span class="spacer"></span>
+          <button class="btn quiet">Keep a copy</button>
+          <button class="btn primary">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== INTERVIEWER ====================== -->
+  <h2 id="interviewer">Screens: the interviewer</h2>
+  <p class="persona">The interviewer wants to run an interview, not an investigation. They never install anything: their whole experience is two web pages, in marble, with one glass panel for the live session.</p>
+
+  <h3>1. Make an invitation</h3>
+  <p class="caption">One short form. <strong>The policy has no default: the interviewer has to choose.</strong> The level decides whether the candidate is asked to set up the network observer.</p>
+  <div class="stage page">
+    <div class="browser">
+      <div class="bar"><i></i><i></i><i></i><span>sapiens.github.io/invite</span></div>
+      <div class="body ridged">
+        <img class="logo" src="../docs/assets/wordmark.png" alt="Sapiens">
+        <p class="w-display">Invite a candidate</p>
+        <p class="w-sub">This makes a link to send with your calendar invite. Nothing you type here leaves your browser.</p>
+        <div class="two">
+          <div class="field"><label>Your name</label><div class="input">Dana Okafor</div></div>
+          <div class="field"><label>Company</label><div class="input">Northwind</div></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>Interview</label><div class="input">Senior engineer interview</div></div>
+          <div class="field"><label>When</label><div class="input">Thu 4 Dec, 10:00, 45 minutes</div></div>
+        </div>
+        <div class="field"><label>May the candidate use AI tools?</label>
+          <div class="choices">
+            <div class="choice on"><b>Not allowed</b><span>Any AI use is reported.</span></div>
+            <div class="choice"><b>Allowed if disclosed</b><span>AI use is reported for you to compare with what they told you.</span></div>
+            <div class="choice"><b>Allowed</b><span>Only tools kept out of sight are reported.</span></div>
+          </div>
+        </div>
+        <div class="field"><label>How much should Sapiens see?</label>
+          <div class="choices" style="grid-template-columns:1fr 1fr">
+            <div class="choice on"><b>Standard</b><span>No system approval needed. Does not see which services apps contact.</span></div>
+            <div class="choice"><b>Full</b><span>Also sees which services apps contact. The candidate must approve it with their password.</span></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:20px"><button class="btn light">Make the invitation</button></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>2. Waiting, then live</h3>
+  <p class="caption">The interviewer opens the session page before the call. It waits for the candidate's app, then shows the session as it runs. This panel is the same glass the candidate sees, so both sides are looking at one object.</p>
+  <div class="stage page">
+    <div class="browser">
+      <div class="bar"><i></i><i></i><i></i><span>sapiens.github.io/session</span></div>
+      <div class="body ridged">
+        <img class="logo" src="../docs/assets/wordmark.png" alt="Sapiens">
+        <p class="w-display">Senior engineer interview</p>
+        <p class="w-sub">Thursday 4 December, 10:00. AI tools are not allowed. Keep this page open during the call.</p>
+        <div class="glass deep">
+          <div class="content">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><span class="pill live">Session running</span><span class="g-small">Connected 10:02. Checked: this is the app you invited.</span></div>
+            <div class="app-row"><span class="name">Covered so far<span class="use">20 minutes. Meeting has been in use throughout.</span></span><span class="pill none">Nothing found</span></div>
+            <div class="app-row"><span class="name">A second display<span class="use">Connected. What it shows cannot be known.</span></span><span class="pill blind">Not covered</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>3. A finding</h3>
+  <p class="caption">When something is found, the page shows the evidence in the product's own sentences, then help that only the interviewer sees: how it compares with the policy, what it does not prove, and what to ask. <strong>There is no score.</strong></p>
+  <div class="stage page">
+    <div class="browser">
+      <div class="bar"><i></i><i></i><i></i><span>sapiens.github.io/session</span></div>
+      <div class="body ridged">
+        <div class="glass deep">
+          <div class="content">
+            <div class="app-row"><span class="name" style="font-family:var(--serif);font-size:18px">Helper<span class="use" style="font-family:var(--sans)">In the background for 31 minutes</span></span><span class="pill likely">Likely hidden AI assistant</span></div>
+            <div class="evidence-list g-evidence">
+              <p>Contacted listed AI services this session: OpenAI, Deepgram.</p>
+              <p>Had windows that screen capture cannot see for 28m 10s this session.</p>
+              <p>Used the microphone for 30m 02s and contacted a speech-to-text service (Deepgram).</p>
+              <p>Not signed by any developer.</p>
+            </div>
+            <div class="panel" style="margin:14px 0 0">
+              <b>For you only.</b> Your policy does not allow AI tools, so this would be a breach if it is what it looks like. It is evidence, not proof: it shows what this program did, not what the candidate did with it. Ask what Helper is and what it was for.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== HIRING LEAD ====================== -->
+  <h2 id="lead">Screens: the hiring lead</h2>
+  <p class="persona">The hiring lead decides whether the team uses Sapiens at all. They need three answers quickly: what it does, what it costs, and what it will put candidates through.</p>
+
+  <h3>The front page</h3>
+  <p class="caption">The GitHub Pages site. Your hero image carries it, clean, with the words beside it and never on it. One action: make an invitation.</p>
+  <div class="stage page">
+    <div class="browser" style="width:min(100%,60rem)">
+      <div class="bar"><i></i><i></i><i></i><span>sapiens.github.io</span></div>
+      <div class="hero-web">
+        <div class="words">
+          <img class="logo" src="../docs/assets/wordmark.png" alt="Sapiens" style="width:8.6rem;margin-bottom:34px">
+          <p class="w-display" style="font-size:34px">Know what was running during the interview.</p>
+          <p class="w-sub">Sapiens runs on the candidate's computer for the length of the call and shows you, with its evidence, whether an AI assistant was kept out of sight. Free and open source. Nothing passes through us.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn light">Invite a candidate</button><button class="btn light-quiet">What candidates see</button></div>
+        </div>
+        <div class="art" role="img" aria-label="A marble bust with orange contour lines"></div>
+      </div>
+      <div class="threecol">
+        <div><b>No account, no cost</b><span>Make an invitation in your browser and send the link. There is nothing to install on your side.</span></div>
+        <div><b>Evidence, with its limits</b><span>Each finding lists what was seen. Each report says what could not be seen.</span></div>
+        <div><b>Fair to candidates</b><span>They are told what is observed, can rehearse alone, and see everything that is sent.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="go">What needs your go</h2>
+  <ol class="go measure" style="max-width:46rem">
+    <li><strong>The glass.</strong> Black at 80% for windows and 90% where there is a lot to read. Is that the black you meant, or should it be darker or more see-through?</li>
+    <li><strong>Marble pages for the interviewer.</strong> The web pages are light, with glass only for the live panel. The alternative is to make the whole site black glass too.</li>
+    <li><strong>No red, anywhere.</strong> Findings are shown in Ember by weight and outline. Say if you want the top level to feel more urgent than this.</li>
+    <li><strong>The words.</strong> Invitation, session, getting ready, rehearsal, finding, not covered. These replace clock in, work session and the rest across the app.</li>
+    <li><strong>The front-page line.</strong> "Know what was running during the interview." It sits beside the image, not on it.</li>
+    <li><strong>A simplified icon for the two smallest sizes.</strong> That needs artwork from you.</li>
+    <li><strong>The typeface.</strong> The system serif stands in for headlines. If the wordmark's typeface is one you can license, headlines could use it.</li>
+  </ol>
+
+</div>
+</body>
+</html>
