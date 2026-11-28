@@ -1,0 +1,45 @@
+{
+  "name": "ai-in-the-open",
+  "description": "A chat site open in an ordinary browser window. This is AI use, and it is in plain view.",
+  "steps": [
+    {
+      "repeat": 60,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Browser",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Browser",
+        "input": {
+          "keys": 4
+        },
+        "connections": {
+          "Browser": {
+            "count": 1,
+            "hosts": [
+              "chatgpt.com"
+            ]
+          }
+        },
+        "bundledApps": [
+          "Browser"
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Browser",
+        "ai": "aiUse",
+        "assessment": "activeUse",
+        "evidenceContains": [
+          "OpenAI"
+        ]
+      }
+    ]
+  }
+}

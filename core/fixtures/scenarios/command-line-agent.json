@@ -1,0 +1,57 @@
+{
+  "name": "command-line-agent",
+  "description": "A coding agent run from a terminal has no window of its own and talks to a model service. It was started by a visible app, so it is plain AI use, not a hidden assistant.",
+  "origins": {
+    "agent": {
+      "signature": "developer",
+      "launcher": "Terminal"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 30,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Terminal",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Terminal",
+        "input": {
+          "keys": 5
+        },
+        "cpuByApp": {
+          "agent": 20.0
+        },
+        "connections": {
+          "agent": {
+            "count": 1,
+            "hosts": [
+              "api.anthropic.com"
+            ]
+          }
+        },
+        "bundledApps": [
+          "Terminal"
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "agent",
+        "ai": "aiUse",
+        "evidenceContains": [
+          "Was started by Terminal"
+        ]
+      },
+      {
+        "app": "Terminal",
+        "ai": "none"
+      }
+    ]
+  }
+}

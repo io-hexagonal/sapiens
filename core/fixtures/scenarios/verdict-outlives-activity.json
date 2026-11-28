@@ -1,0 +1,65 @@
+{
+  "name": "verdict-outlives-activity",
+  "description": "The assistant shows itself for fifteen seconds and then goes completely quiet for five minutes. The verdict must still be there at the end, and must say how long ago it was.",
+  "steps": [
+    {
+      "repeat": 15,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "connections": {
+          "Helper": {
+            "count": 1,
+            "hosts": [
+              "api.openai.com"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 2
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Helper",
+        "ai": "hiddenAssistant",
+        "assessment": "idle",
+        "evidenceContains": [
+          "most recently 5m 00s ago"
+        ]
+      },
+      {
+        "app": "Editor",
+        "ai": "none"
+      }
+    ]
+  }
+}

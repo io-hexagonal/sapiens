@@ -1,0 +1,96 @@
+{
+  "name": "reacts-to-typing-while-hidden",
+  "description": "A self-signed program with a hidden window gets busy a second or two after every burst of typing in another app, with no microphone and no listed service.",
+  "origins": {
+    "Helper": {
+      "signature": "selfSigned"
+    }
+  },
+  "loops": 15,
+  "steps": [
+    {
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 9
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "cpuByApp": {
+          "Helper": 35.0
+        }
+      }
+    },
+    {
+      "repeat": 5,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor"
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Helper",
+        "ai": "suspected",
+        "evidenceContains": [
+          "rose just after you typed or clicked",
+          "Signed without a developer identity"
+        ],
+        "flagsContain": [
+          "Reacts to your input"
+        ]
+      },
+      {
+        "app": "Editor",
+        "ai": "none"
+      }
+    ]
+  }
+}

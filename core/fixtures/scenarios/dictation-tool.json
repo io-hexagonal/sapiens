@@ -1,0 +1,51 @@
+{
+  "name": "dictation-tool",
+  "description": "A dictation tool shows a small pill on screen, uses the microphone and sends audio to a model service. It is in view and does what it says: plain AI use.",
+  "steps": [
+    {
+      "repeat": 60,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Dictation",
+            "width": 120,
+            "height": 30,
+            "isNormalLevel": false
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 1
+        },
+        "recordingApps": [
+          "Dictation"
+        ],
+        "connections": {
+          "Dictation": {
+            "count": 1,
+            "hosts": [
+              "api.openai.com"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Dictation",
+        "ai": "aiUse"
+      },
+      {
+        "app": "Editor",
+        "ai": "none"
+      }
+    ]
+  }
+}

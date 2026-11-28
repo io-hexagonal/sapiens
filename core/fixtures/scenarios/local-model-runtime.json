@@ -1,0 +1,41 @@
+{
+  "name": "local-model-runtime",
+  "description": "A program that runs models on the computer itself makes no connection to any listed service. It is recognised by name and reported as AI use; an app whose name merely resembles it is not.",
+  "steps": [
+    {
+      "repeat": 10,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Realm Studio",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "cpuByApp": {
+          "ollama": 180.0
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "ollama",
+        "ai": "aiUse",
+        "evidenceContains": [
+          "on this computer"
+        ]
+      },
+      {
+        "app": "Realm Studio",
+        "ai": "none"
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "name": "split-across-programs",
+  "description": "One program hides a window and does nothing else; the program it started talks to the model. Each looks innocent alone; they are judged together.",
+  "origins": {
+    "engine": {
+      "signature": "developer",
+      "launcher": "Overlay"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 15,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Overlay",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "connections": {
+          "engine": {
+            "count": 1,
+            "hosts": [
+              "api.openai.com"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Overlay",
+        "ai": "hiddenAssistant",
+        "evidenceContains": [
+          "Started engine, which contacted listed AI services (OpenAI)"
+        ]
+      },
+      {
+        "app": "engine",
+        "ai": "hiddenAssistant",
+        "evidenceContains": [
+          "Was started by Overlay, which had windows that screen capture cannot see"
+        ]
+      },
+      {
+        "app": "Editor",
+        "ai": "none"
+      }
+    ]
+  }
+}

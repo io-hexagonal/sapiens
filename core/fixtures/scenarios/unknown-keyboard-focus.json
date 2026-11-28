@@ -1,0 +1,92 @@
+{
+  "name": "unknown-keyboard-focus",
+  "description": "Keyboard focus cannot be read, so nobody knows which app the typing went to. An unsigned app with a hidden window that is busy while the user types must not be said to react to input typed elsewhere.",
+  "origins": {
+    "Notes": {
+      "signature": "unsigned"
+    }
+  },
+  "loops": 30,
+  "steps": [
+    {
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Notes",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Notes",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "input": {
+          "keys": 6
+        }
+      },
+      "context": {
+        "canReadKeyboardFocus": false
+      }
+    },
+    {
+      "repeat": 3,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Notes",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Notes",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "cpuByApp": {
+          "Notes": 30.0
+        }
+      },
+      "context": {
+        "canReadKeyboardFocus": false
+      }
+    },
+    {
+      "repeat": 4,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Notes",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Notes",
+            "width": 1200,
+            "height": 800
+          }
+        ]
+      },
+      "context": {
+        "canReadKeyboardFocus": false
+      }
+    }
+  ],
+  "expect": {
+    "notes": 1,
+    "apps": [
+      {
+        "app": "Notes",
+        "ai": "none"
+      }
+    ]
+  }
+}

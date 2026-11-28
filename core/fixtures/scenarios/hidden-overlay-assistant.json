@@ -1,0 +1,91 @@
+{
+  "name": "hidden-overlay-assistant",
+  "description": "A floating window that screen capture cannot see, a microphone, a speech service and a model service, for half a minute: an assistant kept out of sight.",
+  "origins": {
+    "Helper": {
+      "signature": "unsigned",
+      "isInUnusualPlace": true,
+      "location": "~/Downloads/Helper.app"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 30,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        },
+        "recordingApps": [
+          "Helper",
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "cpuByApp": {
+          "Helper": 12.0
+        },
+        "connections": {
+          "Helper": {
+            "count": 2,
+            "hosts": [
+              "api.deepgram.com",
+              "api.openai.com"
+            ]
+          }
+        },
+        "bundledApps": [
+          "Helper",
+          "Meeting",
+          "Editor"
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Helper",
+        "ai": "hiddenAssistant",
+        "evidenceContains": [
+          "speech-to-text service (Deepgram)",
+          "Not signed by any developer",
+          "~/Downloads/Helper.app",
+          "screen capture cannot see for 30s"
+        ],
+        "flagsContain": [
+          "hidden from screen capture"
+        ]
+      },
+      {
+        "app": "Meeting",
+        "ai": "none"
+      },
+      {
+        "app": "Editor",
+        "ai": "none",
+        "assessment": "activeUse"
+      }
+    ]
+  }
+}

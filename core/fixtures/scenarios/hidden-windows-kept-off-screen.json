@@ -1,0 +1,45 @@
+{
+  "name": "hidden-windows-kept-off-screen",
+  "description": "An app that talks to a model service has windows that capture cannot see, but they are never on screen while we look. That is worth a closer look, not a serious verdict.",
+  "steps": [
+    {
+      "repeat": 20,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "offScreenHiddenApps": [
+          "Helper"
+        ],
+        "connections": {
+          "Helper": {
+            "count": 1,
+            "hosts": [
+              "api.groq.com"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Helper",
+        "ai": "suspected",
+        "evidenceContains": [
+          "which were not on screen"
+        ]
+      }
+    ]
+  }
+}

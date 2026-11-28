@@ -1,0 +1,40 @@
+{
+  "name": "ai-vendor-documentation",
+  "description": "Reading an AI vendor's documentation and status page is not using its service.",
+  "steps": [
+    {
+      "repeat": 60,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Browser",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Browser",
+        "input": {
+          "clicks": 1
+        },
+        "connections": {
+          "Browser": {
+            "count": 3,
+            "hosts": [
+              "docs.anthropic.com",
+              "status.openai.com",
+              "careers.mistral.ai"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Browser",
+        "ai": "none"
+      }
+    ]
+  }
+}

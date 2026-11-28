@@ -1,0 +1,60 @@
+{
+  "name": "call-app-and-editor-assistant",
+  "description": "A call app with a hidden toolbar and a microphone, next to an editor whose built-in coding assistant talks to its service. Two ordinary apps doing ordinary things are not parts of one hidden tool.",
+  "steps": [
+    {
+      "repeat": 120,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Code",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Code",
+        "input": {
+          "keys": 5
+        },
+        "recordingApps": [
+          "Meeting"
+        ],
+        "connections": {
+          "Code": {
+            "count": 1,
+            "hosts": [
+              "api.githubcopilot.com"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Meeting",
+        "ai": "none"
+      },
+      {
+        "app": "Code",
+        "ai": "aiUse",
+        "evidenceContains": [
+          "GitHub Copilot"
+        ]
+      }
+    ]
+  }
+}

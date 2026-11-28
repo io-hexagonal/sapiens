@@ -1,0 +1,54 @@
+{
+  "name": "unsigned-program-hides-and-listens",
+  "description": "An unsigned program hides a window from capture and listens for a minute, and only ever connects to a bare address. The list cannot name a service, so the verdict says what was seen and what is not known.",
+  "origins": {
+    "Helper": {
+      "signature": "unsigned"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 60,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "recordingApps": [
+          "Helper"
+        ],
+        "connections": {
+          "Helper": {
+            "count": 1,
+            "hosts": [
+              "203.0.113.9"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Helper",
+        "ai": "suspected",
+        "evidenceContains": [
+          "bare addresses",
+          "No listed AI service was seen",
+          "Not signed by any developer"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "blind-spots-are-reported",
+  "description": "The network observer is off and a second display is attached. Nothing is flagged, and the report says what could not be seen.",
+  "steps": [
+    {
+      "repeat": 5,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "isNetworkVisible": false
+      },
+      "context": {
+        "displayCount": 2
+      }
+    }
+  ],
+  "expect": {
+    "notes": 2,
+    "apps": [
+      {
+        "app": "Editor",
+        "ai": "none"
+      }
+    ]
+  }
+}

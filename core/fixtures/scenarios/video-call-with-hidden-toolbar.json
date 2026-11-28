@@ -1,0 +1,69 @@
+{
+  "name": "video-call-with-hidden-toolbar",
+  "description": "A video call app keeps its floating toolbar out of screen capture, uses the microphone and plays audio for ten minutes while the candidate types in an editor. This is what an honest remote interview looks like: privacy flags, and no AI verdict.",
+  "steps": [
+    {
+      "repeat": 600,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "recordingApps": [
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "cpuByApp": {
+          "Meeting": 25.0
+        },
+        "connections": {
+          "Meeting": {
+            "count": 2,
+            "hosts": [
+              "media.meeting.example",
+              "198.51.100.7"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Meeting",
+        "ai": "none",
+        "assessment": "passiveUse",
+        "flagsContain": [
+          "Used the microphone",
+          "hidden from screen capture"
+        ]
+      },
+      {
+        "app": "Editor",
+        "ai": "none"
+      }
+    ]
+  }
+}

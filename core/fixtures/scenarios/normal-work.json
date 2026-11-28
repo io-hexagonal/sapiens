@@ -1,0 +1,79 @@
+{
+  "name": "normal-work",
+  "description": "An ordinary working session: typing in an editor in bursts, with a reference page open that loads now and then. Nothing here should be called AI, and nothing should be said to react to input.",
+  "loops": 20,
+  "steps": [
+    {
+      "repeat": 3,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Browser",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 7,
+          "clicks": 1
+        },
+        "cpuByApp": {
+          "Editor": 6.0
+        },
+        "bundledApps": [
+          "Editor",
+          "Browser"
+        ]
+      }
+    },
+    {
+      "repeat": 5,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Browser",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "cpuByApp": {
+          "Browser": 4.0
+        },
+        "connections": {
+          "Browser": {
+            "count": 1,
+            "hosts": [
+              "docs.example.org"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "notes": 0,
+    "apps": [
+      {
+        "app": "Editor",
+        "ai": "none",
+        "assessment": "activeUse"
+      },
+      {
+        "app": "Browser",
+        "ai": "none"
+      }
+    ]
+  }
+}

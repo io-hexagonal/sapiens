@@ -1,0 +1,83 @@
+{
+  "name": "editor-completion-helper",
+  "description": "An editor's completion helper is a separate program with no window that contacts a coding assistant right after the user types in the editor. It was started by the editor, so it is plain AI use.",
+  "origins": {
+    "completion-helper": {
+      "signature": "developer",
+      "launcher": "Code"
+    }
+  },
+  "loops": 30,
+  "steps": [
+    {
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Code",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Code",
+        "input": {
+          "keys": 8
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Code",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Code",
+        "cpuByApp": {
+          "completion-helper": 20.0
+        },
+        "connections": {
+          "completion-helper": {
+            "count": 1,
+            "hosts": [
+              "api.githubcopilot.com"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "repeat": 5,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Code",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Code"
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "completion-helper",
+        "ai": "aiUse",
+        "evidenceContains": [
+          "Was started by Code"
+        ],
+        "flagsContain": [
+          "Reacts to your input"
+        ]
+      },
+      {
+        "app": "Code",
+        "ai": "none"
+      }
+    ]
+  }
+}
