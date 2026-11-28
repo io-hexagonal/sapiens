@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class EvidenceMonitor: Collector {
     private(set) var apps: [AppEvidence] = []
-    private(set) var notes: [String] = []
+    private(set) var notCovered: [BlindSpot] = []
 
     @ObservationIgnored private let activity: ActivityCollector
     @ObservationIgnored private let network: NetworkCollector
@@ -14,7 +14,7 @@ final class EvidenceMonitor: Collector {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var connectionsSinceLastSnapshot: [String: ConnectionBurst] = [:]
     @ObservationIgnored private var lastCounters = InputCounters.read()
-    @ObservationIgnored private var noteThatTheRulesWereRestarted: String?
+    @ObservationIgnored private var noteThatTheRulesWereRestarted: BlindSpot?
 
     init(activity: ActivityCollector, network: NetworkCollector) {
         self.activity = activity
@@ -39,7 +39,7 @@ final class EvidenceMonitor: Collector {
         timer = nil
         network.onConnection = nil
         apps = []
-        notes = []
+        notCovered = []
     }
 
     private func observeOneSecond() {
@@ -47,7 +47,7 @@ final class EvidenceMonitor: Collector {
         do {
             let report = try answeringQuestionsAboutOrigins(in: session.observe(snapshot, context: readContext()))
             apps = report.apps
-            notes = (noteThatTheRulesWereRestarted.map { [$0] } ?? []) + report.notes
+            notCovered = (noteThatTheRulesWereRestarted.map { [$0] } ?? []) + report.notCovered
         } catch {
             restartTheRulesAndSayWhatWasLost(after: error)
         }
@@ -63,9 +63,11 @@ final class EvidenceMonitor: Collector {
     private func restartTheRulesAndSayWhatWasLost(after error: Error) {
         NSLog("Sapiens: evidence rules failed and were restarted: \(error)")
         session.reset()
-        noteThatTheRulesWereRestarted = "The evidence rules stopped at \(Format.time(Date())) and were restarted; what they had collected before then is lost. \(error)"
+        noteThatTheRulesWereRestarted = BlindSpot(
+            what: "The evidence rules",
+            detail: "Stopped at \(Format.time(Date())) and were restarted; what they had collected before then is lost. \(error)")
         apps = []
-        notes = noteThatTheRulesWereRestarted.map { [$0] } ?? []
+        notCovered = noteThatTheRulesWereRestarted.map { [$0] } ?? []
     }
 
     private func readSnapshot() -> SecondSnapshot {

@@ -6,8 +6,11 @@ final class ScenarioTests: XCTestCase {
         let name: String
         let oneRequestPerSecond: [Data]
         let origins: [String: Any]
+        let begin: Data
+        let conclude: Data
         let expectedApps: [[String: Any]]
-        let expectedNotes: Int?
+        let expectedNotCovered: [String]?
+        let expectedOfTheReport: [String: Any]
 
         init(file: URL) throws {
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
@@ -15,7 +18,12 @@ final class ScenarioTests: XCTestCase {
             origins = json["origins"] as? [String: Any] ?? [:]
             let expect = try XCTUnwrap(json["expect"] as? [String: Any])
             expectedApps = expect["apps"] as? [[String: Any]] ?? []
-            expectedNotes = expect["notes"] as? Int
+            expectedNotCovered = expect["notCovered"] as? [String]
+            expectedOfTheReport = expect["report"] as? [String: Any] ?? [:]
+
+            let session = json["session"] as? [String: Any] ?? [:]
+            begin = try JSONSerialization.data(withJSONObject: session["begin"] ?? ScenarioTests.rehearsalWithNoInvitation)
+            conclude = try JSONSerialization.data(withJSONObject: session["conclude"] ?? ScenarioTests.endOnSchedule)
 
             let steps = try XCTUnwrap(json["steps"] as? [[String: Any]])
             let loops = json["loops"] as? Int ?? 1
@@ -33,6 +41,9 @@ final class ScenarioTests: XCTestCase {
     }
 
     private static let originWhenTheScenarioGivesNone: [String: Any] = ["signature": "developer"]
+    private static let rehearsalWithNoInvitation: [String: Any] =
+        ["invitation": NSNull(), "startedAt": "2026-12-04T10:00:00Z", "isRehearsal": true]
+    private static let endOnSchedule: [String: Any] = ["endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule"]
 
     private static let repositoryRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -46,9 +57,10 @@ final class ScenarioTests: XCTestCase {
         return try files.map(Scenario.init(file:))
     }
 
-    private func play(_ scenario: Scenario) throws -> Report {
+    private func play(_ scenario: Scenario) throws -> (lastSecond: Report, concluded: SessionReport) {
         let session = CoreSession()
-        var report = Report(apps: [], notes: [], wantsOrigin: [])
+        try session.begin(json: scenario.begin)
+        var report = Report(apps: [], notCovered: [], wantsOrigin: [])
         for request in scenario.oneRequestPerSecond {
             report = try session.send(.observe, json: request)
             if !report.wantsOrigin.isEmpty {
@@ -57,15 +69,21 @@ final class ScenarioTests: XCTestCase {
                 report = try session.send(.learn, json: JSONSerialization.data(withJSONObject: ["origins": origins]))
             }
         }
-        return report
+        return (report, try session.conclude(json: scenario.conclude).report)
+    }
+
+    private func matches(_ line: EvidenceLine, expected: [String: Any]) -> Bool {
+        guard let seen = expected["seen"] as? String, line.seen.contains(seen) else { return false }
+        guard let measure = expected["measure"] as? String else { return true }
+        return line.measure == measure
     }
 
     func testEveryScenarioEndsOnItsExpectedVerdict() throws {
         for scenario in try scenarios() {
-            let report = try play(scenario)
+            let report = try play(scenario).lastSecond
             XCTAssertEqual(report.wantsOrigin, [], "\(scenario.name): questions about origins were left unanswered")
-            if let notes = scenario.expectedNotes {
-                XCTAssertEqual(report.notes.count, notes, "\(scenario.name): notes were \(report.notes)")
+            if let notCovered = scenario.expectedNotCovered {
+                XCTAssertEqual(report.notCovered.map(\.what), notCovered, "\(scenario.name)")
             }
             for expected in scenario.expectedApps {
                 let app = try XCTUnwrap(expected["app"] as? String)
@@ -81,9 +99,9 @@ final class ScenarioTests: XCTestCase {
                 if let assessment = expected["assessment"] as? String {
                     XCTAssertEqual(evidence.assessment.rawValue, assessment, "\(scenario.name): \(app)")
                 }
-                for needle in expected["evidenceContains"] as? [String] ?? [] {
-                    XCTAssertTrue(evidence.ai?.evidence.contains { $0.contains(needle) } ?? false,
-                                  "\(scenario.name): \(app) has no AI evidence containing \"\(needle)\"")
+                for wanted in expected["evidenceContains"] as? [[String: Any]] ?? [] {
+                    XCTAssertTrue(evidence.ai?.evidence.contains { matches($0, expected: wanted) } ?? false,
+                                  "\(scenario.name): \(app) has no AI evidence matching \(wanted)")
                 }
                 for needle in expected["flagsContain"] as? [String] ?? [] {
                     XCTAssertTrue(evidence.flags.contains { $0.contains(needle) },
@@ -92,4 +110,52 @@ final class ScenarioTests: XCTestCase {
             }
         }
     }
+
+    func testEveryScenarioConcludesWithItsExpectedReport() throws {
+        var scenariosThatExpectSomethingOfTheReport = 0
+        for scenario in try scenarios() {
+            let report = try play(scenario).concluded
+            let expected = scenario.expectedOfTheReport
+            scenariosThatExpectSomethingOfTheReport += expected.isEmpty ? 0 : 1
+            XCTAssertEqual(Set(expected.keys).subtracting(Self.whatAScenarioMayExpectOfTheReport), [],
+                           "\(scenario.name): an expectation this checker does not know")
+
+            if let hasInvitation = expected["hasInvitation"] as? Bool {
+                XCTAssertEqual(report.invitation != nil, hasInvitation, "\(scenario.name)")
+            }
+            if let isRehearsal = expected["isRehearsal"] as? Bool {
+                XCTAssertEqual(report.session.isRehearsal, isRehearsal, "\(scenario.name)")
+            }
+            if let endedBy = expected["endedBy"] as? String {
+                XCTAssertEqual(report.session.endedBy.rawValue, endedBy, "\(scenario.name)")
+            }
+            if let secondsCovered = expected["secondsCovered"] as? Int {
+                XCTAssertEqual(report.session.secondsCovered, secondsCovered, "\(scenario.name)")
+            }
+            if let notCovered = expected["notCovered"] as? [String] {
+                XCTAssertEqual(report.notCovered.map(\.what), notCovered, "\(scenario.name)")
+            }
+            if let timeline = expected["timeline"] as? [[String: Any]] {
+                let stretches = timeline.map {
+                    FocusStretch(app: $0["app"] as? String ?? "", fromSecond: $0["fromSecond"] as? Int ?? -1,
+                                 toSecond: $0["toSecond"] as? Int ?? -1)
+                }
+                XCTAssertEqual(report.timeline, stretches, "\(scenario.name)")
+            }
+            for expectedApp in expected["apps"] as? [[String: Any]] ?? [] {
+                let name = try XCTUnwrap(expectedApp["app"] as? String)
+                let app = try XCTUnwrap(report.apps.first { $0.name == name }, "\(scenario.name): \(name) is missing from the report")
+                if let isWithinPolicy = expectedApp["isWithinPolicy"] as? Bool {
+                    XCTAssertEqual(app.finding?.isWithinPolicy, isWithinPolicy, "\(scenario.name): \(name)")
+                }
+                if let microphoneSeconds = expectedApp["microphoneSeconds"] as? Int {
+                    XCTAssertEqual(app.microphoneSeconds, microphoneSeconds, "\(scenario.name): \(name)")
+                }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(scenariosThatExpectSomethingOfTheReport, 7)
+    }
+
+    private static let whatAScenarioMayExpectOfTheReport: Set<String> =
+        ["hasInvitation", "isRehearsal", "endedBy", "secondsCovered", "notCovered", "apps", "timeline"]
 }

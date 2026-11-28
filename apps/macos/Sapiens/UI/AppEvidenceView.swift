@@ -20,10 +20,10 @@ struct AppEvidenceView: View {
             }
             .padding(12)
 
-            if engine.isTracking, !monitor.notes.isEmpty {
+            if engine.isTracking, !monitor.notCovered.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    ForEach(monitor.notes, id: \.self) { note in
-                        Label(note, systemImage: "eye.slash").foregroundStyle(.orange)
+                    ForEach(monitor.notCovered, id: \.self) { blindSpot in
+                        Label("\(blindSpot.what): \(blindSpot.detail)", systemImage: "eye.slash").foregroundStyle(.orange)
                     }
                 }
                 .font(.callout)
@@ -48,7 +48,8 @@ struct AppEvidenceView: View {
                         }
                         if let ai = app.ai {
                             ForEach(ai.evidence, id: \.self) { line in
-                                Label(line, systemImage: "sparkles").foregroundStyle(aiColor(ai.level))
+                                Label(line.measure.map { "\(line.seen): \($0)" } ?? line.seen, systemImage: "sparkles")
+                                    .foregroundStyle(aiColor(ai.level))
                             }
                         }
                         ForEach(app.flags, id: \.self) { flag in

@@ -78,7 +78,17 @@ struct AIFinding: Decodable {
 
     let level: Level
     let label: String
-    let evidence: [String]
+    let evidence: [EvidenceLine]
+}
+
+struct EvidenceLine: Decodable, Hashable {
+    let seen: String
+    let measure: String?
+}
+
+struct BlindSpot: Decodable, Hashable {
+    let what: String
+    let detail: String
 }
 
 struct TotalSeconds: Decodable {
@@ -103,6 +113,94 @@ struct AppEvidence: Decodable, Identifiable {
 
 struct Report: Decodable {
     let apps: [AppEvidence]
-    let notes: [String]
+    let notCovered: [BlindSpot]
     let wantsOrigin: [String]
+}
+
+enum Policy: String, Codable {
+    case notAllowed, allowedIfDisclosed, allowed
+}
+
+enum ObservationLevel: String, Codable {
+    case standard, full
+}
+
+struct Invitation: Codable, Equatable {
+    let version: Int
+    let id: String
+    let company: String
+    let interviewer: String
+    let title: String
+    let startsAt: String
+    let minutes: Int
+    let policy: Policy
+    let level: ObservationLevel
+}
+
+struct SessionOpening: Codable, Equatable {
+    let invitation: Invitation?
+    let startedAt: String
+    let isRehearsal: Bool
+
+    func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(invitation, forKey: .invitation)
+        try fields.encode(startedAt, forKey: .startedAt)
+        try fields.encode(isRehearsal, forKey: .isRehearsal)
+    }
+}
+
+enum EndedBy: String, Codable {
+    case schedule, candidate
+}
+
+struct SessionClosing: Encodable {
+    let endedAt: String
+    let endedBy: EndedBy
+}
+
+struct SessionSummary: Decodable {
+    let startedAt: String
+    let endedAt: String
+    let endedBy: EndedBy
+    let isRehearsal: Bool
+    let secondsCovered: Int
+}
+
+struct UsageSeconds: Decodable {
+    let usage: Assessment
+    let label: String
+    let seconds: Int
+}
+
+struct SessionFinding: Decodable {
+    let level: AIFinding.Level
+    let label: String
+    let isWithinPolicy: Bool
+    let evidence: [EvidenceLine]
+}
+
+struct AppReport: Decodable, Identifiable {
+    let name: String
+    let usage: Assessment
+    let usageLabel: String
+    let secondsByUsage: [UsageSeconds]
+    let microphoneSeconds: Int
+    let finding: SessionFinding?
+    var id: String { name }
+}
+
+struct FocusStretch: Decodable, Equatable {
+    let app: String
+    let fromSecond: Int
+    let toSecond: Int
+}
+
+struct SessionReport: Decodable {
+    let version: Int
+    let invitation: Invitation?
+    let session: SessionSummary
+    let notCovered: [BlindSpot]
+    let apps: [AppReport]
+    let timeline: [FocusStretch]
 }
