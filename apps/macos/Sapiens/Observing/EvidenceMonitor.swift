@@ -7,6 +7,12 @@ final class EvidenceMonitor: Collector {
     private(set) var apps: [AppEvidence] = []
     private(set) var notCovered: [BlindSpot] = []
     private(set) var appsSeenInsideAnAppBundle: Set<String> = []
+    private(set) var notCoveredInTheFirstSecond: [BlindSpot]?
+
+    var live: LiveEvidence {
+        LiveEvidence(apps: apps, notCovered: notCovered, appsSeenInsideAnAppBundle: appsSeenInsideAnAppBundle,
+                     notCoveredInTheFirstSecond: notCoveredInTheFirstSecond)
+    }
 
     @ObservationIgnored private let activity: ActivityCollector
     @ObservationIgnored private let network: NetworkCollector

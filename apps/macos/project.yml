@@ -77,6 +77,8 @@ targets:
       - Sapiens/App/SessionEngine.swift
       - Sapiens/App/SessionState.swift
       - Sapiens/Observing/SessionObservation.swift
+      - Sapiens/Observing/ReadinessFacts.swift
+      - Sapiens/Observing/NetworkObserverState.swift
       - Sapiens/Observing/Collectors/Collector.swift
       - Sapiens/Storage/ReportFiles.swift
       - Sapiens/Storage/HeldInvitation.swift
