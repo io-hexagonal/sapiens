@@ -9,7 +9,7 @@ struct ReportScreen: View {
 
     @Environment(SessionEngine.self) private var engine
     @Environment(AppActions.self) private var actions
-    @State private var isRemoving = false
+    @Environment(Removal.self) private var removal
 
     private var isRehearsal: Bool { concluded.report.session.isRehearsal }
 
@@ -30,14 +30,11 @@ struct ReportScreen: View {
                     .padding(.top, Spacing.betweenRows)
             }
         }
-        .sheet(isPresented: $isRemoving) {
-            RemovalScreen()
-        }
     }
 
     private var sessionActions: ActionBar {
         if failure != nil { return ActionBar(quiet: tryAgain, primary: saveItElsewhere) }
-        return ActionBar(text: ScreenAction("Remove Sapiens from this Mac…") { isRemoving = true },
+        return ActionBar(text: ScreenAction("Remove Sapiens from this Mac…", perform: removal.ask),
                   quiet: ScreenAction("Done", perform: engine.leaveReport),
                   primary: reportFile.map { ScreenAction("Send the report…", sharing: $0) })
     }

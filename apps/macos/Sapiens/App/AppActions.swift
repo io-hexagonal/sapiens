@@ -35,9 +35,17 @@ final class AppActions {
     }
 
     func askWhereToSave(suggestedName: String) -> URL? {
+        askWhereToSave(suggestedName: suggestedName, as: .json)
+    }
+
+    func askWhereToSaveAFolder(suggestedName: String) -> URL? {
+        askWhereToSave(suggestedName: suggestedName, as: .folder)
+    }
+
+    private func askWhereToSave(suggestedName: String, as contentType: UTType) -> URL? {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = suggestedName
-        panel.allowedContentTypes = [.json]
+        panel.allowedContentTypes = [contentType]
         panel.canCreateDirectories = true
         return panel.runModal() == .OK ? panel.url : nil
     }
