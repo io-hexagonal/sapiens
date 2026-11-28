@@ -4,10 +4,10 @@ Sapiens observes a person's computer, so what it reads and what it leaves alone 
 
 ## Principles
 
-1. **Nothing is observed until you start a session**, and observing stops when you end it or when the minutes of the invitation run out, whichever comes first. A menu bar item shows whether a session is running.
+1. **Nothing is observed until you start a session**, and observing stops when you end it or when the minutes of the invitation run out, whichever comes first. While a session runs, Sapiens's mark is in the menu bar, and the Sapiens window, from the Dock, shows the session.
 2. **Everything stays on your computer.** There is no server, no account and no upload. The rules run locally.
 3. **Counts and facts, never contents.** Sapiens reads that something happened, not what it was. It takes no screenshots and no recordings of the screen, and it reads no window titles, no web addresses, no text and no sound.
-4. **You can always see what is collected**, on the *What's observed* screen. The record of the session is deleted from *Settings*; the report files are ordinary files in a folder that *Settings* opens, and you delete them there.
+4. **You can always see what is collected**: what Sapiens sees now, in its window and from the menu bar, and the report before you send it. The record of the session is deleted from *Settings*; the report files are ordinary files in a folder that *Settings* opens, and you delete them there.
 
 ## What the evidence rules read
 

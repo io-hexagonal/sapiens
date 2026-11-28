@@ -214,7 +214,7 @@ What they do not cover: the code in the macOS app that reads the Mac and fills t
 
 ```
 apps/macos/Sapiens/
-  App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the states a session moves through and the screen each one shows, opening the window, and the app's actions on Finder, the site and saving
+  App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the question asked before a session ends, the states a session moves through and the screen each one shows, opening the window, and the app's actions on Finder, the site and saving
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
   System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …)
   Observing/  the collectors, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, what getting ready has found, and the session's settings
@@ -225,7 +225,7 @@ apps/macos/Sapiens/
   Preview Content/  fixtures for previews and for rendering the screens, built only for debugging
 ```
 
-The window shows one screen at a time. `App/Screen.swift` decides which, from the engine's state and failure, as a pure function with tests; `UI/Screens/SessionWindow.swift` shows that screen and does nothing else. Each screen lays out the plain values it is given and calls the engine's actions; its words come from `Wording/`, or are written in the screen when only that screen says them. `App/AppDelegate.swift` receives invitation links, keeps the app open when the window closes, and asks `App/WindowRequests.swift` to bring the window forward.
+The window shows one screen at a time. `App/Screen.swift` decides which, from the engine's state and failure, as a pure function with tests; `UI/Screens/SessionWindow.swift` shows that screen and does nothing else. Each screen lays out the plain values it is given and calls the engine's actions; its words come from `Wording/`, or are written in the screen when only that screen says them. `App/AppDelegate.swift` receives invitation links, keeps the app open when the window closes, and asks `App/WindowRequests.swift` to bring the window forward. While a session runs it asks before quitting ends it, through `App/SessionEndQuestion.swift`, which the window and the menu bar ask too; when the Mac logs out or shuts down it ends the session at once and never holds the Mac up. It also gives the Dock its menu.
 
 `Observing/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the evidence of that second to the views, together with the names of the apps seen inside an app bundle, which the evidence view uses to decide which rows to show. `App/SapiensApp.swift` creates the one `CoreSession` and gives it to the monitor and to `App/SessionEngine.swift`. The engine begins the session through the core when the candidate starts it, with the invitation and the start time, and concludes it when the candidate ends it or the invitation's minutes run out. It then hands the report, as the bytes the core answered with, to `Storage/ReportFiles.swift`, which writes them to a file unchanged.
 
@@ -237,7 +237,7 @@ The intended direction of use between these folders:
 |---|---|
 | `UI` | what `App`, `Observing` and `Wording` publish; nothing from `System` or `Storage` directly. The views from before the design system still read `Storage` and the collectors until they are removed |
 | `App` | everything, to wire it together |
-| `Wording` | `Core` types, `Support`, and the value types that `App` and `Observing` publish (`SessionState`, `SessionEngine.Failure`, `ReadinessFacts`, `NetworkObserverState`), never their classes |
+| `Wording` | `Core` types, `Support`, and the value types that `App` and `Observing` publish (`SessionState`, `SessionEngine.Failure`, `Screen`, `LiveEvidence`, `ReadinessFacts`, `NetworkObserverState`), never their classes |
 | `Observing` | `System`, `Core`, `Storage`, `Support` |
 | `Core` | nothing else in the app |
 | `System` | `Core` (for the types it fills in), `Support` |
