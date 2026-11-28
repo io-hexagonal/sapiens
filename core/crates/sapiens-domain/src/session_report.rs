@@ -2,14 +2,16 @@
 use serde::{Deserialize, Serialize};
 
 use crate::blind_spot::BlindSpot;
-use crate::evidence::{Assessment, Level};
+use crate::evidence::{AiFinding, Assessment, Level};
 use crate::evidence_line::EvidenceLine;
 use crate::focus_stretch::FocusStretch;
 use crate::format_version::FormatVersion;
 use crate::invitation::Invitation;
+use crate::policy::Policy;
 use crate::required_nullable::required_nullable;
-use crate::session_closing::EndedBy;
-use crate::session_opening::InvitationMissing;
+use crate::session_closing::{EndedBy, SessionClosing};
+use crate::session_evidence::{AppOverTheSession, SessionEvidence};
+use crate::session_opening::{InvitationMissing, SessionOpening};
 use crate::utc_timestamp::UtcTimestamp;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,6 +55,26 @@ impl TryFrom<SessionReportFields> for SessionReport {
     }
 }
 
+impl SessionReport {
+    pub fn of(opening: &SessionOpening, closing: SessionClosing, evidence: SessionEvidence) -> Self {
+        let policy = opening.invitation().map(Invitation::policy);
+        SessionReport {
+            version: FormatVersion,
+            invitation: opening.invitation().cloned(),
+            session: SessionSummary {
+                started_at: opening.started_at().clone(),
+                ended_at: closing.ended_at,
+                ended_by: closing.ended_by,
+                is_rehearsal: opening.is_rehearsal(),
+                seconds_covered: evidence.seconds_covered,
+            },
+            not_covered: evidence.not_covered,
+            apps: evidence.apps.into_iter().map(|app| AppReport::of(app, policy)).collect(),
+            timeline: evidence.timeline,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SessionSummary {
@@ -76,6 +98,22 @@ pub struct AppReport {
 }
 
 impl AppReport {
+    fn of(app: AppOverTheSession, policy: Option<Policy>) -> Self {
+        let seconds_by_usage = app
+            .seconds_by_usage
+            .iter()
+            .map(|(usage, seconds)| UsageSeconds { usage: *usage, label: usage.label().to_string(), seconds: *seconds })
+            .collect();
+        AppReport {
+            name: app.name,
+            usage: app.usage,
+            usage_label: app.usage.label().to_string(),
+            seconds_by_usage,
+            microphone_seconds: app.microphone_seconds,
+            finding: app.finding.map(|finding| SessionFinding::of(finding, policy)),
+        }
+    }
+
     pub fn seconds_in(&self, usage: Assessment) -> u32 {
         let in_that_use = self.seconds_by_usage.iter().filter(|total| total.usage == usage);
         in_that_use.map(|total| total.seconds).fold(0, u32::saturating_add)
@@ -97,6 +135,17 @@ pub struct SessionFinding {
     pub label: String,
     pub is_within_policy: bool,
     pub evidence: Vec<EvidenceLine>,
+}
+
+impl SessionFinding {
+    fn of(finding: AiFinding, policy: Option<Policy>) -> Self {
+        SessionFinding {
+            level: finding.level,
+            label: finding.label,
+            is_within_policy: policy.is_some_and(|policy| policy.allows(finding.level)),
+            evidence: finding.evidence,
+        }
+    }
 }
 
 #[cfg(test)]

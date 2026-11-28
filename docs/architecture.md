@@ -54,7 +54,7 @@ A word on "core": in this project it means the Rust library a host links, and by
 
 | Crate | Role | Depends on |
 |---|---|---|
-| `sapiens-domain` | The rules. One second of observations in, a verdict per app out; an invitation in at the start, the report of the session out at the end. Reads nothing. | nothing of ours |
+| `sapiens-domain` | The rules. One second of observations in, a verdict per app out; at the end, the evidence of the whole session, which together with the invitation makes the report. Reads nothing. | nothing of ours |
 | `sapiens-ports` | The two sides of the rules, as traits: what a host may ask (driving) and what the rules need from a machine (driven). | domain |
 | `sapiens-application` | The session that runs the rules, and the poller that fills a snapshot from the driven ports. | domain, ports |
 | `sapiens-ffi` | Driving adapter: a session as JSON over a C interface, for hosts not written in Rust. | domain, ports |
@@ -80,10 +80,12 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/ai` | Does it look like AI tooling, and how sure are we? |
 | `judge/blind_spots` | What could not be seen, right now and over the session? |
 | `judge/timeline` | Which app had focus, and when? |
-| `judge/conclusion` | What did the whole session produce? |
+| `judge/conclusion` | What evidence did the whole session produce? |
 | `signatures` | Which hosts are AI services, and which names are known tools? |
 
-Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version` and `utc_timestamp`, each of which refuses a value the format does not allow), `invitation_link` and `base64url` for the link an invitation travels as, `session_opening` and `session_closing` for what a host says at the start and the end, and `session_report`.
+Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version` and `utc_timestamp`, each of which refuses a value the format does not allow), `invitation_link` and `base64url` for the link an invitation travels as, `session_opening` and `session_closing` for what a host says at the start and the end, `session_evidence` for what the judge saw over a session, and `session_report`, which is made from an opening, a closing and that evidence.
+
+The judge knows nothing of invitations or policies: it reports evidence. The session in `sapiens-application` holds the opening it began with, and at the end has the report made under that opening's invitation.
 
 The domain uses no JSON library, so it cannot turn a link into an invitation by itself: it supplies the two link forms and the base64url coding, and the JSON adapter (`sapiens-ffi`) joins them with the JSON step.
 

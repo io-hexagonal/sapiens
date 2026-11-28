@@ -5,9 +5,9 @@ use sapiens_domain::{
 };
 use sapiens_ports::driving::EvidenceSession;
 
-/// The evidence rules behind the driving port. Results are kept in memory only.
 #[derive(Debug, Default)]
 pub struct JudgeSession {
+    opening: Option<SessionOpening>,
     judge: EvidenceJudge,
 }
 
@@ -19,11 +19,11 @@ impl JudgeSession {
 
 impl EvidenceSession for JudgeSession {
     fn reset(&mut self) {
-        self.judge.reset();
+        *self = Self::default();
     }
 
     fn begin(&mut self, opening: SessionOpening) {
-        self.judge.begin(opening);
+        *self = JudgeSession { opening: Some(opening), judge: EvidenceJudge::new() };
     }
 
     fn observe(&mut self, snapshot: &SecondSnapshot, context: &SessionContext) -> Report {
@@ -35,6 +35,9 @@ impl EvidenceSession for JudgeSession {
     }
 
     fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
-        self.judge.conclude(closing)
+        let opening = self.opening.as_ref().ok_or(ConcludeRefusal::NotBegun)?;
+        let report = SessionReport::of(opening, closing, self.judge.evidence_over_the_session()?);
+        self.reset();
+        Ok(report)
     }
 }

@@ -57,6 +57,7 @@ dependencies = [
  "adapter-replay",
  "sapiens-domain",
  "sapiens-ports",
+ "serde_json",
 ]
 
 [[package]]

@@ -3,7 +3,7 @@
 //! The scenario format and the machine that plays it back.
 
 use adapter_replay::{ReplayMachine, Scenario};
-use sapiens_domain::{EndedBy, EvidenceJudge, InputCounts, Invitation, Policy, Report, Signature};
+use sapiens_domain::{EndedBy, EvidenceJudge, InputCounts, Invitation, Policy, Report, SessionReport, Signature};
 use sapiens_ports::driven::{FocusSource, InputSource, NetworkFeed, ProcessSource, WindowSource};
 
 const TWO_STEPS: &str = r#"{
@@ -115,7 +115,6 @@ fn check_reports_every_mismatch_in_words() {
 
 fn judged(scenario: &Scenario) -> EvidenceJudge {
     let mut judge = EvidenceJudge::new();
-    judge.begin(scenario.opening.clone());
     for frame in scenario.frames() {
         let report = judge.observe(&frame.snapshot, &frame.context);
         judge.learn(report.wants_origin.into_iter().map(|app| (app.clone(), scenario.origin_of(&app))));
@@ -153,7 +152,11 @@ fn a_scenario_can_state_how_its_session_begins_and_is_concluded() {
 #[test]
 fn check_concluded_passes_a_report_that_meets_the_expectations() {
     let scenario = scenario();
-    let report = judged(&scenario).conclude(scenario.closing.clone()).unwrap();
+    let report = SessionReport::of(
+        &scenario.opening,
+        scenario.closing.clone(),
+        judged(&scenario).evidence_over_the_session().unwrap(),
+    );
     assert_eq!(scenario.check_concluded(&report), Vec::<String>::new());
 }
 
@@ -167,7 +170,11 @@ fn check_concluded_reports_every_mismatch_in_words() {
                                {"app": "Editor", "isWithinPolicy": false}, {"app": "Nowhere"}]}"#,
     );
     let scenario = Scenario::from_json(&stricter).unwrap();
-    let report = judged(&scenario).conclude(scenario.closing.clone()).unwrap();
+    let report = SessionReport::of(
+        &scenario.opening,
+        scenario.closing.clone(),
+        judged(&scenario).evidence_over_the_session().unwrap(),
+    );
     let failures = scenario.check_concluded(&report);
     let expected = [
         "report: expected an invitation: true, found false",

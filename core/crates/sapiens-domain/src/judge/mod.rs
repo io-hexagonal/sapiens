@@ -41,7 +41,6 @@ mod wording;
 use std::collections::BTreeMap;
 
 use crate::evidence::{AiFinding, AppEvidence, Assessment, Provenance, Report, TotalSeconds};
-use crate::session_opening::SessionOpening;
 use crate::snapshot::{SecondSnapshot, SessionContext};
 
 use blind_spots::BlindSpots;
@@ -64,7 +63,6 @@ pub struct EvidenceJudge {
     blind_spots: BlindSpots,
     timeline: FocusTimeline,
     seconds_by_assessment_of_forgotten_apps: BTreeMap<String, BTreeMap<Assessment, u32>>,
-    opening: Option<SessionOpening>,
 }
 
 impl EvidenceJudge {
