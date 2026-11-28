@@ -173,7 +173,7 @@ What they do not cover: the code in the macOS app that reads the Mac and fills t
 ```
 apps/macos/Sapiens/
   App/        the entry point, and the engine that starts and stops a session
-  Core/       the bridge to the Rust core: the JSON types and the session wrapper
+  Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
   System/     readings of the Mac (windows, processes, input, focus, permissions, …)
   Tracking/   the collectors, and the monitor that asks the core once a second
   Storage/    the session record and its types
@@ -181,7 +181,7 @@ apps/macos/Sapiens/
   UI/         SwiftUI views
 ```
 
-`Tracking/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the report to the views.
+`Tracking/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the report to the views. It is given its session by `App/TrackingEngine.swift`, which owns the session for as long as tracking runs, as a Rust host gives the `Poller` its session.
 
 The intended direction of use between these folders:
 

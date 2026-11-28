@@ -19,6 +19,7 @@ final class TrackingEngine {
     @ObservationIgnored let network: NetworkCollector
     @ObservationIgnored let activity: ActivityCollector
     @ObservationIgnored let evidence: EvidenceMonitor
+    @ObservationIgnored private let session = CoreSession()
     @ObservationIgnored private var collectors: [Collector] = []
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
@@ -26,7 +27,7 @@ final class TrackingEngine {
         screenshots = ScreenshotCollector(store: store, settings: settings)
         network = NetworkCollector(store: store)
         activity = ActivityCollector(store: store, settings: settings)
-        evidence = EvidenceMonitor(activity: activity, network: network)
+        evidence = EvidenceMonitor(session: session, activity: activity, network: network)
         collectors = [
             activity,
             InputActivityCollector(store: store),
@@ -49,6 +50,7 @@ final class TrackingEngine {
         guard !isTracking else { return }
         permissions.refresh()
         store.sessions.append(WorkSession(start: Date()))
+        session.reset()
         collectors.forEach { $0.start() }
         isTracking = true
     }

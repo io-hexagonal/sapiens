@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import AppKit
+import Foundation
 import Observation
 
 @Observable
@@ -10,34 +10,27 @@ final class EvidenceMonitor: Collector {
     @ObservationIgnored private let activity: ActivityCollector
     @ObservationIgnored private let network: NetworkCollector
     @ObservationIgnored private let processes = ProcessSampler()
-    @ObservationIgnored private let session = CoreSession()
+    @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var connectionsSinceLastSnapshot: [String: ConnectionBurst] = [:]
     @ObservationIgnored private var lastCounters = InputCounters.read()
     @ObservationIgnored private var noteThatTheRulesWereRestarted: BlindSpot?
 
-    init(activity: ActivityCollector, network: NetworkCollector) {
+    init(session: CoreSession, activity: ActivityCollector, network: NetworkCollector) {
+        self.session = session
         self.activity = activity
         self.network = network
     }
 
     func start() {
-        session.reset()
         noteThatTheRulesWereRestarted = nil
         processes.reset()
-        connectionsSinceLastSnapshot = [:]
         lastCounters = InputCounters.read()
-        network.onConnection = { [weak self] app, host in
-            self?.connectionsSinceLastSnapshot[app, default: ConnectionBurst()].count += 1
-            if !host.isEmpty { self?.connectionsSinceLastSnapshot[app]?.hosts.append(host) }
-        }
         timer = Timer.repeating(every: 1) { [weak self] in self?.observeOneSecond() }
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
-        network.onConnection = nil
         apps = []
         notCovered = []
     }
@@ -45,7 +38,7 @@ final class EvidenceMonitor: Collector {
     private func observeOneSecond() {
         let snapshot = readSnapshot()
         do {
-            let report = try answeringQuestionsAboutOrigins(in: session.observe(snapshot, context: readContext()))
+            let report = try answeringQuestionsAboutOrigins(in: session.observe(snapshot, context: MacEnvironment.sessionContext()))
             apps = report.apps
             notCovered = (noteThatTheRulesWereRestarted.map { [$0] } ?? []) + report.notCovered
         } catch {
@@ -73,10 +66,10 @@ final class EvidenceMonitor: Collector {
     private func readSnapshot() -> SecondSnapshot {
         var snapshot = SecondSnapshot()
         snapshot.cpuByApp = processes.cpuPercentOfOneCoreByAppSinceLastCall().filter { $0.value.isExpressibleInJSON }
-        snapshot.windows = WindowList.onScreen().filter { !$0.isMenuBarOrDock && $0.hasGeometryExpressibleInJSON }.map { window in
+        snapshot.windows = WindowList.onScreen().filter { !$0.isMenuBarOrDock }.map { window in
             WindowFact(app: appName(of: window), width: window.bounds.width, height: window.bounds.height,
                        alpha: window.alpha, isNormalLevel: window.isNormalLevel, isHiddenFromCapture: window.isHiddenFromCapture)
-        }
+        }.filter(\.isExpressibleInJSON)
         snapshot.offScreenHiddenApps = WindowList.hiddenFromCaptureOffScreen().map(appName)
 
         let counters = InputCounters.read()
@@ -88,31 +81,13 @@ final class EvidenceMonitor: Collector {
         snapshot.playingApps = audio.playing
         snapshot.recordingApps = audio.recording
 
-        snapshot.connections = connectionsSinceLastSnapshot
-        connectionsSinceLastSnapshot = [:]
+        snapshot.connections = network.drainConnections()
         snapshot.isNetworkVisible = network.state == .receivingReports
         snapshot.bundledApps = processes.bundledAppsSeenSoFar.sorted()
         return snapshot
     }
 
-    private func readContext() -> SessionContext {
-        SessionContext(canReadKeyboardFocus: AXIsProcessTrusted(),
-                       displayCount: UInt32(NSScreen.screens.count),
-                       isMirrored: CGDisplayIsInMirrorSet(CGMainDisplayID()) != 0,
-                       isVirtualMachine: MacEnvironment.isVirtualMachine)
-    }
-
     private func appName(of window: WindowList.Window) -> String {
         processes.app(pid: window.pid) ?? window.ownerName
-    }
-}
-
-private extension BinaryFloatingPoint {
-    var isExpressibleInJSON: Bool { isFinite }
-}
-
-private extension WindowList.Window {
-    var hasGeometryExpressibleInJSON: Bool {
-        bounds.width.isExpressibleInJSON && bounds.height.isExpressibleInJSON && alpha.isExpressibleInJSON
     }
 }
