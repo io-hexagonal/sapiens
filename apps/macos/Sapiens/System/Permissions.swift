@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import AppKit
 import ApplicationServices
 import Observation
 
@@ -13,11 +12,9 @@ final class Permissions {
         accessibility = AXIsProcessTrusted()
     }
 
-    func requestAccessibility() {
+    func askForAccessibility() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
-        if let accessibilityPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(accessibilityPane)
-        }
+        SystemSettingsPanes.open(.accessibility)
     }
 }

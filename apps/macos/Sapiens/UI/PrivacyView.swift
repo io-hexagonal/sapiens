@@ -25,7 +25,7 @@ struct PrivacyView: View {
 
             Section("Permissions") {
                 PermissionRow(title: "Accessibility", detail: "Which app has keyboard focus",
-                              granted: permissions.accessibility) { permissions.requestAccessibility() }
+                              granted: permissions.accessibility) { permissions.askForAccessibility() }
                 Button("Check again") { permissions.refresh() }
             }
         }
