@@ -420,6 +420,7 @@ final class SessionEngineTests: XCTestCase {
         engine.beginSession()
         engine.endSession()
         guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+        XCTAssertEqual(engine.nameOfTheReportFile, "Senior engineer interview 1970-01-01.sapiens.json", "the name to suggest elsewhere")
 
         try FileManager.default.removeItem(at: fileWhereTheFolderShouldBe)
         engine.saveReportAgain()

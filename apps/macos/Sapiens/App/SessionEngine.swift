@@ -82,6 +82,11 @@ final class SessionEngine {
         return fileOfTheLastReport
     }
 
+    var nameOfTheReportFile: String? {
+        guard case .finished(let concluded) = state else { return nil }
+        return ReportFiles.fileName(title: Self.title(of: concluded.report), date: Self.date(of: concluded.report))
+    }
+
     func receive(link: URL) {
         guard state.takesALink else {
             linkSetAside = link
@@ -241,15 +246,20 @@ final class SessionEngine {
     private func save(_ concluded: CoreSession.ConcludedSession) {
         let report = concluded.report
         do {
-            fileOfTheLastReport = try reports.write(
-                concluded.reportAsTheCoreWroteIt,
-                title: report.invitation?.title ?? Self.titleOfARehearsalWithNoInvitation,
-                date: String(report.session.startedAt.prefix(Self.lengthOfTheDateInATimestamp)),
-                isRehearsal: report.session.isRehearsal)
+            fileOfTheLastReport = try reports.write(concluded.reportAsTheCoreWroteIt, title: Self.title(of: report),
+                                                    date: Self.date(of: report), isRehearsal: report.session.isRehearsal)
             failure = nil
         } catch {
             failure = .reportNotSaved(reason: Self.reason(of: error))
         }
+    }
+
+    private static func title(of report: SessionReport) -> String {
+        report.invitation?.title ?? titleOfARehearsalWithNoInvitation
+    }
+
+    private static func date(of report: SessionReport) -> String {
+        String(report.session.startedAt.prefix(lengthOfTheDateInATimestamp))
     }
 
     private static func reason(of error: Error) -> String {

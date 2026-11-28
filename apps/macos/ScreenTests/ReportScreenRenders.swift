@@ -21,6 +21,7 @@ final class ReportScreenRenders: XCTestCase {
         try render(.rehearsalReport(underTheInvitation, reportFile: PreviewFixtures.reportFile, failure: nil), named: "rehearsal-report")
         let alone = try XCTUnwrap(PreviewFixtures.concluded(under: nil, isRehearsal: true))
         try render(.rehearsalReport(alone, reportFile: PreviewFixtures.reportFile, failure: nil), named: "rehearsal-report-with-no-invitation")
+        try render(.rehearsalReport(underTheInvitation, reportFile: nil, failure: PreviewFixtures.reportNotSaved), named: "rehearsal-report-not-saved")
     }
 
     func testRemoval() throws {
