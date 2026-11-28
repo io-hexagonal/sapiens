@@ -696,6 +696,7 @@ main h1 {
   border-top: 1px solid var(--hairline);
   font-size: 0.875rem;
   color: var(--stone-dark);
+  text-align: center;
 }
 
 .footer p {
