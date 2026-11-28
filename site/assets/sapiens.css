@@ -448,20 +448,20 @@ main h1 {
 
 .product {
   display: grid;
-  grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
   grid-template-rows: 1fr auto auto auto 1fr;
   column-gap: 4.5rem;
   margin-top: 3rem;
 }
 
 .product > h2 {
-  grid-area: 2 / 1;
+  grid-area: 2 / 2;
   font-size: clamp(1.875rem, 3.1vw, 2.5rem);
   text-wrap: balance;
 }
 
 .claims {
-  grid-area: 3 / 1;
+  grid-area: 3 / 2;
   margin: 2rem 0 0;
 }
 
@@ -491,14 +491,14 @@ main h1 {
 }
 
 .onward {
-  grid-area: 4 / 1;
+  grid-area: 4 / 2;
   justify-self: start;
   margin-top: 1.5rem;
   font-size: 0.9375rem;
 }
 
 .specimen {
-  grid-area: 1 / 2 / -1 / 2;
+  grid-area: 1 / 1 / -1 / 1;
   margin: 0;
 }
 
@@ -512,23 +512,17 @@ main h1 {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -5rem;
-  right: min(-1.5rem, calc((70rem - 100vw) / 2 - 1.5rem));
-  background: url("hero.png") 77% 58% / auto 245% no-repeat;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  left: min(-1.5rem, calc((70rem - 100vw) / 2 - 1.5rem));
+  right: -5rem;
+  background: url("backdrop.jpg") 42% center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 16%), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(to left, transparent, #000 16%), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
 }
 
 .specimen .glass {
   margin-top: 0;
-}
-
-.specimen figcaption {
-  margin-top: 0.25rem;
-  color: var(--stone-ink);
-  font-size: 0.8125rem;
 }
 
 .window-bar {
@@ -586,49 +580,60 @@ main h1 {
 }
 
 .closing {
-  display: grid;
-  grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
-  column-gap: 4.5rem;
-  align-items: start;
-  margin-top: 6rem;
+  margin-top: 7rem;
 }
 
 .closing > h2 {
-  grid-area: 1 / 1;
+  margin-bottom: 2.5rem;
+  font-size: clamp(1.875rem, 3.1vw, 2.5rem);
 }
 
 .closing > .actions {
-  grid-area: 2 / 1;
+  margin-top: 3.5rem;
 }
 
 .steps {
-  grid-area: 1 / 2 / span 2 / 2;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  column-gap: 2rem;
+  column-gap: 3.5rem;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--ink);
   list-style: none;
   counter-reset: step;
-  color: var(--ink);
-  font-family: var(--serif);
-  font-size: 1.25rem;
-  line-height: 1.25;
 }
 
 .steps li {
-  padding-top: 1rem;
-  border-top: 1px solid var(--ink);
+  padding-top: 1.75rem;
   counter-increment: step;
 }
 
 .steps li::before {
   content: counter(step);
   display: block;
-  margin-bottom: 2.25rem;
+  margin-bottom: 1.5rem;
   color: var(--orange);
-  font-size: 1rem;
+  font-family: var(--serif);
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.steps b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.375rem;
   font-weight: 600;
+  line-height: 1.25;
+}
+
+.steps span {
+  display: block;
+  max-width: 30ch;
+  margin-top: 0.5rem;
+  color: var(--stone-ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 .pairs {
@@ -1407,8 +1412,7 @@ dialog.glass .glass-content {
 }
 
 @media (max-width: 62rem) {
-  .product,
-  .closing {
+  .product {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
   }
@@ -1416,10 +1420,7 @@ dialog.glass .glass-content {
   .product > h2,
   .claims,
   .onward,
-  .specimen,
-  .closing > h2,
-  .closing > .actions,
-  .steps {
+  .specimen {
     grid-area: auto;
   }
 
@@ -1439,10 +1440,6 @@ dialog.glass .glass-content {
     right: -1.5rem;
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
     mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-  }
-
-  .steps {
-    margin-top: 1.75rem;
   }
 }
 
@@ -1470,15 +1467,16 @@ dialog.glass .glass-content {
   }
 
   .steps li {
-    display: flex;
-    gap: 1rem;
-    align-items: baseline;
-    padding: 0.9rem 0;
-    border-top-color: var(--hairline);
+    padding: 1.5rem 0;
+  }
+
+  .steps li + li {
+    border-top: 1px solid var(--hairline);
   }
 
   .steps li::before {
-    margin-bottom: 0;
+    margin-bottom: 0.75rem;
+    font-size: 2.25rem;
   }
 
   .specimen-stage {
