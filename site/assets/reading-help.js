@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-const EVIDENCE_IS_NOT_PROOF = "It is evidence, not proof: it shows what this program did, not what the candidate did with it.";
+import { EVIDENCE_IS_NOT_PROOF } from "./evidence-wording.js";
 
 const WITHIN_POLICY_IN_WORDS = {
   allowedIfDisclosed: "Your policy allows AI tools that were disclosed, so this is within it. Compare it with what the candidate told you.",
