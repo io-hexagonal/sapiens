@@ -33,6 +33,7 @@ Three more tests hold what crosses a boundary:
 |---|---|
 | [C header test](../core/crates/sapiens-core/tests/c_header.rs) | `sapiens_core.h` declares exactly the functions the library exports, each with as many parameters. It does not compare parameter types. |
 | [Formats page test](../core/crates/sapiens-core/tests/formats_page.rs) | The JSON examples in [Formats](formats.md) are, value for value, the two files in `core/fixtures/formats/` that the Rust and site tests read. |
+| Listed services ([core](../core/crates/sapiens-domain/src/listed_ai_tools.rs), [site](../site/tests/service-marks.test.js)) | `core/fixtures/formats/listed-ai-services.json` is every service the core lists, once, in its order. Every service the site and the app show by a mark is on it, each of the ten providers chosen has its mark unless its owner requires a licence, and the app's asset catalog holds each mark as a link to the site's file. |
 | Shared format cases ([core](../core/crates/sapiens-domain/tests/formats.rs), [site](../site/tests/shared-formats.test.js)) | The core and the site accept and refuse the same invitations and reports, and place every finding in the policy table the same way. |
 
 ## zoner

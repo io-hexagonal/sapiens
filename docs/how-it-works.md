@@ -76,17 +76,17 @@ Two apps are judged in the light of each other when **one started the other**: a
 
 ### How the evidence is written
 
-A finding comes with the evidence it rests on, one line per fact. Each line has two parts: `seen`, the fact in the past tense, and `measure`, how much of it there was.
+A finding comes with the evidence it rests on, one line per fact. Each line has three parts: `seen`, the fact in the past tense; `measure`, how much of it there was; and `services`, the listed AI services the fact is about. A line about services names them in `services` and has no measure of its own: the services are its measure.
 
-| `seen` | `measure` |
-|---|---|
-| Contacted listed AI services | OpenAI, Deepgram |
-| Had windows that screen capture cannot see | 28m 10s |
-| Windows that screen capture cannot see were last on screen | 1h 05m ago |
-| Made connections to bare addresses, which have no name to check against the list | 60 |
-| Not signed by any developer | *(none)* |
+| `seen` | `measure` | `services` |
+|---|---|---|
+| Contacted listed AI services | *(none)* | OpenAI, Deepgram |
+| Had windows that screen capture cannot see | 28m 10s | *(none)* |
+| Windows that screen capture cannot see were last on screen | 1h 05m ago | *(none)* |
+| Made connections to bare addresses, which have no name to check against the list | 60 | *(none)* |
+| Not signed by any developer | *(none)* | *(none)* |
 
-A measure is a duration, a count, or a list of names. A fact that has no amount has no measure. What a related app did is written the same way, one line per fact: "Started engine, which contacted listed AI services", with the measure "OpenAI".
+A measure is a duration, a count, or a list of program names. A fact that has no amount has no measure. The services are names from the core's list, written as the list writes them, so that every reader can show each by its mark: the site and the app show a service's mark in place of its name, and keep the name as what a screen reader says and what a pointer resting on the mark shows. What a related app did is written the same way, one line per fact: "Started engine, which contacted listed AI services", naming the service OpenAI.
 
 ## Why the rules are built this way
 
