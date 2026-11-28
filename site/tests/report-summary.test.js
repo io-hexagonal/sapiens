@@ -12,7 +12,9 @@ import {
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
+  useAtTheEndInWords,
   useInWords,
+  useOverTheSessionInWords,
 } from "../assets/report-summary.js";
 import { sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession } from "./samples.js";
 
@@ -73,16 +75,36 @@ test("nothing was found only when no app has a finding", () => {
   assert.equal(hasNoFindings(sampleReport({ apps: [sampleApp({ finding: null }), sampleApp()] })), false);
 });
 
-test("an app's use is said with the time spent in it and the time it used the microphone", () => {
-  assert.equal(useInWords(sampleApp()), "Background activity for 31m 00s. Used the microphone for 30m 02s");
+test("an app's use over the session is the time in each kind of use, then the time it used the microphone", () => {
+  assert.deepEqual(useOverTheSessionInWords(sampleApp()), ["Background activity for 31m 00s", "Used the microphone for 30m 02s"]);
+  assert.deepEqual(useOverTheSessionInWords(sampleApp({ microphoneSeconds: 0 })), ["Background activity for 31m 00s"]);
 });
 
-test("an app that never used the microphone has only its use said", () => {
-  assert.equal(useInWords(sampleApp({ microphoneSeconds: 0 })), "Background activity for 31m 00s");
+test("how an app stood at the end is said as the end and never as its use over the session", () => {
+  const activeThenQuiet = sampleApp({
+    usageAtTheEnd: "idle",
+    usageAtTheEndLabel: "Idle",
+    secondsByUsage: [
+      { usage: "activeUse", label: "In active use", seconds: 2400 },
+      { usage: "idle", label: "Idle", seconds: 120 },
+    ],
+    microphoneSeconds: 0,
+  });
+  assert.equal(useAtTheEndInWords(activeThenQuiet), "Idle when the session ended");
+  assert.equal(useInWords(activeThenQuiet), "In active use for 40m 00s. Idle for 2m 00s. Idle when the session ended");
 });
 
-test("an app with no seconds recorded for its current use has the use said without a time", () => {
-  assert.equal(useInWords(sampleApp({ usage: "idle", usageLabel: "Idle", microphoneSeconds: 0 })), "Idle");
+test("an app's use is its use over the session followed by how it stood at the end", () => {
+  assert.equal(
+    useInWords(sampleApp()),
+    "Background activity for 31m 00s. Used the microphone for 30m 02s. Background activity when the session ended",
+  );
+});
+
+test("a kind of use with no seconds is not said, and an app with none has only how it stood at the end", () => {
+  const entry = { usage: "passiveUse", label: "In passive use", seconds: 0 };
+  assert.deepEqual(useOverTheSessionInWords(sampleApp({ secondsByUsage: [entry], microphoneSeconds: 0 })), []);
+  assert.equal(useInWords(sampleApp({ secondsByUsage: [], microphoneSeconds: 0 })), "Background activity when the session ended");
 });
 
 test("each app that had focus gets one lane, in order of first focus, with its stretches as shares of the session", () => {

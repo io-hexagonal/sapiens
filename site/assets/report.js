@@ -46,8 +46,8 @@ const secondsInOneKindOfUseShape = objectWith({
 
 const appShape = objectWith({
   name: text(),
-  usage: kindOfUse,
-  usageLabel: text(),
+  usageAtTheEnd: kindOfUse,
+  usageAtTheEndLabel: text(),
   secondsByUsage: listOf(secondsInOneKindOfUseShape),
   microphoneSeconds: countOfSeconds(MOST_SECONDS_OF_ONE_APP),
   finding: nullOr(findingShape),

@@ -50,9 +50,19 @@ export function hasNoFindings(report) {
 }
 
 export function useInWords(app) {
-  const seconds = secondsInTheUseAtTheEnd(app);
-  const use = seconds === null ? app.usageLabel : `${app.usageLabel} for ${durationInWords(seconds)}`;
-  return app.microphoneSeconds > 0 ? `${use}. Used the microphone for ${durationInWords(app.microphoneSeconds)}` : use;
+  return [...useOverTheSessionInWords(app), useAtTheEndInWords(app)].join(". ");
+}
+
+export function useOverTheSessionInWords(app) {
+  const timeInEachKindOfUse = app.secondsByUsage
+    .filter((entry) => entry.seconds > 0)
+    .map((entry) => `${entry.label} for ${durationInWords(entry.seconds)}`);
+  const timeOnTheMicrophone = app.microphoneSeconds > 0 ? [`Used the microphone for ${durationInWords(app.microphoneSeconds)}`] : [];
+  return [...timeInEachKindOfUse, ...timeOnTheMicrophone];
+}
+
+export function useAtTheEndInWords(app) {
+  return `${app.usageAtTheEndLabel} when the session ended`;
 }
 
 export function appsWithAFinding(report) {
@@ -63,11 +73,6 @@ export function appsWithAFinding(report) {
 
 export function appsWithoutAFinding(report) {
   return report.apps.filter((app) => app.finding === null);
-}
-
-function secondsInTheUseAtTheEnd(app) {
-  const useAtTheEnd = app.secondsByUsage.find((entry) => entry.usage === app.usage);
-  return useAtTheEnd === undefined ? null : useAtTheEnd.seconds;
 }
 
 export function focusLanes(report) {

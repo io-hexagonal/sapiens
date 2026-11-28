@@ -127,7 +127,7 @@ test("what was not covered is a list of a name and a sentence", () => {
 });
 
 test("each field of an app is required and no other is known", () => {
-  for (const field of ["name", "usage", "usageLabel", "secondsByUsage", "microphoneSeconds", "finding"]) {
+  for (const field of ["name", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"]) {
     assert.deepEqual(problemsWithReport(sampleReport({ apps: [without(sampleApp(), field)] })), [
       `report.apps[0].${field} is missing.`,
     ]);
@@ -137,16 +137,21 @@ test("each field of an app is required and no other is known", () => {
   assert.ok(isRefused(sampleReport({ apps: ["Helper"] })));
 });
 
-test("an app's name and the label of its use are text", () => {
+test("an app's name and the label of its use at the end are text", () => {
   assert.ok(isRefused(reportWithApp({ name: null })));
-  assert.ok(isRefused(reportWithApp({ usageLabel: 3 })));
+  assert.ok(isRefused(reportWithApp({ usageAtTheEndLabel: 3 })));
 });
 
-test("an app's use is one of the four kinds", () => {
-  for (const usage of ["activeUse", "passiveUse", "background", "idle"]) {
-    assert.ok(!isRefused(reportWithApp({ usage })), usage);
+test("an app's use at the end is one of the four kinds", () => {
+  for (const usageAtTheEnd of ["activeUse", "passiveUse", "background", "idle"]) {
+    assert.ok(!isRefused(reportWithApp({ usageAtTheEnd })), usageAtTheEnd);
   }
-  assert.ok(isRefused(reportWithApp({ usage: "foreground" })));
+  assert.ok(isRefused(reportWithApp({ usageAtTheEnd: "foreground" })));
+});
+
+test("an app whose use at the end is written under a name that reads as its use over the session is refused", () => {
+  const { usageAtTheEnd, usageAtTheEndLabel, ...rest } = sampleApp();
+  assert.ok(isRefused(sampleReport({ apps: [{ ...rest, usage: usageAtTheEnd, usageLabel: usageAtTheEndLabel }] })));
 });
 
 test("the seconds in each kind of use are a kind, a label and a count", () => {
