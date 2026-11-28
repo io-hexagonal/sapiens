@@ -36,6 +36,10 @@ final class SessionEndQuestion {
     }
 
     func keepTheSession() {
+        withdrawTheQuestion()
+    }
+
+    func withdrawTheQuestion() {
         putAwayTheQuestion()?(false)
     }
 

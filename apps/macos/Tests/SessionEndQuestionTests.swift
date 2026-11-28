@@ -89,4 +89,20 @@ final class SessionEndQuestionTests: XCTestCase {
         question.endTheSession()
         XCTAssertEqual(replies, ["first false", "second true"])
     }
+
+    func testASessionThatEndsOnItsOwnWhileAQuitIsAskedRefusesTheQuitSoTheReportIsSeen() throws {
+        try beginASession()
+        var replies: [Bool] = []
+        question.askToQuit { replies.append($0) }
+        engine.endSession()
+        question.withdrawTheQuestion()
+        XCTAssertEqual(replies, [false])
+        XCTAssertNil(question.occasion)
+    }
+
+    func testEndingFromThePanelWithNoQuestionAskedEndsTheSession() throws {
+        try beginASession()
+        question.endTheSession()
+        guard case .finished = engine.state else { return XCTFail("not finished: \(engine.state)") }
+    }
 }
