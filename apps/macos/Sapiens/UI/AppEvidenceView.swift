@@ -14,6 +14,7 @@ struct AppEvidenceView: View {
         })
         VStack(alignment: .leading, spacing: 0) {
             HStack {
+                if let invitation = engine.state.invitation { Label { Text(invitation.company) } icon: { CompanyLogo(imageData: invitation.logoImageData, side: 18) } }
                 Text("Each app is judged from six surfaces over the last minute. Open a row to see the evidence.")
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -49,7 +50,7 @@ struct AppEvidenceView: View {
                         }
                         if let finding = app.finding {
                             ForEach(finding.evidence, id: \.self) { line in
-                                Label(line.measure.map { "\(line.seen): \($0)" } ?? line.seen, systemImage: "sparkles")
+                                HStack { Label(line.measure.map { "\(line.seen): \($0)" } ?? line.seen, systemImage: "sparkles"); ServiceMarkRow(services: line.services) }
                                     .foregroundStyle(color(finding.level))
                             }
                         }

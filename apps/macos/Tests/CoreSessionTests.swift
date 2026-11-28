@@ -38,20 +38,20 @@ final class CoreSessionTests: XCTestCase {
     private func assertEveryKindOfEvidenceIsRead(in evidence: [EvidenceLine], _ reading: Reading,
                                                  file: StaticString = #filePath, line: UInt = #line) {
         let isLive = reading == .whileTheSessionRuns
-        let expected: [(seen: String, measure: String?)] = [
-            ("Contacted listed AI services", "OpenAI"),
-            ("Opened connections to listed AI services", isLive ? "12 in the last minute" : "12"),
-            ("Had windows that screen capture cannot see", "12s"),
-            ("Had windows that screen capture cannot see which were not on screen", "12s"),
-            ("Had no window of its own on screen that screen capture can see", nil),
-            ("Used the microphone", "12s"),
-            ("Was started by Launcher", nil),
-            ("Signed without a developer identity, as a program built on this computer would be", nil),
-            ("Ran from outside the usual app folders", isLive ? "~/Downloads/Helper.app" : nil),
-            ("Another app with the same name ran from a different place", nil),
+        let expected: [(seen: String, measure: String?, services: [String])] = [
+            ("Contacted listed AI services", nil, ["OpenAI"]),
+            ("Opened connections to listed AI services", isLive ? "12 in the last minute" : "12", []),
+            ("Had windows that screen capture cannot see", "12s", []),
+            ("Had windows that screen capture cannot see which were not on screen", "12s", []),
+            ("Had no window of its own on screen that screen capture can see", nil, []),
+            ("Used the microphone", "12s", []),
+            ("Was started by Launcher", nil, []),
+            ("Signed without a developer identity, as a program built on this computer would be", nil, []),
+            ("Ran from outside the usual app folders", isLive ? "~/Downloads/Helper.app" : nil, []),
+            ("Another app with the same name ran from a different place", nil, []),
         ]
         for wanted in expected {
-            XCTAssertTrue(evidence.contains(EvidenceLine(seen: wanted.seen, measure: wanted.measure)),
+            XCTAssertTrue(evidence.contains(EvidenceLine(seen: wanted.seen, measure: wanted.measure, services: wanted.services)),
                           "no evidence reads \(wanted): \(evidence)", file: file, line: line)
         }
         XCTAssertEqual(evidence.count, expected.count, "\(evidence)", file: file, line: line)
@@ -171,7 +171,8 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(Set(browser.keys), ["name", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"])
         let evidence = try XCTUnwrap((browser["finding"] as? [String: Any])?["evidence"] as? [[String: Any]])
         XCTAssertEqual(evidence.first?["seen"] as? String, "Contacted listed AI services")
-        XCTAssertEqual(evidence.first?["measure"] as? String, "OpenAI")
+        XCTAssertTrue(evidence.first?["measure"] is NSNull, "a line that names services has no measure of its own")
+        XCTAssertEqual(evidence.first?["services"] as? [String], ["OpenAI"])
         XCTAssertEqual(try JSONDecoder().decode(SessionReport.self, from: concluded.reportAsTheCoreWroteIt).apps.map(\.name), ["Browser"])
     }
 
@@ -261,6 +262,26 @@ final class CoreSessionTests: XCTestCase {
         let sent = Invitation.example(policy: .allowed, level: .full)
         XCTAssertEqual(try Invitation(link: sent.asLink()), sent)
         XCTAssertEqual(try Invitation(link: sent.asLink(start: "https://sapiens.example/join/#")), sent)
+    }
+
+    func testAnInvitationWithALogoIsReadFromItsLinkAndItsImageIsGiven() throws {
+        let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+        let sent = Invitation.example(logo: "data:image/png;base64,\(png)")
+        let read = try Invitation(link: sent.asLink())
+        XCTAssertEqual(read, sent)
+        XCTAssertEqual(read.logoImageData, Data(base64Encoded: png))
+        XCTAssertNil(Invitation.example().logoImageData)
+    }
+
+    func testAnInvitationWithNoLogoIsWrittenWithANullLogo() throws {
+        let written = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(Invitation.example())) as? [String: Any])
+        XCTAssertTrue(written["logo"] is NSNull, "no logo is written as null, not left out")
+    }
+
+    func testAnInvitationWithALogoTheCoreRefusesIsRefused() throws {
+        XCTAssertThrowsError(try Invitation(link: Invitation.example(logo: "data:image/gif;base64,R0lGODlh").asLink())) { error in
+            XCTAssertTrue(String(describing: error).contains("logo must be an image/png or an image/webp image"), "\(error)")
+        }
     }
 
     func testALinkThatDoesNotCarryAValidInvitationIsRefused() throws {

@@ -83,6 +83,7 @@ struct AIFinding: Decodable {
 struct EvidenceLine: Decodable, Hashable {
     let seen: String
     let measure: String?
+    let services: [String]
 }
 
 struct BlindSpot: Decodable, Hashable {
@@ -127,12 +128,27 @@ struct Invitation: Codable, Equatable {
     let version: Int
     let id: String
     let company: String
+    let logo: String?
     let interviewer: String
     let title: String
     let startsAt: String
     let minutes: Int
     let policy: Policy
     let level: ObservationLevel
+
+    func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(version, forKey: .version)
+        try fields.encode(id, forKey: .id)
+        try fields.encode(company, forKey: .company)
+        try fields.encode(logo, forKey: .logo)
+        try fields.encode(interviewer, forKey: .interviewer)
+        try fields.encode(title, forKey: .title)
+        try fields.encode(startsAt, forKey: .startsAt)
+        try fields.encode(minutes, forKey: .minutes)
+        try fields.encode(policy, forKey: .policy)
+        try fields.encode(level, forKey: .level)
+    }
 }
 
 struct SessionOpening: Codable, Equatable {

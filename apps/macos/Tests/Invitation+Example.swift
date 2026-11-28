@@ -3,8 +3,8 @@ import Foundation
 
 extension Invitation {
     static func example(version: Int = 1, title: String = "Senior engineer interview", minutes: Int = 45,
-                        policy: Policy = .notAllowed, level: ObservationLevel = .standard) -> Invitation {
-        Invitation(version: version, id: "q3J8m0Yw2bq1sVfXkT9cUA", company: "Northwind", interviewer: "Dana Okafor",
+                        policy: Policy = .notAllowed, level: ObservationLevel = .standard, logo: String? = nil) -> Invitation {
+        Invitation(version: version, id: "q3J8m0Yw2bq1sVfXkT9cUA", company: "Northwind", logo: logo, interviewer: "Dana Okafor",
                    title: title, startsAt: "2026-12-04T10:00:00Z", minutes: minutes, policy: policy, level: level)
     }
 

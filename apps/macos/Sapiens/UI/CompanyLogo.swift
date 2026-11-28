@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import SwiftUI
+
+struct CompanyLogo: View {
+    private static let shareOfTheSideRounded = 0.22
+
+    let imageData: Data?
+    var side: CGFloat = 28
+
+    var body: some View {
+        if let imageData, let image = NSImage(data: imageData) {
+            let square = RoundedRectangle(cornerRadius: side * Self.shareOfTheSideRounded, style: .continuous)
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: side, height: side)
+                .clipShape(square)
+                .overlay(square.strokeBorder(.separator, lineWidth: 1))
+                .accessibilityHidden(true)
+        }
+    }
+}

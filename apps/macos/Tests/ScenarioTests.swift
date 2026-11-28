@@ -80,8 +80,9 @@ final class ScenarioTests: XCTestCase {
 
     private func matches(_ line: EvidenceLine, expected: [String: Any]) -> Bool {
         guard let seen = expected["seen"] as? String, line.seen.contains(seen) else { return false }
-        guard let measure = expected["measure"] as? String else { return true }
-        return line.measure == measure
+        let isTheMeasureAsStated = (expected["measure"] as? String).map { line.measure == $0 } ?? true
+        let areTheServicesAsStated = (expected["services"] as? [String]).map { line.services == $0 } ?? true
+        return isTheMeasureAsStated && areTheServicesAsStated
     }
 
     func testEveryScenarioEndsOnItsExpectedVerdict() throws {
