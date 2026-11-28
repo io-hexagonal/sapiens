@@ -17,6 +17,11 @@ struct SessionScreen: View {
                 .padding(.bottom, Spacing.betweenRows)
             ScreenHeading(display: "What Sapiens sees now")
             PreviousWindowLine(whatIsDoneThere: "The evidence is still shown in the previous window.")
+            if hasALinkSetAside {
+                Text(verbatim: LinkSetAsideWording.duringTheSession)
+                    .textStyle(.small)
+                    .padding(.top, Spacing.betweenRows)
+            }
         }
         .sheet(isPresented: $isConfirmingTheEnd) {
             EndSessionConfirmation()

@@ -24,6 +24,11 @@ struct ReportScreen: View {
             } else if let reportFile {
                 FileLine(words: reportFile.lastPathComponent) { actions.showInFinder(reportFile) }
             }
+            if hasALinkSetAside {
+                Text(verbatim: LinkSetAsideWording.onTheReport)
+                    .textStyle(.small)
+                    .padding(.top, Spacing.betweenRows)
+            }
         }
         .sheet(isPresented: $isRemoving) {
             RemovalScreen()
