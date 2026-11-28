@@ -7,7 +7,7 @@ final class AppObjects {
     let readiness = Readiness()
     let windowRequests = WindowRequests()
     let actions: AppActions
-    let removal = Removal()
+    let removal: Removal
 
     init() {
         let session = CoreSession()
@@ -16,6 +16,8 @@ final class AppObjects {
         actions = AppActions(reports: reports)
         engine = SessionEngine(session: session, observation: observation, networkCollection: observation.network,
                                reports: reports, heldInvitation: HeldInvitation())
+        removal = Removal(reports: reports, applicationFolder: reports.directory,
+                          networkObserver: { [readiness] in readiness.facts.networkObserver }, mac: RemovalFromThisMac())
         engine.whenASessionEndsOnSchedule = windowRequests.bringForwardWithoutTakingFocus
     }
 }

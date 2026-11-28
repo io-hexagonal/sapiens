@@ -14,6 +14,12 @@ enum PreviewFixtures {
         func stop() {}
     }
 
+    private struct RemovalThatRemovesNothing: RemovingFromTheMac {
+        func removeTheNetworkObserver(then whenDone: @escaping (_ failure: String?) -> Void) {}
+        func moveTheAppToTheBin(then whenDone: @escaping (_ failure: String?) -> Void) {}
+        func quit() {}
+    }
+
     static let repositoryRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
@@ -61,6 +67,11 @@ enum PreviewFixtures {
 
     static let reports = ReportFiles(directory: FileManager.default.temporaryDirectory)
 
+    static let removal = Removal(reports: reports,
+                                 applicationFolder: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens removed in a preview"),
+                                 networkObserver: { .on },
+                                 mac: RemovalThatRemovesNothing())
+
     static let engine = SessionEngine(session: CoreSession(), observation: ObservationThatObservesNothing(),
                                       networkCollection: CollectorThatCollectsNothing(), reports: reports,
                                       heldInvitation: HeldInvitation())
@@ -80,7 +91,7 @@ extension View {
             .environment(PreviewFixtures.engine)
             .environment(Readiness())
             .environment(AppActions(reports: PreviewFixtures.reports))
-            .environment(Removal())
+            .environment(PreviewFixtures.removal)
             .preferredColorScheme(.dark)
     }
 }
