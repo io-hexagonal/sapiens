@@ -4,7 +4,10 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use sapiens_ports::driving::EvidenceSession;
 
-use crate::json::{begin_json, conclude_json, error_json, invitation_from_link_json, learn_json, observe_json};
+use crate::json::{
+    begin_json, conclude_json, error_json, invitation_from_link_json, learn_json, not_covered_by_the_machine_json,
+    observe_json,
+};
 
 const REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE: &CStr = c"{\"error\":\"the reply contained a NUL byte\"}";
 
@@ -70,10 +73,26 @@ pub unsafe fn conclude_raw(handle: *mut SessionHandle, request: *const u8, lengt
 /// # Safety
 /// `request` must be null or point to `length` readable bytes.
 pub unsafe fn invitation_from_link_raw(request: *const u8, length: usize) -> *mut c_char {
+    unsafe {
+        call_without_a_session(request, length, invitation_from_link_json, "the invitation link could not be read")
+    }
+}
+
+/// # Safety
+/// As for [`invitation_from_link_raw`].
+pub unsafe fn not_covered_by_the_machine_raw(request: *const u8, length: usize) -> *mut c_char {
+    unsafe { call_without_a_session(request, length, not_covered_by_the_machine_json, "the machine could not be read") }
+}
+
+unsafe fn call_without_a_session(
+    request: *const u8,
+    length: usize,
+    action: fn(&str) -> String,
+    reply_when_the_action_fails: &str,
+) -> *mut c_char {
     let reply = match unsafe { text_of(request, length) } {
         Err(refusal) => error_json(refusal),
-        Ok(text) => catch_unwind(|| invitation_from_link_json(text))
-            .unwrap_or_else(|_| error_json("the invitation link could not be read")),
+        Ok(text) => catch_unwind(|| action(text)).unwrap_or_else(|_| error_json(reply_when_the_action_fails)),
     };
     into_c_string(reply)
 }

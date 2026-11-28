@@ -142,13 +142,14 @@ sequenceDiagram
 | `sapiens_session_learn` | `{"origins": {"App name": Origin}}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
 | `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | [The report](formats.md#the-report) itself, with nothing around it: the reply is the document a host saves |
 | `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}`, or `{"refusal": {"reason": …, "problems": […]}}` when the link carries no invitation it can read, for [the reasons the site gives](formats.md#as-a-link) |
-| any of the five that take a request, on failure | | `{"error": "what went wrong"}` |
+| `sapiens_not_covered_by_the_machine` | `{"environment": Environment}` | `{"notCovered": [BlindSpot]}`: what the machine itself will leave out of view in a session (more displays, mirroring, a virtual machine), in the words a session uses for them while they last. Keyboard focus and the network are left out, because a host asks for them separately before a session |
+| any of the six that take a request, on failure | | `{"error": "what went wrong"}` |
 | `sapiens_session_reset` | a session | None. The session forgets its history and its opening |
 | `sapiens_session_free` | a session | None. The session is released |
 | `sapiens_string_free` | a reply | None. The reply is released |
 | `sapiens_core_version` | none | The version of the rules, as a static string |
 
-A request is passed as two arguments, `request_utf8_json` and `request_byte_count`: the JSON as UTF-8 and its length in bytes. A time is UTC in ISO 8601 with a `Z`, as in [the formats](formats.md). Reading an invitation from its link needs no session.
+A request is passed as two arguments, `request_utf8_json` and `request_byte_count`: the JSON as UTF-8 and its length in bytes. A time is UTC in ISO 8601 with a `Z`, as in [the formats](formats.md). Reading an invitation from its link needs no session, and neither does asking what the machine will leave uncovered.
 
 Properties of the protocol worth knowing:
 

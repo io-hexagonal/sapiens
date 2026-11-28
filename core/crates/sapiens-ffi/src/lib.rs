@@ -7,8 +7,10 @@ pub use invitation_link::{
     invitation_from_link, invitation_link_that_opens_the_app, invitation_link_the_interviewer_sends, LinkRefusal,
     LinkRefusalReason,
 };
-pub use json::{begin_json, conclude_json, invitation_from_link_json, learn_json, observe_json};
+pub use json::{
+    begin_json, conclude_json, invitation_from_link_json, learn_json, not_covered_by_the_machine_json, observe_json,
+};
 pub use raw::{
-    begin_raw, conclude_raw, free_session, free_string, into_raw, invitation_from_link_raw, learn_raw, observe_raw,
-    reset_raw, SessionHandle,
+    begin_raw, conclude_raw, free_session, free_string, into_raw, invitation_from_link_raw, learn_raw,
+    not_covered_by_the_machine_raw, observe_raw, reset_raw, SessionHandle,
 };
