@@ -134,8 +134,8 @@ strong {
 }
 
 .page.sculpted {
-  --sculpture-width: min(48rem, 100vw);
-  padding-bottom: calc(var(--sculpture-width) * 661 / 1180 - 10rem);
+  --sculpture-width: min(40rem, 100vw);
+  padding-bottom: calc(var(--sculpture-width) * 851 / 1060 - 9rem);
   isolation: isolate;
 }
 
@@ -145,7 +145,7 @@ strong {
   left: 0;
   bottom: 0;
   width: var(--sculpture-width);
-  aspect-ratio: 1180 / 661;
+  aspect-ratio: 1060 / 851;
   background: url("backdrop.jpg") left bottom / cover no-repeat;
   z-index: -1;
   pointer-events: none;
