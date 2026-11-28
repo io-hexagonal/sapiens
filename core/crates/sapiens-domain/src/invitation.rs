@@ -30,16 +30,16 @@ pub struct Invitation {
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct InvitationFields {
-    pub version: FormatVersion,
-    pub id: String,
-    pub company: String,
-    pub interviewer: String,
-    pub title: String,
-    pub starts_at: UtcTimestamp,
-    pub minutes: u32,
-    pub policy: Policy,
-    pub level: ObservationLevel,
+struct InvitationFields {
+    version: FormatVersion,
+    id: String,
+    company: String,
+    interviewer: String,
+    title: String,
+    starts_at: UtcTimestamp,
+    minutes: u32,
+    policy: Policy,
+    level: ObservationLevel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,10 +66,6 @@ impl fmt::Display for InvalidInvitation {
 impl Invitation {
     pub fn policy(&self) -> Policy {
         self.policy
-    }
-
-    pub fn level(&self) -> ObservationLevel {
-        self.level
     }
 }
 
@@ -137,7 +133,6 @@ mod tests {
     fn the_invitation_in_the_specification_is_read_and_written_back_field_for_field() {
         let invitation = read(AS_SPECIFIED).unwrap();
         assert_eq!(invitation.policy(), Policy::NotAllowed);
-        assert_eq!(invitation.level(), ObservationLevel::Standard);
         let written = serde_json::to_value(&invitation).unwrap();
         assert_eq!(written, serde_json::from_str::<serde_json::Value>(AS_SPECIFIED).unwrap());
     }
@@ -210,7 +205,7 @@ mod tests {
         }
         assert!(with("policy", &"".into()).is_err());
         assert!(with("policy", &serde_json::Value::Null).is_err());
-        assert_eq!(with("level", &"full".into()).unwrap().level(), ObservationLevel::Full);
+        assert_eq!(serde_json::to_value(with("level", &"full".into()).unwrap()).unwrap()["level"], "full");
         assert!(with("level", &"maximum".into()).is_err());
     }
 }
