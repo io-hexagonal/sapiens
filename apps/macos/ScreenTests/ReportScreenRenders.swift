@@ -10,17 +10,26 @@ final class ReportScreenRenders: XCTestCase {
     }
 
     func testTheReportOfASession() throws {
-        let concluded = try XCTUnwrap(PreviewFixtures.concluded(under: PreviewFixtures.invitation(), isRehearsal: false))
+        let concluded = PreviewFixtures.reportOfASession
         try render(.report(concluded, reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: false), named: "report")
+        try render(.report(PreviewFixtures.reportOfASessionWithNothingFound, reportFile: PreviewFixtures.reportFile, failure: nil,
+                           hasALinkSetAside: false),
+                   named: "report-with-nothing-found")
         try render(.report(concluded, reportFile: nil, failure: PreviewFixtures.reportNotSaved, hasALinkSetAside: true),
                    named: "report-not-saved")
+        try ScreenRendering.render(ReportScreen(concluded: concluded, reportFile: PreviewFixtures.reportFile, failure: nil,
+                                                hasALinkSetAside: true, isShowingTheOtherApps: true),
+                                   named: "report-with-the-other-apps-shown")
     }
 
     func testTheReportOfARehearsal() throws {
-        let underTheInvitation = try XCTUnwrap(PreviewFixtures.concluded(under: PreviewFixtures.invitation(), isRehearsal: true))
-        try render(.rehearsalReport(underTheInvitation, reportFile: PreviewFixtures.reportFile, failure: nil), named: "rehearsal-report")
-        let alone = try XCTUnwrap(PreviewFixtures.concluded(under: nil, isRehearsal: true))
-        try render(.rehearsalReport(alone, reportFile: PreviewFixtures.reportFile, failure: nil), named: "rehearsal-report-with-no-invitation")
+        try render(.rehearsalReport(PreviewFixtures.reportOfARehearsal, reportFile: PreviewFixtures.rehearsalFile, failure: nil),
+                   named: "rehearsal-report")
+        try render(.rehearsalReport(PreviewFixtures.reportOfARehearsalWithNoInvitation, reportFile: PreviewFixtures.rehearsalFile,
+                                    failure: nil),
+                   named: "rehearsal-report-with-no-invitation")
+        try render(.rehearsalReport(PreviewFixtures.reportOfARehearsal, reportFile: nil, failure: PreviewFixtures.reportNotSaved),
+                   named: "rehearsal-report-not-saved")
     }
 
     func testRemoval() throws {

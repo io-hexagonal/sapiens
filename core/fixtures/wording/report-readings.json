@@ -1,0 +1,768 @@
+{
+  "readAt": {
+    "locale": "en-GB",
+    "timeZone": "UTC"
+  },
+  "readings": [
+    {
+      "scenario": "policy-ai-allowed-hidden-assistant",
+      "report": {
+        "apps": [
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Editor",
+            "secondsByUsage": [
+              {
+                "label": "In active use",
+                "seconds": 30,
+                "usage": "activeUse"
+              }
+            ],
+            "usageAtTheEnd": "activeUse",
+            "usageAtTheEndLabel": "In active use"
+          },
+          {
+            "finding": {
+              "evidence": [
+                {
+                  "measure": null,
+                  "seen": "Contacted listed AI services",
+                  "services": [
+                    "Deepgram",
+                    "OpenAI"
+                  ]
+                },
+                {
+                  "measure": "60",
+                  "seen": "Opened connections to listed AI services",
+                  "services": []
+                },
+                {
+                  "measure": "30s",
+                  "seen": "Had windows that screen capture cannot see",
+                  "services": []
+                },
+                {
+                  "measure": null,
+                  "seen": "Had no window of its own on screen that screen capture can see",
+                  "services": []
+                },
+                {
+                  "measure": "30s",
+                  "seen": "Used the microphone, and contacted a speech-to-text service",
+                  "services": []
+                },
+                {
+                  "measure": null,
+                  "seen": "Contacted listed speech-to-text services",
+                  "services": [
+                    "Deepgram"
+                  ]
+                },
+                {
+                  "measure": null,
+                  "seen": "Not signed by any developer",
+                  "services": []
+                },
+                {
+                  "measure": null,
+                  "seen": "Ran from outside the usual app folders",
+                  "services": []
+                }
+              ],
+              "isWithinPolicy": false,
+              "label": "Likely hidden AI assistant",
+              "level": "hiddenAssistant"
+            },
+            "microphoneSeconds": 30,
+            "name": "Helper",
+            "secondsByUsage": [
+              {
+                "label": "In passive use",
+                "seconds": 30,
+                "usage": "passiveUse"
+              }
+            ],
+            "usageAtTheEnd": "passiveUse",
+            "usageAtTheEndLabel": "In passive use"
+          },
+          {
+            "finding": null,
+            "microphoneSeconds": 30,
+            "name": "Meeting",
+            "secondsByUsage": [
+              {
+                "label": "In passive use",
+                "seconds": 30,
+                "usage": "passiveUse"
+              }
+            ],
+            "usageAtTheEnd": "passiveUse",
+            "usageAtTheEndLabel": "In passive use"
+          }
+        ],
+        "invitation": {
+          "company": "Northwind",
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+          "interviewer": "Dana Okafor",
+          "level": "standard",
+          "logo": null,
+          "minutes": 45,
+          "policy": "allowed",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "title": "Senior engineer interview",
+          "version": 1
+        },
+        "notCovered": [],
+        "session": {
+          "endedAt": "2026-12-04T10:45:00Z",
+          "endedBy": "schedule",
+          "isRehearsal": false,
+          "secondsCovered": 30,
+          "startedAt": "2026-12-04T10:02:11Z"
+        },
+        "timeline": [
+          {
+            "app": "Editor",
+            "fromSecond": 0,
+            "toSecond": 30
+          }
+        ],
+        "version": 1
+      },
+      "reading": {
+        "title": "Senior engineer interview",
+        "summary": "Northwind. Friday, 4 December 2026. AI tools are allowed.",
+        "coverage": "10:02 to 10:45 (UTC). 30s observed. It ended on schedule.",
+        "hasNoFindings": false,
+        "appsWithAFinding": [
+          {
+            "name": "Helper",
+            "use": "In passive use for 30s. Used the microphone for 30s. In passive use when the session ended"
+          }
+        ],
+        "appsWithNothingFound": [
+          {
+            "name": "Editor",
+            "use": "In active use for 30s. In active use when the session ended"
+          },
+          {
+            "name": "Meeting",
+            "use": "In passive use for 30s. Used the microphone for 30s. In passive use when the session ended"
+          }
+        ],
+        "focusLanes": [
+          {
+            "app": "Editor",
+            "timeInFront": "30s",
+            "inWords": "Editor was in front from 0:00 to 0:30.",
+            "stretches": [
+              {
+                "startShare": 0,
+                "widthShare": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "split-across-programs",
+      "report": {
+        "apps": [
+          {
+            "finding": {
+              "evidence": [
+                {
+                  "measure": null,
+                  "seen": "Contacted listed AI services",
+                  "services": [
+                    "OpenAI"
+                  ]
+                },
+                {
+                  "measure": "15",
+                  "seen": "Opened connections to listed AI services",
+                  "services": []
+                },
+                {
+                  "measure": null,
+                  "seen": "Had no window of its own on screen that screen capture can see",
+                  "services": []
+                },
+                {
+                  "measure": "15s",
+                  "seen": "Was started by Overlay, which had windows that screen capture cannot see",
+                  "services": []
+                }
+              ],
+              "isWithinPolicy": false,
+              "label": "Likely hidden AI assistant",
+              "level": "hiddenAssistant"
+            },
+            "microphoneSeconds": 0,
+            "name": "engine",
+            "secondsByUsage": [
+              {
+                "label": "Background activity",
+                "seconds": 15,
+                "usage": "background"
+              }
+            ],
+            "usageAtTheEnd": "background",
+            "usageAtTheEndLabel": "Background activity"
+          },
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Editor",
+            "secondsByUsage": [
+              {
+                "label": "Idle",
+                "seconds": 15,
+                "usage": "idle"
+              }
+            ],
+            "usageAtTheEnd": "idle",
+            "usageAtTheEndLabel": "Idle"
+          },
+          {
+            "finding": {
+              "evidence": [
+                {
+                  "measure": "15s",
+                  "seen": "Had windows that screen capture cannot see",
+                  "services": []
+                },
+                {
+                  "measure": null,
+                  "seen": "Started engine, which contacted listed AI services",
+                  "services": [
+                    "OpenAI"
+                  ]
+                }
+              ],
+              "isWithinPolicy": false,
+              "label": "Likely hidden AI assistant",
+              "level": "hiddenAssistant"
+            },
+            "microphoneSeconds": 0,
+            "name": "Overlay",
+            "secondsByUsage": [
+              {
+                "label": "Idle",
+                "seconds": 15,
+                "usage": "idle"
+              }
+            ],
+            "usageAtTheEnd": "idle",
+            "usageAtTheEndLabel": "Idle"
+          }
+        ],
+        "invitation": null,
+        "notCovered": [],
+        "session": {
+          "endedAt": "2026-12-04T10:45:00Z",
+          "endedBy": "schedule",
+          "isRehearsal": true,
+          "secondsCovered": 15,
+          "startedAt": "2026-12-04T10:00:00Z"
+        },
+        "timeline": [],
+        "version": 1
+      },
+      "reading": {
+        "title": "A session with no invitation",
+        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
+        "coverage": "10:00 to 10:45 (UTC). 15s observed. It ended on schedule.",
+        "hasNoFindings": false,
+        "appsWithAFinding": [
+          {
+            "name": "engine",
+            "use": "Background activity for 15s. Background activity when the session ended"
+          },
+          {
+            "name": "Overlay",
+            "use": "Idle for 15s. Idle when the session ended"
+          }
+        ],
+        "appsWithNothingFound": [
+          {
+            "name": "Editor",
+            "use": "Idle for 15s. Idle when the session ended"
+          }
+        ],
+        "focusLanes": []
+      }
+    },
+    {
+      "scenario": "unsigned-program-hides-and-listens",
+      "report": {
+        "apps": [
+          {
+            "finding": {
+              "evidence": [
+                {
+                  "measure": "1m 00s",
+                  "seen": "Had windows that screen capture cannot see",
+                  "services": []
+                },
+                {
+                  "measure": "1m 00s",
+                  "seen": "Used the microphone",
+                  "services": []
+                },
+                {
+                  "measure": null,
+                  "seen": "No listed AI service was seen; it may use one that is not listed or a model on this computer, or have nothing to do with AI",
+                  "services": []
+                },
+                {
+                  "measure": "60",
+                  "seen": "Made connections to bare addresses, which have no name to check against the list",
+                  "services": []
+                },
+                {
+                  "measure": null,
+                  "seen": "Not signed by any developer",
+                  "services": []
+                }
+              ],
+              "isWithinPolicy": false,
+              "label": "Worth a closer look",
+              "level": "suspected"
+            },
+            "microphoneSeconds": 60,
+            "name": "Helper",
+            "secondsByUsage": [
+              {
+                "label": "In passive use",
+                "seconds": 60,
+                "usage": "passiveUse"
+              }
+            ],
+            "usageAtTheEnd": "passiveUse",
+            "usageAtTheEndLabel": "In passive use"
+          },
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Editor",
+            "secondsByUsage": [
+              {
+                "label": "Idle",
+                "seconds": 60,
+                "usage": "idle"
+              }
+            ],
+            "usageAtTheEnd": "idle",
+            "usageAtTheEndLabel": "Idle"
+          }
+        ],
+        "invitation": null,
+        "notCovered": [],
+        "session": {
+          "endedAt": "2026-12-04T10:45:00Z",
+          "endedBy": "schedule",
+          "isRehearsal": true,
+          "secondsCovered": 60,
+          "startedAt": "2026-12-04T10:00:00Z"
+        },
+        "timeline": [],
+        "version": 1
+      },
+      "reading": {
+        "title": "A session with no invitation",
+        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
+        "coverage": "10:00 to 10:45 (UTC). 1m 00s observed. It ended on schedule.",
+        "hasNoFindings": false,
+        "appsWithAFinding": [
+          {
+            "name": "Helper",
+            "use": "In passive use for 1m 00s. Used the microphone for 1m 00s. In passive use when the session ended"
+          }
+        ],
+        "appsWithNothingFound": [
+          {
+            "name": "Editor",
+            "use": "Idle for 1m 00s. Idle when the session ended"
+          }
+        ],
+        "focusLanes": []
+      }
+    },
+    {
+      "scenario": "one-second-hidden-window",
+      "report": {
+        "apps": [
+          {
+            "finding": {
+              "evidence": [
+                {
+                  "measure": null,
+                  "seen": "Contacted listed AI services",
+                  "services": [
+                    "OpenAI"
+                  ]
+                },
+                {
+                  "measure": "5",
+                  "seen": "Opened connections to listed AI services",
+                  "services": []
+                },
+                {
+                  "measure": "1s",
+                  "seen": "Had windows that screen capture cannot see",
+                  "services": []
+                },
+                {
+                  "measure": "2h 00m before the end",
+                  "seen": "Windows that screen capture cannot see were last on screen",
+                  "services": []
+                }
+              ],
+              "isWithinPolicy": false,
+              "label": "Uses AI services",
+              "level": "aiUse"
+            },
+            "microphoneSeconds": 0,
+            "name": "Browser",
+            "secondsByUsage": [
+              {
+                "label": "In active use",
+                "seconds": 7206,
+                "usage": "activeUse"
+              }
+            ],
+            "usageAtTheEnd": "activeUse",
+            "usageAtTheEndLabel": "In active use"
+          }
+        ],
+        "invitation": null,
+        "notCovered": [],
+        "session": {
+          "endedAt": "2026-12-04T10:45:00Z",
+          "endedBy": "schedule",
+          "isRehearsal": true,
+          "secondsCovered": 7206,
+          "startedAt": "2026-12-04T10:00:00Z"
+        },
+        "timeline": [
+          {
+            "app": "Browser",
+            "fromSecond": 0,
+            "toSecond": 5
+          },
+          {
+            "app": "Browser",
+            "fromSecond": 6,
+            "toSecond": 7206
+          }
+        ],
+        "version": 1
+      },
+      "reading": {
+        "title": "A session with no invitation",
+        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
+        "coverage": "10:00 to 10:45 (UTC). 2h 00m observed. It ended on schedule.",
+        "hasNoFindings": false,
+        "appsWithAFinding": [
+          {
+            "name": "Browser",
+            "use": "In active use for 2h 00m. In active use when the session ended"
+          }
+        ],
+        "appsWithNothingFound": [],
+        "focusLanes": [
+          {
+            "app": "Browser",
+            "timeInFront": "2h 00m",
+            "inWords": "Browser was in front from 0:00 to 0:05, and from 0:06 to 2:00:06.",
+            "stretches": [
+              {
+                "startShare": 0,
+                "widthShare": 0.0006938662225922842
+              },
+              {
+                "startShare": 0.0008326394671107411,
+                "widthShare": 0.9991673605328892
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "timeline-merges-consecutive-seconds",
+      "report": {
+        "apps": [
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Meeting",
+            "secondsByUsage": [
+              {
+                "label": "In active use",
+                "seconds": 75,
+                "usage": "activeUse"
+              }
+            ],
+            "usageAtTheEnd": "activeUse",
+            "usageAtTheEndLabel": "In active use"
+          },
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Editor",
+            "secondsByUsage": [
+              {
+                "label": "In active use",
+                "seconds": 55,
+                "usage": "activeUse"
+              },
+              {
+                "label": "Idle",
+                "seconds": 20,
+                "usage": "idle"
+              }
+            ],
+            "usageAtTheEnd": "activeUse",
+            "usageAtTheEndLabel": "In active use"
+          }
+        ],
+        "invitation": {
+          "company": "Northwind",
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+          "interviewer": "Dana Okafor",
+          "level": "standard",
+          "logo": null,
+          "minutes": 45,
+          "policy": "notAllowed",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "title": "Senior engineer interview",
+          "version": 1
+        },
+        "notCovered": [],
+        "session": {
+          "endedAt": "2026-12-04T10:45:00Z",
+          "endedBy": "schedule",
+          "isRehearsal": false,
+          "secondsCovered": 75,
+          "startedAt": "2026-12-04T10:02:11Z"
+        },
+        "timeline": [
+          {
+            "app": "Meeting",
+            "fromSecond": 0,
+            "toSecond": 20
+          },
+          {
+            "app": "Editor",
+            "fromSecond": 20,
+            "toSecond": 50
+          },
+          {
+            "app": "Editor",
+            "fromSecond": 60,
+            "toSecond": 75
+          }
+        ],
+        "version": 1
+      },
+      "reading": {
+        "title": "Senior engineer interview",
+        "summary": "Northwind. Friday, 4 December 2026. AI tools are not allowed.",
+        "coverage": "10:02 to 10:45 (UTC). 1m 15s observed. It ended on schedule.",
+        "hasNoFindings": true,
+        "appsWithAFinding": [],
+        "appsWithNothingFound": [
+          {
+            "name": "Meeting",
+            "use": "In active use for 1m 15s. In active use when the session ended"
+          },
+          {
+            "name": "Editor",
+            "use": "In active use for 55s. Idle for 20s. In active use when the session ended"
+          }
+        ],
+        "focusLanes": [
+          {
+            "app": "Meeting",
+            "timeInFront": "20s",
+            "inWords": "Meeting was in front from 0:00 to 0:20.",
+            "stretches": [
+              {
+                "startShare": 0,
+                "widthShare": 0.26666666666666666
+              }
+            ]
+          },
+          {
+            "app": "Editor",
+            "timeInFront": "45s",
+            "inWords": "Editor was in front from 0:20 to 0:50, and from 1:00 to 1:15.",
+            "stretches": [
+              {
+                "startShare": 0.26666666666666666,
+                "widthShare": 0.4
+              },
+              {
+                "startShare": 0.8,
+                "widthShare": 0.2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "session-ended-by-the-candidate",
+      "report": {
+        "apps": [
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Editor",
+            "secondsByUsage": [
+              {
+                "label": "In active use",
+                "seconds": 20,
+                "usage": "activeUse"
+              }
+            ],
+            "usageAtTheEnd": "activeUse",
+            "usageAtTheEndLabel": "In active use"
+          },
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Meeting",
+            "secondsByUsage": [
+              {
+                "label": "Idle",
+                "seconds": 20,
+                "usage": "idle"
+              }
+            ],
+            "usageAtTheEnd": "idle",
+            "usageAtTheEndLabel": "Idle"
+          }
+        ],
+        "invitation": {
+          "company": "Northwind",
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+          "interviewer": "Dana Okafor",
+          "level": "standard",
+          "logo": null,
+          "minutes": 45,
+          "policy": "notAllowed",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "title": "Senior engineer interview",
+          "version": 1
+        },
+        "notCovered": [],
+        "session": {
+          "endedAt": "2026-12-04T10:02:31Z",
+          "endedBy": "candidate",
+          "isRehearsal": false,
+          "secondsCovered": 20,
+          "startedAt": "2026-12-04T10:02:11Z"
+        },
+        "timeline": [
+          {
+            "app": "Editor",
+            "fromSecond": 0,
+            "toSecond": 20
+          }
+        ],
+        "version": 1
+      },
+      "reading": {
+        "title": "Senior engineer interview",
+        "summary": "Northwind. Friday, 4 December 2026. AI tools are not allowed.",
+        "coverage": "10:02 to 10:02 (UTC). 20s observed. The candidate ended it.",
+        "hasNoFindings": true,
+        "appsWithAFinding": [],
+        "appsWithNothingFound": [
+          {
+            "name": "Editor",
+            "use": "In active use for 20s. In active use when the session ended"
+          },
+          {
+            "name": "Meeting",
+            "use": "Idle for 20s. Idle when the session ended"
+          }
+        ],
+        "focusLanes": [
+          {
+            "app": "Editor",
+            "timeInFront": "20s",
+            "inWords": "Editor was in front from 0:00 to 0:20.",
+            "stretches": [
+              {
+                "startShare": 0,
+                "widthShare": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "blind-spots-are-reported",
+      "report": {
+        "apps": [
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Editor",
+            "secondsByUsage": [
+              {
+                "label": "Idle",
+                "seconds": 5,
+                "usage": "idle"
+              }
+            ],
+            "usageAtTheEnd": "idle",
+            "usageAtTheEndLabel": "Idle"
+          }
+        ],
+        "invitation": null,
+        "notCovered": [
+          {
+            "detail": "Not observed at the Standard level.",
+            "what": "Network connections"
+          },
+          {
+            "detail": "Connected throughout. What it showed is not known.",
+            "what": "A second display"
+          }
+        ],
+        "session": {
+          "endedAt": "2026-12-04T10:45:00Z",
+          "endedBy": "schedule",
+          "isRehearsal": true,
+          "secondsCovered": 5,
+          "startedAt": "2026-12-04T10:00:00Z"
+        },
+        "timeline": [],
+        "version": 1
+      },
+      "reading": {
+        "title": "A session with no invitation",
+        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
+        "coverage": "10:00 to 10:45 (UTC). 5s observed. It ended on schedule.",
+        "hasNoFindings": true,
+        "appsWithAFinding": [],
+        "appsWithNothingFound": [
+          {
+            "name": "Editor",
+            "use": "Idle for 5s. Idle when the session ended"
+          }
+        ],
+        "focusLanes": []
+      }
+    }
+  ]
+}

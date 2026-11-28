@@ -4,6 +4,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::invitation::Invitation;
+use crate::observation_level::ObservationLevel;
 use crate::required_nullable::required_nullable;
 use crate::utc_timestamp::UtcTimestamp;
 
@@ -53,6 +54,10 @@ impl SessionOpening {
     pub fn is_rehearsal(&self) -> bool {
         self.is_rehearsal
     }
+
+    pub fn level(&self) -> ObservationLevel {
+        self.invitation.as_ref().map_or(ObservationLevel::Standard, Invitation::level)
+    }
 }
 
 impl TryFrom<SessionOpeningFields> for SessionOpening {
@@ -94,6 +99,14 @@ mod tests {
         let alone = read("null", true).unwrap();
         assert!(alone.is_rehearsal());
         assert_eq!(alone.invitation(), None);
+    }
+
+    #[test]
+    fn a_session_is_observed_at_its_invitations_level_and_a_rehearsal_with_none_at_the_standard_level() {
+        assert_eq!(read(INVITATION, false).unwrap().level(), ObservationLevel::Standard);
+        let full = INVITATION.replace("\"level\": \"standard\"", "\"level\": \"full\"");
+        assert_eq!(read(&full, true).unwrap().level(), ObservationLevel::Full);
+        assert_eq!(read("null", true).unwrap().level(), ObservationLevel::Standard);
     }
 
     #[test]

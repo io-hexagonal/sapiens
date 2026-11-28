@@ -17,17 +17,14 @@ import {
   useOverTheSessionInWords,
 } from "../assets/report-summary.js";
 import { sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession } from "./samples.js";
+import { sharedWordingFixture } from "./shared-fixtures.js";
 
 const IN_LONDON = { locale: "en-GB", timeZone: "Europe/London" };
 
-test("a duration is said in hours, minutes and seconds, leaving out leading zeros", () => {
-  assert.equal(durationInWords(0), "0s");
-  assert.equal(durationInWords(59), "59s");
-  assert.equal(durationInWords(60), "1m 00s");
-  assert.equal(durationInWords(1690), "28m 10s");
-  assert.equal(durationInWords(3599), "59m 59s");
-  assert.equal(durationInWords(3600), "1h 00m 00s");
-  assert.equal(durationInWords(3725), "1h 02m 05s");
+test("a duration is written as the core writes it, in the words shared with the app", () => {
+  for (const { seconds, inWords } of sharedWordingFixture("durations.json").durations) {
+    assert.equal(durationInWords(seconds), inWords, `${seconds} seconds`);
+  }
 });
 
 test("a moment in the session is written as minutes and seconds from its start", () => {

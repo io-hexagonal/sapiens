@@ -264,6 +264,26 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
 }
 
 #[test]
+fn every_report_read_in_the_wording_shared_with_the_site_and_the_app_is_the_one_its_scenario_gives_today() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("../../../fixtures/wording/report-readings.json")).unwrap();
+    let readings = fixture["readings"].as_array().unwrap();
+    assert!(!readings.is_empty(), "the readings are missing");
+    let scenarios = scenarios();
+    for reading in readings {
+        let name = reading["scenario"].as_str().unwrap();
+        let scenario = scenarios.iter().find(|scenario| scenario.name == name);
+        let scenario = scenario.unwrap_or_else(|| panic!("there is no scenario named {name}"));
+        let written = through_the_c_interface_keeping_the_report_as_written(scenario).report_as_the_core_wrote_it;
+        let today: serde_json::Value = serde_json::from_str(&written).unwrap();
+        assert_eq!(
+            reading["report"], today,
+            "{name}: the report read is stale; the core writes it today as\n{written}"
+        );
+    }
+}
+
+#[test]
 fn a_session_cannot_be_concluded_through_the_c_interface_before_it_is_begun_or_twice() {
     let scenario = scenarios().into_iter().find(|scenario| scenario.name == "ai-in-the-open").unwrap();
     let closing = serde_json::to_value(&scenario.closing).unwrap();

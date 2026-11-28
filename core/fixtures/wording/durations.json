@@ -1,0 +1,17 @@
+{
+  "durations": [
+    { "seconds": 0, "inWords": "0s" },
+    { "seconds": 8, "inWords": "8s" },
+    { "seconds": 59, "inWords": "59s" },
+    { "seconds": 60, "inWords": "1m 00s" },
+    { "seconds": 65, "inWords": "1m 05s" },
+    { "seconds": 750, "inWords": "12m 30s" },
+    { "seconds": 1690, "inWords": "28m 10s" },
+    { "seconds": 3599, "inWords": "59m 59s" },
+    { "seconds": 3600, "inWords": "1h 00m" },
+    { "seconds": 3659, "inWords": "1h 00m" },
+    { "seconds": 3725, "inWords": "1h 02m" },
+    { "seconds": 3900, "inWords": "1h 05m" },
+    { "seconds": 36000, "inWords": "10h 00m" }
+  ]
+}

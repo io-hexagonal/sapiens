@@ -16,6 +16,7 @@ mod usage;
 use std::collections::BTreeMap;
 
 use crate::evidence::{AiFinding, AppEvidence, EvidenceThisSecond, Usage, UsageSeconds};
+use crate::observation_level::ObservationLevel;
 use crate::origin::Origin;
 use crate::snapshot::{Environment, SecondSnapshot};
 
@@ -41,6 +42,10 @@ pub struct EvidenceJudge {
 impl EvidenceJudge {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn at(level: ObservationLevel) -> Self {
+        EvidenceJudge { blind_spots: BlindSpots::at(level), ..Self::default() }
     }
 
     pub fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {

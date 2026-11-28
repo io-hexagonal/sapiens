@@ -61,6 +61,22 @@ fn the_report_is_made_under_the_invitation_the_session_began_with() {
 }
 
 #[test]
+fn a_session_at_the_standard_level_says_live_and_in_its_report_that_the_level_leaves_the_network_out() {
+    let mut session = JudgeSession::new();
+    session.begin(invited_under("notAllowed"));
+    let unseen = SecondSnapshot { is_network_visible: false, ..a_window_of("Editor") };
+    let live = session.observe(&unseen, &Environment::with_nothing_out_of_view());
+    observe(&mut session, 29, &unseen);
+    let report = session.conclude(on_schedule()).unwrap();
+    for spot in [&live.not_covered[0], &report.not_covered[0]] {
+        assert_eq!(
+            (spot.what.as_str(), spot.detail.as_str()),
+            ("Network connections", "Not observed at the Standard level.")
+        );
+    }
+}
+
+#[test]
 fn a_concluded_session_is_over_and_nothing_of_it_is_kept() {
     let mut session = JudgeSession::new();
     session.begin(invited_under("notAllowed"));
