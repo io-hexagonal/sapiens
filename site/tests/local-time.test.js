@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sessionTimeInWords } from "../assets/local-time.js";
+import { monthInWords, sessionTimeInWords, weekdayName } from "../assets/local-time.js";
 
 function inWords(startsAt, minutes, timeZone) {
   return sessionTimeInWords(startsAt, minutes, { locale: "en-GB", timeZone });
@@ -17,4 +17,14 @@ test("a session is said in the reader's own time zone", () => {
 
 test("a session that starts on another day where the reader is shows that day", () => {
   assert.match(inWords("2026-12-04T02:00:00Z", 30, "America/Los_Angeles"), /^Thursday,? 3 December 2026, 18:00 to 18:30 /);
+});
+
+test("a month is said with its year", () => {
+  assert.equal(monthInWords(new Date("2026-12-04T12:00:00Z"), { locale: "en-GB", timeZone: "UTC" }), "December 2026");
+});
+
+test("a weekday is named in full or in short", () => {
+  const friday = new Date("2026-12-04T12:00:00Z");
+  assert.equal(weekdayName(friday, "long", { locale: "en-GB", timeZone: "UTC" }), "Friday");
+  assert.equal(weekdayName(friday, "short", { locale: "en-GB", timeZone: "UTC" }), "Fri");
 });

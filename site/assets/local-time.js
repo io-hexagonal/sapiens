@@ -5,6 +5,14 @@ export function dayInWords(moment, { locale, timeZone } = {}) {
   return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone }).format(moment);
 }
 
+export function monthInWords(moment, { locale, timeZone } = {}) {
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone }).format(moment);
+}
+
+export function weekdayName(moment, length, { locale, timeZone } = {}) {
+  return new Intl.DateTimeFormat(locale, { weekday: length, timeZone }).format(moment);
+}
+
 export function clockTime(moment, { locale, timeZone } = {}) {
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone }).format(moment);
 }
