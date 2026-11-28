@@ -5,21 +5,21 @@ final class MenuBarGlyphStateTests: XCTestCase {
     private let network = BlindSpot(what: "Network connections", detail: "Not observed at the Standard level.")
     private let display = BlindSpot(what: "A second display", detail: "Connected. What it shows cannot be known.")
 
+    private func glyph(firstSecond: [BlindSpot]?, now: [BlindSpot], isSessionRunning: Bool = true) -> MenuBarGlyphState {
+        MenuBarGlyphState(live: LiveEvidence(notCovered: now, notCoveredInTheFirstSecond: firstSecond), isSessionRunning: isSessionRunning)
+    }
+
     func testWithNoSessionTheGlyphIsIdle() {
-        XCTAssertEqual(MenuBarGlyphState(notCoveredInTheFirstSecond: [], notCoveredNow: [display], isSessionRunning: false), .noSession)
+        XCTAssertEqual(glyph(firstSecond: [], now: [display], isSessionRunning: false), .noSession)
     }
 
     func testWhatWasNotCoveredFromTheFirstSecondDoesNotNeedTheCandidate() {
-        let state = MenuBarGlyphState(notCoveredInTheFirstSecond: [network],
-                                      notCoveredNow: [BlindSpot(what: "Network connections", detail: "Changed detail.")],
-                                      isSessionRunning: true)
-        XCTAssertEqual(state, .sessionRunning)
-        XCTAssertEqual(MenuBarGlyphState(notCoveredInTheFirstSecond: nil, notCoveredNow: [network], isSessionRunning: true),
-                       .sessionRunning, "before the first second is known, nothing is new")
+        XCTAssertEqual(glyph(firstSecond: [network], now: [BlindSpot(what: "Network connections", detail: "Changed detail.")]),
+                       .sessionRunning)
+        XCTAssertEqual(glyph(firstSecond: nil, now: [network]), .sessionRunning, "before the first second is known, nothing is new")
     }
 
     func testADisplayPluggedInAfterTheFirstSecondNeedsTheCandidate() {
-        XCTAssertEqual(MenuBarGlyphState(notCoveredInTheFirstSecond: [network], notCoveredNow: [network, display], isSessionRunning: true),
-                       .needsYou)
+        XCTAssertEqual(glyph(firstSecond: [network], now: [network, display]), .needsYou)
     }
 }

@@ -13,9 +13,7 @@ struct SapiensApp: App {
     }
 
     private var glyph: MenuBarGlyphState {
-        let evidence = objects.observation.evidence
-        return MenuBarGlyphState(notCoveredInTheFirstSecond: evidence.notCoveredInTheFirstSecond, notCoveredNow: evidence.notCovered,
-                                 isSessionRunning: objects.engine.isSessionRunning)
+        MenuBarGlyphState(live: objects.observation.evidence.live, isSessionRunning: objects.engine.isSessionRunning)
     }
 
     var body: some Scene {

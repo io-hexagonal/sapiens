@@ -30,6 +30,7 @@ final class EvidenceMonitor: Collector {
 
     func start() {
         noteThatTheRulesWereRestarted = nil
+        notCoveredInTheFirstSecond = nil
         processes.reset()
         lastCounters = InputCounters.read()
         timer = Timer.repeating(every: 1) { [weak self] in self?.observeOneSecond() }
@@ -50,6 +51,7 @@ final class EvidenceMonitor: Collector {
             apps = evidence.apps
             notCovered = (noteThatTheRulesWereRestarted.map { [$0] } ?? []) + evidence.notCovered
             appsSeenInsideAnAppBundle = processes.appsSeenInsideAnAppBundle
+            if notCoveredInTheFirstSecond == nil { notCoveredInTheFirstSecond = evidence.notCovered }
         } catch {
             restartTheRulesAndSayWhatWasLost(after: error)
         }

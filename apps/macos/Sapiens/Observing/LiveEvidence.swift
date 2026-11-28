@@ -6,4 +6,9 @@ struct LiveEvidence {
     var notCovered: [BlindSpot] = []
     var appsSeenInsideAnAppBundle: Set<String> = []
     var notCoveredInTheFirstSecond: [BlindSpot]?
+
+    var notCoveredSinceTheFirstSecond: [BlindSpot] {
+        let notCoveredFromTheStart = Set((notCoveredInTheFirstSecond ?? notCovered).map(\.what))
+        return notCovered.filter { !notCoveredFromTheStart.contains($0.what) }
+    }
 }
