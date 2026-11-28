@@ -30,6 +30,8 @@ While a session runs, the evidence rules keep their history **in memory only**. 
 | Under an invitation | `~/Library/Application Support/Sapiens/Reports/<title> <date>.sapiens.json` |
 | A rehearsal | `~/Library/Application Support/Sapiens/Rehearsals/<title> <date>.sapiens.json` |
 
+When you agree to an invitation in the app, the app keeps that invitation, and nothing else, in `~/Library/Application Support/Sapiens/Held invitation.json`, so that quitting, a restart or coming back another day does not ask you to agree again. The file holds the invitation as its link carried it: who is asking, the title, when, for how long, the policy and the level. It is deleted when a session under that invitation ends, when you decline the invitation, and when Sapiens is removed. A rehearsal leaves it in place.
+
 The report holds what [Formats](formats.md#the-report) lists and nothing else: the invitation, when the session ran, what could not be seen, each app with its time in use and any finding with its evidence, and which app had focus when. It is not sent anywhere. You read it first, and you send it to the interviewer yourself. A later session with the same title on the same day replaces the earlier file.
 
 ## What the macOS app also records

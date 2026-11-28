@@ -11,10 +11,10 @@ final class AppObjects {
 
     init() {
         let session = CoreSession()
-        let reports = ReportFiles(directory: ActivityStore.directory)
+        let reports = ReportFiles(directory: ApplicationFolder.url)
         observation = MacObservation(session: session)
         actions = AppActions(reports: reports)
         engine = SessionEngine(session: session, observation: observation, networkCollection: observation.network,
-                               reports: reports, heldInvitation: HeldInvitation())
+                               reports: reports, heldInvitation: HeldInvitation(folder: ApplicationFolder.url))
     }
 }

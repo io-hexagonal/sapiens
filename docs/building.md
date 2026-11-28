@@ -132,3 +132,4 @@ It builds and runs on any system today, because its adapters do not read Windows
 | `~/Library/Application Support/Sapiens/store.json` | The session record, on the Mac where the app runs |
 | `~/Library/Application Support/Sapiens/Reports/` | The report of each session run under an invitation, one `.sapiens.json` file each |
 | `~/Library/Application Support/Sapiens/Rehearsals/` | The report of each rehearsal |
+| `~/Library/Application Support/Sapiens/Held invitation.json` | The invitation the candidate agreed to, until its session ends or it is declined |

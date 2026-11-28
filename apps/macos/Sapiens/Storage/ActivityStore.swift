@@ -11,11 +11,8 @@ final class ActivityStore {
     var networkConnections: [NetworkConnection] = []
 
     static let directory: URL = {
-        let files = FileManager.default
-        let base = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = base.appendingPathComponent("Sapiens", isDirectory: true)
-        try? files.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
+        try? FileManager.default.createDirectory(at: ApplicationFolder.url, withIntermediateDirectories: true)
+        return ApplicationFolder.url
     }()
 
     private static let secondsBetweenAutosaves: TimeInterval = 15

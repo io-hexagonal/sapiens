@@ -242,7 +242,7 @@ The intended direction of use between these folders:
 | `Observing` | `System`, `Core`, `Storage`, `Support` |
 | `Core` | nothing else in the app |
 | `System` | `Core` (for the types it fills in), `Support` |
-| `Storage` | `Support` |
+| `Storage` | `Core` types (the invitation it holds), `Support` |
 
 ### How the Mac is read
 

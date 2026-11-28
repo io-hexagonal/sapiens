@@ -49,7 +49,7 @@ final class SessionEngineTests: XCTestCase {
         observation = ObservationThatAnswersEveryOriginAsInstalled()
         networkCollection = CollectorThatCountsItsStarts()
         return SessionEngine(session: session, observation: observation, networkCollection: networkCollection,
-                             reports: ReportFiles(directory: directory), heldInvitation: HeldInvitation(),
+                             reports: ReportFiles(directory: directory), heldInvitation: HeldInvitation(folder: directory),
                              now: { [unowned self] in self.timeNow })
     }
 

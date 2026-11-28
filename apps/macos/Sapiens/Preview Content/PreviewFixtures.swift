@@ -63,7 +63,7 @@ enum PreviewFixtures {
 
     static let engine = SessionEngine(session: CoreSession(), observation: ObservationThatObservesNothing(),
                                       networkCollection: CollectorThatCollectsNothing(), reports: reports,
-                                      heldInvitation: HeldInvitation())
+                                      heldInvitation: HeldInvitation(folder: reports.directory))
 
     private static func decoded<Value: Decodable>(_ type: Value.Type, from path: String) -> Value {
         do {

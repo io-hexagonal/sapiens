@@ -2,11 +2,25 @@
 import Foundation
 
 struct HeldInvitation {
-    func read() -> Invitation? {
-        nil
+    private static let fileName = "Held invitation.json"
+
+    let folder: URL
+
+    private var file: URL {
+        folder.appendingPathComponent(Self.fileName, isDirectory: false)
     }
 
-    func hold(_ invitation: Invitation) {}
+    func read() -> Invitation? {
+        guard let held = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(Invitation.self, from: held)
+    }
 
-    func release() {}
+    func hold(_ invitation: Invitation) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(invitation).write(to: file, options: .atomic)
+    }
+
+    func release() {
+        try? FileManager.default.removeItem(at: file)
+    }
 }
