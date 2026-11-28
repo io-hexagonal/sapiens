@@ -1,0 +1,180 @@
+# Architecture
+
+Sapiens is built as a hexagon: the rules sit in the middle and know nothing about any operating system; everything that touches a machine is an adapter at the edge.
+
+The reason is practical. The rules are the product, and they must give the same verdict for the same behaviour on every system. So they take values in and give values out, and each system contributes only the code that reads it.
+
+## The picture
+
+```mermaid
+flowchart TB
+    subgraph hosts[Hosts]
+        MAC[macOS app<br/><i>Swift</i>]
+        WIN[sapiens-windows<br/>Windows host · <i>composition root</i>]
+    end
+
+    CORE[sapiens-core<br/>the library a foreign host links · <i>composition root</i>]
+
+    subgraph driving[Driving adapter]
+        FFI[sapiens-ffi<br/>JSON over a C interface]
+    end
+
+    subgraph inner[The rules and what surrounds them: no operating system in here]
+        APP[sapiens-application<br/>session · poller]
+        PORTS[sapiens-ports<br/>driving port · driven ports]
+        DOM[sapiens-domain<br/>the rules]
+    end
+
+    subgraph driven[Driven adapters]
+        AW[adapter-windows]
+        AR[adapter-replay<br/><i>tests</i>]
+    end
+
+    MAC -->|links| CORE
+    CORE --> FFI
+    CORE --> APP
+    WIN --> APP
+    WIN --> AW
+    FFI --> PORTS
+    FFI --> DOM
+    APP --> PORTS
+    APP --> DOM
+    PORTS --> DOM
+    AW --> PORTS
+    AW --> DOM
+    AR --> PORTS
+    AR --> DOM
+```
+
+Arrows are dependencies. Everything points inward, and nothing in the middle points out.
+
+A word on "core": in this project it means the Rust library a host links, and by extension the `core/` folder that holds it. The crate named `sapiens-core` is only the thin piece that assembles that library.
+
+## The crates
+
+| Crate | Role | Depends on |
+|---|---|---|
+| `sapiens-domain` | The rules. One second of observations in, a report out. Reads nothing. | nothing of ours |
+| `sapiens-ports` | The two sides of the rules, as traits: what a host may ask (driving) and what the rules need from a machine (driven). | domain |
+| `sapiens-application` | The session that runs the rules, and the poller that fills a snapshot from the driven ports. | domain, ports |
+| `sapiens-ffi` | Driving adapter: a session as JSON over a C interface, for hosts not written in Rust. | domain, ports |
+| `adapter-replay` | Driven adapter: plays a recorded session back through the ports. Used by tests. | domain, ports |
+| `adapter-windows` | Driven adapter: Windows. [At its starting point](porting-to-windows.md). | domain, ports |
+| `sapiens-core` | Composition root for foreign hosts: the static library the macOS app links. | application, ffi |
+| `sapiens-windows` (in `apps/windows`) | Composition root for Windows: wires the Windows adapters to a poller. | application, adapter-windows |
+
+This table is not a convention to remember. It is [a test](../core/crates/sapiens-core/tests/architecture.rs) that reads the dependencies from Cargo and fails when a crate reaches where it may not. [Conventions](conventions.md) says exactly what that test does and does not check.
+
+## Inside the rules
+
+`sapiens-domain` splits the judging by question, one module each:
+
+| Module | Answers |
+|---|---|
+| `judge/sample` | What did each app do this second? |
+| `judge/input` | Where did the user's input go? |
+| `judge/history` | What has each app done all session? |
+| `judge/usage` | How is the app being used? |
+| `judge/reaction` | Does its activity follow the user's input? |
+| `judge/family` | Which apps started which? |
+| `judge/ai` | Does it look like AI tooling, and how sure are we? |
+| `judge/notes` | What could not be seen at all? |
+| `signatures` | Which hosts are AI services, and which names are known tools? |
+
+## The driven ports
+
+What the rules need from a machine. Each is a small trait in [`sapiens-ports/src/driven`](../core/crates/sapiens-ports/src/driven/mod.rs).
+
+| Port | Supplies |
+|---|---|
+| `WindowSource` | Windows on screen, front to back, and windows that hide from capture while off screen |
+| `ProcessSource` | Processor use per app, which app a process belongs to, and where an app comes from |
+| `InputSource` | Running totals of keys, clicks and scrolls |
+| `AudioSource` | Which apps are using the microphone and which are playing audio |
+| `FocusSource` | The process the user is really interacting with |
+| `NetworkFeed` | New connections by app, and whether connections can be observed at all |
+| `EnvironmentSource` | Displays, mirroring, virtual machine, whether keyboard focus can be read |
+
+One rule binds them together: **an app has one name, and every adapter uses it.** Windows, connections, audio and processor use only add up if they land on the same app.
+
+An adapter reads the machine and translates what it finds into the facts a port asks for (this window hides from capture; this program is unsigned). It makes no judgement about what those facts mean. That belongs to the rules.
+
+## Two ways in
+
+A host reaches the rules in one of two ways.
+
+**A host written in Rust** implements the driven ports and hands them to a `Poller`. Each `tick()` reads every port, builds the snapshot and returns the report. This is how the Windows host works.
+
+**A host written in anything else** links `sapiens-core` and speaks JSON through the C functions in [`sapiens_core.h`](../core/crates/sapiens-core/include/sapiens_core.h). It builds the snapshot itself. This is how the macOS app works, from Swift.
+
+```mermaid
+sequenceDiagram
+    participant Host
+    participant Core as sapiens-core
+    loop once a second
+        Host->>Core: observe {"snapshot": …, "context": …}
+        Core-->>Host: {"report": {apps, notes, wantsOrigin}}
+        opt wantsOrigin is not empty
+            Host->>Core: learn {"origins": {"App": …}}
+            Core-->>Host: {"report": …}
+        end
+    end
+```
+
+Properties of the protocol worth knowing:
+
+- **Unknown fields are refused.** A misspelt field name is an error, not a silent "nothing seen".
+- **`learn` does not move time.** Only `observe` adds a second, so asking again never counts anything twice.
+- **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until it is reset. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
+
+And of the C interface:
+
+- **Every reply belongs to the caller**, who releases it with `sapiens_string_free`. The version string is the one exception: it is static and must not be freed.
+- **A null session or request is answered with an error reply**, never a crash. Freeing a null pointer does nothing.
+- **A request is a length and bytes.** It need not end in a zero byte.
+- **One session is used from one thread at a time.**
+
+The field names on the wire are the camelCase names of the types in `sapiens-domain`.
+
+### What the tests hold the two ways to
+
+Every [recorded scenario](scenarios.md) is run through the driven ports and through the C interface, and the two reports must be identical. The macOS app's tests run the same scenarios through its Swift bridge (`CoreSession`).
+
+What they do not cover: the code in the macOS app that reads the Mac and fills the snapshot. That part has no automated test.
+
+## The macOS app
+
+```
+apps/macos/Sapiens/
+  App/        the entry point, and the engine that starts and stops a session
+  Core/       the bridge to the Rust core: the JSON types and the session wrapper
+  System/     readings of the Mac (windows, processes, input, focus, permissions, …)
+  Tracking/   the collectors, and the monitor that asks the core once a second
+  Storage/    the session record and its types
+  Support/    small helpers
+  UI/         SwiftUI views
+```
+
+`Tracking/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the report to the views.
+
+The intended direction of use between these folders:
+
+| Folder | May use |
+|---|---|
+| `UI` | what `App` and `Tracking` publish, and `Storage` for reading |
+| `App` | everything, to wire it together |
+| `Tracking` | `System`, `Core`, `Storage`, `Support` |
+| `Core` | nothing else in the app |
+| `System` | `Core` (for the types it fills in), `Support` |
+| `Storage` | `Support` |
+
+### Where the macOS app does not match this yet
+
+Only the evidence path runs through the core, and the Swift side is not held to the table above by any check. The known gaps, so nobody is surprised by them:
+
+- **Views reach past what they are given.** The Live screen reads idle time, audio state, the camera and the display count directly, and the Screenshots screen triggers a capture.
+- **Some readings of the Mac live in `Tracking/`.** Audio and camera state are read by a collector, and the evidence monitor takes its focus and network inputs from the time-tracking collectors.
+- **Collectors are also what the views observe**, which is what lets views reach through them.
+- **The session record is not behind a port.** The timeline, screenshots, recordings, device and network logs are written straight to the store by the collectors, and the store's collections can be changed by anything. This part predates the core.
+- **The macOS app assembles the snapshot itself**, in Swift, parallel to what the Rust poller does for a Rust host.
+- **The wire format is fixed on the domain's own types.** The domain uses no JSON library, but the attributes that set the field names and refuse unknown fields sit on its types.

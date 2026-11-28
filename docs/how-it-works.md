@@ -1,0 +1,131 @@
+# How it works
+
+Sapiens watches what apps do, not what they are called. This page explains the rules, the numbers in them, and why they are built to be fair.
+
+## One second at a time
+
+Once a second, the host describes what it saw on the machine in a single snapshot, and the rules answer with a verdict for every app.
+
+```mermaid
+flowchart LR
+    M[The machine] -->|read once a second| S[Snapshot<br/>windows, focus, input counts,<br/>processor, connections, audio]
+    S --> R[The rules]
+    R -->|"where does this app come from?"| H[Host]
+    H -->|signature, location, launcher| R
+    R --> V[Report<br/>one verdict per app<br/>+ what could not be seen]
+```
+
+The rules keep the history themselves: the last two minutes second by second, and running totals for the whole session.
+
+## How an app is being used
+
+The first judgement has nothing to do with AI. Looking at the last 60 seconds:
+
+| If, in the last minute… | The app is… |
+|---|---|
+| it had focus and received typing, clicks or scrolling | in active use |
+| it used the microphone, played audio, had focus, or was on top and working | in passive use |
+| it was working with no input and nothing in front | in the background |
+| nothing happened | idle |
+
+"Working" means busy for at least 5 of those 60 seconds (2% of one processor core or more), or opening any new connection.
+
+## Reacting to your input
+
+One privacy flag deserves its own explanation: *reacts to your input*. An app earns it when its activity rises just after you type or click **in a different app**, over and over.
+
+It takes all of the following, measured over the last two minutes:
+
+- at least **15 seconds** that follow input to other apps, and at least 15 that do not, so there is something to compare;
+- at least **4 separate bursts** of input to other apps that the app became active after (within 3 seconds);
+- the app active in at least **half** of the seconds that follow such input;
+- and at least **three times** as often as in the other seconds.
+
+Three things are deliberately left out: seconds in which the app itself had focus, input that went to the app itself, and input whose receiver could not be identified. An editor that is busy while you type into it is not reacting to anything.
+
+The flag says an app *responds* to input. It does not say the app records it.
+
+## The AI finding
+
+The rules weigh three questions about each app, over the whole session.
+
+| Question | Counts as yes when |
+|---|---|
+| **Does it use AI?** | It contacted a [listed AI service](#the-list), or carries the exact name of a known interview assistant or of a program that runs models on the computer. |
+| **Does it keep out of sight?** | It has windows that screen capture cannot see (on screen, or held ready off screen), or it has never shown a window at all. |
+| **Does it follow what is going on?** | It uses the microphone, or reacts to your input as described above. |
+
+```mermaid
+flowchart TD
+    A{Uses AI?} -->|no| F{Hid windows on screen<br/>while listening or reacting,<br/>30 s or more?}
+    F -->|no| N0[No finding]
+    F -->|yes| O{Unsigned, self-signed,<br/>or run from an unusual place?}
+    O -->|no| N1[No finding<br/><i>privacy flags only</i>]
+    O -->|yes| W1[Worth a closer look]
+
+    A -->|yes| B{Windows hidden from capture<br/>on screen for 10 s or more,<br/>within 5 min of the AI use?}
+    B -->|yes| H[Likely hidden AI assistant]
+    B -->|no| C{Hidden windows held<br/>off screen for 10 s or more?}
+    C -->|yes| W2[Worth a closer look]
+    C -->|no| D{Never showed a window,<br/>started by no other app,<br/>and listens or reacts?}
+    D -->|yes| W3[Worth a closer look]
+    D -->|no| U[Uses AI services]
+```
+
+Two apps are judged in the light of each other when **one started the other**: a program that hides a window and the program it launched that talks to a model are one tool in two parts.
+
+## Why the rules are built this way
+
+**Every threshold is a duration.** One odd second never decides anything. A browser that shows a one-pixel hidden window for a second and then behaves normally for two hours ends the session as plain AI use.
+
+**Hiding and AI have to happen together.** A window hidden from capture in the morning and a chat site in the afternoon are two unrelated facts.
+
+**Ordinary software hides and listens too.** Video call apps keep their toolbars out of the recording and use the microphone. Password managers hide their windows. So hiding plus listening, with no AI in sight, is reported only for a program that is also unsigned, self-signed or running from an unusual place. Otherwise it gets privacy flags and nothing more.
+
+**A shared developer is not a connection.** Large vendors sign many unrelated apps. Only launching ties two apps together.
+
+**Unknown is never held against an app.** If the host cannot read who signed a program, the evidence says nothing about its signature.
+
+**Verdicts are not withdrawn, but they are dated.** Going quiet or quitting does not clear a finding. The evidence says how long the behaviour lasted and how long ago it was.
+
+**Nothing is guessed.** While the rules are waiting to learn where an app comes from, they give no AI finding for any app.
+
+Each of these is pinned by a [recorded scenario](scenarios.md) that must keep passing.
+
+## What the rules remember
+
+**Apps are told apart by name.** The host decides what an app is called, and the rules keep one record per name. Two different programs that share a name share a record, so a host that can tell them apart must give them different names.
+
+**The last two minutes are kept second by second; the session is kept as totals.** How long an app hid windows, listened, or reacted is counted for the whole session, which is why a finding outlives the behaviour.
+
+**A quiet app with nothing to keep is forgotten.** An app that shows nothing at all for two minutes, and never did anything that bears on an AI finding, is dropped. If it comes back it is counted afresh, so its time totals start again. An app that hid a window, used the microphone, reacted to input, contacted a listed service or carries a listed name is never dropped during a session.
+
+## The list
+
+The list of AI services is the weaker half of the finding and is kept deliberately narrow. A host is listed when traffic to it means the service itself is in use: its API or its chat site. A vendor's website, documentation or status page is not listed, so reading the docs is not "using AI".
+
+App names are matched whole. An app called "Realm Studio" is not a local model runtime because its name contains the letters of one.
+
+The list lives in one file, [`signatures.rs`](../core/crates/sapiens-domain/src/signatures.rs), and is meant to be kept current by contributors.
+
+## The numbers, in one place
+
+| Rule | Value |
+|---|---|
+| Use is judged over | 60 seconds |
+| History kept second by second | 120 seconds |
+| Busy | 2% of one core or more |
+| Working | 5 busy seconds in the last minute, or any new connection |
+| A window is "usable" from | 40 points on both sides |
+| A floating window is "prominent" from | 100 points on both sides |
+| Hiding counts after | 10 seconds |
+| Listening counts after | 10 seconds |
+| Reacting counts after the flag has shown for | 30 seconds |
+| Hiding while following counts after | 30 seconds |
+| Hiding and AI use are "together" within | 5 minutes. Connections are only seen when they open, so a tool in steady use shows up as an occasional new connection |
+| A reaction needs | 15 seconds of each kind to compare, 4 answered bursts, 50% of following seconds, 3 times the baseline |
+| "Just after" input means within | 3 seconds |
+| Hidden windows are described as past ("most recently … ago") after | 60 seconds |
+| Recent destinations shown per app | 4 |
+
+The source of truth is the code: these are named constants at the top of the files in [`sapiens-domain/src/judge/`](../core/crates/sapiens-domain/src/judge/). If this page and a constant disagree, the constant is right and this page needs fixing.
