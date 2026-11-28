@@ -28,14 +28,7 @@ struct ReportWording {
     }
 
     static let titleOfASessionWithNoInvitation = "A session with no invitation"
-    static let notProofLine = "It is evidence, not proof: it shows what this program did, not what the candidate did with it."
-    static let nothingFound = "Nothing found"
-    static let notCovered = "Not covered"
     private static let noPolicyToCompareWith = "There was no invitation, so there is no policy to compare it with."
-
-    static func otherApps(_ count: Int) -> String {
-        count == 1 ? "1 other app" : "\(count) other apps"
-    }
 
     static func use(of app: AppReport) -> String {
         let timeInEachKindOfUse = app.secondsByUsage

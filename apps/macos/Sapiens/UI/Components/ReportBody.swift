@@ -33,13 +33,13 @@ struct ReportBody: View {
         VStack(alignment: .leading, spacing: 0) {
             Hairline()
             AppRow(name: "Covered", use: wording.coverage(),
-                   status: wording.hasNoFindings ? StatusLabel(kind: .nothingFound, words: ReportWording.nothingFound) : nil) {
+                   status: wording.hasNoFindings ? StatusLabel(kind: .nothingFound, words: EvidenceWording.nothingFound) : nil) {
                 EmptyView()
             }
             ForEach(wording.report.notCovered, id: \.self) { blindSpot in
                 Hairline()
                 AppRow(name: blindSpot.what, use: blindSpot.detail,
-                       status: StatusLabel(kind: .notCovered, words: ReportWording.notCovered))
+                       status: StatusLabel(kind: .notCovered, words: EvidenceWording.notCovered))
             }
             ForEach(wording.appsWithAFinding) { app in
                 if let finding = app.finding {
@@ -54,7 +54,7 @@ struct ReportBody: View {
     private func findingRow(of app: AppReport, finding: SessionFinding) -> some View {
         AppRow(name: app.name, use: ReportWording.use(of: app), isInAReport: true,
                status: StatusLabel(kind: .finding(finding.level), words: finding.label)) {
-            EvidenceLedger(lines: finding.evidence, notProofLine: ReportWording.notProofLine)
+            EvidenceLedger(lines: finding.evidence, notProofLine: EvidenceWording.notProofLine)
             if placesEachFinding, let placement = RehearsalPlacement.of(finding, under: wording.report.invitation) {
                 Text(verbatim: placement)
                     .textStyle(.body)
@@ -85,8 +85,8 @@ struct ReportBody: View {
 
     private var otherApps: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AppRow(name: ReportWording.otherApps(wording.appsWithNothingFound.count),
-                   status: StatusLabel(kind: .nothingFound, words: ReportWording.nothingFound)) {
+            AppRow(name: EvidenceWording.otherApps(wording.appsWithNothingFound.count),
+                   status: StatusLabel(kind: .nothingFound, words: EvidenceWording.nothingFound)) {
                 VStack(alignment: .leading, spacing: Spacing.unit * 2) {
                     Button(isShowingTheOtherApps ? "Hide them" : "Show them") { isShowingTheOtherApps.toggle() }
                         .buttonStyle(.plain)

@@ -51,20 +51,20 @@ struct LiveEvidenceList: View {
         switch row {
         case .finding(let app):
             AppRow(name: app.name, use: app.use, status: StatusLabel(kind: .finding(app.finding.level), words: app.finding.label)) {
-                EvidenceLedger(lines: app.finding.evidence, notProofLine: LiveEvidenceWording.notProofLine)
+                EvidenceLedger(lines: app.finding.evidence, notProofLine: EvidenceWording.notProofLine)
             }
         case .flags(let app):
-            AppRow(name: app.name, use: app.use, status: StatusLabel(kind: .nothingFound, words: LiveEvidenceWording.nothingFound))
+            AppRow(name: app.name, use: app.use, status: StatusLabel(kind: .nothingFound, words: EvidenceWording.nothingFound))
         case .notCovered(let line):
             AppRow(name: line.what, use: line.detail, isNew: line.isNewSinceTheFirstSecond,
-                   status: StatusLabel(kind: .notCovered, words: LiveEvidenceWording.notCovered))
+                   status: StatusLabel(kind: .notCovered, words: EvidenceWording.notCovered))
         case .otherApps:
             otherApps
         }
     }
 
     private var otherApps: some View {
-        AppRow(name: evidence.otherAppsInWords, status: StatusLabel(kind: .nothingFound, words: LiveEvidenceWording.nothingFound)) {
+        AppRow(name: evidence.otherAppsInWords, status: StatusLabel(kind: .nothingFound, words: EvidenceWording.nothingFound)) {
             VStack(alignment: .leading, spacing: Spacing.unit * 2) {
                 Button(isShowingTheOtherApps ? "Hide them" : "Show them") { isShowingTheOtherApps.toggle() }
                     .buttonStyle(.plain)

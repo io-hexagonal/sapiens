@@ -65,7 +65,7 @@ final class WordingFixturesTests: XCTestCase {
 
     func testTheNotProofLineAndTheLabelsOfAQuietAppAndOfWhatWasNotCoveredAreTheWordsTheSiteShows() throws {
         XCTAssertEqual(try JSONDecoder().decode(EvidenceWords.self, from: SharedFixtures.wording("evidence.json")),
-                       EvidenceWords(notProofLine: LiveEvidenceWording.notProofLine, nothingFound: LiveEvidenceWording.nothingFound,
-                                     notCovered: LiveEvidenceWording.notCovered))
+                       EvidenceWords(notProofLine: EvidenceWording.notProofLine, nothingFound: EvidenceWording.nothingFound,
+                                     notCovered: EvidenceWording.notCovered))
     }
 }

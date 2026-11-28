@@ -72,9 +72,4 @@ final class ReportWordingTests: XCTestCase {
             XCTAssertEqual(words(of: reading.report), reading.reading, reading.scenario)
         }
     }
-
-    func testTheAppsLeftOutOfTheListAreCountedInWords() {
-        XCTAssertEqual(ReportWording.otherApps(1), "1 other app")
-        XCTAssertEqual(ReportWording.otherApps(3), "3 other apps")
-    }
 }

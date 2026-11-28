@@ -22,9 +22,6 @@ struct LiveEvidenceWording {
         var id: String { what }
     }
 
-    static let notProofLine = "It is evidence, not proof: it shows what this program did, not what the candidate did with it."
-    static let nothingFound = "Nothing found"
-    static let notCovered = "Not covered"
     static let beforeTheFirstApps = "The first apps appear within a few seconds."
     private static let thatAloneIsNotAFinding = "That alone is not a finding."
 
@@ -56,6 +53,6 @@ struct LiveEvidenceWording {
     }
 
     var otherAppsInWords: String {
-        otherApps.count == 1 ? "1 other app" : "\(otherApps.count) other apps"
+        EvidenceWording.otherApps(otherApps.count)
     }
 }
