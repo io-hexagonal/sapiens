@@ -1,20 +1,3 @@
-# Sapiens: everything written in Rust.
-#
-# The core does not know which operating system it runs on:
-#
-#   core/crates/sapiens-domain       the evidence rules and the AI verdict. Values in, values out.
-#   core/crates/sapiens-ports        what the rules need from the machine (driven) and what a host may ask of them (driving).
-#   core/crates/sapiens-application  the session that runs the rules, and the poller that reads the driven ports once a second.
-#   core/crates/sapiens-ffi          driving adapter: the session as JSON over a C interface, for hosts not written in Rust.
-#   core/crates/sapiens-core         composition root for such hosts: the static library the macOS app links.
-#
-# Around it, one driven adapter per way of reading a machine, and one host per system:
-#
-#   core/crates/adapter-replay       a recorded session played back through the ports, for tests.
-#   core/crates/adapter-windows      Windows. Inception: structure in place, readings not written.
-#   apps/windows                     the Windows host. (The macOS host is the Swift app in apps/macos.)
-#
-# Which crate may depend on which is checked by core/crates/sapiens-core/tests/architecture.rs.
 [workspace]
 resolver = "2"
 members = ["core/crates/*", "apps/windows"]
@@ -50,8 +33,6 @@ must_use_candidate = "allow"
 struct_excessive_bools = "allow"
 missing_panics_doc = "allow"
 
-# The C interface turns a panic in the rules into an error reply, which only works while
-# panics unwind. Say so here, so that nobody switches to "abort" without noticing.
 [profile.dev]
 panic = "unwind"
 

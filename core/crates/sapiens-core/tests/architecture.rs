@@ -95,6 +95,16 @@ fn the_inner_crates_do_not_read_from_the_machine() {
     }
 }
 
+#[test]
+fn panics_unwind_in_both_profiles_so_the_c_interface_can_turn_one_into_an_error_reply() {
+    let manifest = std::fs::read_to_string(workspace_root().join("Cargo.toml")).unwrap();
+    for profile in ["[profile.dev]", "[profile.release]"] {
+        let settings = manifest.split(profile).nth(1).and_then(|after| after.split("\n[").next());
+        let unwinds = settings.is_some_and(|settings| settings.lines().any(|line| line.trim() == "panic = \"unwind\""));
+        assert!(unwinds, "{profile} must say panic = \"unwind\"");
+    }
+}
+
 fn collect_sources(folder: &Path, sources: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
