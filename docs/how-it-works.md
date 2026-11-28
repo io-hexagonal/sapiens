@@ -92,11 +92,11 @@ A measure is a duration, a count, or a list of names. A fact that has no amount 
 
 **Every threshold is a duration.** One odd second never decides anything. A browser that shows a one-pixel hidden window for a second and then behaves normally for two hours ends the session as plain AI use.
 
-**Hiding and AI have to happen together.** A window hidden from capture in the morning and a chat site in the afternoon are two unrelated facts.
+**Hiding and AI have to happen together.** A window hidden from capture in the morning and a chat site in the afternoon are two unrelated facts. "Together" is within 300 seconds, not the same second, because a connection is only seen when it opens: a tool in steady use shows up as an occasional new connection.
 
 **Ordinary software hides and listens too.** Video call apps keep their toolbars out of the recording and use the microphone. Password managers hide their windows. So hiding plus listening, with no AI in sight, is reported only for a program that is also unsigned, self-signed or running from an unusual place. Otherwise it gets privacy flags and nothing more.
 
-**A shared developer is not a connection.** Large vendors sign many unrelated apps. Only launching ties two apps together.
+**A shared developer is not a connection.** Large vendors sign many unrelated apps, so being signed by the same developer is deliberately not treated as a tie. Only one app starting another ties two apps together.
 
 **Unknown is never held against an app.** If the host cannot read who signed a program, the evidence says nothing about its signature.
 

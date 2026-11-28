@@ -95,11 +95,11 @@ What the rules need from a machine. Each is a small trait in [`sapiens-ports/src
 
 | Port | Supplies |
 |---|---|
-| `WindowSource` | Windows on screen, front to back, and windows that hide from capture while off screen |
-| `ProcessSource` | Processor use per app, which app a process belongs to, and where an app comes from |
+| `WindowSource` | Windows on screen, front to back, without the system's own menu bar, dock or taskbar, and windows that hide from capture while off screen |
+| `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from. Reading where an app comes from may be slow the first time |
 | `InputSource` | Running totals of keys, clicks and scrolls |
-| `AudioSource` | Which apps are using the microphone and which are playing audio |
-| `FocusSource` | The process the user is really interacting with |
+| `AudioSource` | Which apps are using the microphone and which are playing audio. On or off only: an adapter must not open the devices |
+| `FocusSource` | The process the user is really interacting with, or nothing while the user is idle |
 | `NetworkFeed` | New connections by app, and whether connections can be observed at all |
 | `EnvironmentSource` | Displays, mirroring, virtual machine, whether keyboard focus can be read |
 
@@ -135,14 +135,19 @@ sequenceDiagram
 
 | C function | Request | Reply |
 |---|---|---|
+| `sapiens_session_new` | none | A session, to pass to the functions below |
 | `sapiens_session_begin` | `{"invitation": Invitation or null, "startedAt": time, "isRehearsal": bool}` | `{"session": …}`, the request as it was accepted |
 | `sapiens_session_observe` | `{"snapshot": SecondSnapshot, "context": SessionContext}` | `{"report": Report}` |
 | `sapiens_session_learn` | `{"origins": {"App name": Provenance}}` | `{"report": Report}` |
 | `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | `{"sessionReport": …}`, [the report](formats.md#the-report) |
 | `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}` |
-| any of them, on failure | | `{"error": "what went wrong"}` |
+| any of the five that take a request, on failure | | `{"error": "what went wrong"}` |
+| `sapiens_session_reset` | a session | None. The session forgets its history and its opening |
+| `sapiens_session_free` | a session | None. The session is released |
+| `sapiens_string_free` | a reply | None. The reply is released |
+| `sapiens_core_version` | none | The version of the rules, as a static string |
 
-A time is UTC in ISO 8601 with a `Z`, as in [the formats](formats.md). Reading an invitation from its link needs no session.
+A request is passed as two arguments, `request_utf8_json` and `request_byte_count`: the JSON as UTF-8 and its length in bytes. A time is UTC in ISO 8601 with a `Z`, as in [the formats](formats.md). Reading an invitation from its link needs no session.
 
 Properties of the protocol worth knowing:
 
@@ -151,16 +156,41 @@ Properties of the protocol worth knowing:
 - **The core does not read a clock.** The host says when the session started and ended; the core counts the seconds it was shown.
 - **`begin` forgets the session before it, and `conclude` ends the session.** A session that is not a rehearsal needs an invitation. Concluding a session that was not begun is an error, and so is concluding while `wantsOrigin` is not empty: the host answers with `learn` and concludes again. After `conclude` the core keeps nothing of the session.
 - **Observing without `begin` still gives verdicts**, as it did before sessions had a beginning. Such a session cannot be concluded.
-- **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until it is reset. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
+- **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until `sapiens_session_reset` is called on it. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
 
 And of the C interface:
 
+- **A session from `sapiens_session_new` is released with `sapiens_session_free`, exactly once.**
+- **`sapiens_session_reset` forgets everything the session held**: its history and the opening it began with. It is also what clears the state left by an earlier failed call.
 - **Every reply belongs to the caller**, who releases it with `sapiens_string_free`. The version string is the one exception: it is static and must not be freed.
 - **A null session or request is answered with an error reply**, never a crash. Freeing a null pointer does nothing.
-- **A request is a length and bytes.** It need not end in a zero byte.
+- **A request is bytes and a count of them.** It need not end in a zero byte.
 - **One session is used from one thread at a time.**
 
 The field names on the wire are the camelCase names of the types in `sapiens-domain`.
+
+### What a host must respect in what it sends
+
+The types say which fields exist. These facts about their values are not in the types, and the rules depend on them.
+
+In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)):
+
+- **`cpuByApp` is a percentage of one core**, so an app that keeps two cores busy is at 200.
+- **`windows` are listed front to back**, without the system's own menu bar, dock or taskbar.
+- **A window's `alpha` runs from 0, fully transparent, to 1, solid.**
+- **`offScreenHiddenApps` has one entry per window**, not per app: an app with two such windows is named twice.
+- **A connection burst's `hosts` holds only the destinations that had a name or an address.** `count` is every new connection, so it can be larger than the number of hosts.
+
+In an origin ([`Provenance`](../core/crates/sapiens-domain/src/provenance.rs)):
+
+- **`location` is shortened for display.** The rules show it and do not interpret it.
+- **`launcher` is set only when the app that started this one is known and is a different app.**
+- **A `signature` of `unknown` says nothing either way** and is never held against an app. It is the value to send when the signature could not be read, for instance because the program has quit.
+
+And in the reply to `observe` and `learn`:
+
+- **`isUserFacing` means the app had a window, focus or audio** (playing or using the microphone) in the last minute.
+- **An app can leave the list.** One that has been quiet for two minutes and never did anything that bears on an AI finding is forgotten, and counted afresh if it returns. Its seconds are kept for the report of the session. [How it works](how-it-works.md#what-the-rules-remember) has the rule.
 
 ### What the tests hold the two ways to
 
@@ -175,21 +205,23 @@ apps/macos/Sapiens/
   App/        the entry point, and the engine that starts and stops a session
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
   System/     readings of the Mac (windows, processes, input, focus, permissions, …)
-  Tracking/   the collectors, and the monitor that asks the core once a second
+  Observing/  the collectors, and the monitor that asks the core once a second
   Storage/    the session record and its types
   Support/    small helpers
   UI/         SwiftUI views
 ```
 
-`Tracking/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the report to the views. It is given its session by `App/TrackingEngine.swift`, which owns the session for as long as tracking runs, as a Rust host gives the `Poller` its session.
+`Observing/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the report to the views. It is given its session by `App/SessionEngine.swift`, which owns it for as long as the app runs and resets it each time a session starts, as a Rust host gives the `Poller` its session.
+
+`Core/` is split by what a caller needs: `CoreCall.swift` makes one call to the core and reads its reply or its refusal, `CoreSession.swift` wraps a session, `CoreTypes.swift` mirrors the JSON types, `Invitation+Link.swift` reads an invitation from its link, `CoreVersion.swift` gives the version of the rules, and `ExpressibleInJSON.swift` says which numbers can be sent at all (a size or a processor reading that is not finite is left out of the snapshot).
 
 The intended direction of use between these folders:
 
 | Folder | May use |
 |---|---|
-| `UI` | what `App` and `Tracking` publish, and `Storage` for reading |
+| `UI` | what `App` and `Observing` publish, and `Storage` for reading |
 | `App` | everything, to wire it together |
-| `Tracking` | `System`, `Core`, `Storage`, `Support` |
+| `Observing` | `System`, `Core`, `Storage`, `Support` |
 | `Core` | nothing else in the app |
 | `System` | `Core` (for the types it fills in), `Support` |
 | `Storage` | `Support` |
@@ -198,19 +230,20 @@ The intended direction of use between these folders:
 
 Three readings in `System/` rest on decisions that are worth knowing before changing them.
 
-**Which app the user is in.** Asking macOS for the frontmost application is not enough: menu bar apps, floating panels, launchers and overlays take clicks and typing without ever becoming frontmost. So `FocusResolver` watches three signals, and the most recent one wins: the frontmost app changed, a mouse click landed on a window (whoever owns it), or keyboard focus moved to another process (which needs the Accessibility permission). A signal is dropped once it stops being true; a click counts for as long as the clicked window stays on screen. The window title comes from Accessibility, and failing that from the window list, which gives titles only with the Screen Recording permission. Clicks on the menu bar and the Dock are ignored, because clicking them is not using the process that draws them.
+**Which app the user is in.** Asking macOS for the frontmost application is not enough: menu bar apps, floating panels, launchers and overlays take clicks and typing without ever becoming frontmost. So `FocusResolver` watches three signals, and the most recent one wins: the frontmost app changed, a mouse click landed on a window (whoever owns it), or keyboard focus moved to another process (which needs the Accessibility permission). A signal is dropped once it stops being true; a click counts for as long as the clicked window stays on screen. Only the app is identified, by name: no window title is read. Clicks on the menu bar and the Dock are ignored, because clicking them is not using the process that draws them.
 
 **One name per app.** Windows, connections, audio and processor time are read through different system interfaces, and they must land on the same row. `AppIdentity` is the one rule every reading uses: a process is named after the outermost `.app` in its path, so a helper process counts as its parent app, and a program outside any app bundle is named after its executable. There are two special cases. The WebKit helper processes are shared by Safari and every other WebKit app, so they are grouped under one name of their own ([Limitations](limitations.md#how-the-macos-app-reads-things)). And because a file name can spell the same letters in two Unicode forms, composed or not, every name is put into the composed form, so that a name is the same text everywhere it is compared.
 
-**Who owns a connection.** The network extension is sandboxed and cannot read programs installed outside `/Applications` and the system folders, so the signing identifier and location it reports can be empty. It always reports the process id, and the app, which is not sandboxed, looks the location up from that. The extension reports only to the app that has registered with it, which the app does at clock-in; connections seen while no app is registered are dropped, not stored. It accepts a connection only from the Sapiens app signed by the same team as the extension itself.
+**Who owns a connection.** The network extension is sandboxed and cannot read programs installed outside `/Applications` and the system folders, so the signing identifier and location it reports can be empty. It always reports the process id, and the app, which is not sandboxed, looks the location up from that. The extension reports only to the app that has registered with it, which the app does when a session starts, and it disconnects when the session ends; connections seen while no app is registered are dropped, not stored. It accepts a connection only from the Sapiens app signed by the same team as the extension itself.
 
 ### Where the macOS app does not match this yet
 
 Only the evidence path runs through the core, and the Swift side is not held to the table above by any check. The known gaps, so nobody is surprised by them:
 
-- **Views reach past what they are given.** The Live screen reads idle time, audio state, the camera and the display count directly, and the Screenshots screen triggers a capture.
-- **Some readings of the Mac live in `Tracking/`.** Audio and camera state are read by a collector, and the evidence monitor takes its focus and network inputs from the time-tracking collectors.
+- **Views reach past what they are given.** The Live screen reads idle time, audio state, the camera and the display count directly.
+- **Some readings of the Mac live in `Observing/`.** Audio and camera state are read by a collector, and the evidence monitor takes its focus and network inputs from the collectors that write the session record.
 - **Collectors are also what the views observe**, which is what lets views reach through them.
-- **The session record is not behind a port.** The timeline, screenshots, recordings, device and network logs are written straight to the store by the collectors, and the store's collections can be changed by anything. This part predates the core.
+- **The session record is not behind a port.** The timeline, the input counts and the device and network logs are written straight to the store by the collectors, and the store's collections can be changed by anything. This part predates the core.
+- **The macOS app does not begin or conclude a session through the core yet.** `CoreSession` can do both, and the tests do, but the app only resets the session and observes, so it holds no invitation and produces no report of the session.
 - **The macOS app assembles the snapshot itself**, in Swift, parallel to what the Rust poller does for a Rust host.
 - **The wire format is fixed on the domain's own types.** The domain uses no JSON library, but the attributes that set the field names and refuse unknown fields sit on its types.

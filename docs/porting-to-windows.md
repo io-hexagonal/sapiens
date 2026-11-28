@@ -21,7 +21,7 @@ cargo run -p sapiens-windows
 ```
 
 ```json
-{"apps":[],"notes":["Blind spot: connections cannot be observed right now, so AI services cannot be seen.","Blind spot: permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."],"wantsOrigin":[]}
+{"apps":[],"notCovered":[{"what":"Network connections","detail":"Connections cannot be observed right now, so contact with AI services cannot be seen."},{"what":"Keyboard focus","detail":"Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."}],"wantsOrigin":[]}
 ```
 
 A host that cannot see says so. It never reports a clean machine it did not look at. Keep that property as you go: an adapter that is half written should report less, not guess.
@@ -87,7 +87,7 @@ The traits are in [`sapiens-ports/src/driven`](../core/crates/sapiens-ports/src/
 
 ## What must not go in an adapter
 
-Nothing about verdicts. No thresholds, no lists of suspicious names, no "this looks like an assistant". An adapter reports what the machine says; the rules, which are the same everywhere, decide what it means. If a Windows-specific fact seems to need a rule, it needs a new field on the snapshot instead, and a scenario to go with it.
+Nothing about verdicts. No thresholds, no lists of known names, no "this looks like an assistant". An adapter reports what the machine says; the rules, which are the same everywhere, decide what it means. If a Windows-specific fact seems to need a rule, it needs a new field on the snapshot instead, and a scenario to go with it.
 
 ## Proving it works
 

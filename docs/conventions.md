@@ -15,7 +15,7 @@ The rules contributions are held to. Each one says how it is enforced: by the co
 | A crate the test does not know fails it. A driven adapter is named `adapter-<what it reads>`: an operating system, or `replay` for recorded sessions. | Architecture test |
 | The domain uses no JSON library. | Architecture test |
 | The domain, ports and application do not read files, processes, the environment or the network. | Architecture test, partly: see below |
-| An adapter reports facts and holds no verdict logic: no thresholds, no lists of suspicious names. | Review |
+| An adapter reports facts and holds no verdict logic: no thresholds, no lists of known names. | Review |
 | On macOS, views show what they are given and read nothing; `System/` reads the Mac and translates it into the facts the core asks for, with no judgement about what they mean. | Review. `scripts/check.sh` checks only that views import interface frameworks and nothing else |
 
 Because each layer is its own crate, the dependency rules are not a lint that can be silenced: a crate cannot use what its manifest does not list.
@@ -111,7 +111,7 @@ A wrong accusation is the worst failure. Any change that widens what is flagged 
 
 These conventions describe where the code is going. It is not all there, and it is better to say so than to let the page mislead.
 
-- **Comments.** The Swift code follows the rule. The Rust code, the C header, the scripts and the project configuration (`Cargo.toml`, `project.yml`, the `.xcconfig` files) were written before it and still carry explanatory comments. They are being removed as that code is made to explain itself.
+- **Comments.** The Swift code, the Rust code and the C header follow the rule: the Rust code and the header carry no comment other than the licence line and the `# Errors` and `# Safety` sections the linter requires. The scripts and the project configuration (`Cargo.toml`, `project.yml`, the `.xcconfig` files) were written before the rule and still carry explanatory comments. They are being removed as those files are made to explain themselves.
 - **Views on macOS read the Mac in places**, and some readings of the Mac live outside `System/`. [Architecture](architecture.md#where-the-macos-app-does-not-match-this-yet) lists them.
-- **Naming is not yet consistent.** Some concepts have two names (the place an app comes from is both "origin" and "provenance"), some names cover several things ("session", "verdict", "host"), a few booleans lack their prefix, and the macOS app still uses words from the session recorder it grew out of ("clock in").
+- **Naming is not yet consistent.** Some concepts have two names (the place an app comes from is both "origin" and "provenance"), some names cover several things ("session", "verdict", "host"), and a few booleans lack their prefix.
 - **Several files hold more than one thing.**
