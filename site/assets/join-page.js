@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { declineAdvice, howTheReportTravels } from "./consent.js";
-import { fillSlots, fillWithEmphasis, hide, listItems, show, showImageOrHide } from "./dom.js";
+import { fillSlots, fillWithEmphasis, listItems, show, showImageOrHide } from "./dom.js";
 import { appLink, decodeInvitation, payloadFromFragment } from "./invitation.js";
 import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
@@ -49,9 +49,7 @@ function linkToTheDownloadWhenItsAddressIsKnown() {
     return;
   }
   document.getElementById("download").href = downloadAddress;
-  document.getElementById("download-in-words").href = downloadAddress;
-  hide(document.getElementById("download-by-asking"));
-  show(document.getElementById("download-by-link"));
+  document.getElementById("download-in-steps").href = downloadAddress;
 }
 
 function showRefusal(refusal) {
