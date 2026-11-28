@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { addressHoldingCalendarFile, calendarFile, calendarFileName } from "./calendar.js";
+import { copyLink, copyText } from "./clipboard.js";
 import { startDatePicker } from "./date-picker.js";
 import { listItems } from "./dom.js";
 import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, joinLink } from "./invitation.js";
@@ -42,8 +43,8 @@ form.addEventListener("submit", (event) => {
   }
 });
 
-document.getElementById("copy-link").addEventListener("click", () => copy(whatWasMade.link, linkStatus, "The link was copied."));
-document.getElementById("copy-wording").addEventListener("click", () => copy(wordingBox.value, wordingStatus, "The wording was copied."));
+document.getElementById("copy-link").addEventListener("click", () => sayWhetherItWasCopied(copyLink(whatWasMade.link), linkStatus, "The link was copied."));
+document.getElementById("copy-wording").addEventListener("click", () => sayWhetherItWasCopied(copyText(wordingBox.value), wordingStatus, "The wording was copied."));
 document.getElementById("close-made-invitation").addEventListener("click", () => madeInvitation.close());
 madeInvitation.addEventListener("close", () => makeInvitationButton.focus());
 wordingBox.addEventListener("input", offerTheWordingAsItStands);
@@ -96,22 +97,7 @@ function offerTheWordingAsItStands() {
   calendarFileLink.download = calendarFileName(invitation);
 }
 
-async function copy(text, status, whatToSayAfterwards) {
+async function sayWhetherItWasCopied(copying, status, whatToSayAfterwards) {
   status.textContent = "";
-  status.textContent = (await wasCopied(text)) ? whatToSayAfterwards : "This browser did not allow copying. Select the text and copy it by hand.";
-}
-
-async function wasCopied(text) {
-  if (navigator.clipboard === undefined) {
-    return false;
-  }
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch (refusal) {
-    if (refusal instanceof DOMException) {
-      return false;
-    }
-    throw refusal;
-  }
+  status.textContent = (await copying) ? whatToSayAfterwards : "This browser did not allow copying. Select the text and copy it by hand.";
 }
