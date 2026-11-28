@@ -2,13 +2,9 @@
 import SwiftUI
 
 struct ChecklistMark: View {
-    enum Kind {
-        case done, toDo, notCovered
-    }
-
     private static let shareOfTheMarkTheCheckFills = 0.5
 
-    let kind: Kind
+    let kind: ChecklistMarkKind
 
     var body: some View {
         mark

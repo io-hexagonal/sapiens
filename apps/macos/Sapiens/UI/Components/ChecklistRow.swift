@@ -7,11 +7,12 @@ struct ChecklistRow: View {
         case action(String, perform: () -> Void)
     }
 
-    let mark: ChecklistMark.Kind
+    let mark: ChecklistMarkKind
     let subject: String
     let reason: String
     var longestReason: String?
     let state: State
+    var details: [String] = []
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.betweenRows) {
@@ -26,6 +27,10 @@ struct ChecklistRow: View {
                 }
                 .textStyle(.reason)
                 .fixedSize(horizontal: false, vertical: true)
+                if !details.isEmpty {
+                    DetailsDisclosure(details: details)
+                        .padding(.top, Spacing.unit)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             stateView
