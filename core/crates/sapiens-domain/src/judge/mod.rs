@@ -35,6 +35,7 @@ pub struct EvidenceJudge {
     blind_spots: BlindSpots,
     timeline: FocusTimeline,
     seconds_by_usage_of_forgotten_apps: BTreeMap<String, BTreeMap<Usage, u32>>,
+    seconds_before_the_rules_restarted: Option<u64>,
 }
 
 impl EvidenceJudge {
@@ -42,9 +43,17 @@ impl EvidenceJudge {
         Self::default()
     }
 
+    #[must_use]
+    pub fn restarted(&self) -> Self {
+        EvidenceJudge {
+            seconds_before_the_rules_restarted: Some(self.seconds_since_the_session_began()),
+            ..Self::new()
+        }
+    }
+
     pub fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
         self.blind_spots.record(environment, snapshot.is_network_visible);
-        self.timeline.record(snapshot.focused_app.as_deref(), self.seconds_observed);
+        self.timeline.record(snapshot.focused_app.as_deref(), self.seconds_since_the_session_began());
         self.seconds_observed = self.seconds_observed.saturating_add(1);
         self.record(snapshot);
         self.evidence_this_second()
@@ -55,6 +64,10 @@ impl EvidenceJudge {
         let is_asked_about = |app: &String| history.get(app).is_some_and(History::bears_on_ai);
         self.origins.extend(origins.into_iter().filter(|(app, _)| is_asked_about(app)));
         self.evidence_this_second()
+    }
+
+    fn seconds_since_the_session_began(&self) -> u64 {
+        self.seconds_before_the_rules_restarted.unwrap_or(0).saturating_add(self.seconds_observed)
     }
 
     fn record(&mut self, snapshot: &SecondSnapshot) {
@@ -124,7 +137,9 @@ impl EvidenceJudge {
             })
             .collect();
         apps.sort_by_cached_key(|app| (app.usage, app.name.to_lowercase()));
-        EvidenceThisSecond { apps, not_covered: self.blind_spots.right_now(), origins_wanted }
+        let rules_restarted = self.seconds_before_the_rules_restarted.map(blind_spots::the_rules_restarted_right_now);
+        let not_covered = rules_restarted.into_iter().chain(self.blind_spots.right_now()).collect();
+        EvidenceThisSecond { apps, not_covered, origins_wanted }
     }
 
     fn origins_wanted(&self) -> Vec<String> {

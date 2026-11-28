@@ -5,6 +5,8 @@ use crate::blind_spot::BlindSpot;
 use crate::snapshot::Environment;
 use crate::wording::short_duration;
 
+const THE_RULES: &str = "The evidence rules";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
     Network,
@@ -99,6 +101,33 @@ impl BlindSpots {
         };
         BlindSpot { what: name_of(kind, displays), detail }
     }
+}
+
+pub(super) fn the_rules_restarted_right_now(seconds_before: u64) -> BlindSpot {
+    BlindSpot {
+        what: THE_RULES.to_string(),
+        detail: format!(
+            "{} What was seen before then will not be in the report.",
+            restarted_into_the_session(seconds_before)
+        ),
+    }
+}
+
+pub(super) fn the_rules_restarted_over_the_session(seconds_before: u64) -> BlindSpot {
+    BlindSpot {
+        what: THE_RULES.to_string(),
+        detail: format!(
+            "{} What was seen before then is not in this report.",
+            restarted_into_the_session(seconds_before)
+        ),
+    }
+}
+
+fn restarted_into_the_session(seconds_before: u64) -> String {
+    format!(
+        "Restarted after an error, {} into the session.",
+        short_duration(u32::try_from(seconds_before).unwrap_or(u32::MAX))
+    )
 }
 
 fn is_one_more(display_count: u32) -> bool {
@@ -257,6 +286,22 @@ mod tests {
                 "A virtual machine: Sapiens ran inside one throughout, so programs on the host computer were out of \
                  view.",
             ]
+        );
+    }
+
+    #[test]
+    fn a_restart_of_the_rules_says_how_far_into_the_session_it_came_while_it_runs_and_in_the_report() {
+        let live = the_rules_restarted_right_now(1100);
+        assert_eq!(live.what, "The evidence rules");
+        assert_eq!(
+            live.detail,
+            "Restarted after an error, 18m 20s into the session. What was seen before then will not be in the report."
+        );
+        let reported = the_rules_restarted_over_the_session(1100);
+        assert_eq!(reported.what, "The evidence rules");
+        assert_eq!(
+            reported.detail,
+            "Restarted after an error, 18m 20s into the session. What was seen before then is not in this report."
         );
     }
 

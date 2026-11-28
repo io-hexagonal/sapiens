@@ -5,6 +5,7 @@ use crate::evidence::Usage;
 use crate::session_evidence::{AppOverTheSession, OriginsWanted, SessionEvidence};
 
 use super::ai::Moment;
+use super::blind_spots::the_rules_restarted_over_the_session;
 use super::{add_seconds, EvidenceJudge};
 
 impl EvidenceJudge {
@@ -15,9 +16,13 @@ impl EvidenceJudge {
         if !origins_wanted.is_empty() {
             return Err(OriginsWanted(origins_wanted));
         }
+        let rules_restarted = self.seconds_before_the_rules_restarted.map(the_rules_restarted_over_the_session);
         Ok(SessionEvidence {
             seconds_covered: self.seconds_observed,
-            not_covered: self.blind_spots.over_the_session(self.seconds_observed),
+            not_covered: rules_restarted
+                .into_iter()
+                .chain(self.blind_spots.over_the_session(self.seconds_observed))
+                .collect(),
             apps: self.apps_over_the_session(),
             timeline: self.timeline.stretches().to_vec(),
         })
