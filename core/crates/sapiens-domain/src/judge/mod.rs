@@ -19,6 +19,7 @@ use crate::evidence::{AiFinding, AppEvidence, EvidenceThisSecond, Usage, UsageSe
 use crate::origin::Origin;
 use crate::snapshot::{Environment, SecondSnapshot};
 
+pub use blind_spots::not_covered_by_the_machine;
 use blind_spots::BlindSpots;
 
 use history::{keep_newest, History, HISTORY_SECONDS};

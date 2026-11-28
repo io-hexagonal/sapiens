@@ -101,6 +101,14 @@ impl BlindSpots {
     }
 }
 
+pub fn not_covered_by_the_machine(environment: &Environment) -> Vec<BlindSpot> {
+    let with_keyboard_focus_readable = Environment { can_read_keyboard_focus: true, ..environment.clone() };
+    let is_network_visible = true;
+    let mut blind_spots = BlindSpots::default();
+    blind_spots.record(&with_keyboard_focus_readable, is_network_visible);
+    blind_spots.right_now()
+}
+
 fn is_one_more(display_count: u32) -> bool {
     display_count == 2
 }
@@ -258,6 +266,35 @@ mod tests {
                  view.",
             ]
         );
+    }
+
+    #[test]
+    fn the_machine_leaves_uncovered_its_displays_mirroring_and_a_virtual_machine_in_their_live_words() {
+        let everything_out_of_view = Environment {
+            can_read_keyboard_focus: false,
+            display_count: 3,
+            is_mirrored: true,
+            is_virtual_machine: true,
+        };
+        let spots: Vec<String> = not_covered_by_the_machine(&everything_out_of_view)
+            .into_iter()
+            .map(|spot| format!("{}: {}", spot.what, spot.detail))
+            .collect();
+        assert_eq!(
+            spots,
+            [
+                "2 more displays: Connected. What they show cannot be known.",
+                "Display mirroring: The main display is being mirrored to another screen or device.",
+                "A virtual machine: Sapiens is running inside one, so programs on the host computer are out of view.",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_machine_leaves_nothing_uncovered_when_keyboard_focus_alone_cannot_be_read() {
+        let without_focus = Environment { can_read_keyboard_focus: false, ..everything_in_view() };
+        assert_eq!(not_covered_by_the_machine(&without_focus), []);
+        assert_eq!(not_covered_by_the_machine(&everything_in_view()), []);
     }
 
     #[test]
