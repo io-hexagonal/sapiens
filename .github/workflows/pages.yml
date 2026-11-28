@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "core/fixtures/formats/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -30,10 +31,10 @@ jobs:
         working-directory: site
         run: node --test
       - uses: actions/configure-pages@v5
-      - name: Gather the pages and their assets
+      - name: Gather the site without its tests
         run: |
-          mkdir published
-          cp -R site/index.html site/invite site/join site/report site/assets published/
+          cp -R site published
+          rm -R published/tests published/package.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: published

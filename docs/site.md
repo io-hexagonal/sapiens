@@ -1,6 +1,6 @@
 # The site
 
-The hiring lead and the interviewer never install anything. Everything they do happens on four static pages in [`site/`](../site), which are also the first thing a candidate sees. The pages are plain HTML, CSS and JavaScript modules: no server, no build step, no dependencies, and no request to any other host.
+The hiring lead and the interviewer never install anything. Everything they do happens on five static pages in [`site/`](../site), which are also the first thing a candidate sees. The pages are plain HTML, CSS and JavaScript modules: no server, no build step, no dependencies, and no request to any other host.
 
 ## The pages
 
@@ -10,8 +10,13 @@ The hiring lead and the interviewer never install anything. Everything they do h
 | [`invite/`](../site/invite/index.html) | The interviewer | Makes an invitation from a short form and shows the link to send, suggested wording to send with it, and a calendar file. The policy on AI tools has no default: the form cannot be sent until one is chosen. |
 | [`join/`](../site/join/index.html) | The candidate | Where the invitation link lands. Reads the invitation from the part of the link after the `#` and shows who is asking, for what, when in the candidate's own time, the policy, what is observed, what is never read, and how to say no. Its main action hands the invitation to the app. |
 | [`report/`](../site/report/index.html) | The interviewer | Opens a `.sapiens.json` report file and shows coverage, what was not covered, each finding with its evidence, how each finding compares with the policy, and which app had focus when. There is no score. A rehearsal is shown as a rehearsal that was sent to nobody. |
+| [`details/`](../site/details/index.html) | Anyone | Says in full what Sapiens observes and never reads, what it cannot see, what a finding means and what a candidate is shown. It has no script. Every other page links to it. |
 
 The invitation and the report follow [Formats](formats.md) exactly. Each page refuses anything that does not, and says what was wrong in plain words. The pages refuse what the app refuses, so the join page never shows an invitation the app would then turn away. The invitation page names a problem by the label of the answer it is about. The join page tells the candidate what is wrong and what to do, and nothing more. The report page also lists each field that broke the format, since the interviewer may pass that on.
+
+The report page refuses a report with no invitation unless the session was a rehearsal, a stretch of the timeline that does not end after it starts, and a count of one app's seconds that does not fit in 32 bits, as the app does. In one place it is stricter than the app: a count of seconds must be a number JavaScript holds exactly (up to 2^53 - 1), and it also refuses a report whose findings are not placed as the policy table places them.
+
+That the pages and the app agree is a test on both sides. [`core/fixtures/formats/`](../core/fixtures/formats) holds the invitation and the report as specified, a list of changes to each with whether the result is accepted, and the policy table. `site/tests/shared-formats.test.js` reads those files and so does a test of the core, and each asserts the same verdict for every case. The samples the other site tests use are read from the same two specified files.
 
 The report page reads a file. It does not connect to the candidate's app; a live view of a running session is not built.
 
@@ -20,24 +25,33 @@ The report page reads a file. It does not connect to the candidate's app; a live
 - The invitation is made in the interviewer's browser. Its id comes from the browser's own random number generator.
 - The invitation travels inside the link, after the `#`. A browser never sends that part of an address to a server, so the host of the pages does not learn who is interviewing whom.
 - The report file is read in the interviewer's browser and is not uploaded.
-- The pages load only their own files: one stylesheet, their own scripts, and the images in `site/assets/`. They store nothing in the browser.
+- The pages load only their own files: one stylesheet, their own scripts, and the images in `site/assets/`. They store nothing in the browser. `site/tests/own-files-only.test.js` reads every page, script and stylesheet and fails on an address of another host, on an import from outside the site, and on any way of sending or storing. The pages other than the front page also carry a Content-Security-Policy that lets the browser load from the site itself only.
 
 ## How the code is laid out
 
-All of it is in `site/assets/`. The format logic is separate from the pages, so that it can be tested without a browser.
+All of it is in `site/assets/`. The format logic and the wording are separate from the pages, so that they can be tested without a browser.
+
+Use goes one way. The modules that touch the page (`dom.js`, the two form components and the page modules) may use any other module. Every other module uses neither `dom.js` nor the browser's `document`, `window`, `location`, `navigator` or `history`, and imports no module that does. `site/tests/layering.test.js` holds the list of modules that touch the page and fails when another one does.
 
 | Module | Holds |
 |---|---|
 | `invitation.js` | Making, checking, encoding and decoding an invitation, and its two link forms. |
 | `invitation-form.js` | Turning the answers in the form into an invitation, or into problems said with the form's own labels. |
+| `invitation-refusal.js` | What the join page tells the candidate for each reason an invitation is refused. |
 | `report.js` | Checking and reading a report file, including that each finding is placed within or outside the policy as the table in Formats places it. |
-| `report-summary.js` | The words and values the report page derives: the title and summary, each app's use, whether nothing was found, durations, findings in order of seriousness, the lanes of focus. |
+| `report-refusal.js` | What the report page tells the interviewer for each reason a file is refused, including a file that could not be opened. |
+| `report-summary.js` | The words and values the report page derives: the title and summary, the coverage, each app's use, whether nothing was found, durations, findings in order of seriousness, the lanes of focus and how a lane is said aloud. |
 | `strict-json.js` | Reading JSON as strictly as the app does: a whole number is written without a fraction or an exponent, and no object writes a field twice. |
 | `reading-help.js` | The words shown to the interviewer under a finding. |
 | `policy.js` | The three policies and the table that says whether a finding is within one. |
-| `calendar.js` | The calendar file. |
-| `wording.js`, `observation.js` | The suggested wording, and the lists of what is observed and never read. |
-| `shape.js`, `base64url.js`, `local-time.js`, `repository.js`, `dom.js` | Small helpers, one thing each. |
+| `observation.js` | The levels of observation, what is observed at each, and what is never read. |
+| `wording.js` | The suggested wording. |
+| `calendar.js`, `mail-draft.js` | The calendar file, and the link that opens a mail draft. |
+| `file-drop.js` | Whether a drag carries files, and the words of the place a report file is dropped. |
+| `days.js`, `time-of-day.js` | Arithmetic on calendar days, and reading and listing times of day, for the two form components. |
+| `shape.js`, `base64url.js`, `local-time.js`, `repository.js` | Small helpers, one thing each. `repository.js` also lists the folders of the site, which a test compares with the folders that exist. |
+| `dom.js` | The few things every page does to its elements. Touches the page. |
+| `date-picker.js`, `time-field.js` | The two components of the invitation form: choosing a day and a start time. They touch the page. |
 | `invite-page.js`, `join-page.js`, `report-page.js`, `report-view.js` | The pages themselves: they read the form, the link or the file and fill the page. |
 | `sapiens.css` | The one stylesheet, with the colours, type and shapes of the design guideline. |
 
@@ -65,6 +79,6 @@ Then open `http://localhost:8000/`.
 
 ## Publishing
 
-[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes `site/` to GitHub Pages on every push to `main` that changes it. It runs the site tests first and uses only GitHub's own Pages actions. The repository's Pages settings must have "GitHub Actions" chosen as the source.
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes `site/` to GitHub Pages on every push to `main` that changes it or the shared format fixtures. It runs the site tests first and uses only GitHub's own Pages actions. The repository's Pages settings must have "GitHub Actions" chosen as the source.
 
-What is published is the four pages and `site/assets/`, gathered into a folder of their own before the upload. The tests and `package.json` are not published. A new page must be added to that step of the workflow. Nothing outside `site/` is published, which is why the images the pages use are copied into `site/assets/`.
+What is published is everything in `site/` except `tests/` and `package.json`: the workflow copies the folder whole and removes those two. A new page is published by adding its folder; nothing in the workflow lists the pages. Add the folder to `FOLDERS_OF_THIS_SITE` in `repository.js` as well, which a test checks. Nothing outside `site/` is published, which is why the images the pages use are copied into `site/assets/`.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const GITHUB_PAGES_HOST = /^([a-z0-9-]+)\.github\.io$/i;
-const FOLDERS_OF_THIS_SITE = ["assets", "invite", "join", "report"];
+export const FOLDERS_OF_THIS_SITE = ["assets", "details", "invite", "join", "report"];
 
 export function releasesAddressOfPagesSite({ hostname, pathname }) {
   const owner = GITHUB_PAGES_HOST.exec(hostname)?.[1];
