@@ -11,5 +11,6 @@ Start with the page that matches why you are here.
 | Build it | [Building](building.md) |
 | Change the code | [Architecture](architecture.md), then [Conventions](conventions.md) |
 | Add or change a rule | [Scenarios](scenarios.md) |
+| Read or write an invitation or a report | [Formats](formats.md) |
 | Bring it to another system | [Porting to Windows](porting-to-windows.md) |
 | Use it in a product | [Licensing](../LICENSING.md) |
