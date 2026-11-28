@@ -5,8 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
-<title>Sapiens: know what was running during the interview</title>
-<meta name="description" content="Sapiens runs on a candidate's computer for the length of a remote interview and shows, with its evidence, whether any app behaved like an AI assistant kept out of sight. Free and open source.">
+<title>Sapiens: clarity for every interview</title>
+<meta name="description" content="Sapiens protects the integrity of interviews and assessments by showing, with evidence, whether AI assistance was running in the background. Open source. Local only.">
 <link rel="icon" href="assets/mark.png">
 <link rel="stylesheet" href="assets/sapiens.css">
 </head>
@@ -17,7 +17,7 @@
       <div class="hero-words">
         <img class="wordmark" src="assets/wordmark.png" alt="Sapiens" width="2172" height="724">
         <h1>Clarity for every interview.</h1>
-        <p class="lede">Sapiens protects the integrity of an interview by showing, with evidence, whether assistive AI was running behind the interview. Open source. Local only.</p>
+        <p class="lede">Sapiens protects the integrity of interviews and assessments by showing, with evidence, whether AI assistance was running in the background. Open source. Local only.</p>
         <div class="actions">
           <a class="btn light" href="invite/">Invite a candidate</a>
         </div>
@@ -26,35 +26,80 @@
       <img class="hero-art" src="assets/hero.png" alt="A marble bust with orange contour lines" width="1672" height="941">
     </div>
 
-    <div class="wrap">
-      <section class="passage facing">
-        <h2>What it looks at, and what it never reads</h2>
-        <ul class="facing-rows">
-          <li>
-            <span class="looked-at">Which apps run, and which is in front<span class="visually-hidden">,</span></span>
-            <span class="never-read"><em>never</em> what is typed</span>
-          </li>
-          <li>
-            <span class="looked-at">Windows hidden from screen sharing<span class="visually-hidden">,</span></span>
-            <span class="never-read"><em>never</em> what is on the screen</span>
-          </li>
-          <li>
-            <span class="looked-at">Which apps use the microphone<span class="visually-hidden">,</span></span>
-            <span class="never-read"><em>never</em> what is said</span>
-          </li>
-        </ul>
-      </section>
-      <section class="passage limits">
-        <h2>Its limits</h2>
-        <p>It sees one computer, and every report says what it could not see.</p>
-        <p>A finding is a reason to ask, not proof. Sapiens decides nothing.</p>
-        <a href="details/">What Sapiens sees, in full</a>
-      </section>
-      <section class="passage" id="candidates">
-        <h2>What candidates see</h2>
-        <p>The link you send says who is asking, what is observed and how to say no. They can rehearse alone, and they read their report before you do.</p>
-      </section>
-    </div>
+    <section class="wrap product" aria-labelledby="product-heading">
+      <h2 id="product-heading">What the report shows</h2>
+      <figure class="specimen">
+        <div class="specimen-stage">
+          <div class="glass">
+            <p class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Sapiens</span></p>
+            <div class="glass-content">
+              <p class="specimen-title">Senior engineer interview</p>
+              <p class="sub">Northwind. Friday 4 December 2026. AI tools are not allowed.</p>
+              <div class="app-row">
+                <span class="name">Covered<span class="use">10:02 to 10:45. 42m 49s observed. It ended on schedule.</span></span>
+              </div>
+              <div class="app-row">
+                <span class="name">A second display<span class="use">Connected. What it shows cannot be known.</span></span>
+                <span class="pill blind">Not covered</span>
+              </div>
+              <div class="finding">
+                <div class="app-row">
+                  <span class="name">Helper<span class="use">Background activity for 31m 00s</span></span>
+                  <span class="pill likely">Likely hidden AI assistant</span>
+                </div>
+                <ul class="ledger">
+                  <li><span class="seen">Contacted listed AI services</span><span class="measure">OpenAI, Deepgram</span></li>
+                  <li><span class="seen">Had windows that screen capture cannot see</span><span class="measure">28m 10s</span></li>
+                  <li><span class="seen">Used the microphone</span><span class="measure">30m 02s</span></li>
+                  <li><span class="seen">Not signed by any developer</span><span class="measure"></span></li>
+                </ul>
+                <div class="reading-help">
+                  <span class="who">For you only</span>
+                  <p class="ask">Ask what Helper is and what it was for.</p>
+                </div>
+              </div>
+              <div class="app-row">
+                <span class="name">Three other apps</span>
+                <span class="pill">Nothing found</span>
+              </div>
+              <ul class="ledger others">
+                <li><span class="seen">Editor</span><span class="measure">Active use for 38m 07s</span></li>
+                <li><span class="seen">Meeting</span><span class="measure">Passive use for 42m 49s</span></li>
+                <li><span class="seen">Browser</span><span class="measure">Idle</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <figcaption>A sample report. Northwind and Helper are invented.</figcaption>
+      </figure>
+      <dl class="claims">
+        <div>
+          <dt>Behaviour, never content</dt>
+          <dd>Which apps ran and how they behaved. Never what was on screen, typed or said.</dd>
+        </div>
+        <div>
+          <dt>Evidence, not a verdict</dt>
+          <dd>Each finding lists what was seen, and each report what could not be. A person decides.</dd>
+        </div>
+        <div>
+          <dt>Open source, local only</dt>
+          <dd>Inspect every line. Nothing passes through us.</dd>
+        </div>
+      </dl>
+      <a class="onward" href="details/">What Sapiens sees, in full</a>
+    </section>
+
+    <section class="wrap closing" aria-labelledby="steps-heading">
+      <h2 id="steps-heading">How it works</h2>
+      <ol class="steps">
+        <li>Send a link</li>
+        <li>The session runs</li>
+        <li>Read the report</li>
+      </ol>
+      <div class="actions">
+        <a class="btn light" href="invite/">Invite a candidate</a>
+      </div>
+    </section>
   </main>
   <footer class="wrap footer">
     <p>Sapiens is free and open source under the AGPL-3.0 licence. These pages store nothing and send nothing.</p>
