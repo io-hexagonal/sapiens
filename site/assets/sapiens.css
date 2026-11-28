@@ -135,14 +135,14 @@ strong {
 
 .page.sculpted {
   --sculpture-width: min(40rem, 100vw);
-  padding-bottom: calc(var(--sculpture-width) * 851 / 1060 - 9rem);
+  padding-bottom: calc(var(--sculpture-width) * 851 / 1060 - 4rem);
   isolation: isolate;
 }
 
 .page.sculpted::after {
   content: "";
   position: absolute;
-  left: 0;
+  left: -9rem;
   bottom: 0;
   width: var(--sculpture-width);
   aspect-ratio: 1060 / 851;
@@ -1416,6 +1416,14 @@ dialog.glass .glass-content {
 }
 
 @media (max-width: 62rem) {
+  .page.sculpted {
+    padding-bottom: calc(var(--sculpture-width) * 851 / 1060);
+  }
+
+  .page.sculpted::after {
+    left: -4rem;
+  }
+
   .product {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
