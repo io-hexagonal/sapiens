@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { monthInWords, sessionTimeInWords, weekdayName } from "../assets/local-time.js";
+import { endOfSession, monthInWords, sessionTimeInWords, weekdayName } from "../assets/local-time.js";
 
 function inWords(startsAt, minutes, timeZone) {
   return sessionTimeInWords(startsAt, minutes, { locale: "en-GB", timeZone });
@@ -27,4 +27,9 @@ test("a weekday is named in full or in short", () => {
   const friday = new Date("2026-12-04T12:00:00Z");
   assert.equal(weekdayName(friday, "long", { locale: "en-GB", timeZone: "UTC" }), "Friday");
   assert.equal(weekdayName(friday, "short", { locale: "en-GB", timeZone: "UTC" }), "Fri");
+});
+
+test("a session ends its length in minutes after it starts", () => {
+  assert.equal(endOfSession(new Date("2026-12-04T10:00:00Z"), 45).toISOString(), "2026-12-04T10:45:00.000Z");
+  assert.equal(endOfSession(new Date("2026-12-31T23:30:00Z"), 480).toISOString(), "2027-01-01T07:30:00.000Z");
 });

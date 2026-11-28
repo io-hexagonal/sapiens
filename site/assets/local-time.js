@@ -22,8 +22,12 @@ export function timeZoneName(moment, { locale, timeZone } = {}) {
   return parts.find((part) => part.type === "timeZoneName").value;
 }
 
+export function endOfSession(start, minutes) {
+  return new Date(start.getTime() + minutes * MILLISECONDS_IN_A_MINUTE);
+}
+
 export function sessionTimeInWords(startsAt, minutes, place = {}) {
   const start = new Date(startsAt);
-  const end = new Date(start.getTime() + minutes * MILLISECONDS_IN_A_MINUTE);
+  const end = endOfSession(start, minutes);
   return `${dayInWords(start, place)}, ${clockTime(start, place)} to ${clockTime(end, place)} (${timeZoneName(start, place)})`;
 }

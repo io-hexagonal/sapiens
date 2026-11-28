@@ -2,12 +2,12 @@
 const KIND_OF_DRAG_THAT_CARRIES_FILES = "Files";
 
 const WORDS_WHILE_WAITING = {
-  invitation: "Drop the report file here",
+  prompt: "Drop the report file here",
   alternative: "Its name ends in .sapiens.json. You can also choose it from your files.",
 };
 
 const WORDS_WHILE_A_FILE_IS_HELD_OVER = {
-  invitation: "Let go to read the file",
+  prompt: "Let go to read the file",
   alternative: "Its name should end in .sapiens.json.",
 };
 
@@ -23,7 +23,7 @@ export function dropZoneInWords({ isHeldOver, refusedFileName }) {
     return WORDS_WHILE_WAITING;
   }
   return {
-    invitation: `${refusedFileName} was not opened`,
+    prompt: `${refusedFileName} was not opened`,
     alternative: "Drop another file here, or choose one from your files.",
   };
 }

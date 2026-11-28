@@ -2,34 +2,16 @@
 import { fillSlots, hide, listItems, show } from "./dom.js";
 import { carriesFiles, dropZoneInWords, fileReadInWords } from "./file-drop.js";
 import { readReport } from "./report.js";
+import { REFUSAL_OF_A_FILE_NOT_OPENED, reportRefusalInWords } from "./report-refusal.js";
 import { showReport } from "./report-view.js";
 import { titleOfReport } from "./report-summary.js";
 
 const TITLE_OF_CHOOSER = document.title;
 
-const SEND_IT_AGAIN = "Ask the candidate to send the report file again, exactly as Sapiens saved it.";
-
-const REFUSAL_IN_WORDS = {
-  couldNotBeRead: {
-    whatIsWrong: "This file could not be opened.",
-    whatToDo: "Nothing in it is shown. Choose the report file itself, not a folder, and check that it is still where it was.",
-  },
-  notJson: { whatIsWrong: "This file is not a Sapiens report.", whatToDo: `It could not be read. ${SEND_IT_AGAIN}` },
-  unknownVersion: {
-    whatIsWrong: "This report was written for a different version of Sapiens from the one this page understands.",
-    whatToDo:
-      "Nothing in it is shown. Reload this page to get its newest copy and try again. If it still does not open, ask the candidate which version of Sapiens made the file.",
-  },
-  invalid: {
-    whatIsWrong: "This file does not follow the report format, so it was refused.",
-    whatToDo: `Nothing in it is shown. ${SEND_IT_AGAIN}`,
-  },
-};
-
 const chooser = document.getElementById("chooser");
 const dropArea = document.getElementById("drop");
 const fileInput = document.getElementById("report-file");
-const dropInvitation = document.getElementById("drop-invitation");
+const dropPrompt = document.getElementById("drop-prompt");
 const dropAlternative = document.getElementById("drop-alternative");
 const fileRead = document.getElementById("file-read");
 const refusalNotice = document.getElementById("refusal");
@@ -39,6 +21,8 @@ const reportPage = document.getElementById("report");
 
 let elementsAFileIsHeldOver = 0;
 let refusedFileName = null;
+
+showDropZone();
 
 fileInput.addEventListener("change", () => readChosenFile(fileInput.files[0]));
 
@@ -102,7 +86,7 @@ async function readChosenFile(file) {
 function showDropZone() {
   const isHeldOver = elementsAFileIsHeldOver > 0;
   const words = dropZoneInWords({ isHeldOver, refusedFileName });
-  dropInvitation.textContent = words.invitation;
+  dropPrompt.textContent = words.prompt;
   dropAlternative.textContent = words.alternative;
   dropArea.classList.toggle("is-over", isHeldOver);
   dropArea.classList.toggle("is-refused", !isHeldOver && refusedFileName !== null);
@@ -112,12 +96,12 @@ async function reportInFile(file) {
   try {
     return readReport(await file.text());
   } catch {
-    return { report: null, refusal: { reason: "couldNotBeRead", problems: [] } };
+    return { report: null, refusal: REFUSAL_OF_A_FILE_NOT_OPENED };
   }
 }
 
 function showRefusal(refusal) {
-  const words = REFUSAL_IN_WORDS[refusal.reason];
+  const words = reportRefusalInWords(refusal);
   fillSlots(refusalNotice, { "what-is-wrong": words.whatIsWrong, "what-to-do": words.whatToDo });
   refusalProblems.replaceChildren(...listItems(refusal.problems));
   refusalProblems.hidden = refusal.problems.length === 0;

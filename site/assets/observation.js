@@ -6,7 +6,12 @@ const OBSERVED_AT_EVERY_LEVEL = [
   "How much you type and click, as counts",
 ];
 
-const ALSO_OBSERVED_AT_THE_FULL_LEVEL = ["Which services apps contact, once you approve it with your password"];
+const WHAT_IS_OBSERVED_AT_EACH_LEVEL = {
+  standard: OBSERVED_AT_EVERY_LEVEL,
+  full: [...OBSERVED_AT_EVERY_LEVEL, "Which services apps contact, once you approve it with your password"],
+};
+
+export const OBSERVATION_LEVELS = Object.keys(WHAT_IS_OBSERVED_AT_EACH_LEVEL);
 
 export const WHAT_IS_NEVER_READ = [
   "Your screen, or anything in a window",
@@ -16,5 +21,5 @@ export const WHAT_IS_NEVER_READ = [
 ];
 
 export function whatIsObserved(level) {
-  return level === "full" ? [...OBSERVED_AT_EVERY_LEVEL, ...ALSO_OBSERVED_AT_THE_FULL_LEVEL] : OBSERVED_AT_EVERY_LEVEL;
+  return WHAT_IS_OBSERVED_AT_EACH_LEVEL[level];
 }

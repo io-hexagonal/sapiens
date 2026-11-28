@@ -1,32 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { base64urlToText, bytesToBase64url, textToBase64url } from "./base64url.js";
+import { OBSERVATION_LEVELS } from "./observation.js";
 import { POLICIES } from "./policy.js";
 import { readStrictJson } from "./strict-json.js";
 import { exactly, isJsonObject, objectWith, oneOf, textMatching, textOfLength, utcTimestamp, wholeNumberBetween } from "./shape.js";
 
-export const INVITATION_VERSION = 1;
-const LEVELS = ["standard", "full"];
+const INVITATION_VERSION = 1;
 export const FEWEST_MINUTES = 5;
 export const MOST_MINUTES = 480;
-export const MOST_CHARACTERS_IN_A_NAME = 120;
+export const MOST_CHARACTERS_SHOWN = 120;
 
 const ID_BYTE_COUNT = 16;
 const SIXTEEN_BYTES_AS_BASE64URL = /^[A-Za-z0-9_-]{21}[AQgw]$/;
-const APP_LINK_PREFIX = "sapiens://invite/";
+const APP_LINK_START = "sapiens://invite/";
 const MILLISECONDS_OF_A_TIMESTAMP = /\.\d{3}Z$/;
 
-const nameShownToTheCandidate = textOfLength(1, MOST_CHARACTERS_IN_A_NAME);
+const textShownToTheCandidate = textOfLength(1, MOST_CHARACTERS_SHOWN);
 
 const checkOfEachField = {
   version: exactly(INVITATION_VERSION),
   id: textMatching(SIXTEEN_BYTES_AS_BASE64URL, "16 random bytes as base64url without padding"),
-  company: nameShownToTheCandidate,
-  interviewer: nameShownToTheCandidate,
-  title: nameShownToTheCandidate,
+  company: textShownToTheCandidate,
+  interviewer: textShownToTheCandidate,
+  title: textShownToTheCandidate,
   startsAt: utcTimestamp(),
   minutes: wholeNumberBetween(FEWEST_MINUTES, MOST_MINUTES),
   policy: oneOf(POLICIES),
-  level: oneOf(LEVELS),
+  level: oneOf(OBSERVATION_LEVELS),
 };
 
 export const invitationShape = objectWith(checkOfEachField);
@@ -81,7 +81,7 @@ export function joinLink(payload, joinPageAddress) {
 }
 
 export function appLink(payload) {
-  return `${APP_LINK_PREFIX}${payload}`;
+  return `${APP_LINK_START}${payload}`;
 }
 
 export function payloadFromFragment(fragment) {

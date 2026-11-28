@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { FEWEST_MINUTES, MOST_CHARACTERS_IN_A_NAME, MOST_MINUTES, createInvitation, fieldsThatBreakTheFormat } from "./invitation.js";
+import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, createInvitation, fieldsThatBreakTheFormat } from "./invitation.js";
 
-const FROM_ONE_CHARACTER_TO_THE_MOST = `needs 1 to ${MOST_CHARACTERS_IN_A_NAME} characters.`;
+const FROM_ONE_CHARACTER_TO_THE_MOST = `needs 1 to ${MOST_CHARACTERS_SHOWN} characters.`;
 
 const PROBLEM_WITH_EACH_FIELD = {
   interviewer: { answers: ["interviewer"], message: `Your name ${FROM_ONE_CHARACTER_TO_THE_MOST}` },

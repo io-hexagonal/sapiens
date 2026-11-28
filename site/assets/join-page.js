@@ -1,31 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fillSlots, hide, listItems, show } from "./dom.js";
 import { appLink, decodeInvitation, payloadFromFragment } from "./invitation.js";
+import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
 import { WHAT_IS_NEVER_READ, whatIsObserved } from "./observation.js";
 import { policyInWords } from "./policy.js";
 import { releasesAddressOfPagesSite } from "./repository.js";
-
-const SEND_IT_AGAIN = "Open the whole link from the message or calendar invite you were sent. If it still does not open, ask the person who invited you to send it again.";
-
-const REFUSAL_IN_WORDS = {
-  missing: {
-    whatIsWrong: "This page shows an invitation, and the link that brought you here did not carry one.",
-    whatToDo: SEND_IT_AGAIN,
-  },
-  unreadable: {
-    whatIsWrong: "The invitation in this link could not be read. Part of the link may be missing or changed.",
-    whatToDo: SEND_IT_AGAIN,
-  },
-  unknownVersion: {
-    whatIsWrong: "This invitation was made for a different version of Sapiens from the one this page understands.",
-    whatToDo: "Ask the person who invited you to make a new invitation and send it again.",
-  },
-  invalid: {
-    whatIsWrong: "The invitation in this link does not follow the format Sapiens expects, so it was refused.",
-    whatToDo: "Ask the person who invited you to make a new invitation and send it again.",
-  },
-};
 
 const payload = payloadFromFragment(location.hash);
 const { invitation, refusal } = decodeInvitation(payload);
@@ -66,7 +46,7 @@ function linkToReleasesWhenTheAddressIsKnown() {
 
 function showRefusal(refusal) {
   const page = document.getElementById("refusal");
-  const words = REFUSAL_IN_WORDS[refusal.reason];
+  const words = invitationRefusalInWords(refusal);
   fillSlots(page, { "what-is-wrong": words.whatIsWrong, "what-to-do": words.whatToDo });
   document.title = "This invitation could not be read. Sapiens";
   show(page);

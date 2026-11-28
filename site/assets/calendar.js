@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { endOfSession } from "./local-time.js";
+
 const LINE_ENDING = "\r\n";
 const MOST_BYTES_ON_A_LINE = 75;
-const MILLISECONDS_IN_A_MINUTE = 60000;
 const PUNCTUATION_OF_A_TIMESTAMP = /[-:]|\.\d+/g;
 const CHARACTERS_A_FILE_NAME_CANNOT_HOLD = /[\\/:*?"<>|\u0000-\u001f]/g;
 
 export function calendarFile({ invitation, link, description, createdAt }) {
   const startsAt = new Date(invitation.startsAt);
-  const endsAt = new Date(startsAt.getTime() + invitation.minutes * MILLISECONDS_IN_A_MINUTE);
+  const endsAt = endOfSession(startsAt, invitation.minutes);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -26,6 +27,10 @@ export function calendarFile({ invitation, link, description, createdAt }) {
     "END:VCALENDAR",
   ];
   return lines.map(foldedLine).join(LINE_ENDING) + LINE_ENDING;
+}
+
+export function addressHoldingCalendarFile(file) {
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}`;
 }
 
 export function calendarFileName(invitation) {

@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { copyOfTemplate, fillSlots } from "./dom.js";
-import { clockTime, timeZoneName } from "./local-time.js";
 import { readingHelp } from "./reading-help.js";
 import {
   appsWithAFinding,
   appsWithoutAFinding,
+  coverageInWords,
   durationInWords,
   focusLanes,
   hasNoFindings,
-  offsetFromStart,
+  stretchesInWords,
   summaryOfReport,
   titleOfReport,
   useInWords,
 } from "./report-summary.js";
 
 const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
-const HOW_THE_SESSION_ENDED = { schedule: "It ended on schedule.", candidate: "The candidate ended it." };
 
 export function showReport(report) {
   const page = document.getElementById("report");
@@ -38,13 +37,7 @@ export function showReport(report) {
 }
 
 function coverageRow(report) {
-  const { startedAt, endedAt, endedBy, secondsCovered } = report.session;
-  const start = new Date(startedAt);
-  const row = observedRow({
-    name: "Covered",
-    use: `${clockTime(start)} to ${clockTime(new Date(endedAt))} (${timeZoneName(start)}). ${durationInWords(secondsCovered)} observed. ${HOW_THE_SESSION_ENDED[endedBy]}`,
-    pill: "Nothing found",
-  });
+  const row = observedRow({ name: "Covered", use: coverageInWords(report.session), pill: "Nothing found" });
   if (!hasNoFindings(report)) {
     row.querySelector(".pill").remove();
   }
@@ -103,9 +96,4 @@ function stretchMark(stretch) {
   mark.style.left = `${stretch.startShare * 100}%`;
   mark.style.width = `${stretch.widthShare * 100}%`;
   return mark;
-}
-
-function stretchesInWords(lane) {
-  const stretches = lane.stretches.map((stretch) => `${offsetFromStart(stretch.fromSecond)} to ${offsetFromStart(stretch.toSecond)}`);
-  return `${lane.app} was in front from ${stretches.join(", and from ")}.`;
 }

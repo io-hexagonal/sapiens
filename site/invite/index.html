@@ -4,6 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
 <title>Invite a candidate. Sapiens</title>
 <meta name="description" content="Make a Sapiens invitation link in your browser. Nothing you type leaves it.">
 <link rel="icon" href="../assets/mark.png">
@@ -33,16 +34,16 @@
       <div class="two">
         <div class="field">
           <label for="interviewer">Your name</label>
-          <input id="interviewer" name="interviewer" type="text" autocomplete="name" maxlength="120" required>
+          <input id="interviewer" name="interviewer" type="text" autocomplete="name" data-shown-to-the-candidate required>
         </div>
         <div class="field">
           <label for="company">Company</label>
-          <input id="company" name="company" type="text" autocomplete="organization" maxlength="120" required>
+          <input id="company" name="company" type="text" autocomplete="organization" data-shown-to-the-candidate required>
         </div>
       </div>
       <div class="field">
         <label for="title">Interview, for example "Senior engineer interview"</label>
-        <input id="title" name="title" type="text" maxlength="120" required>
+        <input id="title" name="title" type="text" data-shown-to-the-candidate required>
       </div>
       <div class="when">
         <div class="field" id="date-picker">
@@ -74,7 +75,7 @@
         </div>
         <div class="field">
           <label for="minutes">Length in minutes</label>
-          <input id="minutes" name="minutes" type="number" inputmode="numeric" min="5" max="480" step="1" value="45" required>
+          <input id="minutes" name="minutes" type="number" inputmode="numeric" step="1" value="45" required>
         </div>
       </div>
       <fieldset class="field">

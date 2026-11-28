@@ -1270,7 +1270,7 @@ dialog.glass .glass-content {
   text-align: center;
 }
 
-.drop-invitation {
+.drop-prompt {
   color: var(--ink);
   font-family: var(--serif);
   font-size: 1.375rem;

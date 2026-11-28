@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { calendarFile, calendarFileName } from "./calendar.js";
+import { addressHoldingCalendarFile, calendarFile, calendarFileName } from "./calendar.js";
 import { startDatePicker } from "./date-picker.js";
 import { listItems } from "./dom.js";
-import { encodeInvitation, joinLink } from "./invitation.js";
+import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, joinLink } from "./invitation.js";
 import { invitationFromAnswers } from "./invitation-form.js";
 import { mailDraftLink } from "./mail-draft.js";
 import { startTimeField } from "./time-field.js";
 import { suggestedWording } from "./wording.js";
 
 const CONTROLS_THAT_SHOW_AN_ANSWER = 'input:not([type="hidden"]), [data-answer]';
+const ANSWERS_SHOWN_TO_THE_CANDIDATE = "[data-shown-to-the-candidate]";
 
 const form = document.getElementById("invitation-form");
 const makeInvitationButton = document.getElementById("make-invitation");
@@ -25,6 +26,7 @@ let whatWasMade = null;
 
 startDatePicker(document.getElementById("date-picker"));
 startTimeField(document.getElementById("time-field"));
+holdAnswersToTheLimitsOfAnInvitation();
 form.hidden = false;
 
 form.addEventListener("submit", (event) => {
@@ -43,6 +45,14 @@ document.getElementById("copy-wording").addEventListener("click", () => copy(wor
 document.getElementById("close-made-invitation").addEventListener("click", () => madeInvitation.close());
 madeInvitation.addEventListener("close", () => makeInvitationButton.focus());
 wordingBox.addEventListener("input", offerTheWordingAsItStands);
+
+function holdAnswersToTheLimitsOfAnInvitation() {
+  for (const answer of form.querySelectorAll(ANSWERS_SHOWN_TO_THE_CANDIDATE)) {
+    answer.maxLength = MOST_CHARACTERS_SHOWN;
+  }
+  form.elements.minutes.min = FEWEST_MINUTES;
+  form.elements.minutes.max = MOST_MINUTES;
+}
 
 function markAnswersWithAProblem(problems) {
   const answersWithAProblem = problems.flatMap((problem) => problem.answers);
@@ -79,9 +89,8 @@ function showMadeInvitation(invitation) {
 function offerTheWordingAsItStands() {
   const { invitation, link } = whatWasMade;
   mailDraft.href = mailDraftLink({ title: invitation.title, wording: wordingBox.value, link });
-  URL.revokeObjectURL(calendarFileLink.href);
-  const file = new Blob([calendarFile({ invitation, link, description: wordingBox.value, createdAt: new Date() })], { type: "text/calendar" });
-  calendarFileLink.href = URL.createObjectURL(file);
+  const file = calendarFile({ invitation, link, description: wordingBox.value, createdAt: new Date() });
+  calendarFileLink.href = addressHoldingCalendarFile(file);
   calendarFileLink.download = calendarFileName(invitation);
 }
 

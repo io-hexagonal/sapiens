@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calendarFile, calendarFileName } from "../assets/calendar.js";
+import { addressHoldingCalendarFile, calendarFile, calendarFileName } from "../assets/calendar.js";
 import { sampleInvitation } from "./samples.js";
 
 const LINK = "https://example.org/join/#PAYLOAD";
@@ -72,4 +72,12 @@ test("the file is named after the interview, without characters a file name cann
   assert.equal(calendarFileName(sampleInvitation()), "Senior engineer interview.ics");
   assert.equal(calendarFileName(sampleInvitation({ title: "Design/build: round 2?" })), "Design build  round 2.ics");
   assert.equal(calendarFileName(sampleInvitation({ title: "///" })), "Interview.ics");
+});
+
+test("the calendar file is held whole in the address the page offers, so that nothing is fetched to save it", () => {
+  const file = fileFor(sampleInvitation({ title: "Entrevista: señor & señora #1" }));
+  const address = addressHoldingCalendarFile(file);
+  assert.match(address, /^data:text\/calendar;charset=utf-8,BEGIN%3AVCALENDAR%0D%0A/);
+  assert.equal(decodeURIComponent(address.slice(address.indexOf(",") + 1)), file);
+  assert.doesNotMatch(address, /[#&\s]/);
 });

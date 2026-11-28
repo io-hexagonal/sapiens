@@ -4,6 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
 <title>Read a report. Sapiens</title>
 <meta name="description" content="Open a Sapiens report in your browser. The file is read here and never uploaded.">
 <link rel="icon" href="../assets/mark.png">
@@ -29,8 +30,8 @@
         <p class="statement">This page reads the report in your browser, so it needs JavaScript to be switched on. Nothing is uploaded either way.</p>
       </noscript>
       <label class="drop" id="drop">
-        <span class="drop-invitation" id="drop-invitation">Drop the report file here</span>
-        <span class="note" id="drop-alternative">Its name ends in .sapiens.json. You can also choose it from your files.</span>
+        <span class="drop-prompt" id="drop-prompt"></span>
+        <span class="note" id="drop-alternative"></span>
         <span class="btn light">Choose a report</span>
         <input class="visually-hidden" id="report-file" type="file" accept=".json,application/json">
       </label>

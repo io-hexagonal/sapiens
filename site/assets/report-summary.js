@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dayInWords } from "./local-time.js";
+import { clockTime, dayInWords, timeZoneName } from "./local-time.js";
 import { policyInWords } from "./policy.js";
 import { FINDING_LEVELS_LEAST_SERIOUS_FIRST } from "./report.js";
 
 const SECONDS_IN_A_MINUTE = 60;
 const SECONDS_IN_AN_HOUR = 3600;
 
+const HOW_THE_SESSION_ENDED = { schedule: "It ended on schedule.", candidate: "The candidate ended it." };
+
 export function durationInWords(seconds) {
-  const hours = Math.floor(seconds / SECONDS_IN_AN_HOUR);
-  const minutes = Math.floor((seconds % SECONDS_IN_AN_HOUR) / SECONDS_IN_A_MINUTE);
-  const remainingSeconds = seconds % SECONDS_IN_A_MINUTE;
+  const { hours, minutes, remainingSeconds } = hoursMinutesAndSeconds(seconds);
   if (hours > 0) {
     return `${hours}h ${twoDigits(minutes)}m ${twoDigits(remainingSeconds)}s`;
   }
@@ -20,10 +20,17 @@ export function durationInWords(seconds) {
 }
 
 export function offsetFromStart(seconds) {
-  const hours = Math.floor(seconds / SECONDS_IN_AN_HOUR);
-  const minutes = Math.floor((seconds % SECONDS_IN_AN_HOUR) / SECONDS_IN_A_MINUTE);
-  const remainingSeconds = twoDigits(seconds % SECONDS_IN_A_MINUTE);
-  return hours > 0 ? `${hours}:${twoDigits(minutes)}:${remainingSeconds}` : `${minutes}:${remainingSeconds}`;
+  const { hours, minutes, remainingSeconds } = hoursMinutesAndSeconds(seconds);
+  return hours > 0
+    ? `${hours}:${twoDigits(minutes)}:${twoDigits(remainingSeconds)}`
+    : `${minutes}:${twoDigits(remainingSeconds)}`;
+}
+
+export function coverageInWords(session, place = {}) {
+  const start = new Date(session.startedAt);
+  const end = new Date(session.endedAt);
+  const fromStartToEnd = `${clockTime(start, place)} to ${clockTime(end, place)} (${timeZoneName(start, place)})`;
+  return `${fromStartToEnd}. ${durationInWords(session.secondsCovered)} observed. ${HOW_THE_SESSION_ENDED[session.endedBy]}`;
 }
 
 export function titleOfReport(report) {
@@ -43,7 +50,7 @@ export function hasNoFindings(report) {
 }
 
 export function useInWords(app) {
-  const seconds = secondsInCurrentUse(app);
+  const seconds = secondsInTheUseAtTheEnd(app);
   const use = seconds === null ? app.usageLabel : `${app.usageLabel} for ${durationInWords(seconds)}`;
   return app.microphoneSeconds > 0 ? `${use}. Used the microphone for ${durationInWords(app.microphoneSeconds)}` : use;
 }
@@ -58,16 +65,15 @@ export function appsWithoutAFinding(report) {
   return report.apps.filter((app) => app.finding === null);
 }
 
-function secondsInCurrentUse(app) {
-  const current = app.secondsByUsage.find((entry) => entry.usage === app.usage);
-  return current === undefined ? null : current.seconds;
+function secondsInTheUseAtTheEnd(app) {
+  const useAtTheEnd = app.secondsByUsage.find((entry) => entry.usage === app.usage);
+  return useAtTheEnd === undefined ? null : useAtTheEnd.seconds;
 }
 
 export function focusLanes(report) {
-  const stretches = report.timeline.filter((stretch) => stretch.toSecond > stretch.fromSecond);
-  const sessionSeconds = Math.max(report.session.secondsCovered, ...stretches.map((stretch) => stretch.toSecond));
+  const sessionSeconds = Math.max(report.session.secondsCovered, ...report.timeline.map((stretch) => stretch.toSecond));
   const lanesByApp = new Map();
-  for (const stretch of stretches) {
+  for (const stretch of report.timeline) {
     const lane = lanesByApp.get(stretch.app) ?? { app: stretch.app, secondsInFocus: 0, stretches: [] };
     lane.secondsInFocus += stretch.toSecond - stretch.fromSecond;
     lane.stretches.push({
@@ -79,6 +85,19 @@ export function focusLanes(report) {
     lanesByApp.set(stretch.app, lane);
   }
   return [...lanesByApp.values()];
+}
+
+export function stretchesInWords(lane) {
+  const stretches = lane.stretches.map((stretch) => `${offsetFromStart(stretch.fromSecond)} to ${offsetFromStart(stretch.toSecond)}`);
+  return `${lane.app} was in front from ${stretches.join(", and from ")}.`;
+}
+
+function hoursMinutesAndSeconds(seconds) {
+  return {
+    hours: Math.floor(seconds / SECONDS_IN_AN_HOUR),
+    minutes: Math.floor((seconds % SECONDS_IN_AN_HOUR) / SECONDS_IN_A_MINUTE),
+    remainingSeconds: seconds % SECONDS_IN_A_MINUTE,
+  };
 }
 
 function seriousness(finding) {

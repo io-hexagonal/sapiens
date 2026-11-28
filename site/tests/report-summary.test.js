@@ -4,10 +4,12 @@ import { test } from "node:test";
 import {
   appsWithAFinding,
   appsWithoutAFinding,
+  coverageInWords,
   durationInWords,
   focusLanes,
   hasNoFindings,
   offsetFromStart,
+  stretchesInWords,
   summaryOfReport,
   titleOfReport,
   useInWords,
@@ -113,14 +115,22 @@ test("a stretch that runs past the seconds covered still fits inside its lane", 
   assert.deepEqual(focusLanes(report)[0].stretches[0], { fromSecond: 100, toSecond: 200, startShare: 0.5, widthShare: 0.5 });
 });
 
-test("a stretch with no length, or one that ends before it starts, is left out", () => {
+test("a lane is said aloud as the app and each stretch it was in front, from the start of the session", () => {
   const report = sampleReport({
     timeline: [
-      { app: "Meeting", fromSecond: 10, toSecond: 10 },
-      { app: "Editor", fromSecond: 20, toSecond: 5 },
+      { app: "Meeting", fromSecond: 0, toSecond: 131 },
+      { app: "Editor", fromSecond: 131, toSecond: 2000 },
+      { app: "Meeting", fromSecond: 2000, toSecond: 2569 },
     ],
   });
-  assert.deepEqual(focusLanes(report), []);
+  const [meeting, editor] = focusLanes(report);
+  assert.equal(stretchesInWords(meeting), "Meeting was in front from 0:00 to 2:11, and from 33:20 to 42:49.");
+  assert.equal(stretchesInWords(editor), "Editor was in front from 2:11 to 33:20.");
+});
+
+test("coverage is said as the start and end where the reader is, the time observed and how the session ended", () => {
+  assert.equal(coverageInWords(sampleSession(), IN_LONDON), "10:02 to 10:45 (GMT). 42m 49s observed. It ended on schedule.");
+  assert.match(coverageInWords(sampleSession({ endedBy: "candidate" }), IN_LONDON), /observed\. The candidate ended it\.$/);
 });
 
 test("a session with nothing in focus has no lanes", () => {
