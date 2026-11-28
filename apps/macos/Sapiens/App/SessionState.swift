@@ -4,8 +4,9 @@ import Foundation
 enum SessionState: Equatable {
     case noInvitation
     case invited(Invitation)
+    case gettingReady(Invitation)
     case linkRefused(LinkRefusal, earlierInvitation: Invitation?)
-    case rehearsing(Invitation?)
+    case rehearsing(Invitation?, startedAt: Date)
     case inSession(Invitation, startedAt: Date)
     case finished(CoreSession.ConcludedSession)
 
@@ -14,39 +15,71 @@ enum SessionState: Equatable {
     var invitation: Invitation? {
         switch self {
         case .noInvitation: nil
-        case .invited(let invitation): invitation
+        case .invited(let invitation), .gettingReady(let invitation): invitation
         case .linkRefused(_, let earlierInvitation): earlierInvitation
-        case .rehearsing(let invitation): invitation
+        case .rehearsing(let invitation, _): invitation
         case .inSession(let invitation, _): invitation
         case .finished(let concluded): concluded.report.invitation
         }
     }
 
+    var isObserving: Bool {
+        switch self {
+        case .rehearsing, .inSession: true
+        case .noInvitation, .invited, .gettingReady, .linkRefused, .finished: false
+        }
+    }
+
+    var takesALink: Bool {
+        switch self {
+        case .noInvitation, .invited, .gettingReady, .linkRefused: true
+        case .rehearsing, .inSession, .finished: false
+        }
+    }
+
     mutating func receive(_ invitation: Invitation) throws {
-        try refuseWhileObserving()
+        try refuseUnlessTakingALink()
+        if case .gettingReady(let agreed) = self, agreed.id == invitation.id { return }
         self = .invited(invitation)
     }
 
     mutating func refuseLink(_ refusal: LinkRefusal) throws {
-        try refuseWhileObserving()
-        self = .linkRefused(refusal, earlierInvitation: invitationStillToBeUsed)
+        try refuseUnlessTakingALink()
+        self = .linkRefused(refusal, earlierInvitation: invitation)
     }
 
     mutating func dismissRefusedLink() throws {
         guard case .linkRefused(_, let earlierInvitation) = self else { throw TransitionRefused() }
-        self = Self.waiting(with: earlierInvitation)
+        self = earlierInvitation.map(SessionState.invited) ?? .noInvitation
     }
 
-    mutating func beginRehearsal() throws {
+    mutating func agree() throws {
+        guard case .invited(let invitation) = self else { throw TransitionRefused() }
+        self = .gettingReady(invitation)
+    }
+
+    mutating func backToInvitation() throws {
+        guard case .gettingReady(let invitation) = self else { throw TransitionRefused() }
+        self = .invited(invitation)
+    }
+
+    mutating func decline() throws {
         switch self {
-        case .noInvitation: self = .rehearsing(nil)
-        case .invited(let invitation): self = .rehearsing(invitation)
-        case .linkRefused, .rehearsing, .inSession, .finished: throw TransitionRefused()
+        case .invited, .gettingReady: self = .noInvitation
+        case .noInvitation, .linkRefused, .rehearsing, .inSession, .finished: throw TransitionRefused()
+        }
+    }
+
+    mutating func beginRehearsal(at startedAt: Date) throws {
+        switch self {
+        case .noInvitation: self = .rehearsing(nil, startedAt: startedAt)
+        case .gettingReady(let invitation): self = .rehearsing(invitation, startedAt: startedAt)
+        case .invited, .linkRefused, .rehearsing, .inSession, .finished: throw TransitionRefused()
         }
     }
 
     mutating func beginSession(at startedAt: Date) throws {
-        guard case .invited(let invitation) = self else { throw TransitionRefused() }
+        guard case .gettingReady(let invitation) = self else { throw TransitionRefused() }
         self = .inSession(invitation, startedAt: startedAt)
     }
 
@@ -61,24 +94,12 @@ enum SessionState: Equatable {
     }
 
     mutating func leaveReport() throws {
-        guard case .finished = self else { throw TransitionRefused() }
-        self = Self.waiting(with: invitationStillToBeUsed)
+        guard case .finished(let concluded) = self else { throw TransitionRefused() }
+        self = Self.waiting(with: concluded.report.session.isRehearsal ? concluded.report.invitation : nil)
     }
 
-    private var isObserving: Bool {
-        switch self {
-        case .rehearsing, .inSession: true
-        case .noInvitation, .invited, .linkRefused, .finished: false
-        }
-    }
-
-    private var invitationStillToBeUsed: Invitation? {
-        guard case .finished(let concluded) = self else { return invitation }
-        return concluded.report.session.isRehearsal ? concluded.report.invitation : nil
-    }
-
-    private func refuseWhileObserving() throws {
-        if isObserving { throw TransitionRefused() }
+    private func refuseUnlessTakingALink() throws {
+        if !takesALink { throw TransitionRefused() }
     }
 
     private func refuseUnlessObserving() throws {
@@ -86,6 +107,6 @@ enum SessionState: Equatable {
     }
 
     private static func waiting(with invitation: Invitation?) -> SessionState {
-        invitation.map(SessionState.invited) ?? .noInvitation
+        invitation.map(SessionState.gettingReady) ?? .noInvitation
     }
 }

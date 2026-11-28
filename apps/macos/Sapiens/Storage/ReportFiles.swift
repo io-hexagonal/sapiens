@@ -11,12 +11,20 @@ struct ReportFiles {
 
     let directory: URL
 
+    func folder(isRehearsal: Bool) -> URL {
+        directory.appendingPathComponent(isRehearsal ? Self.folderOfRehearsals : Self.folderOfSessions, isDirectory: true)
+    }
+
     func write(_ reportAsTheCoreWroteIt: Data, title: String, date: String, isRehearsal: Bool) throws -> URL {
-        let folder = directory.appendingPathComponent(isRehearsal ? Self.folderOfRehearsals : Self.folderOfSessions, isDirectory: true)
+        let folder = folder(isRehearsal: isRehearsal)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent(Self.fileName(title: title, date: date), isDirectory: false)
         try reportAsTheCoreWroteIt.write(to: file, options: .atomic)
         return file
+    }
+
+    func write(_ reportAsTheCoreWroteIt: Data, to file: URL) throws {
+        try reportAsTheCoreWroteIt.write(to: file, options: .atomic)
     }
 
     static func fileName(title: String, date: String) -> String {

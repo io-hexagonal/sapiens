@@ -4,10 +4,16 @@ import Observation
 
 @Observable
 final class SessionEngine {
-    enum Failure {
+    enum Failure: Equatable {
         case sessionNotBegun(reason: String)
         case sessionEndedWithoutReport(reason: String)
         case reportNotSaved(reason: String)
+
+        var reason: String {
+            switch self {
+            case .sessionNotBegun(let reason), .sessionEndedWithoutReport(let reason), .reportNotSaved(let reason): reason
+            }
+        }
     }
 
     private static let levelOfARehearsalWithNoInvitation = ObservationLevel.standard
@@ -18,23 +24,27 @@ final class SessionEngine {
 
     private(set) var state = SessionState.noInvitation
     private(set) var failure: Failure?
+    private(set) var linkSetAside: URL?
     private var fileOfTheLastReport: URL?
 
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private let observation: SessionObservation
     @ObservationIgnored private let networkCollection: Collector
     @ObservationIgnored private let reports: ReportFiles
+    @ObservationIgnored private let heldInvitation: HeldInvitation
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var scheduleTimer: Timer?
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
     init(session: CoreSession, observation: SessionObservation, networkCollection: Collector, reports: ReportFiles,
-         now: @escaping () -> Date = Date.init) {
+         heldInvitation: HeldInvitation, now: @escaping () -> Date = Date.init) {
         self.session = session
         self.observation = observation
         self.networkCollection = networkCollection
         self.reports = reports
+        self.heldInvitation = heldInvitation
         self.now = now
+        if let held = heldInvitation.read() { state = .gettingReady(held) }
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -48,10 +58,16 @@ final class SessionEngine {
     }
 
     var isSessionRunning: Bool {
-        switch state {
-        case .rehearsing, .inSession: true
-        case .noInvitation, .invited, .linkRefused, .finished: false
-        }
+        state.isObserving
+    }
+
+    var momentTheMinutesRunOut: Date? {
+        guard case .inSession(let invitation, let startedAt) = state else { return nil }
+        return Self.momentTheMinutesRunOut(of: invitation, startedAt: startedAt)
+    }
+
+    static func momentTheMinutesRunOut(of invitation: Invitation, startedAt: Date) -> Date {
+        startedAt.addingTimeInterval(TimeInterval(invitation.minutes) * secondsInAMinute)
     }
 
     var reportFile: URL? {
@@ -60,6 +76,10 @@ final class SessionEngine {
     }
 
     func receive(link: URL) {
+        guard state.takesALink else {
+            linkSetAside = link
+            return
+        }
         do {
             let invitation = try Invitation(link: link.absoluteString)
             try? state.receive(invitation)
@@ -74,13 +94,32 @@ final class SessionEngine {
         try? state.dismissRefusedLink()
     }
 
+    func agree() {
+        guard (try? state.agree()) != nil, let invitation = state.invitation else { return }
+        heldInvitation.hold(invitation)
+    }
+
+    func backToInvitation() {
+        try? state.backToInvitation()
+    }
+
+    func decline() {
+        guard (try? state.decline()) != nil else { return }
+        heldInvitation.release()
+    }
+
+    func dismissFailure() {
+        failure = nil
+    }
+
     func beginSession() {
         let startedAt = now()
         begin(at: startedAt, isRehearsal: false) { try $0.beginSession(at: startedAt) }
     }
 
     func beginRehearsal() {
-        begin(at: now(), isRehearsal: true) { try $0.beginRehearsal() }
+        let startedAt = now()
+        begin(at: startedAt, isRehearsal: true) { try $0.beginRehearsal(at: startedAt) }
     }
 
     func endSession() {
@@ -88,19 +127,43 @@ final class SessionEngine {
     }
 
     func endSessionIfItsMinutesHaveRunOut() {
-        guard case .inSession(let invitation, let startedAt) = state else { return }
-        let momentTheMinutesRunOut = startedAt.addingTimeInterval(TimeInterval(invitation.minutes) * Self.secondsInAMinute)
+        guard let momentTheMinutesRunOut else { return }
         if now() >= momentTheMinutesRunOut { end(by: .schedule) }
     }
 
     func leaveReport() {
-        try? state.leaveReport()
+        guard (try? state.leaveReport()) != nil else { return }
+        failure = nil
+        fileOfTheLastReport = nil
+        if let link = linkSetAside {
+            linkSetAside = nil
+            receive(link: link)
+        }
+    }
+
+    func saveReportAgain() {
+        guard case .finished(let concluded) = state else { return }
+        save(concluded)
+    }
+
+    func saveReport(to file: URL) {
+        guard case .finished(let concluded) = state else { return }
+        do {
+            try reports.write(concluded.reportAsTheCoreWroteIt, to: file)
+            fileOfTheLastReport = file
+            failure = nil
+        } catch {
+            failure = .reportNotSaved(reason: Self.reason(of: error))
+        }
     }
 
     func beginOrEndSession() {
         switch state {
         case .rehearsing, .inSession: endSession()
-        case .invited: beginSession()
+        case .invited:
+            agree()
+            beginSession()
+        case .gettingReady: beginSession()
         case .noInvitation: beginRehearsal()
         case .linkRefused:
             dismissRefusedLink()
@@ -146,6 +209,7 @@ final class SessionEngine {
         switch conclusion {
         case .success(let concluded):
             try? state.finish(with: concluded)
+            if !concluded.report.session.isRehearsal { heldInvitation.release() }
             save(concluded)
         case .failure(let error):
             try? state.endWithoutReport()
@@ -172,6 +236,7 @@ final class SessionEngine {
                 title: report.invitation?.title ?? Self.titleOfARehearsalWithNoInvitation,
                 date: String(report.session.startedAt.prefix(Self.lengthOfTheDateInATimestamp)),
                 isRehearsal: report.session.isRehearsal)
+            failure = nil
         } catch {
             failure = .reportNotSaved(reason: Self.reason(of: error))
         }

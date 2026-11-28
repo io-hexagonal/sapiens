@@ -12,7 +12,8 @@ struct SapiensApp: App {
         self.observation = observation
         _engine = State(initialValue: SessionEngine(session: session, observation: observation,
                                                     networkCollection: observation.network,
-                                                    reports: ReportFiles(directory: ActivityStore.directory)))
+                                                    reports: ReportFiles(directory: ActivityStore.directory),
+                                                    heldInvitation: HeldInvitation()))
     }
 
     var body: some Scene {
