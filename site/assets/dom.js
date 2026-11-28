@@ -26,3 +26,23 @@ export function show(element) {
 export function hide(element) {
   element.hidden = true;
 }
+
+export function whenPressedOutside(element, respond) {
+  document.addEventListener("pointerdown", (event) => {
+    if (!element.contains(event.target)) {
+      respond();
+    }
+  });
+}
+
+export function whenFocusLeaves(element, respond) {
+  element.addEventListener("focusout", (event) => {
+    if (event.relatedTarget !== null && !element.contains(event.relatedTarget)) {
+      respond();
+    }
+  });
+}
+
+export function partsOf(root) {
+  return Object.fromEntries(Array.from(root.querySelectorAll("[data-part]"), (part) => [part.dataset.part, part]));
+}

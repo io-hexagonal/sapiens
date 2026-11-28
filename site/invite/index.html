@@ -12,12 +12,14 @@
 </head>
 <body>
 <div class="page marked">
-  <header class="wrap reading masthead">
-    <a href="../"><img class="wordmark" src="../assets/wordmark.png" alt="Sapiens, front page" width="2172" height="724"></a>
-    <nav aria-label="Pages">
-      <a href="./" aria-current="page">Invite a candidate</a>
-      <a href="../report/">Read a report</a>
-    </nav>
+  <header class="masthead">
+    <div class="wrap reading masthead-row">
+      <a class="masthead-home" href="../"><img class="wordmark" src="../assets/wordmark.png" alt="Sapiens, front page" width="2172" height="724"></a>
+      <nav aria-label="Pages">
+        <a href="./" aria-current="page">Invite a candidate</a>
+        <a href="../report/">Read a report</a>
+      </nav>
+    </div>
   </header>
   <main class="wrap reading">
     <h1>Invite a candidate</h1>
@@ -42,14 +44,33 @@
         <label for="title">Interview, for example "Senior engineer interview"</label>
         <input id="title" name="title" type="text" maxlength="120" required>
       </div>
-      <div class="three">
-        <div class="field">
-          <label for="date">Date</label>
-          <input id="date" name="date" type="date" required>
+      <div class="when">
+        <div class="field" id="date-picker">
+          <label id="date-label" for="date-field">Date</label>
+          <input name="date" type="hidden" data-part="answer">
+          <button class="opens" id="date-field" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-popover" aria-labelledby="date-label date-in-words" data-answer="date" data-part="field">
+            <span class="unanswered" id="date-in-words" data-part="words">Choose a day</span>
+          </button>
+          <div class="popover calendar" id="date-popover" role="dialog" aria-label="Choose a date" data-part="popover" hidden>
+            <div class="calendar-head">
+              <p class="calendar-month" id="date-month" aria-live="polite" data-part="month"></p>
+              <button class="calendar-turn" type="button" aria-label="Earlier month" data-part="earlier">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+              </button>
+              <button class="calendar-turn" type="button" aria-label="Later month" data-part="later">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+              </button>
+            </div>
+            <table role="grid" aria-labelledby="date-month">
+              <thead><tr data-part="weekdays"></tr></thead>
+              <tbody data-part="weeks"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="field">
-          <label for="time">Start time</label>
-          <input id="time" name="time" type="time" required>
+        <div class="field" id="time-field">
+          <label id="time-label" for="time">Start time</label>
+          <input class="opens" id="time" name="time" type="text" autocomplete="off" maxlength="10" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="time-list" aria-autocomplete="none" data-part="field" required>
+          <ul class="popover time-list" id="time-list" role="listbox" aria-labelledby="time-label" tabindex="-1" data-part="list" hidden></ul>
         </div>
         <div class="field">
           <label for="minutes">Length in minutes</label>
@@ -96,29 +117,37 @@
       </div>
     </form>
 
-    <section class="glass" id="made-invitation" aria-labelledby="made-invitation-heading" tabindex="-1" hidden>
+    <dialog class="glass" id="made-invitation" aria-labelledby="made-invitation-heading">
+      <header class="dialog-head">
+        <h2 id="made-invitation-heading" tabindex="-1" autofocus>The invitation is ready</h2>
+        <button class="dialog-close" id="close-made-invitation" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
+        </button>
+      </header>
       <div class="glass-content">
-        <h2 id="made-invitation-heading">The invitation is ready</h2>
         <p class="sub">Send this link to the candidate. It was made in this browser and is stored nowhere, so keep a copy.</p>
-        <p class="link-box" id="join-link"></p>
+        <p class="link-line" id="join-link"></p>
         <div class="actions">
-          <button class="btn primary" id="copy-link" type="button">Copy the link</button>
+          <a class="btn primary" id="open-in-mail" href="mailto:">Open in Mail</a>
+          <button class="btn quiet" id="copy-link" type="button">Copy the link</button>
           <a class="btn quiet" id="calendar-file" href="#made-invitation">Download a calendar file</a>
           <span class="said" id="link-status" role="status"></span>
         </div>
         <div class="field">
-          <label for="wording">Suggested wording to send with it. Change it until it sounds like you: the calendar file carries it as you leave it.</label>
-          <textarea id="wording" spellcheck="true"></textarea>
+          <label for="wording">Suggested wording</label>
+          <p class="hint" id="wording-hint">Change it until it sounds like you. The mail draft and the calendar file carry it as you leave it.</p>
+          <textarea id="wording" spellcheck="true" aria-describedby="wording-hint"></textarea>
         </div>
         <div class="actions">
           <button class="btn quiet" id="copy-wording" type="button">Copy the wording</button>
           <span class="said" id="wording-status" role="status"></span>
         </div>
       </div>
-    </section>
+    </dialog>
   </main>
   <footer class="wrap reading footer">
     <p>Sapiens is free and open source under the AGPL-3.0 licence. These pages store nothing and send nothing.</p>
+    <p><a href="../details/">What Sapiens sees, in full</a></p>
   </footer>
 </div>
 </body>

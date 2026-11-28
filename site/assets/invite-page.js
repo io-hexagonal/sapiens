@@ -1,22 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { calendarFile, calendarFileName } from "./calendar.js";
+import { startDatePicker } from "./date-picker.js";
 import { listItems } from "./dom.js";
 import { encodeInvitation, joinLink } from "./invitation.js";
 import { invitationFromAnswers } from "./invitation-form.js";
+import { mailDraftLink } from "./mail-draft.js";
+import { startTimeField } from "./time-field.js";
 import { suggestedWording } from "./wording.js";
+
+const CONTROLS_THAT_SHOW_AN_ANSWER = 'input:not([type="hidden"]), [data-answer]';
 
 const form = document.getElementById("invitation-form");
 const makeInvitationButton = document.getElementById("make-invitation");
 const problemList = document.getElementById("problems");
 const madeInvitation = document.getElementById("made-invitation");
-const joinLinkBox = document.getElementById("join-link");
+const joinLinkLine = document.getElementById("join-link");
 const wordingBox = document.getElementById("wording");
+const mailDraft = document.getElementById("open-in-mail");
 const calendarFileLink = document.getElementById("calendar-file");
 const linkStatus = document.getElementById("link-status");
 const wordingStatus = document.getElementById("wording-status");
 
 let whatWasMade = null;
 
+startDatePicker(document.getElementById("date-picker"));
+startTimeField(document.getElementById("time-field"));
 form.hidden = false;
 
 form.addEventListener("submit", (event) => {
@@ -30,26 +38,28 @@ form.addEventListener("submit", (event) => {
   }
 });
 
-document.getElementById("copy-link").addEventListener("click", () => copy(joinLinkBox.textContent, linkStatus, "The link was copied."));
+document.getElementById("copy-link").addEventListener("click", () => copy(whatWasMade.link, linkStatus, "The link was copied."));
 document.getElementById("copy-wording").addEventListener("click", () => copy(wordingBox.value, wordingStatus, "The wording was copied."));
-wordingBox.addEventListener("input", offerCalendarFileWithTheWordingAsItStands);
+document.getElementById("close-made-invitation").addEventListener("click", () => madeInvitation.close());
+madeInvitation.addEventListener("close", () => makeInvitationButton.focus());
+wordingBox.addEventListener("input", offerTheWordingAsItStands);
 
 function markAnswersWithAProblem(problems) {
   const answersWithAProblem = problems.flatMap((problem) => problem.answers);
-  for (const input of form.querySelectorAll("input")) {
-    if (answersWithAProblem.includes(input.name)) {
-      input.setAttribute("aria-invalid", "true");
-      input.setAttribute("aria-describedby", problemList.id);
+  for (const control of form.querySelectorAll(CONTROLS_THAT_SHOW_AN_ANSWER)) {
+    if (answersWithAProblem.includes(control.dataset.answer ?? control.name)) {
+      control.setAttribute("aria-invalid", "true");
+      control.setAttribute("aria-describedby", problemList.id);
     } else {
-      input.removeAttribute("aria-invalid");
-      input.removeAttribute("aria-describedby");
+      control.removeAttribute("aria-invalid");
+      control.removeAttribute("aria-describedby");
     }
   }
 }
 
 function showProblems(problems) {
   problemList.replaceChildren(...listItems(problems.map((problem) => problem.message)));
-  showEitherTheMadeInvitationOrTheProblems({ wasMade: false });
+  problemList.hidden = false;
   form.querySelector("[aria-invalid]").focus({ preventScroll: true });
   problemList.scrollIntoView({ block: "nearest" });
 }
@@ -57,24 +67,18 @@ function showProblems(problems) {
 function showMadeInvitation(invitation) {
   const link = joinLink(encodeInvitation(invitation), new URL("../join/", location.href).href);
   whatWasMade = { invitation, link };
-  joinLinkBox.textContent = link;
+  joinLinkLine.textContent = link;
   wordingBox.value = suggestedWording(invitation, link);
-  offerCalendarFileWithTheWordingAsItStands();
+  offerTheWordingAsItStands();
   linkStatus.textContent = "";
   wordingStatus.textContent = "";
-  showEitherTheMadeInvitationOrTheProblems({ wasMade: true });
-  madeInvitation.focus();
+  problemList.hidden = true;
+  madeInvitation.showModal();
 }
 
-function showEitherTheMadeInvitationOrTheProblems({ wasMade }) {
-  madeInvitation.hidden = !wasMade;
-  problemList.hidden = wasMade;
-  makeInvitationButton.classList.toggle("light", !wasMade);
-  makeInvitationButton.classList.toggle("light-quiet", wasMade);
-}
-
-function offerCalendarFileWithTheWordingAsItStands() {
+function offerTheWordingAsItStands() {
   const { invitation, link } = whatWasMade;
+  mailDraft.href = mailDraftLink({ title: invitation.title, wording: wordingBox.value, link });
   URL.revokeObjectURL(calendarFileLink.href);
   const file = new Blob([calendarFile({ invitation, link, description: wordingBox.value, createdAt: new Date() })], { type: "text/calendar" });
   calendarFileLink.href = URL.createObjectURL(file);
@@ -83,10 +87,20 @@ function offerCalendarFileWithTheWordingAsItStands() {
 
 async function copy(text, status, whatToSayAfterwards) {
   status.textContent = "";
+  status.textContent = (await wasCopied(text)) ? whatToSayAfterwards : "This browser did not allow copying. Select the text and copy it by hand.";
+}
+
+async function wasCopied(text) {
+  if (navigator.clipboard === undefined) {
+    return false;
+  }
   try {
     await navigator.clipboard.writeText(text);
-    status.textContent = whatToSayAfterwards;
-  } catch {
-    status.textContent = "This browser did not allow copying. Select the text and copy it by hand.";
+    return true;
+  } catch (refusal) {
+    if (refusal instanceof DOMException) {
+      return false;
+    }
+    throw refusal;
   }
 }
