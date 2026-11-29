@@ -47,11 +47,14 @@ Sapiens says so in the report whenever it knows its view was limited. These are 
 - **Services not on the list, and models that run on the computer itself.** The list is finite. The behaviour rules exist for this reason, and they report less confidently than a named service would.
 - **Processes it cannot read.** The macOS app reads the current user's processes.
 
+## Focus while nobody is there
+
+- **No app has focus while you are away.** After two minutes with no input from the keyboard or the mouse, the rules count no app as having focus until you touch either again. This is a rule, so it is the same on every system: a host only says how long ago the last input was.
+
 ## How the macOS app reads things
 
 The rules are the same on every system, but each host decides how it reads the machine. On macOS today:
 
-- **Focus stops being reported while you are idle.** After two minutes with no input from the keyboard or the mouse, no app is reported as having focus until you touch either again.
 - **Safari's web content appears as one shared entry.** Safari and other WebKit apps do their network and audio work through shared system helpers, which Sapiens lists as "Web content (Safari / WebKit)" and cannot attribute to a single app.
 - **One system process is left out of microphone use:** the one that listens for the voice assistant's wake phrase, which holds the microphone without anyone using it.
 - **"Playing audio" means an app has an audio output running.** A few apps keep one open while silent, and are reported as playing.

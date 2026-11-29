@@ -1,0 +1,93 @@
+{
+  "name": "focus-ends-after-two-minutes-without-input",
+  "description": "The candidate types in an editor for ten seconds and then leaves the keyboard and mouse alone while the editor stays in front. The host keeps naming the editor as the app with keyboard focus and says how long ago the last input was. The rules count the editor as in focus up to 119 seconds without input and no app from 120, so the timeline ends there on every system, whatever the host.",
+  "steps": [
+    {
+      "repeat": 10,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        }
+      }
+    },
+    {
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "secondsSinceTheLastInput": 118
+      }
+    },
+    {
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "secondsSinceTheLastInput": 119
+      }
+    },
+    {
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "secondsSinceTheLastInput": 120
+      }
+    },
+    {
+      "repeat": 5,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "secondsSinceTheLastInput": 121
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "secondsCovered": 18,
+      "timeline": [
+        {
+          "app": "Editor",
+          "fromSecond": 0,
+          "toSecond": 12
+        }
+      ]
+    }
+  }
+}

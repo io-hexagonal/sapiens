@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_ports::driven::{FocusSource, Pid};
+use sapiens_ports::driven::{Focus, FocusSource};
 
 use crate::machine::focus;
 
@@ -13,7 +13,7 @@ impl WindowsFocusSource {
 }
 
 impl FocusSource for WindowsFocusSource {
-    fn focused_pid(&mut self) -> Option<Pid> {
-        focus::focused_pid()
+    fn focus(&mut self) -> Focus {
+        focus::focus()
     }
 }

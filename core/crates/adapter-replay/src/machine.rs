@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use sapiens_domain::{ConnectionBurst, Environment, Origin};
 use sapiens_ports::driven::{
-    AudioActivity, AudioSource, EnvironmentSource, FocusSource, InputSource, InputTotals, NetworkFeed, ObservedWindow,
-    Pid, ProcessSource, WindowSource,
+    AudioActivity, AudioSource, EnvironmentSource, Focus, FocusSource, InputSource, InputTotals, NetworkFeed,
+    ObservedWindow, Pid, ProcessSource, WindowSource,
 };
 
 use crate::scenario::{origin_as_told, Frame, Scenario};
@@ -150,10 +150,12 @@ impl AudioSource for ReplayMachine {
 }
 
 impl FocusSource for ReplayMachine {
-    fn focused_pid(&mut self) -> Option<Pid> {
+    fn focus(&mut self) -> Focus {
         let mut state = self.state.borrow_mut();
-        let focused = state.frame().and_then(|frame| frame.snapshot.focused_app.clone())?;
-        Some(state.pid_of(&focused))
+        let Some(snapshot) = state.frame().map(|frame| &frame.snapshot) else { return Focus::default() };
+        let seconds_since_the_last_input = snapshot.seconds_since_the_last_input;
+        let focused_app = snapshot.focused_app.clone();
+        Focus { pid: focused_app.map(|app| state.pid_of(&app)), seconds_since_the_last_input }
     }
 }
 

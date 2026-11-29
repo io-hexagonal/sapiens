@@ -67,6 +67,7 @@ final class EvidenceMonitor: Collector {
         snapshot.input = counters.since(lastCounters)
         lastCounters = counters
         snapshot.focusedApp = focus.focusedPID.flatMap { processes.app(pid: $0) }
+        snapshot.secondsSinceTheLastInput = focus.secondsSinceTheLastInput
 
         let audio = AudioActivity.read()
         snapshot.playingApps = audio.playing

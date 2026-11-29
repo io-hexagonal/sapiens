@@ -2,10 +2,10 @@
 import Foundation
 
 final class FocusCollector: Collector {
-    private static let secondsWithoutInputBeforeIdle: TimeInterval = 120
     private static let secondsBetweenReadings: TimeInterval = 1
 
     private(set) var focusedPID: pid_t?
+    private(set) var secondsSinceTheLastInput: UInt32 = 0
 
     private let focus = FocusResolver()
     private var timer: Timer?
@@ -21,10 +21,11 @@ final class FocusCollector: Collector {
         timer = nil
         focus.stop()
         focusedPID = nil
+        secondsSinceTheLastInput = 0
     }
 
     private func readWhoHasFocus() {
-        let isIdle = IdleMonitor.secondsSinceLastInput >= Self.secondsWithoutInputBeforeIdle
-        focusedPID = isIdle ? nil : focus.resolve()
+        focusedPID = focus.resolve()
+        secondsSinceTheLastInput = IdleMonitor.wholeSecondsSinceTheLastInput
     }
 }

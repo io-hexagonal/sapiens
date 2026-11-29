@@ -6,8 +6,8 @@ use adapter_windows::{
 };
 use sapiens_domain::Origin;
 use sapiens_ports::driven::{
-    AudioActivity, AudioSource, EnvironmentSource, FocusSource, InputSource, InputTotals, NetworkFeed, ProcessSource,
-    WindowSource,
+    AudioActivity, AudioSource, EnvironmentSource, Focus, FocusSource, InputSource, InputTotals, NetworkFeed,
+    ProcessSource, WindowSource,
 };
 
 #[test]
@@ -44,5 +44,5 @@ fn on_another_system_nothing_is_invented_about_windows_processes_input_audio_or_
 
     assert_eq!(WindowsInputSource::new().totals(), InputTotals::default());
     assert_eq!(WindowsAudioSource::new().activity(), AudioActivity::default());
-    assert_eq!(WindowsFocusSource::new().focused_pid(), None);
+    assert_eq!(WindowsFocusSource::new().focus(), Focus::default());
 }

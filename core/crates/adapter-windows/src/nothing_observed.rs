@@ -52,10 +52,10 @@ pub(crate) mod audio {
 }
 
 pub(crate) mod focus {
-    use sapiens_ports::driven::Pid;
+    use sapiens_ports::driven::Focus;
 
-    pub(crate) fn focused_pid() -> Option<Pid> {
-        None
+    pub(crate) fn focus() -> Focus {
+        Focus::default()
     }
 }
 

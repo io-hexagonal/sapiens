@@ -54,6 +54,8 @@ pub struct SecondSnapshot {
     #[serde(default)]
     pub focused_app: Option<String>,
     #[serde(default)]
+    pub seconds_since_the_last_input: u32,
+    #[serde(default)]
     pub input: InputCounts,
     #[serde(default)]
     pub playing_apps: Vec<String>,
@@ -71,6 +73,7 @@ impl SecondSnapshot {
             windows: Vec::new(),
             off_screen_hidden_apps: Vec::new(),
             focused_app: None,
+            seconds_since_the_last_input: 0,
             input: InputCounts::default(),
             playing_apps: Vec::new(),
             microphone_apps: Vec::new(),

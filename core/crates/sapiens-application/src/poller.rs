@@ -67,7 +67,8 @@ impl Poller {
         let totals = ports.input.totals();
         let input = totals.since(&self.last_totals);
         self.last_totals = totals;
-        let focused_app = ports.focus.focused_pid().and_then(|pid| ports.processes.app_of(pid));
+        let focus = ports.focus.focus();
+        let focused_app = focus.pid.and_then(|pid| ports.processes.app_of(pid));
         let sound = ports.audio.activity();
 
         let connections = ports.network.drain();
@@ -76,6 +77,7 @@ impl Poller {
             windows,
             off_screen_hidden_apps,
             focused_app,
+            seconds_since_the_last_input: focus.seconds_since_the_last_input,
             input,
             playing_apps: sound.playing,
             microphone_apps: sound.using_microphone,

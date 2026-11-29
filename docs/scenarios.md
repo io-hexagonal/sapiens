@@ -152,6 +152,7 @@ sh scripts/check.sh                           # all three
 | `rehearsal-with-no-invitation` | A rehearsal alone is reported as one, with no invitation, and its report leaves out the finding the rules made |
 | `session-ended-by-the-candidate` | The report says who ended the session |
 | `timeline-merges-consecutive-seconds` | The timeline has one stretch per run of seconds in the same app |
+| `focus-ends-after-two-minutes-without-input` | An app keeps focus up to 119 seconds without input and no app has it from 120, by the rules and not by the host |
 | `icons-only-beside-findings` | The report carries an app's icon only beside a finding, and only one the host read |
 | `parts-of-the-operating-system-left-out` | Services of the operating system that only ran in the background are counted, not listed; one that contacted a listed service keeps its finding, and an unsigned helper named like a system service stays listed |
 

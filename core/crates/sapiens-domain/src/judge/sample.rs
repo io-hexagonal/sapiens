@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
+use super::focus;
 use crate::listed_ai_tools::{is_bare_address, service_for_destination};
 use crate::snapshot::{Environment, SecondSnapshot, WindowFact};
 
@@ -81,7 +82,7 @@ pub(super) fn per_app(snapshot: &SecondSnapshot, environment: &Environment) -> B
             samples.update(app, |sample| sample.hidden_off_screen_windows += 1);
         }
     }
-    if let Some(focused) = &snapshot.focused_app {
+    if let Some(focused) = focus::app_in_focus(snapshot) {
         samples.update(focused, |sample| {
             sample.is_focused = true;
             sample.keys = snapshot.input.keys;

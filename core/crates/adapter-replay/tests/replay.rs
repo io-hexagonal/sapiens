@@ -95,7 +95,7 @@ fn each_app_keeps_one_process_id_across_ports_and_clones() {
     let mut processes = windows.clone();
     windows.advance();
     let helper = windows.on_screen()[0].pid;
-    let editor = focus.focused_pid().unwrap();
+    let editor = focus.focus().pid.unwrap();
     assert_ne!(helper, editor);
     assert_eq!(processes.app_of(helper).as_deref(), Some("Helper"));
     assert_eq!(processes.app_of(editor).as_deref(), Some("Editor"));

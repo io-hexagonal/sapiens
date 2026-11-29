@@ -59,8 +59,14 @@ pub trait AudioSource {
     fn activity(&mut self) -> AudioActivity;
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Focus {
+    pub pid: Option<Pid>,
+    pub seconds_since_the_last_input: u32,
+}
+
 pub trait FocusSource {
-    fn focused_pid(&mut self) -> Option<Pid>;
+    fn focus(&mut self) -> Focus;
 }
 
 pub trait NetworkFeed {

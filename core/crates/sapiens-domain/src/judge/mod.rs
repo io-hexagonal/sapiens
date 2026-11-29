@@ -5,6 +5,7 @@ mod conclusion;
 #[cfg(test)]
 mod examples;
 mod family;
+mod focus;
 mod forgotten;
 mod history;
 mod input;
@@ -63,7 +64,7 @@ impl EvidenceJudge {
 
     pub fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
         self.blind_spots.record(environment, snapshot.is_network_visible);
-        self.timeline.record(snapshot.focused_app.as_deref(), self.seconds_since_the_session_began());
+        self.timeline.record(focus::app_in_focus(snapshot), self.seconds_since_the_session_began());
         self.seconds_observed = self.seconds_observed.saturating_add(1);
         self.record(snapshot, environment);
         self.evidence_this_second()

@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_ports::driven::Pid;
+use sapiens_ports::driven::{Focus, Pid};
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, GUITHREADINFO,
 };
 
-const MILLISECONDS_WITHOUT_INPUT_BEFORE_IDLE: u32 = 120_000;
+const MILLISECONDS_IN_A_SECOND: u32 = 1000;
 
-pub(crate) fn focused_pid() -> Option<Pid> {
-    if milliseconds_since_the_last_input()? >= MILLISECONDS_WITHOUT_INPUT_BEFORE_IDLE {
-        return None;
-    }
+pub(crate) fn focus() -> Focus {
+    let Some(milliseconds) = milliseconds_since_the_last_input() else { return Focus::default() };
+    Focus { pid: focused_pid(), seconds_since_the_last_input: milliseconds / MILLISECONDS_IN_A_SECOND }
+}
+
+fn focused_pid() -> Option<Pid> {
     let in_front = unsafe { GetForegroundWindow() };
     if in_front.is_invalid() {
         return None;

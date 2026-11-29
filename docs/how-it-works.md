@@ -150,6 +150,7 @@ The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain
 |---|---|
 | Use is judged over | 60 seconds |
 | History kept second by second | 120 seconds |
+| No app has focus from | 120 seconds without input from the keyboard or the mouse |
 | Busy | 2% of one core or more |
 | Working | 5 busy seconds in the last minute, or any new connection |
 | A window is "usable" from | 40 points on both sides |

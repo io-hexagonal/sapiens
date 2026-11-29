@@ -26,6 +26,7 @@ struct SecondSnapshot: Encodable {
     var windows: [WindowFact] = []
     var offScreenHiddenApps: [String] = []
     var focusedApp: String?
+    var secondsSinceTheLastInput: UInt32 = 0
     var input = InputCounts()
     var playingApps: [String] = []
     var microphoneApps: [String] = []

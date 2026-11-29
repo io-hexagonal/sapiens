@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+use super::focus;
 use crate::snapshot::SecondSnapshot;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,7 +14,7 @@ impl InputSecond {
         if snapshot.input.keys == 0 && snapshot.input.clicks == 0 {
             return InputSecond::Quiet;
         }
-        match snapshot.focused_app.as_deref() {
+        match focus::app_in_focus(snapshot) {
             Some(app) if !app.is_empty() => InputSecond::To(app.to_string()),
             _ => InputSecond::Unattributed,
         }

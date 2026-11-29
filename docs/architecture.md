@@ -100,7 +100,7 @@ What the rules need from a machine. Each is a small trait in [`sapiens-ports/src
 | `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from, including whether it is a part of the operating system. Reading where an app comes from may be slow the first time, so an adapter keeps what it has read for each program. `reset` is called when a session starts, so that the first second counts only processor time used after it |
 | `InputSource` | Running totals of keys, clicks and scrolls |
 | `AudioSource` | Which apps are using the microphone and which are playing audio. On or off only: an adapter must not open the devices |
-| `FocusSource` | The process the user is really interacting with, or nothing while the user is idle |
+| `FocusSource` | The process the user is really interacting with, and how many whole seconds ago the last input from the keyboard or the mouse was. The adapter names the process however long ago that was; the rules decide when nobody is there |
 | `NetworkFeed` | New connections by app since the last time it was asked, and whether connections can be observed at all. It is drained once when a session starts, so that connections opened before the session are not counted in it |
 | `EnvironmentSource` | Displays, mirroring, virtual machine, whether keyboard focus can be read, whether it can be read which windows hide from capture |
 
@@ -185,6 +185,7 @@ In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)
 - **`cpuByApp` is a percentage of one core**, so an app that keeps two cores busy is at 200.
 - **`windows` are listed front to back**, without the system's own menu bar, dock or taskbar.
 - **A window's `alpha` runs from 0, fully transparent, to 1, solid.**
+- **`focusedApp` is the app with keyboard focus however long the user has been away, and `secondsSinceTheLastInput` is the whole seconds since the last input of any kind**, movement of the mouse included, which `input` does not count. The rules hold the threshold: from 120 seconds without input no app has focus, so the timeline and the usage stop there on every system. A host holds no such number. A host that leaves the field out says 0.
 - **`offScreenHiddenApps` has one entry per window**, not per app: an app with two such windows is named twice.
 - **A connection burst's `destinations` holds only the destinations that had a name or an address.** `count` is every new connection, so it can be larger than the number of destinations.
 - **`microphoneApps` are the apps using the microphone, and `playingApps` those with audio output running.** On or off only; nothing says that sound was kept.
