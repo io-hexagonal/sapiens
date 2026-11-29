@@ -817,7 +817,7 @@ Commits are made only when the owner asks. A wave over about 25 changed files, d
 
 ## 14. Guideline amendment (draft for the owner)
 
-What the app does where `notes/design.html` is silent or says otherwise. It is written from wave 1 as built; the owner accepts it, and `notes/design.html` is then changed to match.
+What the app does where `notes/design.html` is silent or says otherwise. It was written from wave 1 as built, and W10 applied it to `notes/design.html`, in its section "The app as built".
 
 **Glass (D6, spike W1-S2): candidate A.** One material at two depths: `.ultraThinMaterial` under the guideline's black fill (rgb 10 8 7 at 80%, rgb 7 5 5 at 90% where there is evidence to read), solid black under Reduce Transparency. No sheen, no painted edge, no Liquid Glass on a reading surface. The three candidates were drawn to PNG over the guideline's backdrop (`glass-candidate-a.png`, `-b.png`, `-c.png`, `-c-drawn-by-appkit.png`), and chosen by this plan's criteria:
 - **A** reads as the guideline's warm black: the backdrop is felt and not read, the type is crisp, and it is the same on macOS 15 and 26. It is pure SwiftUI, so it needs no exception to the rule that views name no AppKit type, and no `#available` at all.
@@ -835,7 +835,7 @@ What the app does where `notes/design.html` is silent or says otherwise. It is w
 
 **Focus lanes on the report (D9)**, taken from the report page's `.lanes`: the app's name in a 176 pt column, a track 8 pt high in `glassLine` with each stretch in Marble (never narrower than 2 pt), and the time in front in an 88 pt column, set in `measure`. The columns are 26 pt apart, like the invitation's columns.
 
-**Increase Contrast, proposed and not built.** Secondary text at 80% and tertiary at 62% (from 62% and 38%), and hairlines at 22% (from 10%). The owner sets the values.
+**Increase Contrast, built with the proposed values.** Secondary text at 80% and tertiary at 62% (from 62% and 38%), and hairlines at 22% (from 10%). The owner may change the values.
 
 **Logo and service marks (D11).** The company logo in its own colours at 28 pt beside the asker line on the invitation, getting ready and the report; service marks as Marble templates at 22 pt beside the service's name in the evidence, never alone.
 
