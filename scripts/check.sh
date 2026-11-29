@@ -100,6 +100,33 @@ if [ -n "$naming" ]; then
     exit 1
 fi
 
+lines_outside_debug_that_match() {
+    pattern=$1
+    shift
+    find "$@" -name '*.swift' -exec awk -v pattern="$pattern" '
+        FNR == 1 { depth = 0 }
+        /^[[:space:]]*#if[[:space:]]/ { depth += 1; isDebug[depth] = ($2 == "DEBUG"); next }
+        /^[[:space:]]*#(elseif|else)([[:space:]]|$)/ { isDebug[depth] = 0; next }
+        /^[[:space:]]*#endif/ { depth -= 1; next }
+        $0 ~ pattern {
+            isInsideDebug = 0
+            for (level = 1; level <= depth; level += 1) if (isDebug[level]) isInsideDebug = 1
+            if (!isInsideDebug) print FILENAME ":" FNR ":" $0
+        }' {} + || true
+}
+
+step "App: views and wording reach no finding, which the candidate never sees"
+types_that_hold_findings='SessionReport|AppReport|SessionFinding|AiFinding|FindingLevel|EvidenceThisSecond|AppEvidence|CameraAndMicrophone|CameraAndMicrophoneFinding|CameraAndMicrophoneLevel|SoftwareDevices|ConcludedSession|SessionState'
+members_that_reach_findings='finding|cameraAndMicrophone|finished|evidenceThisSecond|reportAsTheCoreWroteIt'
+reaching=$(lines_outside_debug_that_match \
+    "(^|[^A-Za-z0-9_])($types_that_hold_findings)([^A-Za-z0-9_]|$)|[.]($members_that_reach_findings)([^A-Za-z0-9_]|$)" \
+    apps/macos/Sapiens/UI apps/macos/Sapiens/Wording)
+if [ -n "$reaching" ]; then
+    echo "$reaching"
+    echo "error: outside #if DEBUG, a file in apps/macos/Sapiens/UI or apps/macos/Sapiens/Wording names the full report, a finding, the camera and microphone part or the session state that holds them. A view is given ReportTheCandidateSees, because the candidate never sees a finding." >&2
+    exit 1
+fi
+
 step "App: colours, fonts and corners come from the design system"
 untokened=$(grep -rnE 'Color\(red:|\.(red|green|accentColor)([^A-Za-z0-9_]|$)|\.font\(\.system\(|cornerRadius:[[:space:]]*[0-9]' \
         apps/macos/Sapiens/UI --include='*.swift' \
@@ -131,16 +158,7 @@ fi
 
 step "App: reading a report as the interviewer, and rehearsing, are built for debugging only"
 names_of_the_development_mode='ReportPageLink|readAsTheInterviewer|DevelopmentBuildAction|Read it as the interviewer|Development build|beginRehearsal|Rehearse alone|Rehearse again'
-undebugged=$(find apps/macos/Sapiens -name '*.swift' -exec awk -v names="$names_of_the_development_mode" '
-        FNR == 1 { depth = 0 }
-        /^[[:space:]]*#if[[:space:]]/ { depth += 1; isDebug[depth] = ($2 == "DEBUG"); next }
-        /^[[:space:]]*#(elseif|else)([[:space:]]|$)/ { isDebug[depth] = 0; next }
-        /^[[:space:]]*#endif/ { depth -= 1; next }
-        $0 ~ names {
-            isInsideDebug = 0
-            for (level = 1; level <= depth; level += 1) if (isDebug[level]) isInsideDebug = 1
-            if (!isInsideDebug) print FILENAME ":" FNR ":" $0
-        }' {} + || true)
+undebugged=$(lines_outside_debug_that_match "$names_of_the_development_mode" apps/macos/Sapiens)
 if [ -n "$undebugged" ]; then
     echo "$undebugged"
     echo "error: the development mode (reading a report as the interviewer, and rehearsing) belongs inside #if DEBUG, so that a Release build does not contain it." >&2
