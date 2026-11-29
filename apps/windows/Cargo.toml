@@ -3,7 +3,7 @@ name = "sapiens-windows"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "The Windows host for Sapiens. Inception: it runs the rules over the Windows adapters and prints what they say."
+description = "The Windows host for Sapiens: it reads an invitation link, runs the session over the Windows adapters, seals the report and saves it."
 
 [dependencies]
 adapter-windows.workspace = true
