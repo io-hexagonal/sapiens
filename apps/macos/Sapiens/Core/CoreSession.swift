@@ -45,10 +45,6 @@ final class CoreSession {
         sapiens_session_free(handle)
     }
 
-    func reset() {
-        sapiens_session_reset(handle)
-    }
-
     func restartRules() {
         sapiens_session_restart_rules(handle)
     }

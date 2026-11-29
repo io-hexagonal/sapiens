@@ -360,15 +360,6 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(evidence.apps.first { $0.name == "Helper" }?.finding?.level, .hiddenAssistant)
     }
 
-    func testResetStartsANewSession() throws {
-        let session = CoreSession(writtenBy: .example)
-        _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
-        session.reset()
-        let report = try session.observe(SecondSnapshot.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
-        XCTAssertEqual(report.apps.count, 0)
-        XCTAssertEqual(report.notCovered, [])
-    }
-
     func testRestartingTheRulesKeepsTheSessionAndSaysWhatWasLost() throws {
         let session = CoreSession(writtenBy: .example)
         let invitation = Invitation.example()

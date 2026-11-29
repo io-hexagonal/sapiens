@@ -53,6 +53,10 @@ final class SessionEngineTests: XCTestCase {
                              now: { [unowned self] in self.timeNow })
     }
 
+    private func concludeTheSessionBehindTheEnginesBack() throws {
+        _ = try session.conclude(endedAt: timeNow, endedBy: .candidate)
+    }
+
     private func receive(_ invitation: Invitation) throws {
         engine.receive(link: try XCTUnwrap(URL(string: invitation.asLink())))
     }
@@ -332,7 +336,7 @@ final class SessionEngineTests: XCTestCase {
     func testASessionTheCoreCannotConcludeEndsWithoutAReportAndKeepsItsInvitation() throws {
         try getReady(for: .example())
         engine.beginSession()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
 
         XCTAssertEqual(engine.state, .gettingReady(.example()))
@@ -349,14 +353,14 @@ final class SessionEngineTests: XCTestCase {
     func testARehearsalTheCoreCannotConcludeSaysItWasARehearsalWhereverItLands() throws {
         try getReady(for: .example())
         engine.beginRehearsal()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
         XCTAssertEqual(engine.state, .gettingReady(.example()))
         guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
 
         engine.decline()
         engine.beginRehearsal()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
         XCTAssertEqual(engine.state, .noInvitation)
         guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
@@ -365,7 +369,7 @@ final class SessionEngineTests: XCTestCase {
     func testANewLinkPutsAwayTheFailureOfTheSessionBefore() throws {
         try getReady(for: .example())
         engine.beginSession()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
         XCTAssertNotNil(engine.failure)
         try receive(.example(title: "Another interview"))
@@ -428,7 +432,7 @@ final class SessionEngineTests: XCTestCase {
     func testAFailureCanBeDismissed() throws {
         try getReady(for: .example())
         engine.beginSession()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
         XCTAssertNotNil(engine.failure)
         engine.dismissFailure()
