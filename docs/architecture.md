@@ -59,9 +59,9 @@ A word on "core": in this project it means the Rust library a host links, and by
 | `sapiens-application` | The session that runs the rules, and the poller that fills a snapshot from the driven ports. | domain, ports |
 | `sapiens-ffi` | Driving adapter: a session as JSON over a C interface, for hosts not written in Rust. | domain, ports |
 | `adapter-replay` | Driven adapter: plays a recorded session back through the ports. Used by tests. | domain, ports |
-| `adapter-windows` | Driven adapter: Windows. [At its starting point](porting-to-windows.md). | domain, ports |
+| `adapter-windows` | Driven adapter: Windows. Reads windows, processes, audio, focus, input and the machine through the Win32 interface; [not yet run on Windows](porting-to-windows.md), and connections are not read. | domain, ports |
 | `sapiens-core` | Composition root for foreign hosts: the static library the macOS app links. It is also built as an ordinary Rust library, so that its tests call the same functions a foreign host does. | application, ffi |
-| `sapiens-windows` (in `apps/windows`) | Composition root for Windows: wires the Windows adapters to a poller. | application, adapter-windows |
+| `sapiens-windows` (in `apps/windows`) | Composition root for Windows: wires the Windows adapters to a poller, runs a session under an invitation from the console, seals its report and saves it. | domain, application, ffi, adapter-windows |
 
 This table is not a convention to remember. It is [a test](../core/crates/sapiens-core/tests/architecture.rs) that reads the dependencies from Cargo and fails when a crate reaches where it may not. [Conventions](conventions.md) says exactly what that test does and does not check.
 
@@ -289,5 +289,7 @@ An app is a part of macOS only when every program the host has seen under its na
 
 ### Where the Windows host does not match this yet
 
-- **It does not begin or conclude a session.** It calls `start_without_an_opening()` and observes, so it holds no invitation and produces no report. When it gains a session of its own it will call `begin()` and `conclude()`, and `start_without_an_opening()` can go.
-- **Its adapters do not read Windows.** Each answers that it could not observe. [Porting to Windows](porting-to-windows.md) has the work.
+- **Nobody has run it on Windows.** The adapters and the host were written on a Mac and are held to compile and pass the lints for Windows; what each adapter reads has never been compared with a real machine. [Porting to Windows](porting-to-windows.md) says how to do that, one port at a time.
+- **Connections are not read.** `WindowsNetworkFeed` answers that it cannot observe, so every session on Windows reports connections as not covered and finds an AI tool only by its name.
+- **It has no window of its own.** `sapiens-windows` is a console program: it reads an invitation link, asks for agreement, runs the session, seals the report and saves it. It is not yet opened by the `sapiens://` link, and it cannot attach the file to the email draft it opens.
+- **It seals with libraries, where the Mac app and the site use the platform's own cryptography.** [Formats](formats.md#the-sealed-report) says which and why.

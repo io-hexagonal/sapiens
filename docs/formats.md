@@ -248,7 +248,7 @@ A report passes through the candidate's hands on its way to the interviewer. The
 
 At the end of a session under an invitation, the app seals the report to the invitation's `reportKey`. The candidate, who holds only that public key, cannot read the result, and a change to any byte of it makes it unopenable. The interviewer's browser, which holds the reading key, opens it and gets back the core's exact bytes.
 
-The seal is made of four standard pieces, each one provided by the platform on both sides: Web Crypto in the browser and CryptoKit, with Foundation's compression, on the Mac. No cryptography is written by hand and no library is added.
+The seal is made of four standard pieces, each one provided by the platform on both sides: Web Crypto in the browser and CryptoKit, with Foundation's compression, on the Mac. No cryptography is written by hand, and there no library is added. The Windows host is the exception: it seals with the RustCrypto libraries `p256`, `hkdf`, `sha2` and `aes-gcm`, and packs with `miniz_oxide`, so that the same code can be tested on any system against the cases below; `scripts/check.sh` has the site open what it seals.
 
 | Piece | Choice | In the browser | On the Mac |
 |---|---|---|---|

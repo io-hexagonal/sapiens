@@ -49,7 +49,7 @@ Each finding lists the evidence it rests on, in words, with durations. Sapiens a
 |---|---|
 | Rules and verdicts (the core) | Working, and covered by tests and recorded scenarios |
 | macOS app | Working; the interface is being redesigned |
-| Windows | Started: the architecture is in place, the readings are not written. [Help wanted](docs/porting-to-windows.md) |
+| Windows | Written, never run: a console host and the readings of windows, processes, audio, focus and input exist and compile for Windows, but nobody has tried them on a Windows machine, and connections are not read. [Help wanted](docs/porting-to-windows.md) |
 
 ## Quick start
 
@@ -69,7 +69,7 @@ core/                 the part that does not know which system it runs on (Rust)
   fixtures/scenarios/   recorded sessions with the verdict each must get
 apps/
   macos/              the macOS app (SwiftUI) and its network extension
-  windows/            the Windows host, at its starting point
+  windows/            the Windows host, a console program not yet run on Windows
 docs/                 what you are reading
 scripts/              build and check
 ```

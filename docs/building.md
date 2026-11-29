@@ -142,10 +142,18 @@ The core checks, the site's tests, the rules the app's source is held to, then t
 ## The Windows host
 
 ```sh
-cargo run -p sapiens-windows
+cargo run -p sapiens-windows -- "<the invitation link>"
 ```
 
-It builds and runs on any system today, because its adapters do not read Windows yet. See [Porting to Windows](porting-to-windows.md).
+It shows the invitation, asks for agreement, runs the session until its minutes run out or `end` is typed, and saves the sealed report in `%LOCALAPPDATA%\Sapiens\Sessions`. On Windows it then opens an email draft to the interviewer and shows the file, to be attached by hand.
+
+It builds and runs on any system. Off Windows its adapters observe nothing and say so, which is how the session, the seal and the file are tested on a Mac. To check on a Mac that the Windows code still compiles, add the target once, and `scripts/check.sh` lints it from then on:
+
+```sh
+rustup target add x86_64-pc-windows-msvc
+```
+
+Nobody has run it on Windows yet. See [Porting to Windows](porting-to-windows.md).
 
 ## Where things end up
 

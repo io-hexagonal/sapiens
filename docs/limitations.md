@@ -70,7 +70,7 @@ The rules are the same on every system, but each host decides how it reads the m
 | System | State |
 |---|---|
 | macOS 15 and later | Working |
-| Windows | Architecture in place; nothing is read yet |
+| Windows | A console host and its readings are written and compile for Windows, but have never been run there. Connections are not read, so an AI tool is found only by its name |
 | Linux | The core builds and tests; there is no host |
 
 ## Using it fairly
