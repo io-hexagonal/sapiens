@@ -12,6 +12,6 @@ pub use json::{
     session_report_document,
 };
 pub use raw::{
-    begin_raw, conclude_raw, free_session, free_string, into_raw, invitation_from_link_raw, learn_raw,
+    begin_raw, conclude_raw, free_session_raw, free_string_raw, into_raw, invitation_from_link_raw, learn_raw,
     not_covered_by_the_machine_raw, observe_raw, restart_rules_raw, SessionHandle,
 };

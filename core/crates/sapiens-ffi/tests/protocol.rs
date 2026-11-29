@@ -8,8 +8,8 @@ use sapiens_domain::{
     SessionClosing, SessionOpening, SessionReport, Signature,
 };
 use sapiens_ffi::{
-    begin_json, begin_raw, conclude_json, conclude_raw, free_session, free_string, into_raw, learn_json, learn_raw,
-    observe_json, observe_raw, restart_rules_raw,
+    begin_json, begin_raw, conclude_json, conclude_raw, free_session_raw, free_string_raw, into_raw, learn_json,
+    learn_raw, observe_json, observe_raw, restart_rules_raw,
 };
 use sapiens_ports::driving::EvidenceSession;
 
@@ -263,7 +263,7 @@ fn the_raw_calls_round_trip_through_pointers() {
         assert!(
             reply_read_then_freed(learn_raw(handle, origins.as_ptr(), origins.len()))["evidenceThisSecond"].is_object()
         );
-        free_session(handle);
+        free_session_raw(handle);
     }
 }
 
@@ -278,9 +278,9 @@ fn null_pointers_and_bad_bytes_are_error_replies_not_crashes() {
         assert!(reply_read_then_freed(observe_raw(handle, std::ptr::null(), 0))["error"].is_string());
         assert!(reply_read_then_freed(observe_raw(handle, not_utf8.as_ptr(), not_utf8.len()))["error"].is_string());
         restart_rules_raw(std::ptr::null_mut());
-        free_session(std::ptr::null_mut());
-        free_string(std::ptr::null_mut());
-        free_session(handle);
+        free_session_raw(std::ptr::null_mut());
+        free_string_raw(std::ptr::null_mut());
+        free_session_raw(handle);
     }
 }
 
@@ -304,7 +304,7 @@ fn a_panic_inside_the_rules_becomes_an_error_and_the_session_stays_closed_until_
                 .is_object(),
             "open again"
         );
-        free_session(handle);
+        free_session_raw(handle);
     }
 }
 
@@ -325,7 +325,7 @@ fn a_session_is_begun_and_concluded_through_pointers() {
             reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len())),
             value(REPORT_OF_AN_EMPTY_REHEARSAL)
         );
-        free_session(handle);
+        free_session_raw(handle);
     }
 }
 
@@ -339,7 +339,7 @@ fn null_pointers_to_begin_and_conclude_are_error_replies_not_crashes() {
         assert!(reply_read_then_freed(conclude_raw(std::ptr::null_mut(), CONCLUDE.as_ptr(), CONCLUDE.len()))["error"]
             .is_string());
         assert!(reply_read_then_freed(conclude_raw(handle, std::ptr::null(), 0))["error"].is_string());
-        free_session(handle);
+        free_session_raw(handle);
     }
 }
 
@@ -360,7 +360,7 @@ fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_its_rules_ar
             reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"].is_object(),
             "open again"
         );
-        free_session(handle);
+        free_session_raw(handle);
     }
 }
 
@@ -386,6 +386,6 @@ fn restarting_the_rules_after_a_failure_opens_the_session_again_and_keeps_what_i
             value(REPORT_OF_AN_EMPTY_REHEARSAL),
             "still begun"
         );
-        free_session(handle);
+        free_session_raw(handle);
     }
 }

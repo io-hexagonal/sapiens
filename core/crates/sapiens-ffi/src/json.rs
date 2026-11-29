@@ -67,14 +67,14 @@ pub(crate) fn error_json(message: impl Into<String>) -> String {
 pub fn observe_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<ObserveRequest>(request) {
         Ok(request) => Reply::EvidenceThisSecond(session.observe(&request.snapshot, &request.environment)).into_json(),
-        Err(error) => error_json(format!("the observe request is not valid: {error}")),
+        Err(refusal) => error_json(format!("the observe request is not valid: {refusal}")),
     }
 }
 
 pub fn learn_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<LearnRequest>(request) {
         Ok(request) => Reply::EvidenceThisSecond(session.learn(request.origins.into_iter().collect())).into_json(),
-        Err(error) => error_json(format!("the learn request is not valid: {error}")),
+        Err(refusal) => error_json(format!("the learn request is not valid: {refusal}")),
     }
 }
 
