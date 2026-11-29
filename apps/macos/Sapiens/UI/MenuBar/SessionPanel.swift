@@ -21,7 +21,7 @@ struct SessionPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let liveLabel = wording.liveLabel {
-                StatusLabel(kind: .live, words: liveLabel)
+                LiveLabel(words: liveLabel)
                 KeyValueGrid(rows: wording.rows().map { KeyValueGrid.Row(key: $0.key, value: $0.value, isNew: $0.isNew) })
                     .padding(.top, Spacing.betweenRows)
                 if hasALinkSetAside {

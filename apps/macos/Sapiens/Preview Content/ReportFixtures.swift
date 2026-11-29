@@ -18,7 +18,7 @@ extension PreviewFixtures {
     static let reportOfASession = reportPlayed(under: invitation(level: .full), isRehearsal: false, seconds: secondsOfASession,
                                                desk: Desk(isNetworkVisible: true))
 
-    static let reportOfASessionWithNothingFound = reportPlayed(under: invitation(level: .standard), isRehearsal: false,
+    static let reportOfAStandardSession = reportPlayed(under: invitation(level: .standard), isRehearsal: false,
                                                                seconds: secondsOfASession,
                                                                desk: Desk(isNetworkVisible: false))
 

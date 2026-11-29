@@ -6,7 +6,6 @@ struct ReportScreen: View {
     let reportFile: URL?
     let failure: SessionEngine.Failure?
     let hasALinkSetAside: Bool
-    var isShowingTheOtherApps = false
 
     @Environment(SessionEngine.self) private var engine
     @Environment(AppActions.self) private var actions
@@ -16,16 +15,25 @@ struct ReportScreen: View {
     private var isRehearsal: Bool { report.session.isRehearsal }
 
     var body: some View {
-        ScreenFrame(width: Width.invitationFlow, depth: .deep, title: isRehearsal ? "Rehearsal. Nothing was sent." : "Sapiens",
+        ScreenFrame(width: Width.invitationFlow, depth: .glass, title: isRehearsal ? "Rehearsal. Nothing was sent." : "Sapiens",
                     actions: isRehearsal ? rehearsalActions : sessionActions) {
             if !isRehearsal, let invitation = report.invitation {
                 AskerLine(logo: invitation.logoImageData, words: InvitationWording(invitation: invitation).whoIsAsking)
                     .padding(.bottom, Spacing.betweenRows)
             }
-            heading
-            ReportBody(report: report, placesEachFinding: isRehearsal, isShowingTheOtherApps: isShowingTheOtherApps)
-            whereTheReportIs
-                .padding(.top, Spacing.underTheSub)
+            ScreenHeading(display: display, sub: CoverageWording(report: report).inWords())
+            whatWasNotCovered
+            if isRehearsal {
+                if let failure {
+                    notSaved(failure)
+                        .padding(.top, Spacing.underTheSub)
+                }
+            } else {
+                StatementPanel(statement: whoReadsIt)
+                    .padding(.top, Spacing.underTheSub)
+                whereTheReportIs
+                    .padding(.top, Spacing.betweenRows)
+            }
             if hasALinkSetAside {
                 Text(verbatim: LinkSetAsideWording.onTheReport)
                     .textStyle(.reason)
@@ -34,23 +42,40 @@ struct ReportScreen: View {
         }
     }
 
-    @ViewBuilder private var heading: some View {
-        if isRehearsal {
-            ScreenHeading(display: "This is what would have been reported")
+    private var display: String {
+        switch (isRehearsal, failure) {
+        case (false, _): "The session has ended"
+        case (true, nil): "Sapiens works on this Mac"
+        case (true, _): "The rehearsal has ended"
+        }
+    }
+
+    private var whoReadsIt: String {
+        let reader = report.invitation?.interviewer ?? "The interviewer"
+        return "\(reader) reads the report once you send it."
+    }
+
+    @ViewBuilder private var whatWasNotCovered: some View {
+        if report.notCovered.isEmpty {
+            Text("Everything was covered.")
+                .textStyle(.body)
         } else {
-            ScreenHeading(display: "The session has ended",
-                          sub: report.invitation.map { "This is the report \($0.interviewer) will read. It is on this Mac until you send it." })
+            NotCoveredList(heading: "Not covered", blindSpots: report.notCovered)
+        }
+    }
+
+    private func notSaved(_ failure: SessionEngine.Failure) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.unit) {
+            Text("The report could not be saved on this Mac.").textStyle(.body)
+            DetailsDisclosure(details: [failure.reason])
         }
     }
 
     @ViewBuilder private var whereTheReportIs: some View {
         if let failure {
-            VStack(alignment: .leading, spacing: Spacing.unit) {
-                Text("The report could not be saved on this Mac.").textStyle(.body)
-                DetailsDisclosure(details: [failure.reason])
-            }
+            notSaved(failure)
         } else if let reportFile {
-            FileLine(words: isRehearsal ? "Saved with your rehearsals" : reportFile.lastPathComponent) {
+            FileLine(words: "Saved as \(reportFile.lastPathComponent)") {
                 actions.showInFinder(reportFile)
             }
         }
