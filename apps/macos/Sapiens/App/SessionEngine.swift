@@ -133,10 +133,12 @@ final class SessionEngine {
         begin(at: startedAt, isRehearsal: false) { try $0.beginSession(at: startedAt) }
     }
 
+#if DEBUG
     func beginRehearsal() {
         let startedAt = now()
         begin(at: startedAt, isRehearsal: true) { try $0.beginRehearsal(at: startedAt) }
     }
+#endif
 
     func endSession() {
         end(by: .candidate)

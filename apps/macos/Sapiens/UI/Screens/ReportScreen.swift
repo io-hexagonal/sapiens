@@ -103,11 +103,15 @@ struct ReportScreen: View {
     private var rehearsalActions: ActionBar {
         let leave = ScreenAction(report.invitation == nil ? "Done" : "Back to getting ready", perform: engine.leaveReport)
         if failure != nil { return ActionBar(text: leave, quiet: tryAgain, primary: saveItElsewhere) }
+#if DEBUG
         return ActionBar(quiet: ScreenAction("Rehearse again") {
                              engine.leaveReport()
                              engine.beginRehearsal()
                          },
                          primary: leave)
+#else
+        return ActionBar(primary: leave)
+#endif
     }
 
     private var sendTheReport: ScreenAction? {

@@ -17,11 +17,18 @@ struct GettingReadyScreen: View {
         GettingReadyChecklist.rows(at: invitation.level, from: readiness, moving: moving)
     }
 
+    private var actionBar: ActionBar {
+        let back = ScreenAction("Back", shortcut: .cancel, perform: engine.backToInvitation)
+        let start = ScreenAction("Start session", perform: startSession)
+#if DEBUG
+        return ActionBar(text: back, quiet: ScreenAction("Rehearse alone", perform: engine.beginRehearsal), primary: start)
+#else
+        return ActionBar(text: back, primary: start)
+#endif
+    }
+
     var body: some View {
-        ScreenFrame(width: Width.invitationFlow, depth: .glass,
-                    actions: ActionBar(text: ScreenAction("Back", shortcut: .cancel, perform: engine.backToInvitation),
-                                       quiet: ScreenAction("Rehearse alone", perform: engine.beginRehearsal),
-                                       primary: ScreenAction("Start session", perform: startSession))) {
+        ScreenFrame(width: Width.invitationFlow, depth: .glass, actions: actionBar) {
             AskerLine(logo: invitation.logoImageData, words: InvitationWording(invitation: invitation).whoIsAsking)
                 .padding(.bottom, Spacing.betweenRows)
             ScreenHeading(display: "Getting ready", sub: "About two minutes. You can stop and come back.")

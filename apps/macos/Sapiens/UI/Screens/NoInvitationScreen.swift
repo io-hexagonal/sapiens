@@ -17,11 +17,14 @@ struct NoInvitationScreen: View {
 
     private var actionBar: ActionBar {
         let quit = ScreenAction("Quit Sapiens", perform: actions.quit)
+        let isOfferingTheMove = moveWording?.state == .offer(MoveToApplicationsWording.move, .move) || moving == .moving
+        let moveIt = ScreenAction(MoveToApplicationsWording.move, perform: move.start)
+#if DEBUG
         let rehearse = ScreenAction("Rehearse alone", perform: engine.beginRehearsal)
-        if moveWording?.state == .offer(MoveToApplicationsWording.move, .move) || moving == .moving {
-            return ActionBar(text: quit, quiet: rehearse, primary: ScreenAction(MoveToApplicationsWording.move, perform: move.start))
-        }
-        return ActionBar(text: quit, primary: rehearse)
+        return isOfferingTheMove ? ActionBar(text: quit, quiet: rehearse, primary: moveIt) : ActionBar(text: quit, primary: rehearse)
+#else
+        return isOfferingTheMove ? ActionBar(text: quit, primary: moveIt) : ActionBar(quiet: quit)
+#endif
     }
 
     var body: some View {

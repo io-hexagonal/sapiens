@@ -25,7 +25,6 @@ struct WhatHappensNext {
     var steps: [Step] {
         [
             Step(title: "Get ready", detail: whatGettingReadyAsks),
-            Step(title: "Rehearse if you like", detail: "A rehearsal runs the same way and is sent to nobody."),
             Step(title: "Start when the interview does", detail: whenItStartsAndHowLongItRuns),
         ]
     }

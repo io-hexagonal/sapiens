@@ -70,6 +70,7 @@ enum SessionState: Equatable {
         }
     }
 
+#if DEBUG
     mutating func beginRehearsal(at startedAt: Date) throws {
         switch self {
         case .noInvitation: self = .rehearsing(nil, startedAt: startedAt)
@@ -77,6 +78,7 @@ enum SessionState: Equatable {
         case .invited, .linkRefused, .rehearsing, .inSession, .finished: throw TransitionRefused()
         }
     }
+#endif
 
     mutating func beginSession(at startedAt: Date) throws {
         guard case .gettingReady(let invitation) = self else { throw TransitionRefused() }

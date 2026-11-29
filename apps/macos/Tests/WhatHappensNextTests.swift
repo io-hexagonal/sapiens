@@ -10,8 +10,8 @@ final class WhatHappensNextTests: XCTestCase {
                         locale: britain).steps
     }
 
-    func testTheStepsAreGettingReadyRehearsingAndStarting() {
-        XCTAssertEqual(steps(at: .standard).map(\.title), ["Get ready", "Rehearse if you like", "Start when the interview does"])
+    func testTheStepsAreGettingReadyAndStarting() {
+        XCTAssertEqual(steps(at: .standard).map(\.title), ["Get ready", "Start when the interview does"])
     }
 
     func testOnlyTheFullLevelSaysThatTheNetworkObserverIsAskedFor() {
