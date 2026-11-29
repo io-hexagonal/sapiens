@@ -2,7 +2,7 @@
 import Foundation
 
 final class CoreSession {
-    enum Call {
+    private enum Call {
         case observe, learn
     }
 
@@ -52,20 +52,19 @@ final class CoreSession {
     @discardableResult
     func begin(invitation: Invitation?, startedAt: Date, isRehearsal: Bool) throws -> SessionOpening {
         let opening = SessionOpening(invitation: invitation, startedAt: Self.utcTimestamp(startedAt), isRehearsal: isRehearsal)
-        return try begin(json: encoder.encode(opening))
+        return try self.opening(repliedTo: encoder.encode(opening))
     }
 
-    @discardableResult
-    func begin(json: Data) throws -> SessionOpening {
-        try CoreCall.reply(to: json) { sapiens_session_begin(self.handle, $0, $1) }.read(BeginReply.self).opening
+    private func opening(repliedTo request: Data) throws -> SessionOpening {
+        try CoreCall.reply(to: request) { sapiens_session_begin(self.handle, $0, $1) }.read(BeginReply.self).opening
     }
 
     func observe(_ snapshot: SecondSnapshot, environment: MachineEnvironment) throws -> EvidenceThisSecond {
-        try send(.observe, json: encoder.encode(ObserveRequest(snapshot: snapshot, environment: environment)))
+        try evidence(repliedTo: encoder.encode(ObserveRequest(snapshot: snapshot, environment: environment)), by: .observe)
     }
 
     func learn(_ origins: [String: Origin]) throws -> EvidenceThisSecond {
-        try send(.learn, json: encoder.encode(LearnRequest(origins: origins)))
+        try evidence(repliedTo: encoder.encode(LearnRequest(origins: origins)), by: .learn)
     }
 
     func learnOrigins(wantedIn evidence: EvidenceThisSecond, from origin: (String) -> Origin) throws -> EvidenceThisSecond {
@@ -81,8 +80,8 @@ final class CoreSession {
         return true
     }
 
-    func send(_ call: Call, json: Data) throws -> EvidenceThisSecond {
-        let reply = try CoreCall.reply(to: json) { start, count in
+    private func evidence(repliedTo request: Data, by call: Call) throws -> EvidenceThisSecond {
+        let reply = try CoreCall.reply(to: request) { start, count in
             switch call {
             case .observe: sapiens_session_observe(self.handle, start, count)
             case .learn: sapiens_session_learn(self.handle, start, count)
@@ -92,11 +91,11 @@ final class CoreSession {
     }
 
     func conclude(endedAt: Date, endedBy: EndedBy) throws -> ConcludedSession {
-        try conclude(json: encoder.encode(SessionClosing(endedAt: Self.utcTimestamp(endedAt), endedBy: endedBy, writtenBy: writtenBy)))
+        try concludedSession(repliedTo: encoder.encode(SessionClosing(endedAt: Self.utcTimestamp(endedAt), endedBy: endedBy, writtenBy: writtenBy)))
     }
 
-    func conclude(json: Data) throws -> ConcludedSession {
-        let reply = try CoreCall.reply(to: json) { sapiens_session_conclude(self.handle, $0, $1) }
+    private func concludedSession(repliedTo request: Data) throws -> ConcludedSession {
+        let reply = try CoreCall.reply(to: request) { sapiens_session_conclude(self.handle, $0, $1) }
         return ConcludedSession(report: try reply.read(SessionReport.self), reportAsTheCoreWroteIt: reply.bytes)
     }
 
@@ -104,3 +103,24 @@ final class CoreSession {
         ISO8601DateFormatter().string(from: date)
     }
 }
+
+#if DEBUG
+extension CoreSession {
+    @discardableResult
+    func begin(json: Data) throws -> SessionOpening {
+        try opening(repliedTo: json)
+    }
+
+    func observe(json: Data) throws -> EvidenceThisSecond {
+        try evidence(repliedTo: json, by: .observe)
+    }
+
+    func learn(json: Data) throws -> EvidenceThisSecond {
+        try evidence(repliedTo: json, by: .learn)
+    }
+
+    func conclude(json: Data) throws -> ConcludedSession {
+        try concludedSession(repliedTo: json)
+    }
+}
+#endif

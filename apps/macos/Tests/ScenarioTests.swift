@@ -67,11 +67,11 @@ final class ScenarioTests: XCTestCase {
         try session.begin(json: scenario.begin)
         var evidence = EvidenceThisSecond(apps: [], notCovered: [], originsWanted: [])
         for request in scenario.oneRequestPerSecond {
-            evidence = try session.send(.observe, json: request)
+            evidence = try session.observe(json: request)
             if !evidence.originsWanted.isEmpty {
                 let answers = evidence.originsWanted.map { ($0, scenario.origins[$0] ?? Self.originWhenTheScenarioGivesNone) }
                 let origins = Dictionary(answers, uniquingKeysWith: { first, _ in first })
-                evidence = try session.send(.learn, json: JSONSerialization.data(withJSONObject: ["origins": origins]))
+                evidence = try session.learn(json: JSONSerialization.data(withJSONObject: ["origins": origins]))
             }
         }
         return (evidence, try session.conclude(json: scenario.conclude).report)

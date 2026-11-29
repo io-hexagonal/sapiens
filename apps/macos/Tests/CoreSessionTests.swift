@@ -222,8 +222,8 @@ final class CoreSessionTests: XCTestCase {
 
         let throughTheBridge = CoreSession(writtenBy: .example)
         try throughTheBridge.begin(json: begin)
-        _ = try throughTheBridge.send(.observe, json: observe)
-        _ = try throughTheBridge.send(.learn, json: learn)
+        _ = try throughTheBridge.observe(json: observe)
+        _ = try throughTheBridge.learn(json: learn)
         let held = try throughTheBridge.conclude(json: conclude).reportAsTheCoreWroteIt
 
         let straightFromTheCore = sapiens_session_new()
@@ -379,17 +379,17 @@ final class CoreSessionTests: XCTestCase {
 
     func testARequestTheCoreCannotReadComesBackAsAnError() {
         let session = CoreSession(writtenBy: .example)
-        XCTAssertThrowsError(try session.send(.observe, json: Data("{\"snapshot\": {\"focussedApp\": \"x\"}}".utf8))) { error in
+        XCTAssertThrowsError(try session.observe(json: Data("{\"snapshot\": {\"focussedApp\": \"x\"}}".utf8))) { error in
             guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(reason.contains("focussedApp"), reason)
         }
-        XCTAssertThrowsError(try session.send(.observe, json: Data("{\"snapshot\": {\"focusedApp\": \"x\"}}".utf8))) { error in
+        XCTAssertThrowsError(try session.observe(json: Data("{\"snapshot\": {\"focusedApp\": \"x\"}}".utf8))) { error in
             guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(reason.contains("isNetworkVisible"), "a coverage fact left out is refused, not assumed: \(reason)")
         }
-        XCTAssertThrowsError(try session.send(.learn, json: Data("{\"origins\": {\"x\": {\"launchedBy\": \"y\"}}}".utf8)))
-        XCTAssertThrowsError(try session.send(.learn, json: Data("not json".utf8)))
-        XCTAssertThrowsError(try session.send(.observe, json: Data()))
+        XCTAssertThrowsError(try session.learn(json: Data("{\"origins\": {\"x\": {\"launchedBy\": \"y\"}}}".utf8)))
+        XCTAssertThrowsError(try session.learn(json: Data("not json".utf8)))
+        XCTAssertThrowsError(try session.observe(json: Data()))
     }
 
     func testCountsAsLargeAsTheAppCanSendAreAccepted() throws {
