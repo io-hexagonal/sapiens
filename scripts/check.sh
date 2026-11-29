@@ -157,14 +157,11 @@ if ! awk '/^ {0,5}[^ ]/ { inConfigs = 0; inDebug = 0 } /^      configs:/ { inCon
 fi
 
 log=$(mktemp)
-sealer=$(mktemp -d)
-trap 'rm -rf "$log" "$sealer"' EXIT
+trap 'rm -f "$log"' EXIT
 
 if command -v node >/dev/null 2>&1; then
     step "App and site: the site opens the report the app seals"
-    (swiftc -o "$sealer/seal" scripts/seal-with-the-app/main.swift apps/macos/Sapiens/Sealing/*.swift \
-        apps/macos/Sapiens/Support/Data+Base64url.swift apps/macos/Sapiens/Core/CoreTypes.swift)
-    ("$sealer/seal" | node scripts/open-what-the-app-sealed.mjs)
+    (sh scripts/seal-with-the-app.sh | node scripts/open-what-the-app-sealed.mjs)
     step "Windows host and site: the site opens the report the Windows host seals"
     (cargo run --quiet --locked -p sapiens-windows --example seal_the_example_report | node scripts/open-what-the-app-sealed.mjs)
 else
