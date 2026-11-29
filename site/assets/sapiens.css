@@ -1186,6 +1186,10 @@ dialog.glass {
   overflow: hidden;
 }
 
+dialog.glass.small {
+  width: min(100% - 2rem, 30rem);
+}
+
 dialog.glass[open] {
   display: flex;
   flex-direction: column;

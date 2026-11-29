@@ -27,6 +27,12 @@ import { markOfService, servicesInWords } from "./service-marks.js";
 
 const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
 
+let hasAskedForAStar = false;
+
+for (const id of ["close-star", "not-now", "star-on-github"]) {
+  document.getElementById(id).addEventListener("click", () => document.getElementById("star").close());
+}
+
 export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneKept }) {
   const page = document.getElementById("report");
   const findings = appsWithAFinding(report);
@@ -49,7 +55,6 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   showImageOrHide(document.getElementById("company-logo"), report.invitation?.logo ?? null);
   document.getElementById("rehearsal-notice").hidden = !report.session.isRehearsal;
   offerListing(report, isSealed);
-  holdBackTheAskForAStar();
   document.getElementById("observed").replaceChildren(
     ...scheduleRows(report),
     coverageRow(report),
@@ -67,21 +72,16 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   page.hidden = false;
 }
 
-function holdBackTheAskForAStar() {
-  document.getElementById("star").hidden = true;
-  showTheAsksThatAreOffered();
-}
-
 function askForAStarOnceAFindingIsOpened(finding) {
   const repository = repositoryAddressOfPagesSite(location);
   if (repository === null) {
     return;
   }
   finding.addEventListener("toggle", () => {
-    if (finding.open) {
+    if (finding.open && !hasAskedForAStar) {
+      hasAskedForAStar = true;
       document.getElementById("star-on-github").href = repository;
-      document.getElementById("star").hidden = false;
-      showTheAsksThatAreOffered();
+      document.getElementById("star").showModal();
     }
   });
 }
