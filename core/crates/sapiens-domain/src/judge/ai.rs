@@ -40,7 +40,7 @@ pub(super) enum Moment {
 
 struct Traits {
     uses_ai: bool,
-    hides_on_screen: bool,
+    hides_from_capture_on_screen: bool,
     hides_around_ai: bool,
     keeps_hidden_windows_off_screen: bool,
     was_never_seen: bool,
@@ -54,13 +54,13 @@ impl Traits {
         let is_named_as_an_ai_tool = history.service_of_the_ai_tool_it_is_named_as.is_some();
         let is_an_ai_tool_in_use = is_named_as_an_ai_tool && history.seconds_in_use() >= AI_TOOL_IN_USE_HOLD_SECONDS;
         let is_ai_by_name = history.is_named_assistant || history.is_named_local_runtime;
-        let hides_on_screen = history.hidden_on_screen_seconds >= HIDING_HOLD_SECONDS;
+        let hides_from_capture_on_screen = history.seconds_hidden_from_capture_on_screen >= HIDING_HOLD_SECONDS;
         Traits {
             uses_ai: is_ai_by_name || is_an_ai_tool_in_use || !history.ai_services.is_empty(),
-            hides_on_screen,
-            hides_around_ai: hides_on_screen
+            hides_from_capture_on_screen,
+            hides_around_ai: hides_from_capture_on_screen
                 && (is_ai_by_name || is_named_as_an_ai_tool || history.has_hidden_around_ai_contact),
-            keeps_hidden_windows_off_screen: history.hidden_off_screen_seconds >= HIDING_HOLD_SECONDS,
+            keeps_hidden_windows_off_screen: history.seconds_hidden_from_capture_off_screen >= HIDING_HOLD_SECONDS,
             was_never_seen: history.shown_seconds == 0 && history.unseen_ai_seconds > 0,
             listens: history.microphone_seconds >= LISTENING_HOLD_SECONDS,
             reacts: history.reacting_seconds >= REACTION_HOLD_SECONDS,
@@ -86,8 +86,8 @@ fn level_of_finding(subject: &Subject) -> Option<(FindingLevel, Option<ReasonFor
     let a_relative = |test: fn(&Traits) -> bool| family.iter().any(test);
 
     let is_hidden_assistant = own.hides_around_ai
-        || (own.hides_on_screen && a_relative(|relative| relative.uses_ai))
-        || (own.uses_ai && a_relative(|relative| relative.hides_on_screen));
+        || (own.hides_from_capture_on_screen && a_relative(|relative| relative.uses_ai))
+        || (own.uses_ai && a_relative(|relative| relative.hides_from_capture_on_screen));
     if is_hidden_assistant {
         return Some((FindingLevel::HiddenAssistant, None));
     }
@@ -101,7 +101,8 @@ fn level_of_finding(subject: &Subject) -> Option<(FindingLevel, Option<ReasonFor
             (FindingLevel::AiUse, None)
         });
     }
-    let hides_and_follows = own.hides_while_following || (own.hides_on_screen && a_relative(Traits::follows));
+    let hides_and_follows =
+        own.hides_while_following || (own.hides_from_capture_on_screen && a_relative(Traits::follows));
     (hides_and_follows && subject.origin.is_out_of_the_ordinary())
         .then_some((FindingLevel::Suspected, Some(ReasonForACloserLook::HidingAndFollowingWithNoAiSeen)))
 }
@@ -146,14 +147,14 @@ fn what_was_seen(history: &History, surroundings: &Surroundings) -> Vec<Evidence
         );
         lines.extend(how_many_connections_it_opened(history, surroundings.moment));
     }
-    if history.hidden_on_screen_seconds > 0 {
+    if history.seconds_hidden_from_capture_on_screen > 0 {
         let line = EvidenceLine::stating(as_a_sentence(HAD_WINDOWS_HIDDEN_FROM_CAPTURE));
-        lines.push(line.lasting(history.hidden_on_screen_seconds));
+        lines.push(line.lasting(history.seconds_hidden_from_capture_on_screen));
         lines.extend(when_it_last_hid_on_screen(history, surroundings));
     }
-    if history.hidden_off_screen_seconds > 0 {
+    if history.seconds_hidden_from_capture_off_screen > 0 {
         let line = EvidenceLine::stating("Had windows that screen capture cannot see which were not on screen");
-        lines.push(line.lasting(history.hidden_off_screen_seconds));
+        lines.push(line.lasting(history.seconds_hidden_from_capture_off_screen));
     }
     if traits.was_never_seen {
         lines.push(EvidenceLine::stating("Had no window of its own on screen that screen capture can see"));
@@ -233,9 +234,9 @@ fn what_bears_on_ai_in(history: &History) -> Vec<EvidenceLine> {
     if !history.ai_services.is_empty() {
         deeds.push(EvidenceLine::stating(CONTACTED_AI_SERVICES).naming_services(service_names(history, |_| true)));
     }
-    if traits.hides_on_screen {
+    if traits.hides_from_capture_on_screen {
         let deed = EvidenceLine::stating(HAD_WINDOWS_HIDDEN_FROM_CAPTURE);
-        deeds.push(deed.lasting(history.hidden_on_screen_seconds));
+        deeds.push(deed.lasting(history.seconds_hidden_from_capture_on_screen));
     }
     if traits.listens {
         deeds.push(EvidenceLine::stating("used the microphone").lasting(history.microphone_seconds));
@@ -394,7 +395,7 @@ mod tests {
     }
 
     #[test]
-    fn ai_with_windows_hidden_on_screen_for_long_enough_is_a_hidden_assistant() {
+    fn ai_with_windows_hidden_from_capture_on_screen_for_long_enough_is_a_hidden_assistant() {
         let app = Recorder::default().contacting("api.openai.com").then(HIDING_HOLD_SECONDS, &hiding());
         let finding = judged(&app).unwrap();
         assert_eq!(finding.level, FindingLevel::HiddenAssistant);
@@ -467,7 +468,7 @@ mod tests {
 
     #[test]
     fn ai_with_hidden_windows_that_stayed_off_screen_is_worth_a_closer_look() {
-        let kept = Sample { hidden_off_screen_windows: 1, shown_windows: 1, ..Sample::default() };
+        let kept = Sample { off_screen_windows_hidden_from_capture: 1, shown_windows: 1, ..Sample::default() };
         let app = Recorder::default().contacting("claude.ai").then(HIDING_HOLD_SECONDS, &kept);
         let finding = judged(&app).unwrap();
         assert_eq!(finding.level, FindingLevel::Suspected);

@@ -38,7 +38,7 @@ pub(crate) mod windows {
         Vec::new()
     }
 
-    pub(crate) fn hidden_from_capture_off_screen() -> Vec<ObservedWindow> {
+    pub(crate) fn off_screen_hidden_from_capture() -> Vec<ObservedWindow> {
         Vec::new()
     }
 }

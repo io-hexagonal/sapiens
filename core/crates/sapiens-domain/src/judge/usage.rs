@@ -118,11 +118,12 @@ fn assess(tally: &Tally) -> (Usage, String) {
 
 fn privacy_flags(tally: &Tally, last: &Sample, reaction: Option<String>) -> Vec<String> {
     let mut flags: Vec<String> = Vec::new();
-    if last.hidden_on_screen_windows > 0 {
-        let (noun, pronoun) = if last.hidden_on_screen_windows == 1 { ("window", "it") } else { ("windows", "them") };
+    if last.on_screen_windows_hidden_from_capture > 0 {
+        let (noun, pronoun) =
+            if last.on_screen_windows_hidden_from_capture == 1 { ("window", "it") } else { ("windows", "them") };
         flags.push(format!(
             "Has {} {noun} hidden from screen capture: screenshots and screen sharing will not show {pronoun}.",
-            last.hidden_on_screen_windows
+            last.on_screen_windows_hidden_from_capture
         ));
     }
     if tally.microphone_seconds > 0 {
@@ -195,7 +196,7 @@ fn display(tally: &Tally, last: &Sample) -> String {
     } else {
         "behind other windows"
     };
-    let hidden = match last.hidden_on_screen_windows {
+    let hidden = match last.on_screen_windows_hidden_from_capture {
         0 => String::new(),
         hidden => format!("; {hidden} hidden from screen capture"),
     };
@@ -366,17 +367,18 @@ mod tests {
 
     #[test]
     fn hidden_windows_are_flagged_in_the_singular_and_the_plural() {
-        let one = judged(vec![Sample { hidden_on_screen_windows: 1, ..Sample::default() }]);
+        let one = judged(vec![Sample { on_screen_windows_hidden_from_capture: 1, ..Sample::default() }]);
         assert_eq!(
             one.flags,
             ["Has 1 window hidden from screen capture: screenshots and screen sharing will not show it."]
         );
-        let two = judged(vec![Sample { hidden_on_screen_windows: 2, ..Sample::default() }]);
+        let two = judged(vec![Sample { on_screen_windows_hidden_from_capture: 2, ..Sample::default() }]);
         assert_eq!(
             two.flags,
             ["Has 2 windows hidden from screen capture: screenshots and screen sharing will not show them."]
         );
-        let earlier = judged(vec![Sample { hidden_on_screen_windows: 1, ..Sample::default() }, Sample::default()]);
+        let earlier =
+            judged(vec![Sample { on_screen_windows_hidden_from_capture: 1, ..Sample::default() }, Sample::default()]);
         assert_eq!(earlier.flags, Vec::<String>::new(), "the flag describes what is hidden right now");
     }
 
@@ -461,7 +463,7 @@ mod tests {
         );
         assert_eq!(display(vec![windowed()]), "1 window, behind other windows");
         assert_eq!(
-            display(vec![Sample { hidden_on_screen_windows: 1, is_in_front: true, ..windowed() }]),
+            display(vec![Sample { on_screen_windows_hidden_from_capture: 1, is_in_front: true, ..windowed() }]),
             "1 window, in front; 1 hidden from screen capture"
         );
         assert_eq!(

@@ -24,7 +24,7 @@ struct ConnectionBurst: Encodable {
 struct SecondSnapshot: Encodable {
     var cpuByApp: [String: Double] = [:]
     var windows: [WindowFact] = []
-    var offScreenHiddenApps: [String] = []
+    var appsOfOffScreenWindowsHiddenFromCapture: [String] = []
     var focusedApp: String?
     var secondsSinceTheLastInput: UInt32 = 0
     var input = InputCounts()

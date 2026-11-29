@@ -61,7 +61,7 @@ final class EvidenceMonitor: Collector {
             WindowFact(app: appName(of: window), width: window.bounds.width, height: window.bounds.height,
                        alpha: window.alpha, isNormalLevel: window.isNormalLevel, isHiddenFromCapture: window.isHiddenFromCapture)
         }.filter(\.isExpressibleInJSON)
-        snapshot.offScreenHiddenApps = WindowList.hiddenFromCaptureOffScreen().map(appName)
+        snapshot.appsOfOffScreenWindowsHiddenFromCapture = WindowList.offScreenHiddenFromCapture().map(appName)
 
         let counters = InputCounters.read()
         snapshot.input = counters.since(lastCounters)

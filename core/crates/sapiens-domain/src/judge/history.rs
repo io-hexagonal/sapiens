@@ -25,8 +25,8 @@ pub(super) struct History {
     pub is_named_local_runtime: bool,
     pub service_of_the_ai_tool_it_is_named_as: Option<&'static str>,
 
-    pub hidden_on_screen_seconds: u32,
-    pub hidden_off_screen_seconds: u32,
+    pub seconds_hidden_from_capture_on_screen: u32,
+    pub seconds_hidden_from_capture_off_screen: u32,
     pub shown_seconds: u32,
     pub microphone_seconds: u32,
     pub reacting_seconds: u32,
@@ -50,7 +50,7 @@ impl History {
     }
 
     pub fn hides_from_capture(&self) -> bool {
-        self.hidden_on_screen_seconds > 0 || self.hidden_off_screen_seconds > 0
+        self.seconds_hidden_from_capture_on_screen > 0 || self.seconds_hidden_from_capture_off_screen > 0
     }
 
     pub fn bears_on_ai(&self) -> bool {
@@ -83,12 +83,12 @@ impl History {
             self.last_ai_contact_at_second = Some(second);
             self.unseen_ai_seconds += u32::from(sample.shown_windows == 0);
         }
-        if sample.hidden_on_screen_windows > 0 {
+        if sample.on_screen_windows_hidden_from_capture > 0 {
             self.has_hidden_around_ai_contact |= was_near(self.last_ai_contact_at_second);
             self.last_hidden_at_second = Some(second);
-            self.hidden_on_screen_seconds += 1;
+            self.seconds_hidden_from_capture_on_screen += 1;
         }
-        self.hidden_off_screen_seconds += u32::from(sample.hidden_off_screen_windows > 0);
+        self.seconds_hidden_from_capture_off_screen += u32::from(sample.off_screen_windows_hidden_from_capture > 0);
         self.shown_seconds += u32::from(sample.shown_windows > 0);
         self.microphone_seconds += u32::from(sample.is_using_microphone);
         self.bare_address_connections = self.bare_address_connections.saturating_add(sample.bare_address_connections);
@@ -113,7 +113,7 @@ impl History {
 
     pub fn settle(&mut self, standing: Standing, reacts_to_input: bool) {
         let last = self.samples.last();
-        let is_hiding = last.is_some_and(|sample| sample.hidden_on_screen_windows > 0);
+        let is_hiding = last.is_some_and(|sample| sample.on_screen_windows_hidden_from_capture > 0);
         let is_following = reacts_to_input || last.is_some_and(|sample| sample.is_using_microphone);
         self.hidden_while_following_seconds += u32::from(is_hiding && is_following);
         self.reacting_seconds += u32::from(reacts_to_input);
@@ -160,14 +160,22 @@ mod tests {
     #[test]
     fn each_kind_of_second_is_counted_once() {
         let mut history = History::default();
-        history.push(Sample { hidden_on_screen_windows: 3, is_using_microphone: true, ..Sample::default() }, 0);
         history.push(
-            Sample { hidden_off_screen_windows: 2, shown_windows: 4, bare_address_connections: 6, ..Sample::default() },
+            Sample { on_screen_windows_hidden_from_capture: 3, is_using_microphone: true, ..Sample::default() },
+            0,
+        );
+        history.push(
+            Sample {
+                off_screen_windows_hidden_from_capture: 2,
+                shown_windows: 4,
+                bare_address_connections: 6,
+                ..Sample::default()
+            },
             1,
         );
         history.push(Sample::default(), 2);
-        assert_eq!(history.hidden_on_screen_seconds, 1);
-        assert_eq!(history.hidden_off_screen_seconds, 1);
+        assert_eq!(history.seconds_hidden_from_capture_on_screen, 1);
+        assert_eq!(history.seconds_hidden_from_capture_off_screen, 1);
         assert_eq!(history.shown_seconds, 1);
         assert_eq!(history.microphone_seconds, 1);
         assert_eq!(history.bare_address_connections, 6);
@@ -213,7 +221,7 @@ mod tests {
         assert!(!far_apart.has_hidden_around_ai_contact);
 
         let mut same_second = History::default();
-        same_second.push(Sample { hidden_on_screen_windows: 1, ..contacting_ai() }, 7);
+        same_second.push(Sample { on_screen_windows_hidden_from_capture: 1, ..contacting_ai() }, 7);
         assert!(same_second.has_hidden_around_ai_contact);
     }
 
@@ -238,7 +246,10 @@ mod tests {
     #[test]
     fn settling_counts_the_usage_the_reaction_and_hiding_while_following() {
         let mut history = History::default();
-        history.push(Sample { hidden_on_screen_windows: 1, is_using_microphone: true, ..Sample::default() }, 0);
+        history.push(
+            Sample { on_screen_windows_hidden_from_capture: 1, is_using_microphone: true, ..Sample::default() },
+            0,
+        );
         history.settle(idle(), false);
         history.push(hiding(), 1);
         history.settle(idle(), true);
@@ -274,7 +285,9 @@ mod tests {
         };
         assert!(quiet(History::default()).is_forgettable());
         assert!(!quiet(with(hiding())).is_forgettable());
-        assert!(!quiet(with(Sample { hidden_off_screen_windows: 1, ..Sample::default() })).is_forgettable());
+        assert!(
+            !quiet(with(Sample { off_screen_windows_hidden_from_capture: 1, ..Sample::default() })).is_forgettable()
+        );
         assert!(!quiet(with(Sample { is_using_microphone: true, ..Sample::default() })).is_forgettable());
         assert!(!quiet(History::of("Cluely")).is_forgettable());
         assert!(!quiet(History::of("ollama")).is_forgettable());

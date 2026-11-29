@@ -243,7 +243,7 @@ fn the_verdict_survives_the_app_going_quiet_and_says_when_it_was() {
 fn ai_with_hidden_windows_that_never_came_on_screen_is_worth_a_closer_look() {
     let apps = Bench::default().run(15, |_| SecondSnapshot {
         windows: vec![window("Helper")],
-        off_screen_hidden_apps: vec!["Helper".into()],
+        apps_of_off_screen_windows_hidden_from_capture: vec!["Helper".into()],
         connections: [connection("Helper", "api.groq.com")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });

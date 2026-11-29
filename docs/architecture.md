@@ -186,7 +186,7 @@ In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)
 - **`windows` are listed front to back**, without the system's own menu bar, dock or taskbar.
 - **A window's `alpha` runs from 0, fully transparent, to 1, solid.**
 - **`focusedApp` is the app with keyboard focus however long the user has been away, and `secondsSinceTheLastInput` is the whole seconds since the last input of any kind**, movement of the mouse included, which `input` does not count. The rules hold the threshold: from 120 seconds without input no app has focus, so the timeline and the usage stop there on every system. A host holds no such number. A host that leaves the field out says 0.
-- **`offScreenHiddenApps` has one entry per window**, not per app: an app with two such windows is named twice.
+- **`appsOfOffScreenWindowsHiddenFromCapture` names the app of each window that hides from capture while off screen**, once per window, so an app with two such windows is named twice.
 - **A connection burst's `destinations` holds only the destinations that had a name or an address.** `count` is every new connection, so it can be larger than the number of destinations.
 - **`microphoneApps` are the apps using the microphone, and `playingApps` those with audio output running.** On or off only; nothing says that sound was kept.
 - **`isNetworkVisible` is whether connections could be observed this second.** It has no default: a host that cannot observe connections says `false`, and the rules report it as not covered.
@@ -194,7 +194,7 @@ In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)
 In an environment ([`Environment`](../core/crates/sapiens-domain/src/snapshot.rs)), which is a reading of the machine sent with every `observe`, not a fact about the session:
 
 - **All five fields are required**: `canReadKeyboardFocus`, `canReadWhetherWindowsHideFromCapture`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as the Windows adapter does for keyboard focus and for capture exclusion.
-- **`canReadWhetherWindowsHideFromCapture` is whether the host could tell, this second, which windows hide from capture.** When it is `false`, the rules ignore every window's `isHiddenFromCapture` and every entry of `offScreenHiddenApps` that second, so a window said to hide is counted as an ordinary window and is never evidence, and the report lists "Windows hidden from screen sharing" as not covered, with how long. A host sends `false` whenever the system may answer for windows it cannot read: macOS says every window of another app hides from capture to a process without the Screen Recording permission.
+- **`canReadWhetherWindowsHideFromCapture` is whether the host could tell, this second, which windows hide from capture.** When it is `false`, the rules ignore every window's `isHiddenFromCapture` and every entry of `appsOfOffScreenWindowsHiddenFromCapture` that second, so a window said to hide is counted as an ordinary window and is never evidence, and the report lists "Windows hidden from screen sharing" as not covered, with how long. A host sends `false` whenever the system may answer for windows it cannot read: macOS says every window of another app hides from capture to a process without the Screen Recording permission.
 
 In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
 

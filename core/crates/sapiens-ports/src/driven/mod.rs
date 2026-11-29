@@ -18,7 +18,7 @@ pub struct ObservedWindow {
 
 pub trait WindowSource {
     fn on_screen(&mut self) -> Vec<ObservedWindow>;
-    fn hidden_from_capture_off_screen(&mut self) -> Vec<ObservedWindow>;
+    fn off_screen_hidden_from_capture(&mut self) -> Vec<ObservedWindow>;
 }
 
 pub trait ProcessSource {

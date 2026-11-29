@@ -9,7 +9,7 @@ final class CoreSessionTests: XCTestCase {
             WindowFact(app: "Helper", width: 480, height: 320, alpha: 0.9, isNormalLevel: false, isHiddenFromCapture: true),
             WindowFact(app: "Editor", width: 1200, height: 800),
         ]
-        snapshot.offScreenHiddenApps = ["Helper"]
+        snapshot.appsOfOffScreenWindowsHiddenFromCapture = ["Helper"]
         snapshot.focusedApp = "Editor"
         snapshot.input = InputCounts(keys: 7, clicks: 2, scrolls: 1)
         snapshot.playingApps = ["Player"]

@@ -24,7 +24,7 @@ enum WindowList {
         list([.optionOnScreenOnly, .excludeDesktopElements])
     }
 
-    static func hiddenFromCaptureOffScreen() -> [Window] {
+    static func offScreenHiddenFromCapture() -> [Window] {
         let visible = Set(onScreen().map(\.id))
         return list([.optionAll]).filter { $0.isHiddenFromCapture && !visible.contains($0.id) && !$0.isMenuBarOrDock }
     }

@@ -30,7 +30,7 @@ fn on_another_system_the_environment_says_keyboard_focus_and_capture_exclusion_c
 fn on_another_system_nothing_is_invented_about_windows_processes_input_audio_or_focus() {
     let mut windows = WindowsWindowSource::new();
     assert_eq!(windows.on_screen(), []);
-    assert_eq!(windows.hidden_from_capture_off_screen(), []);
+    assert_eq!(windows.off_screen_hidden_from_capture(), []);
 
     let mut processes = WindowsProcessSource::new();
     processes.reset();

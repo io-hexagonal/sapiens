@@ -17,8 +17,8 @@ pub(super) struct Sample {
     pub scrolls: u32,
     pub usable_windows: u32,
     pub shown_windows: u32,
-    pub hidden_on_screen_windows: u32,
-    pub hidden_off_screen_windows: u32,
+    pub on_screen_windows_hidden_from_capture: u32,
+    pub off_screen_windows_hidden_from_capture: u32,
     pub is_in_front: bool,
     pub is_floating: bool,
     pub cpu: f64,
@@ -41,8 +41,8 @@ impl Sample {
     pub fn has_evidence(&self) -> bool {
         self.is_focused
             || self.usable_windows > 0
-            || self.hidden_on_screen_windows > 0
-            || self.hidden_off_screen_windows > 0
+            || self.on_screen_windows_hidden_from_capture > 0
+            || self.off_screen_windows_hidden_from_capture > 0
             || self.is_active()
             || self.is_playing
             || self.is_using_microphone
@@ -51,7 +51,7 @@ impl Sample {
     fn count_window(&mut self, window: &WindowFact, is_in_front_of_every_other: bool, is_hidden_from_capture: bool) {
         let is_transparent = window.alpha <= 0.0;
         if is_hidden_from_capture {
-            self.hidden_on_screen_windows += 1;
+            self.on_screen_windows_hidden_from_capture += 1;
         } else if !is_transparent {
             self.shown_windows += 1;
         }
@@ -78,8 +78,8 @@ pub(super) fn per_app(snapshot: &SecondSnapshot, environment: &Environment) -> B
         samples.count_window(window);
     }
     if can_read_whether_windows_hide_from_capture {
-        for app in &snapshot.off_screen_hidden_apps {
-            samples.update(app, |sample| sample.hidden_off_screen_windows += 1);
+        for app in &snapshot.apps_of_off_screen_windows_hidden_from_capture {
+            samples.update(app, |sample| sample.off_screen_windows_hidden_from_capture += 1);
         }
     }
     if let Some(focused) = focus::app_in_focus(snapshot) {
@@ -177,7 +177,7 @@ mod tests {
                 WindowFact { is_hidden_from_capture: true, is_normal_level: false, ..window(480.0, 320.0) },
                 WindowFact { is_hidden_from_capture: true, alpha: 0.0, ..window(5.0, 5.0) },
             ],
-            off_screen_hidden_apps: vec!["App".into(), "Helper".into()],
+            apps_of_off_screen_windows_hidden_from_capture: vec!["App".into(), "Helper".into()],
             ..SecondSnapshot::quiet_with_the_network_in_view()
         };
         let unreadable = Environment {
@@ -186,14 +186,20 @@ mod tests {
         };
         let samples = per_app(&snapshot, &unreadable);
         let app = &samples["App"];
-        assert_eq!((app.hidden_on_screen_windows, app.hidden_off_screen_windows), (0, 0));
+        assert_eq!((app.on_screen_windows_hidden_from_capture, app.off_screen_windows_hidden_from_capture), (0, 0));
         assert_eq!((app.shown_windows, app.usable_windows), (1, 1));
         assert!(app.is_floating);
         assert!(!samples.contains_key("Helper"), "a window known only by its hiding is not known at all");
 
         let readable = per_app_with_everything_in_view(&snapshot);
-        assert_eq!((readable["App"].hidden_on_screen_windows, readable["App"].hidden_off_screen_windows), (2, 1));
-        assert_eq!(readable["Helper"].hidden_off_screen_windows, 1);
+        assert_eq!(
+            (
+                readable["App"].on_screen_windows_hidden_from_capture,
+                readable["App"].off_screen_windows_hidden_from_capture
+            ),
+            (2, 1)
+        );
+        assert_eq!(readable["Helper"].off_screen_windows_hidden_from_capture, 1);
     }
 
     #[test]
@@ -215,8 +221,8 @@ mod tests {
         let surfaces = [
             Sample { is_focused: true, ..Sample::default() },
             Sample { usable_windows: 1, ..Sample::default() },
-            Sample { hidden_on_screen_windows: 1, ..Sample::default() },
-            Sample { hidden_off_screen_windows: 1, ..Sample::default() },
+            Sample { on_screen_windows_hidden_from_capture: 1, ..Sample::default() },
+            Sample { off_screen_windows_hidden_from_capture: 1, ..Sample::default() },
             Sample { cpu: 2.0, ..Sample::default() },
             Sample { connections: 1, ..Sample::default() },
             Sample { is_playing: true, ..Sample::default() },
@@ -243,7 +249,7 @@ mod tests {
     fn a_window_hidden_from_capture_counts_at_any_size_and_opacity_and_is_never_shown() {
         let hidden = |width, alpha| WindowFact { is_hidden_from_capture: true, alpha, ..window(width, 300.0) };
         let sample = counted(&[hidden(5.0, 0.0), hidden(800.0, 1.0)]);
-        assert_eq!(sample.hidden_on_screen_windows, 2);
+        assert_eq!(sample.on_screen_windows_hidden_from_capture, 2);
         assert_eq!(sample.shown_windows, 0);
         assert_eq!(sample.usable_windows, 1, "the large solid one is still something on screen");
     }
@@ -285,7 +291,7 @@ mod tests {
         let samples = per_app_with_everything_in_view(&SecondSnapshot {
             cpu_by_app: [(String::new(), 50.0), ("Idle".to_string(), 0.0), ("Busy".to_string(), 3.0)].into(),
             windows: vec![WindowFact { app: String::new(), ..window(800.0, 600.0) }],
-            off_screen_hidden_apps: vec![String::new()],
+            apps_of_off_screen_windows_hidden_from_capture: vec![String::new()],
             focused_app: Some(String::new()),
             playing_apps: vec![String::new()],
             microphone_apps: vec![String::new()],
@@ -320,14 +326,14 @@ mod tests {
     }
 
     #[test]
-    fn audio_and_off_screen_hidden_windows_are_recorded() {
+    fn audio_and_off_screen_windows_hidden_from_capture_are_recorded() {
         let samples = per_app_with_everything_in_view(&SecondSnapshot {
-            off_screen_hidden_apps: vec!["Helper".into(), "Helper".into()],
+            apps_of_off_screen_windows_hidden_from_capture: vec!["Helper".into(), "Helper".into()],
             playing_apps: vec!["Player".into()],
             microphone_apps: vec!["Call".into()],
             ..SecondSnapshot::quiet_with_the_network_in_view()
         });
-        assert_eq!(samples["Helper"].hidden_off_screen_windows, 2);
+        assert_eq!(samples["Helper"].off_screen_windows_hidden_from_capture, 2);
         assert!(samples["Player"].is_playing && !samples["Player"].is_using_microphone);
         assert!(samples["Call"].is_using_microphone && !samples["Call"].is_playing);
     }

@@ -30,7 +30,7 @@ pub(crate) fn on_screen() -> Vec<ObservedWindow> {
     windows_front_to_back().into_iter().filter(|window| window.is_on_screen).map(|window| window.observed).collect()
 }
 
-pub(crate) fn hidden_from_capture_off_screen() -> Vec<ObservedWindow> {
+pub(crate) fn off_screen_hidden_from_capture() -> Vec<ObservedWindow> {
     windows_front_to_back()
         .into_iter()
         .filter(|window| !window.is_on_screen && window.observed.is_hidden_from_capture)

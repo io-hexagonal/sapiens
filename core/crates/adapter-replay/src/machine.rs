@@ -95,9 +95,12 @@ impl WindowSource for ReplayMachine {
             .collect()
     }
 
-    fn hidden_from_capture_off_screen(&mut self) -> Vec<ObservedWindow> {
+    fn off_screen_hidden_from_capture(&mut self) -> Vec<ObservedWindow> {
         let mut state = self.state.borrow_mut();
-        let apps = state.frame().map(|frame| frame.snapshot.off_screen_hidden_apps.clone()).unwrap_or_default();
+        let apps = state
+            .frame()
+            .map(|frame| frame.snapshot.apps_of_off_screen_windows_hidden_from_capture.clone())
+            .unwrap_or_default();
         apps.into_iter()
             .map(|app| ObservedWindow {
                 pid: state.pid_of(&app),

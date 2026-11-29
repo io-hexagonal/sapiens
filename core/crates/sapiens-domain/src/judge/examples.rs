@@ -15,5 +15,5 @@ pub(super) fn idle() -> Standing {
 }
 
 pub(super) fn hiding() -> Sample {
-    Sample { hidden_on_screen_windows: 1, ..Sample::default() }
+    Sample { on_screen_windows_hidden_from_capture: 1, ..Sample::default() }
 }

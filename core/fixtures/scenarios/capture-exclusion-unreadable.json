@@ -33,7 +33,7 @@
             "isHiddenFromCapture": true
           }
         ],
-        "offScreenHiddenApps": [
+        "appsOfOffScreenWindowsHiddenFromCapture": [
           "Helper"
         ],
         "focusedApp": "Browser",

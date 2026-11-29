@@ -55,8 +55,8 @@ impl Poller {
         let cpu_by_app = ports.processes.cpu_by_app();
         let on_screen = ports.windows.on_screen();
         let windows = on_screen.iter().map(|window| fact(window, ports.processes.as_mut())).collect();
-        let off_screen = ports.windows.hidden_from_capture_off_screen();
-        let off_screen_hidden_apps =
+        let off_screen = ports.windows.off_screen_hidden_from_capture();
+        let apps_of_off_screen_windows_hidden_from_capture =
             off_screen.iter().map(|window| app_name(window, ports.processes.as_mut())).collect();
 
         let totals = ports.input.totals();
@@ -70,7 +70,7 @@ impl Poller {
         let snapshot = SecondSnapshot {
             cpu_by_app,
             windows,
-            off_screen_hidden_apps,
+            apps_of_off_screen_windows_hidden_from_capture,
             focused_app,
             seconds_since_the_last_input: focus.seconds_since_the_last_input,
             input,

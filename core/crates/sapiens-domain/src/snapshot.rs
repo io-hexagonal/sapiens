@@ -50,7 +50,7 @@ pub struct SecondSnapshot {
     #[serde(default)]
     pub windows: Vec<WindowFact>,
     #[serde(default)]
-    pub off_screen_hidden_apps: Vec<String>,
+    pub apps_of_off_screen_windows_hidden_from_capture: Vec<String>,
     #[serde(default)]
     pub focused_app: Option<String>,
     #[serde(default)]
@@ -71,7 +71,7 @@ impl SecondSnapshot {
         SecondSnapshot {
             cpu_by_app: BTreeMap::new(),
             windows: Vec::new(),
-            off_screen_hidden_apps: Vec::new(),
+            apps_of_off_screen_windows_hidden_from_capture: Vec::new(),
             focused_app: None,
             seconds_since_the_last_input: 0,
             input: InputCounts::default(),

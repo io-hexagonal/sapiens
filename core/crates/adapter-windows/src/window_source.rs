@@ -17,7 +17,7 @@ impl WindowSource for WindowsWindowSource {
         windows::on_screen()
     }
 
-    fn hidden_from_capture_off_screen(&mut self) -> Vec<ObservedWindow> {
-        windows::hidden_from_capture_off_screen()
+    fn off_screen_hidden_from_capture(&mut self) -> Vec<ObservedWindow> {
+        windows::off_screen_hidden_from_capture()
     }
 }
