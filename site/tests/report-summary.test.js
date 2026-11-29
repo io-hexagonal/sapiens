@@ -275,7 +275,7 @@ test("the camera and microphone part is shown as the cameras of the computer, th
 
 test("a report with no camera line has no group of cameras, and one that states nothing has no group at all", () => {
   const { soundInputs } = sampleReport().cameraAndMicrophone;
-  const withoutCameras = sampleReport({ cameraAndMicrophone: { cameras: [], soundInputs } });
+  const withoutCameras = sampleReport({ cameraAndMicrophone: { cameras: [], soundInputs, programsByName: [] } });
   assert.deepEqual(
     cameraAndMicrophoneGroups(withoutCameras).map((group) => group.of),
     ["Sound inputs of Meeting"],
@@ -289,8 +289,26 @@ test("a report of version 1 has no camera and microphone group, and nothing is s
 
 test("an app's sound inputs are headed by the name the app is shown under", () => {
   const line = { seen: "Had the built-in microphone as a sound input", measure: "40s", note: null };
-  const report = sampleReport({ cameraAndMicrophone: { cameras: [], soundInputs: [{ app: "claude", lines: [line] }] } });
+  const report = sampleReport({ cameraAndMicrophone: { cameras: [], soundInputs: [{ app: "claude", lines: [line] }], programsByName: [] } });
   assert.deepEqual(cameraAndMicrophoneGroups(report), [{ of: "Sound inputs of Claude", lines: [line] }]);
+});
+
+test("a program matched by its name has a group of its own, after the sound inputs, that does not call it a sound input", () => {
+  const input = { seen: "Had the built-in microphone as a sound input", measure: "40s", note: null };
+  const match = {
+    seen: "Used the microphone, and carries the name of a program made to change a face or a voice",
+    measure: "40s",
+    note: "Matched by name. This does not show that it was applied to the call, or to anything.",
+  };
+  const stated = { cameras: [], soundInputs: [{ app: "Voicemod", lines: [input] }], programsByName: [{ app: "Voicemod", lines: [match] }] };
+  const groups = cameraAndMicrophoneGroups(sampleReport({ cameraAndMicrophone: stated }));
+  assert.deepEqual(groups, [
+    { of: "Sound inputs of Voicemod", lines: [input] },
+    { of: "Programs by name: Voicemod", lines: [match] },
+  ]);
+  const onlyTheName = cameraAndMicrophoneGroups(sampleReport({ cameraAndMicrophone: { ...stated, soundInputs: [] } }));
+  assert.deepEqual(onlyTheName.map((group) => group.of), ["Programs by name: Voicemod"]);
+  assert.doesNotMatch(onlyTheName[0].of, /sound input/i);
 });
 
 test("the report page shows the camera and microphone part after the findings and says it holds facts and not findings", () => {

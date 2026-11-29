@@ -83,8 +83,8 @@ impl fmt::Display for InvalidSessionReport {
             }
             InvalidSessionReport::CameraAndMicrophoneInARehearsal => write!(
                 formatter,
-                "cameraAndMicrophone must state nothing, because the report of a rehearsal carries no camera or \
-                 microphone line"
+                "cameraAndMicrophone must state nothing, because the report of a rehearsal carries no camera line, \
+                 no sound input and no program by name"
             ),
         }
     }
@@ -309,7 +309,9 @@ mod tests {
         rehearsal["cameraAndMicrophone"]["cameras"] = serde_json::json!([]);
         assert!(serde_json::from_value::<SessionReport>(rehearsal.clone()).is_err(), "a microphone line is left");
         rehearsal["cameraAndMicrophone"]["soundInputs"] = serde_json::json!([]);
-        assert!(serde_json::from_value::<SessionReport>(rehearsal).is_ok());
+        assert!(serde_json::from_value::<SessionReport>(rehearsal.clone()).is_ok());
+        rehearsal["cameraAndMicrophone"]["programsByName"] = serde_json::json!([{"app": "Voicemod", "lines": []}]);
+        assert!(serde_json::from_value::<SessionReport>(rehearsal).is_err(), "a program by name is left");
     }
 
     #[test]
@@ -319,7 +321,7 @@ mod tests {
         json["session"]["isRehearsal"] = true.into();
         json["apps"][0]["finding"] = serde_json::Value::Null;
         json["apps"][0]["icon"] = serde_json::Value::Null;
-        json["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "soundInputs": []});
+        json["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "soundInputs": [], "programsByName": []});
         let report: SessionReport = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(report.invitation, None);
         assert_eq!(serde_json::to_value(&report).unwrap(), json);
@@ -365,7 +367,7 @@ mod tests {
                     "timeline",
                 ],
             ),
-            ("/cameraAndMicrophone", &["cameras", "soundInputs"]),
+            ("/cameraAndMicrophone", &["cameras", "soundInputs", "programsByName"]),
             ("/cameraAndMicrophone/cameras/0", &["seen", "measure", "note"]),
             ("/cameraAndMicrophone/soundInputs/0", &["app", "lines"]),
             ("/cameraAndMicrophone/soundInputs/0/lines/0", &["seen", "measure", "note"]),
@@ -423,7 +425,7 @@ mod tests {
         assert!(serde_json::from_value::<SessionReport>(rehearsal.clone()).is_err());
         rehearsal["apps"][0]["finding"] = serde_json::Value::Null;
         rehearsal["apps"][0]["icon"] = serde_json::Value::Null;
-        rehearsal["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "soundInputs": []});
+        rehearsal["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "soundInputs": [], "programsByName": []});
         assert!(serde_json::from_value::<SessionReport>(rehearsal).is_ok());
     }
 

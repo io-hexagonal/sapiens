@@ -1,0 +1,121 @@
+{
+  "name": "voice-changer-holding-the-microphone",
+  "description": "A video call for five minutes while a program named Voicemod uses the microphone, on a computer whose host cannot read sound inputs or cameras, as the Windows host and the Mac app before macOS 26 cannot. Which apps use the microphone is read everywhere, so the match by name is stated all the same: apart from the sound inputs, as a match by name, with how long the program used the microphone and with what the match does not show. It raises no finding. Nothing is stated about a sound input or a camera, and both are listed as not covered.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Voicemod",
+            "width": 600,
+            "height": 400
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting",
+          "Voicemod"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "soundInputs": [],
+        "cameras": []
+      },
+      "environment": {
+        "canReadSoundInputs": false,
+        "canReadCameras": false
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [
+      "Where each app's sound input comes from",
+      "Cameras"
+    ],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      },
+      {
+        "app": "Voicemod",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [
+        "Where each app's sound input comes from",
+        "Cameras"
+      ],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        },
+        {
+          "app": "Voicemod",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [],
+        "soundInputs": [],
+        "programsByName": [
+          {
+            "app": "Voicemod",
+            "lines": [
+              {
+                "seen": "Used the microphone, and carries the name of a program made to change a face or a voice",
+                "measure": "5m 00s",
+                "note": "Matched by name. This does not show that it was applied to the call, or to anything."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

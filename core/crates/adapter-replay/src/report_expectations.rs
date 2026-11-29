@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::fmt::Debug;
 
-use sapiens_domain::{CameraAndMicrophone, DeviceLine, EndedBy, FocusStretch, SessionReport};
+use sapiens_domain::{CameraAndMicrophone, DeviceLine, EndedBy, FocusStretch, LinesOfAnApp, SessionReport};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -32,6 +32,7 @@ pub struct ReportExpectations {
 pub struct ExpectedCameraAndMicrophone {
     pub cameras: Vec<ExpectedDeviceLine>,
     pub sound_inputs: Vec<ExpectedLinesOfAnApp>,
+    pub programs_by_name: Vec<ExpectedLinesOfAnApp>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -74,23 +75,26 @@ impl ExpectedCameraAndMicrophone {
         if !are_met_in_order(&self.cameras, &found.cameras) {
             failures.push(format!("report: expected camera lines {:?}, found {:?}", self.cameras, found.cameras));
         }
-        let apps = |sound_inputs: Vec<&str>| sound_inputs.join(", ");
-        let expected_apps = apps(self.sound_inputs.iter().map(|expected| expected.app.as_str()).collect());
-        let found_apps = apps(found.sound_inputs.iter().map(|found| found.app.as_str()).collect());
-        if expected_apps != found_apps {
-            failures.push(format!("report: expected sound inputs of [{expected_apps}], found those of [{found_apps}]"));
-            return failures;
-        }
-        for (expected, found) in self.sound_inputs.iter().zip(&found.sound_inputs) {
-            if !are_met_in_order(&expected.lines, &found.lines) {
-                failures.push(format!(
-                    "report: {}: expected microphone lines {:?}, found {:?}",
-                    expected.app, expected.lines, found.lines
-                ));
-            }
-        }
+        failures.extend(unmet_lines_by_app("sound inputs", &self.sound_inputs, &found.sound_inputs));
+        failures.extend(unmet_lines_by_app("programs by name", &self.programs_by_name, &found.programs_by_name));
         failures
     }
+}
+
+fn unmet_lines_by_app(of: &str, expected: &[ExpectedLinesOfAnApp], found: &[LinesOfAnApp]) -> Vec<String> {
+    let expected_apps = expected.iter().map(|expected| expected.app.as_str()).collect::<Vec<_>>().join(", ");
+    let found_apps = found.iter().map(|found| found.app.as_str()).collect::<Vec<_>>().join(", ");
+    if expected_apps != found_apps {
+        return vec![format!("report: expected {of} of [{expected_apps}], found those of [{found_apps}]")];
+    }
+    expected
+        .iter()
+        .zip(found)
+        .filter(|(expected, found)| !are_met_in_order(&expected.lines, &found.lines))
+        .map(|(expected, found)| {
+            format!("report: {}: expected {of} {:?}, found {:?}", expected.app, expected.lines, found.lines)
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

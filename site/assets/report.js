@@ -87,6 +87,7 @@ const linesOfAnAppShape = objectWith({
 const cameraAndMicrophoneShape = objectWith({
   cameras: listOf(deviceLineShape),
   soundInputs: listOf(linesOfAnAppShape),
+  programsByName: listOf(linesOfAnAppShape),
 });
 
 const fieldsOfEveryVersion = {
@@ -196,9 +197,9 @@ function iconsWithoutAFinding(report) {
 
 function cameraOrMicrophoneLinesInARehearsal(report) {
   const stated = cameraAndMicrophoneOf(report);
-  const statesADevice = stated !== null && (stated.cameras.length > 0 || stated.soundInputs.length > 0);
-  return report.session.isRehearsal && statesADevice
-    ? ["report.cameraAndMicrophone must have no camera line and no microphone, because the report of a rehearsal carries none."]
+  const statesSomething = stated !== null && (stated.cameras.length > 0 || stated.soundInputs.length > 0 || stated.programsByName.length > 0);
+  return report.session.isRehearsal && statesSomething
+    ? ["report.cameraAndMicrophone must have no camera line, no sound input and no program by name, because the report of a rehearsal carries none."]
     : [];
 }
 

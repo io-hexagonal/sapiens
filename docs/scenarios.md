@@ -84,7 +84,7 @@ What can be expected of the report, under `expect.sessionReport`:
 | `apps[].isWithinPolicy` | Whether the named app's finding is within the invitation's policy. Fails when the app has no finding |
 | `apps[].microphoneSeconds` | Seconds the named app used the microphone |
 | `apps[].hasIcon` | Whether the named app carries an icon in the report |
-| `cameraAndMicrophone` | The report's camera and microphone part, exactly: `cameras` is every camera line in order, and `soundInputs` every app with its `lines` in order, so an empty list says that nothing is stated. A line is expected by its `seen`, which appears in the line's `seen`, and when stated by its `measure`, which equals the line's, and its `note`, which appears in the line's |
+| `cameraAndMicrophone` | The report's camera and microphone part, exactly: `cameras` is every camera line in order, and `soundInputs` and `programsByName` every app with its `lines` in order, so an empty list says that nothing is stated. A line is expected by its `seen`, which appears in the line's `seen`, and when stated by its `measure`, which equals the line's, and its `note`, which appears in the line's |
 
 Whatever a scenario expects, every scenario is begun and concluded. In a scenario that is a session, the finding and evidence of each app in the report must be those of the last second; in one that is a rehearsal, no app in the report may have a finding or an icon.
 
@@ -165,6 +165,9 @@ These state facts and must raise no finding and no flag: a test plays each of th
 |---|---|
 | `call-on-the-built-in-camera-and-microphone` | A call on the built-in camera and microphone is stated plainly, with no caution and nothing left uncovered |
 | `call-with-a-software-microphone` | A sound input a program provides is stated with the maker of what provides it and with what else reads the same |
+| `call-app-that-plays-into-a-software-device` | A device a call app plays into, which an app that cancels echo lists among its inputs, is not stated as a sound input of the app |
+| `sound-inputs-of-an-app-unreadable` | An app that listens with no sound input listed has the line of an input whose kind could not be read, and is listed as not covered without being named there |
+| `voice-changer-holding-the-microphone` | A program that uses the microphone under a listed name is stated as a match by name, apart from the sound inputs, on a host that cannot read sound inputs or cameras |
 | `software-camera-behind-the-call` | A camera a program provides, in use with the built-in camera, is stated as fitting both readings, because which app read which is not known. No host produces this yet |
 | `software-camera-whose-use-cannot-be-read` | A camera a program provides whose use the host could not read, as on a Mac today, is stated as nothing: the built-in camera keeps its line, and whether the other was in use is listed as not covered |
 | `call-with-the-camera-off` | A camera listed in every second and in use in none makes the report say that no camera was in use |

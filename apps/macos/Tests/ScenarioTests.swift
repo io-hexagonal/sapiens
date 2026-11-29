@@ -164,16 +164,19 @@ final class ScenarioTests: XCTestCase {
                 XCTAssertEqual(report.timeline, stretches, "\(scenario.name)")
             }
             if let expectedDevices = expected["cameraAndMicrophone"] as? [String: Any] {
-                XCTAssertEqual(Set(expectedDevices.keys), ["cameras", "soundInputs"], "\(scenario.name): the cameras and the sound inputs are both stated")
+                XCTAssertEqual(Set(expectedDevices.keys), ["cameras", "soundInputs", "programsByName"],
+                               "\(scenario.name): the cameras, the sound inputs and the programs by name are all stated")
                 let stated = try XCTUnwrap(report.cameraAndMicrophone, "\(scenario.name): the report has no camera and microphone part")
                 XCTAssertTrue(areMet(expectedDevices["cameras"] as? [[String: Any]] ?? [], by: stated.cameras),
                               "\(scenario.name): the camera lines are \(stated.cameras)")
-                let expectedSoundInputs = expectedDevices["soundInputs"] as? [[String: Any]] ?? []
-                XCTAssertEqual(stated.soundInputs.map(\.app), expectedSoundInputs.map { $0["app"] as? String ?? "" }, "\(scenario.name)")
-                for (expectedOfAnApp, soundInputs) in zip(expectedSoundInputs, stated.soundInputs) {
-                    XCTAssertEqual(Set(expectedOfAnApp.keys), ["app", "lines"], "\(scenario.name): an expectation this checker does not know")
-                    XCTAssertTrue(areMet(expectedOfAnApp["lines"] as? [[String: Any]] ?? [], by: soundInputs.lines),
-                                  "\(scenario.name): the microphone lines of \(soundInputs.app) are \(soundInputs.lines)")
+                for (field, linesByApp) in [("soundInputs", stated.soundInputs), ("programsByName", stated.programsByName)] {
+                    let expectedByApp = expectedDevices[field] as? [[String: Any]] ?? []
+                    XCTAssertEqual(linesByApp.map(\.app), expectedByApp.map { $0["app"] as? String ?? "" }, "\(scenario.name): \(field)")
+                    for (expectedOfAnApp, ofAnApp) in zip(expectedByApp, linesByApp) {
+                        XCTAssertEqual(Set(expectedOfAnApp.keys), ["app", "lines"], "\(scenario.name): an expectation this checker does not know")
+                        XCTAssertTrue(areMet(expectedOfAnApp["lines"] as? [[String: Any]] ?? [], by: ofAnApp.lines),
+                                      "\(scenario.name): the lines of \(ofAnApp.app) in \(field) are \(ofAnApp.lines)")
+                    }
                 }
             }
             for expectedApp in expected["apps"] as? [[String: Any]] ?? [] {

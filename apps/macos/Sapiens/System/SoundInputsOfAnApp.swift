@@ -4,6 +4,7 @@ enum SoundInputsOfAnApp {
         var transportType: UInt32?
         var hasInputStreams: Bool?
         var provider: DeviceProvider?
+        var isAlsoASoundOutputOfTheApp = false
     }
 
     static func from(devicesInTheInputListOf app: String, _ devices: [DeviceAsRead]?) -> [SoundInput] {
@@ -15,7 +16,7 @@ enum SoundInputsOfAnApp {
         return thatAreOrMayBeSoundInputs.map { device in
             guard device.hasInputStreams == true else { return oneOfAKindThatCouldNotBeRead }
             return SoundInput(app: app, declaredKind: DeviceTransport.declaredKind(ofTransportType: device.transportType),
-                              provider: device.provider)
+                              provider: device.provider, isAlsoASoundOutputOfTheApp: device.isAlsoASoundOutputOfTheApp)
         }
     }
 }

@@ -161,7 +161,8 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertFalse(report.session.isRehearsal)
         XCTAssertEqual(report.session.secondsCovered, 12)
         XCTAssertEqual(report.writtenBy, .example)
-        XCTAssertEqual(report.notCovered.map(\.what), Self.everythingNotCovered + ["Cameras"], "no camera was listed in any second")
+        XCTAssertEqual(report.notCovered.map(\.what), Self.everythingNotCovered + ["Cameras", "A sound input of an app"],
+                       "no camera was listed in any second, and no sound input for the app that listened")
         XCTAssertEqual(report.notCovered[2].detail, "Connected throughout. What it showed is not known.")
         XCTAssertEqual(report.timeline, [FocusStretch(app: "Editor", fromSecond: 0, toSecond: 12)])
         XCTAssertEqual(report.apps.first?.name, "Editor", "most actively used first")

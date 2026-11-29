@@ -65,7 +65,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
     func testTheReportOfARehearsalStatesNoCameraAndNoMicrophone() throws {
         let rehearsal = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView(),
                                       isRehearsal: true).concluded
-        XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: []))
+        XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: []))
         let written = String(decoding: rehearsal.reportAsTheCoreWroteIt, as: UTF8.self)
         XCTAssertFalse(written.contains("provided by a program") || written.contains("Example Audio"), written)
     }
@@ -77,7 +77,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
         let (lastSecond, concluded) = try concluded(after: 20, of: .quietWithTheNetworkInView(), environment: machine)
         XCTAssertEqual(lastSecond.notCovered.map(\.what), ["Where each app's sound input comes from", "Cameras"])
         XCTAssertEqual(concluded.report.notCovered.map(\.what), ["Where each app's sound input comes from", "Cameras"])
-        XCTAssertEqual(concluded.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: []))
+        XCTAssertEqual(concluded.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: []))
         XCTAssertEqual(try machine.notCoveredByTheMachine().map(\.what), ["Where each app's sound input comes from", "Cameras"])
     }
 

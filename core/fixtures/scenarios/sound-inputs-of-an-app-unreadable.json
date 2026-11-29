@@ -1,0 +1,147 @@
+{
+  "name": "sound-inputs-of-an-app-unreadable",
+  "description": "Two apps use the microphone for five minutes on a computer whose host reads sound inputs. The host lists the built-in microphone for the call app and lists no sound input at all for the other app, second after second: its list came back empty. An empty list for an app that listens has not shown what it listens to, so that app is not left without a line. The report says on its row that it had a sound input whose kind could not be read, and lists a sound input of an app as not covered, naming no app there.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Recorder",
+            "width": 600,
+            "height": 400
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting",
+          "Recorder"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.audio.CoreAudio",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            }
+          }
+        ],
+        "cameras": [
+          {
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.cmio.DAL.AppleCamera",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            },
+            "isInUse": true
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      },
+      {
+        "app": "Recorder",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [
+        "A sound input of an app"
+      ],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        },
+        {
+          "app": "Recorder",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [
+          {
+            "seen": "The built-in camera was in use on this computer",
+            "measure": "5m 00s"
+          }
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "lines": [
+              {
+                "seen": "Had the built-in microphone as a sound input",
+                "measure": "5m 00s"
+              }
+            ]
+          },
+          {
+            "app": "Recorder",
+            "lines": [
+              {
+                "seen": "Had a sound input whose kind could not be read",
+                "measure": "5m 00s",
+                "note": "Whether a program provides it is not known."
+              }
+            ]
+          }
+        ],
+        "programsByName": []
+      }
+    }
+  }
+}

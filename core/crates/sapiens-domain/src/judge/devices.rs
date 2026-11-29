@@ -19,6 +19,8 @@ const WHAT_USES_SUCH_A_SOUND_INPUT_TOO: &str = "Noise removal, mixers, audio-int
 const WHETHER_A_PROGRAM_PROVIDES_IT_IS_NOT_KNOWN: &str = "Whether a program provides it is not known.";
 const WHAT_A_CAMERA_THAT_IS_OFF_READS_AS: &str = "A call with the camera off reads the same.";
 const WHAT_PROVIDES_SUCH_A_CAMERA: &str = "Presenter tools and phone-as-webcam apps provide such a camera too.";
+const WHAT_AN_APP_THAT_CANCELS_ECHO_LISTS: &str = "An app that cancels echo lists its sound output among its sound \
+    inputs, so this does not show that it took sound in from this device.";
 const WHAT_A_MATCHED_NAME_DOES_NOT_SHOW: &str =
     "Matched by name. This does not show that it was applied to the call, or to anything.";
 
@@ -87,11 +89,45 @@ fn provider_to_state(provider: Option<&DeviceProvider>) -> String {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum ListedAmongSoundInputs {
+    AsASoundInput(DeviceKind),
+    AsWhatMayOnlyBeASoundOutput(DeviceKind),
+}
+
+impl ListedAmongSoundInputs {
+    fn kind(&self) -> &DeviceKind {
+        match self {
+            ListedAmongSoundInputs::AsASoundInput(kind) | ListedAmongSoundInputs::AsWhatMayOnlyBeASoundOutput(kind) => {
+                kind
+            }
+        }
+    }
+}
+
+fn listed_among_the_sound_inputs_of_an_app(devices: &[&SoundInput]) -> BTreeSet<ListedAmongSoundInputs> {
+    if devices.is_empty() {
+        return BTreeSet::from([ListedAmongSoundInputs::AsASoundInput(DeviceKind::NotKnown(
+            NotRead::WhatKindItDeclares,
+        ))]);
+    }
+    let is_beside_another = devices.len() > 1;
+    devices
+        .iter()
+        .map(|device| match kind_of_sound_input(device) {
+            kind @ DeviceKind::NotKnown(_) => ListedAmongSoundInputs::AsASoundInput(kind),
+            kind if device.is_also_a_sound_output_of_the_app && is_beside_another => {
+                ListedAmongSoundInputs::AsWhatMayOnlyBeASoundOutput(kind)
+            }
+            kind => ListedAmongSoundInputs::AsASoundInput(kind),
+        })
+        .collect()
+}
+
 #[derive(Debug, Default)]
 struct SoundInputsSeen {
-    seconds_by_input: BTreeMap<DeviceKind, u32>,
-    inputs_seen_beside_another: BTreeSet<DeviceKind>,
-    seconds_listening_under_a_name_made_to_change_a_face_or_a_voice: u32,
+    seconds_by_input: BTreeMap<ListedAmongSoundInputs, u32>,
+    inputs_seen_beside_another: BTreeSet<ListedAmongSoundInputs>,
 }
 
 #[derive(Debug, Default)]
@@ -104,6 +140,7 @@ pub(super) struct DevicesSeen {
     seconds_any_camera_was_in_use: u32,
     seconds_the_built_in_camera_was_in_use_beside_one_provided_by_a_program: u32,
     sound_inputs_by_app: BTreeMap<String, SoundInputsSeen>,
+    seconds_listening_by_app_named_as_made_to_change_a_face_or_a_voice: BTreeMap<String, u32>,
 }
 
 impl DevicesSeen {
@@ -112,16 +149,14 @@ impl DevicesSeen {
             self.record_cameras(&snapshot.cameras);
         }
         if environment.can_read_sound_inputs {
-            self.record_sound_inputs(&snapshot.sound_inputs);
+            self.record_sound_inputs(&snapshot.microphone_apps, &snapshot.sound_inputs);
         }
         for app in &snapshot.microphone_apps {
             if is_named_as_a_program_made_to_change_a_face_or_a_voice(app) {
                 add_one(
-                    &mut self
-                        .sound_inputs_by_app
+                    self.seconds_listening_by_app_named_as_made_to_change_a_face_or_a_voice
                         .entry(app.clone())
-                        .or_default()
-                        .seconds_listening_under_a_name_made_to_change_a_face_or_a_voice,
+                        .or_default(),
                 );
             }
         }
@@ -153,14 +188,16 @@ impl DevicesSeen {
         }
     }
 
-    fn record_sound_inputs(&mut self, devices: &[SoundInput]) {
-        let mut inputs_by_app: BTreeMap<&str, BTreeSet<DeviceKind>> = BTreeMap::new();
-        for device in devices.iter().filter(|device| !device.app.is_empty()) {
-            inputs_by_app.entry(device.app.as_str()).or_default().insert(kind_of_sound_input(device));
+    fn record_sound_inputs(&mut self, apps_using_the_microphone: &[String], devices: &[SoundInput]) {
+        let mut devices_by_app: BTreeMap<&str, Vec<&SoundInput>> =
+            apps_using_the_microphone.iter().map(|app| (app.as_str(), Vec::new())).collect();
+        for device in devices {
+            devices_by_app.entry(device.app.as_str()).or_default().push(device);
         }
-        for (app, inputs) in inputs_by_app {
+        for (app, devices) in devices_by_app.into_iter().filter(|(app, _)| !app.is_empty()) {
+            let inputs = listed_among_the_sound_inputs_of_an_app(&devices);
             let seen = self.sound_inputs_by_app.entry(app.to_string()).or_default();
-            if inputs.len() > 1 {
+            if devices.len() > 1 {
                 seen.inputs_seen_beside_another.extend(inputs.iter().cloned());
             }
             for input in inputs {
@@ -181,6 +218,7 @@ impl DevicesSeen {
         let camera_and_microphone = CameraAndMicrophone {
             cameras: self.camera_lines(were_cameras_readable_in_every_second),
             sound_inputs: self.sound_inputs(),
+            programs_by_name: self.programs_by_name(),
         };
         DevicesOverTheSession { camera_and_microphone, not_covered: self.not_covered() }
     }
@@ -218,6 +256,19 @@ impl DevicesSeen {
             .iter()
             .map(|(app, seen)| LinesOfAnApp { app: app.clone(), lines: seen.lines() })
             .filter(|sound_inputs| !sound_inputs.lines.is_empty())
+            .collect()
+    }
+
+    fn programs_by_name(&self) -> Vec<LinesOfAnApp> {
+        stated(&self.seconds_listening_by_app_named_as_made_to_change_a_face_or_a_voice)
+            .map(|(app, seconds)| LinesOfAnApp {
+                app: app.clone(),
+                lines: vec![DeviceLine::stating(
+                    "Used the microphone, and carries the name of a program made to change a face or a voice",
+                )
+                .lasting(seconds)
+                .noting(WHAT_A_MATCHED_NAME_DOES_NOT_SHOW)],
+            })
             .collect()
     }
 
@@ -265,7 +316,7 @@ impl DevicesSeen {
             .sound_inputs_by_app
             .values()
             .flat_map(|seen| stated(&seen.seconds_by_input))
-            .filter(|(input, _)| matches!(input, DeviceKind::NotKnown(_)))
+            .filter(|(input, _)| matches!(input.kind(), DeviceKind::NotKnown(_)))
             .map(|(_, seconds)| seconds)
             .max();
         if let Some(seconds) = longest_an_app_had_an_input_that_is_not_known {
@@ -277,11 +328,11 @@ impl DevicesSeen {
                 ),
             });
         }
-        let states_what_a_device_declares =
-            stated(&self.seconds_by_camera_in_use).any(|(kind, _)| kind.is_declared_by_the_device_alone())
-                || self.sound_inputs_by_app.values().any(|seen| {
-                    stated(&seen.seconds_by_input).any(|(input, _)| input.is_declared_by_the_device_alone())
-                });
+        let states_what_a_device_declares = stated(&self.seconds_by_camera_in_use)
+            .any(|(kind, _)| kind.is_declared_by_the_device_alone())
+            || self.sound_inputs_by_app.values().any(|seen| {
+                stated(&seen.seconds_by_input).any(|(input, _)| input.kind().is_declared_by_the_device_alone())
+            });
         if states_what_a_device_declares {
             not_covered.push(BlindSpot {
                 what: "Whether a device that declares itself hardware is hardware".to_string(),
@@ -294,17 +345,19 @@ impl DevicesSeen {
 
 impl SoundInputsSeen {
     fn lines(&self) -> Vec<DeviceLine> {
-        let of_inputs = stated(&self.seconds_by_input).map(|(input, seconds)| {
-            let is_beside_another = self.inputs_seen_beside_another.contains(input);
-            sound_input_line(input, is_beside_another).lasting(seconds)
-        });
-        let seconds_under_the_name = self.seconds_listening_under_a_name_made_to_change_a_face_or_a_voice;
-        let of_the_name = (seconds_under_the_name >= SHORTEST_STATED_DEVICE_SECONDS).then(|| {
-            DeviceLine::stating("Carried the name of a program made to change a face or a voice")
-                .lasting(seconds_under_the_name)
-                .noting(WHAT_A_MATCHED_NAME_DOES_NOT_SHOW)
-        });
-        of_inputs.chain(of_the_name).collect()
+        stated(&self.seconds_by_input)
+            .map(|(input, seconds)| {
+                let line = match input {
+                    ListedAmongSoundInputs::AsASoundInput(kind) => {
+                        sound_input_line(kind, self.inputs_seen_beside_another.contains(input))
+                    }
+                    ListedAmongSoundInputs::AsWhatMayOnlyBeASoundOutput(kind) => {
+                        line_of_what_may_only_be_a_sound_output(kind)
+                    }
+                };
+                line.lasting(seconds)
+            })
+            .collect()
     }
 }
 
@@ -352,6 +405,20 @@ fn sound_input_line(input: &DeviceKind, is_beside_another: bool) -> DeviceLine {
     }
 }
 
+fn line_of_what_may_only_be_a_sound_output(kind: &DeviceKind) -> DeviceLine {
+    let (what, named) = match kind {
+        DeviceKind::ProvidedByAProgram { by } => ("a device provided by a program", format!(": {by}")),
+        DeviceKind::BuiltIn => ("a built-in device", String::new()),
+        DeviceKind::External => ("a device that declares itself external", String::new()),
+        DeviceKind::Phone => ("a device that declares itself a phone", String::new()),
+        DeviceKind::NotKnown(_) => ("a device whose kind could not be read", String::new()),
+    };
+    DeviceLine::stating(format!(
+        "Had {what} among the devices of its sound input, which was among those of its sound output too{named}"
+    ))
+    .noting(WHAT_AN_APP_THAT_CANCELS_ECHO_LISTS)
+}
+
 fn stated<Device>(seconds_by_device: &BTreeMap<Device, u32>) -> impl Iterator<Item = (&Device, u32)> {
     seconds_by_device
         .iter()
@@ -396,7 +463,12 @@ mod tests {
     }
 
     fn input(app: &str, declared_kind: DeclaredDeviceKind, provider: impl Into<Option<DeviceProvider>>) -> SoundInput {
-        SoundInput { app: app.into(), declared_kind, provider: provider.into() }
+        SoundInput {
+            app: app.into(),
+            declared_kind,
+            provider: provider.into(),
+            is_also_a_sound_output_of_the_app: false,
+        }
     }
 
     fn built_in_microphone(app: &str) -> SoundInput {
@@ -409,6 +481,18 @@ mod tests {
             DeclaredDeviceKind::Software,
             third_party("audio.existential.BlackHole2ch", Some("Existential Audio Inc.")),
         )
+    }
+
+    fn also_an_output(device: SoundInput) -> SoundInput {
+        SoundInput { is_also_a_sound_output_of_the_app: true, ..device }
+    }
+
+    fn listening_with_no_sound_input_listed(apps: &[&str]) -> SecondSnapshot {
+        SecondSnapshot {
+            microphone_apps: apps.iter().map(ToString::to_string).collect(),
+            cameras: vec![idle(built_in_camera())],
+            ..SecondSnapshot::quiet_with_the_network_in_view()
+        }
     }
 
     fn second(cameras: Vec<Camera>, sound_inputs: Vec<SoundInput>) -> SecondSnapshot {
@@ -816,18 +900,141 @@ mod tests {
     }
 
     #[test]
-    fn an_app_that_listens_under_a_name_made_to_change_a_face_or_a_voice_has_the_match_stated_as_a_match() {
-        let listening = SecondSnapshot {
-            microphone_apps: vec!["Voicemod".into(), "OBS".into()],
-            ..SecondSnapshot::quiet_with_the_network_in_view()
-        };
-        let devices = over(&after(600, &listening), 600);
+    fn an_output_an_app_that_cancels_echo_lists_among_its_inputs_is_not_stated_as_a_sound_input_of_the_app() {
+        let on_the_microphone_playing_into_a_device_of_a_program =
+            second(vec![], vec![built_in_microphone("Meeting"), also_an_output(software_microphone("Meeting"))]);
+        let devices = over(&after(30, &on_the_microphone_playing_into_a_device_of_a_program), 30);
+        let lines = &devices.camera_and_microphone.sound_inputs[0].lines;
+        assert_eq!(
+            seen_and_measured(lines),
+            [
+                ("Had the built-in microphone as a sound input", Some("30s")),
+                (
+                    "Had a device provided by a program among the devices of its sound input, which was among those \
+                     of its sound output too: a device provided by Existential Audio Inc.",
+                    Some("30s")
+                ),
+            ]
+        );
+        assert_eq!(
+            lines[1].note.as_deref(),
+            Some(
+                "An app that cancels echo lists its sound output among its sound inputs, so this does not show that \
+                 it took sound in from this device."
+            )
+        );
+        assert!(lines.iter().all(|line| !line.seen.contains("Had a sound input provided by a program")));
+    }
+
+    #[test]
+    fn a_device_that_is_an_output_too_and_the_only_one_listed_is_the_sound_input_of_the_app() {
+        let only = second(vec![], vec![also_an_output(software_microphone("Meeting"))]);
+        let devices = over(&after(30, &only), 30);
+        assert_eq!(
+            seen_and_measured(&devices.camera_and_microphone.sound_inputs[0].lines),
+            [(
+                "Took its sound input from a device provided by a program: a device provided by Existential Audio \
+                 Inc.",
+                Some("30s")
+            )]
+        );
+    }
+
+    #[test]
+    fn a_headset_an_app_plays_into_beside_another_input_is_stated_as_what_may_only_be_its_output() {
+        let headset =
+            also_an_output(input("Meeting", DeclaredDeviceKind::External, third_party("com.example.headset", None)));
+        let devices = over(&after(20, &second(vec![], vec![built_in_microphone("Meeting"), headset])), 20);
+        let lines = &devices.camera_and_microphone.sound_inputs[0].lines;
+        assert_eq!(
+            lines[1].seen,
+            "Had a device that declares itself external among the devices of its sound input, which was among those \
+             of its sound output too"
+        );
+        assert!(devices
+            .not_covered
+            .iter()
+            .any(|spot| spot.what == "Whether a device that declares itself hardware is hardware"));
+    }
+
+    #[test]
+    fn an_app_that_listens_with_no_sound_input_listed_has_one_of_a_kind_that_could_not_be_read_from_ten_seconds() {
+        let listening = listening_with_no_sound_input_listed(&["Meeting"]);
+        let nine = over(&after(SHORTEST_STATED_DEVICE_SECONDS - 1, &listening), 9);
+        assert_eq!(
+            nine.camera_and_microphone.sound_inputs,
+            [],
+            "a change of device leaves the list empty for a moment"
+        );
+        assert_eq!(nine.not_covered, []);
+
+        let devices = over(&after(40, &listening), 40);
         assert_eq!(
             devices.camera_and_microphone.sound_inputs,
             [LinesOfAnApp {
+                app: "Meeting".into(),
+                lines: vec![DeviceLine {
+                    seen: "Had a sound input whose kind could not be read".into(),
+                    measure: Some("40s".into()),
+                    note: Some("Whether a program provides it is not known.".into())
+                }]
+            }]
+        );
+        assert_eq!(
+            devices.not_covered,
+            [BlindSpot {
+                what: "A sound input of an app".into(),
+                detail: "What it is could not be read for 40s, so whether a program provides it is not known.".into()
+            }]
+        );
+    }
+
+    #[test]
+    fn one_second_with_no_sound_input_listed_is_not_stated_and_takes_nothing_from_the_inputs_that_were() {
+        let on_the_built_in_devices = second(vec![idle(built_in_camera())], vec![built_in_microphone("Meeting")]);
+        let mut seen = after(30, &on_the_built_in_devices);
+        watch(&mut seen, 1, &listening_with_no_sound_input_listed(&["Meeting"]));
+        watch(&mut seen, 30, &on_the_built_in_devices);
+        let devices = over(&seen, 61);
+        assert_eq!(
+            seen_and_measured(&devices.camera_and_microphone.sound_inputs[0].lines),
+            [("Had the built-in microphone as a sound input", Some("1m 00s"))]
+        );
+        assert_eq!(devices.not_covered, []);
+    }
+
+    #[test]
+    fn an_app_that_listens_while_sound_inputs_cannot_be_read_has_no_line_of_an_unread_kind() {
+        let mut seen = DevicesSeen::default();
+        let unreadable = Environment { can_read_sound_inputs: false, ..Environment::with_nothing_out_of_view() };
+        for _ in 0..60 {
+            seen.record(&listening_with_no_sound_input_listed(&["Meeting", ""]), &unreadable);
+        }
+        assert!(
+            over(&seen, 60).camera_and_microphone.sound_inputs.is_empty(),
+            "coverage says it for every app at once"
+        );
+        let readable = after(60, &listening_with_no_sound_input_listed(&[""]));
+        assert_eq!(over(&readable, 60).camera_and_microphone.sound_inputs, [], "an app with no name is no app");
+    }
+
+    #[test]
+    fn an_app_that_listens_under_a_name_made_to_change_a_face_or_a_voice_has_the_match_stated_apart_from_sound_inputs()
+    {
+        let unreadable = Environment { can_read_sound_inputs: false, ..Environment::with_nothing_out_of_view() };
+        let listening = listening_with_no_sound_input_listed(&["Voicemod", "OBS"]);
+        let mut seen = DevicesSeen::default();
+        for _ in 0..600 {
+            seen.record(&listening, &unreadable);
+        }
+        let stated = over(&seen, 600).camera_and_microphone;
+        assert_eq!(
+            stated.programs_by_name,
+            [LinesOfAnApp {
                 app: "Voicemod".into(),
                 lines: vec![DeviceLine {
-                    seen: "Carried the name of a program made to change a face or a voice".into(),
+                    seen: "Used the microphone, and carries the name of a program made to change a face or a voice"
+                        .into(),
                     measure: Some("10m 00s".into()),
                     note: Some(
                         "Matched by name. This does not show that it was applied to the call, or to anything.".into()
@@ -835,18 +1042,36 @@ mod tests {
                 }]
             }]
         );
-        assert_eq!(over(&after(9, &listening), 9).camera_and_microphone.sound_inputs, []);
+        assert_eq!(stated.sound_inputs, [], "a match by name is not a sound input, and is read where inputs are not");
+
+        let where_inputs_are_read = over(&after(600, &listening), 600).camera_and_microphone;
+        assert_eq!(where_inputs_are_read.programs_by_name, stated.programs_by_name);
+        assert_eq!(
+            where_inputs_are_read.sound_inputs.iter().map(|of_an_app| of_an_app.app.as_str()).collect::<Vec<_>>(),
+            ["OBS", "Voicemod"]
+        );
+        assert_eq!(over(&after(9, &listening), 9).camera_and_microphone.programs_by_name, []);
     }
 
     #[test]
     fn no_line_says_a_word_that_reads_as_an_accusation() {
         let everything = second(
             vec![camera_of_a_program(), built_in_camera(), camera(DeclaredDeviceKind::External, apples("usb"))],
-            vec![software_microphone("Meeting"), built_in_microphone("Meeting"), software_microphone("Voicemod")],
+            vec![
+                software_microphone("Meeting"),
+                built_in_microphone("Meeting"),
+                also_an_output(software_microphone("Meeting")),
+                software_microphone("Voicemod"),
+            ],
         );
         let devices = over(&after(60, &everything), 60);
         let part = &devices.camera_and_microphone;
-        let lines = part.cameras.iter().chain(part.sound_inputs.iter().flat_map(|sound_inputs| &sound_inputs.lines));
+        assert!(!part.programs_by_name.is_empty() && part.sound_inputs[0].lines.len() == 3, "{part:?}");
+        let lines = part
+            .cameras
+            .iter()
+            .chain(part.sound_inputs.iter().flat_map(|sound_inputs| &sound_inputs.lines))
+            .chain(part.programs_by_name.iter().flat_map(|program| &program.lines));
         for line in lines {
             let said = format!("{} {}", line.seen, line.note.clone().unwrap_or_default()).to_lowercase();
             for word in ["deepfake", "fake", "detected", "virtual", "not hardware", "suspicious", "its microphone"] {

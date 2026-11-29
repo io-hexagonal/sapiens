@@ -181,7 +181,8 @@ A report is what a session produced. The core assembles it and writes it; the ap
           { "seen": "Took its sound input from a device provided by a program: a device provided by Existential Audio Inc.", "measure": "42m 40s", "note": "Noise removal, mixers, audio-interface software and recording tools use such a device too; this does not show that the voice was changed." }
         ]
       }
-    ]
+    ],
+    "programsByName": []
   },
   "partsOfTheOperatingSystemLeftOut": 14,
   "timeline": [
@@ -237,7 +238,8 @@ These are facts and not findings. A camera or a sound input provided by a progra
 | Field | Meaning |
 |---|---|
 | `cameras` | One line for each kind of camera that was in use for 10 seconds or more, cameras a program provides first. One more line follows when the built-in camera and a camera a program provides were in use in the same seconds, which says that this fits both readings. When no camera was in use in any second, every second of the session could be read, and a camera was listed in at least one, it holds one line that says so. It is empty when cameras could not be read, and when none was ever listed: `notCovered` then has a line whose `what` is "Cameras". A camera whose use the host could not read is on no line, and `notCovered` has a line whose `what` is "Whether a camera provided by a program was in use", or "Whether a camera was in use" for any other camera. A camera in use whose provider or declared kind could not be read is on no line either, and `notCovered` has "A camera in use". |
-| `soundInputs` | One entry for each app that had a sound input stated, in the order of the apps' names. `app` is the app's name, as in `apps`; `lines` are the sound inputs it had for 10 seconds or more. An input whose kind could not be read is a line that says so, and `notCovered` has a line whose `what` is "A sound input of an app". When the host could not read sound inputs at all, no app has an entry, and `notCovered` says so. |
+| `soundInputs` | One entry for each app that had a sound input stated, in the order of the apps' names. `app` is the app's name, as in `apps`; `lines` are the sound inputs it had for 10 seconds or more. An input whose kind could not be read is a line that says so, and `notCovered` has a line whose `what` is "A sound input of an app"; an app that used the microphone while the host listed no sound input for it has that line too. A device that was among the app's sound outputs too, beside another input, is not stated as a sound input: its line says that it was among the devices of both. When the host could not read sound inputs at all, no app has an entry, and `notCovered` says so. |
+| `programsByName` | One entry for each app that used the microphone for 10 seconds or more under the name of a program made to change a face or a voice, in the order of the apps' names, with one line that says so. It is a match by name and nothing else, so it is kept apart from `soundInputs`, and it is stated whether or not the host could read sound inputs. |
 | `seen` | The fact, in the past tense. A kind a device only declares about itself is written as a declaration ("declares itself external"). |
 | `measure` | How long it lasted, or `null`. |
 | `note` | What else reads the same, or what the line does not show, in one sentence; `null` when the line needs none. A reader shows it directly under the line. |
@@ -290,7 +292,7 @@ A report passes through the candidate's hands on its way to the interviewer. The
 - An app with no finding has an icon, or an icon is not what [its section](#the-icon) allows.
 - `writtenBy` is missing, or its `version` or `build` is not what [its section](#which-sapiens-wrote-it) allows.
 - `version` is `1` and the report has a `cameraAndMicrophone`, or `version` is `2` and it has none.
-- `cameraAndMicrophone` holds a camera line or a microphone entry and `session.isRehearsal` is `true`.
+- `cameraAndMicrophone` holds a camera line, a sound input or a program by name and `session.isRehearsal` is `true`.
 
 ## The sealed report
 

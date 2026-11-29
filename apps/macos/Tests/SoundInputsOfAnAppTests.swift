@@ -51,12 +51,30 @@ final class SoundInputsOfAnAppTests: XCTestCase {
         XCTAssertEqual(kindsAndProviders(devices), ["Meeting: combined by nobody known"])
     }
 
+    func testADeviceThatIsAmongTheSoundOutputsOfTheAppTooIsSentAsSuchAndTheRulesDecideWhatThatMakesIt() {
+        var playedInto = deviceOfAProgram
+        playedInto.isAlsoASoundOutputOfTheApp = true
+        let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [builtInMicrophone, playedInto])
+        XCTAssertEqual(kindsAndProviders(devices), [
+            "Meeting: builtIn by com.apple.audio.MacAudio",
+            "Meeting: software by audio.existential.BlackHole2ch",
+        ])
+        XCTAssertEqual(devices.map(\.isAlsoASoundOutputOfTheApp), [false, true])
+    }
+
+    func testASoundInputThatIsAnOutputTooIsWrittenForTheRulesWithThatFact() throws {
+        let input = SoundInput(app: "Meeting", declaredKind: .software, provider: ofAProgram, isAlsoASoundOutputOfTheApp: true)
+        let written = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(input)) as? [String: Any])
+        XCTAssertEqual(written["isAlsoASoundOutputOfTheApp"] as? Bool, true)
+        XCTAssertEqual(Set(written.keys), ["app", "declaredKind", "provider", "isAlsoASoundOutputOfTheApp"], "no name of a device is sent")
+    }
+
     func testAnInputListThatCouldNotBeReadIsOneSoundInputOfNoKnownKind() {
         let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", nil)
         XCTAssertEqual(kindsAndProviders(devices), ["Meeting: unknown by nobody known"])
     }
 
-    func testAnEmptyInputListWhichADeviceSwitchLeavesForAMomentIsNoSoundInputAtAll() {
+    func testAnEmptyInputListIsSentAsNoSoundInputAndTheRulesCountHowLongTheAppListenedWithNone() {
         XCTAssertEqual(kindsAndProviders(SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [])), [])
     }
 

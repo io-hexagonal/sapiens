@@ -4,7 +4,7 @@ extension SessionReport {
         SessionReport(version: 2, invitation: .example(title: title),
                       session: SessionSummary(startedAt: startedAt, endedAt: startedAt, endedBy: .candidate, isRehearsal: isRehearsal,
                                               secondsCovered: 0),
-                      writtenBy: .example, notCovered: [], apps: [], cameraAndMicrophone: CameraAndMicrophone(cameras: [], soundInputs: []),
+                      writtenBy: .example, notCovered: [], apps: [], cameraAndMicrophone: CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: []),
                       partsOfTheOperatingSystemLeftOut: 0, timeline: [])
     }
 }

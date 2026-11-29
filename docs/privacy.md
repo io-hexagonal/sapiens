@@ -21,7 +21,7 @@ This is everything that reaches the rules, once a second. The complete definitio
 | How busy each app's processes are | What they are doing |
 | That an app opened a connection, and the destination it asked for | Anything sent or received; the path of a URL |
 | That an app is playing audio or using the microphone | The audio. The devices are never opened |
-| Which sound input devices each app that uses the microphone had, and the kind each declares about itself: built in, external, a phone, provided by a program, or a combination of others | Any sound. The microphone is never opened |
+| Which sound input devices each app that uses the microphone had, the kind each declares about itself (built in, external, a phone, provided by a program, or a combination of others), and whether the app also plays into the same device | Any sound. The microphone is never opened |
 | Which cameras exist, the kind each declares, and whether one is in use | Any picture. The camera is never opened, and nothing says which app read it |
 | Who provides a camera or a sound input: the identifier and the maker of the driver or the extension behind it, and whether that is a part of the operating system | The name of any camera or sound input, which can hold a person's name ("Dana's iPhone"); the files of the driver or the extension |
 | Who signed an app, where it runs from, which app started it | The app's files |

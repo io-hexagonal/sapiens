@@ -30,6 +30,8 @@ pub struct SoundInput {
     pub declared_kind: DeclaredDeviceKind,
     #[serde(default)]
     pub provider: Option<DeviceProvider>,
+    #[serde(default)]
+    pub is_also_a_sound_output_of_the_app: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,8 +53,18 @@ mod tests {
         let device: SoundInput = serde_json::from_str(r#"{"app": "Meeting", "declaredKind": "builtIn"}"#).unwrap();
         assert_eq!(
             device,
-            SoundInput { app: "Meeting".into(), declared_kind: DeclaredDeviceKind::BuiltIn, provider: None }
+            SoundInput {
+                app: "Meeting".into(),
+                declared_kind: DeclaredDeviceKind::BuiltIn,
+                provider: None,
+                is_also_a_sound_output_of_the_app: false
+            }
         );
+        let also_an_output: SoundInput = serde_json::from_str(
+            r#"{"app": "Meeting", "declaredKind": "software", "isAlsoASoundOutputOfTheApp": true}"#,
+        )
+        .unwrap();
+        assert!(also_an_output.is_also_a_sound_output_of_the_app);
         assert!(serde_json::from_str::<SoundInput>(r#"{"app": "Meeting"}"#).is_err());
         assert!(serde_json::from_str::<SoundInput>(r#"{"declaredKind": "builtIn"}"#).is_err());
     }

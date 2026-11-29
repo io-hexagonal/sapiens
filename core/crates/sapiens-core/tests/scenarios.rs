@@ -293,17 +293,33 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
         scenarios().into_iter().find(|scenario| scenario.name == "policy-ai-allowed-hidden-assistant").unwrap();
     let report = serde_json::to_value(through_the_c_interface(&scenario).concluded).unwrap();
     assert_eq!(report["version"], 2);
+    let a_sound_input_of_an_unread_kind = serde_json::json!({
+        "seen": "Had a sound input whose kind could not be read",
+        "measure": "30s",
+        "note": "Whether a program provides it is not known."
+    });
     assert_eq!(
         report["cameraAndMicrophone"],
-        serde_json::json!({"cameras": [], "soundInputs": []}),
-        "no camera was listed, so that none was in use is not said"
+        serde_json::json!({
+            "cameras": [],
+            "soundInputs": [
+                {"app": "Helper", "lines": [a_sound_input_of_an_unread_kind.clone()]},
+                {"app": "Meeting", "lines": [a_sound_input_of_an_unread_kind]}
+            ],
+            "programsByName": []
+        }),
+        "no camera was listed, so that none was in use is not said, and no sound input was listed for an app that \
+         listened"
     );
     assert_eq!(
         report["notCovered"],
-        serde_json::json!([{
-            "what": "Cameras",
-            "detail": "No camera was listed, so whether one was in use is not known."
-        }])
+        serde_json::json!([
+            {"what": "Cameras", "detail": "No camera was listed, so whether one was in use is not known."},
+            {
+                "what": "A sound input of an app",
+                "detail": "What it is could not be read for 30s, so whether a program provides it is not known."
+            }
+        ])
     );
     assert_eq!(report["invitation"]["policy"], "allowed");
     assert_eq!(report["session"]["startedAt"], "2026-12-04T10:02:11Z");

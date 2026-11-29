@@ -117,6 +117,7 @@ fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
             app: "Meeting".into(),
             declared_kind: DeclaredDeviceKind::Software,
             provider: provider("com.example.audio", "Example Audio"),
+            is_also_a_sound_output_of_the_app: false,
         }],
         cameras: vec![Camera {
             declared_kind: DeclaredDeviceKind::Software,
@@ -253,7 +254,11 @@ fn a_rehearsal_under_an_invitation_leaves_out_what_a_session_under_it_would_repo
     assert_eq!((&rehearsed.apps[0].finding, &rehearsed.apps[0].icon), (&None, &None));
     assert_eq!(rehearsed.apps[0].microphone_seconds, observed.apps[0].microphone_seconds);
     assert_eq!(rehearsed.not_covered, []);
-    assert_eq!(what_is_not_covered(&observed), ["Cameras"], "what the devices left uncovered is not in a rehearsal");
+    assert_eq!(
+        what_is_not_covered(&observed),
+        ["Cameras", "A sound input of an app"],
+        "what the devices left uncovered is not in a rehearsal"
+    );
     serde_json::from_value::<SessionReport>(serde_json::to_value(&rehearsed).unwrap()).unwrap();
 }
 
@@ -372,7 +377,11 @@ fn windows_said_to_hide_from_capture_are_not_evidence_in_the_seconds_that_could_
     observe(&mut judge, 120, &hiding_an_assistant("Helper"), &unreadable);
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::AiUse);
-    assert_eq!(what_is_not_covered(&report), ["Windows hidden from screen sharing", "Cameras"]);
+    assert_eq!(
+        what_is_not_covered(&report),
+        ["Windows hidden from screen sharing", "Cameras", "A sound input of an app"],
+        "the app that hides also listens, and no sound input was listed for it"
+    );
     assert_eq!(
         report.not_covered[0].detail,
         "Permission was not given, so whether a window hid from screen sharing could not be read throughout."

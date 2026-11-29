@@ -35,6 +35,7 @@ struct SoundInput: Encodable {
     var app: String
     var declaredKind: DeclaredDeviceKind
     var provider: DeviceProvider?
+    var isAlsoASoundOutputOfTheApp = false
 }
 
 struct Camera: Encodable {
@@ -279,6 +280,7 @@ struct LinesOfAnApp: Decodable, Equatable {
 struct CameraAndMicrophone: Decodable, Equatable {
     let cameras: [DeviceLine]
     let soundInputs: [LinesOfAnApp]
+    let programsByName: [LinesOfAnApp]
 }
 
 struct SessionReport: Decodable {

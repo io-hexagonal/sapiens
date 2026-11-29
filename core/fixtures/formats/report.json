@@ -43,7 +43,8 @@
           { "seen": "Took its sound input from a device provided by a program: a device provided by Existential Audio Inc.", "measure": "42m 40s", "note": "Noise removal, mixers, audio-interface software and recording tools use such a device too; this does not show that the voice was changed." }
         ]
       }
-    ]
+    ],
+    "programsByName": []
   },
   "partsOfTheOperatingSystemLeftOut": 14,
   "timeline": [

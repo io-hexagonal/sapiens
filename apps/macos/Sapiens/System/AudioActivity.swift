@@ -34,9 +34,17 @@ enum AudioActivity {
             if hasOutputStreamRunning { playing.insert(name) }
             guard isUsingMicrophone, !alwaysListeningSystemServices.contains(name) else { continue }
             usingMicrophone.insert(name)
+            let devicesInItsOutputList = hasOutputStreamRunning
+                ? AudioObjectProperties.objectIDs(of: process, kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeOutput)
+                : []
             let devicesInItsInputList = AudioObjectProperties
                 .objectIDs(of: process, kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeInput)?
-                .map { AudioDeviceReading.read($0, driver: driversByDevice[$0]) }
+                .map { device in
+                    let isAlsoASoundOutputOfTheApp = devicesInItsOutputList?.contains(device)
+                        ?? AudioDeviceReading.hasOutputStreams(device)
+                    return AudioDeviceReading.read(device, driver: driversByDevice[device],
+                                                   isAlsoASoundOutputOfTheApp: isAlsoASoundOutputOfTheApp)
+                }
             soundInputs += SoundInputsOfAnApp.from(devicesInTheInputListOf: name, devicesInItsInputList)
         }
         return Reading(usingMicrophone: usingMicrophone.sorted(), playing: playing.sorted(), soundInputs: soundInputs)

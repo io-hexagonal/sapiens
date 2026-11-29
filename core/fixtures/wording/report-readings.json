@@ -107,7 +107,29 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
-          "soundInputs": []
+          "programsByName": [],
+          "soundInputs": [
+            {
+              "app": "Helper",
+              "lines": [
+                {
+                  "measure": "30s",
+                  "note": "Whether a program provides it is not known.",
+                  "seen": "Had a sound input whose kind could not be read"
+                }
+              ]
+            },
+            {
+              "app": "Meeting",
+              "lines": [
+                {
+                  "measure": "30s",
+                  "note": "Whether a program provides it is not known.",
+                  "seen": "Had a sound input whose kind could not be read"
+                }
+              ]
+            }
+          ]
         },
         "invitation": {
           "company": "Northwind",
@@ -127,6 +149,10 @@
           {
             "detail": "No camera was listed, so whether one was in use is not known.",
             "what": "Cameras"
+          },
+          {
+            "detail": "What it is could not be read for 30s, so whether a program provides it is not known.",
+            "what": "A sound input of an app"
           }
         ],
         "partsOfTheOperatingSystemLeftOut": 0,
@@ -285,6 +311,7 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
+          "programsByName": [],
           "soundInputs": []
         },
         "invitation": {
@@ -415,7 +442,19 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
-          "soundInputs": []
+          "programsByName": [],
+          "soundInputs": [
+            {
+              "app": "Helper",
+              "lines": [
+                {
+                  "measure": "1m 00s",
+                  "note": "Whether a program provides it is not known.",
+                  "seen": "Had a sound input whose kind could not be read"
+                }
+              ]
+            }
+          ]
         },
         "invitation": {
           "company": "Northwind",
@@ -435,6 +474,10 @@
           {
             "detail": "No camera was listed, so whether one was in use is not known.",
             "what": "Cameras"
+          },
+          {
+            "detail": "What it is could not be read for 1m 00s, so whether a program provides it is not known.",
+            "what": "A sound input of an app"
           }
         ],
         "partsOfTheOperatingSystemLeftOut": 0,
@@ -523,6 +566,7 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
+          "programsByName": [],
           "soundInputs": []
         },
         "invitation": {
@@ -645,6 +689,7 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
+          "programsByName": [],
           "soundInputs": []
         },
         "invitation": {
@@ -782,6 +827,7 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
+          "programsByName": [],
           "soundInputs": []
         },
         "invitation": {
@@ -879,6 +925,7 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
+          "programsByName": [],
           "soundInputs": []
         },
         "invitation": null,
@@ -1003,6 +1050,7 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
+          "programsByName": [],
           "soundInputs": []
         },
         "invitation": {
