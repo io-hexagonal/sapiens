@@ -8,7 +8,7 @@ The invitation travels as it is, inside a link. The report of a session travels 
 
 ## The invitation
 
-An invitation says who is asking, for what, when, and under which rules. The interviewer makes it in the browser. Nothing of it is sent anywhere, and the one thing the browser keeps is [the reading key](#the-report-key-and-the-reading-key) that opens its report.
+An invitation says who is asking, for what, when, and under which rules. The interviewer makes it in the browser. Nothing of it is sent anywhere. The browser keeps [the reading key](#the-report-key-and-the-reading-key) that opens its report and, to fill the form the next time, the interviewer's own answers; [The site](site.md#what-the-browser-keeps) says exactly what.
 
 ```json
 {
