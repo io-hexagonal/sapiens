@@ -12,7 +12,6 @@ final class NetworkExtensionSetup: NSObject {
     private(set) var facts = NetworkExtensionFacts(bundledVersion: NetworkExtensionSetup.bundledVersion)
 
     @ObservationIgnored private var activation: OSSystemExtensionRequest?
-    @ObservationIgnored private var deactivation: OSSystemExtensionRequest?
     @ObservationIgnored private var isReading = false
 
     private static var bundledVersion: String? {
@@ -22,7 +21,7 @@ final class NetworkExtensionSetup: NSObject {
     }
 
     func read() {
-        guard !isReading, activation == nil, deactivation == nil else { return }
+        guard !isReading, activation == nil else { return }
         isReading = true
         readTheFilter { [weak self] in
             guard let self else { return }
@@ -76,22 +75,6 @@ final class NetworkExtensionSetup: NSObject {
                 manager.isEnabled = true
                 manager.saveToPreferences { error in
                     DispatchQueue.main.async { self?.filterFinished(with: error) }
-                }
-            }
-        }
-    }
-
-    func remove() {
-        let manager = NEFilterManager.shared()
-        manager.loadFromPreferences { [weak self] _ in
-            manager.removeFromPreferences { _ in
-                DispatchQueue.main.async {
-                    guard let self else { return }
-                    let request = OSSystemExtensionRequest.deactivationRequest(forExtensionWithIdentifier: NetworkIPC.extensionBundleID,
-                                                                               queue: .main)
-                    request.delegate = self
-                    self.deactivation = request
-                    OSSystemExtensionManager.shared.submitRequest(request)
                 }
             }
         }
@@ -173,9 +156,6 @@ extension NetworkExtensionSetup: OSSystemExtensionRequestDelegate {
     func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {
         if request === activation {
             activationFinished(isAwaitingRestart: result == .willCompleteAfterReboot)
-        } else if request === deactivation {
-            deactivation = nil
-            update { $0.activatedVersion = nil }
         }
     }
 
@@ -188,8 +168,6 @@ extension NetworkExtensionSetup: OSSystemExtensionRequestDelegate {
                 $0.isActivating = false
                 $0.activationFailure = Self.activationFailure(of: error)
             }
-        } else if request === deactivation {
-            deactivation = nil
         } else {
             update { $0.hasBeenRead = true }
             isReading = false

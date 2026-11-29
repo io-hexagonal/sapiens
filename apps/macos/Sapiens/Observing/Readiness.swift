@@ -56,10 +56,6 @@ final class Readiness {
         }
     }
 
-    func removeNetworkObserver() {
-        networkExtension.remove()
-    }
-
     func startWatching() {
         guard timer == nil else { return }
         read()
