@@ -69,6 +69,7 @@ row_says 'A reaction needs' "$(threshold reaction LEAST_RATIO_TO_THE_SHARE_OTHER
 row_says '"Just after" input means within' "$(threshold reaction SECONDS_JUST_AFTER_INPUT) seconds"
 row_says 'Evidence says how long ago hidden windows were last on screen after' "$(threshold ai A_WHILE_AGO_SECONDS) seconds"
 row_says 'Recent destinations shown per app' "$(threshold history MOST_DESTINATIONS_SHOWN)"
+row_says 'A camera or a sound input is stated once it was in use for' "$(threshold devices SHORTEST_STATED_DEVICE_SECONDS) seconds"
 text_says "was in use (not idle) for $(threshold ai AI_TOOL_NOT_IDLE_HOLD_SECONDS) seconds or more"
 text_says "\"Together\" is within $(threshold history TOGETHER_WITHIN_SECONDS) seconds"
 

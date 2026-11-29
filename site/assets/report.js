@@ -5,7 +5,9 @@ import { isWithinPolicy } from "./policy.js";
 import { readStrictJson } from "./strict-json.js";
 import { countOfSeconds, exactly, isJsonObject, listOf, nullOr, objectWith, oneOf, text, textMatching, trueOrFalse, utcTimestamp, wholeNumberBetween } from "./shape.js";
 
-const REPORT_VERSION = 1;
+const FIRST_REPORT_VERSION = 1;
+const REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE = 2;
+const REPORT_VERSIONS_THIS_PAGE_READS = [FIRST_REPORT_VERSION, REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE];
 const MOST_SECONDS_THIS_PAGE_COUNTS_EXACTLY = Number.MAX_SAFE_INTEGER;
 const MOST_SECONDS_OF_ONE_APP = 2 ** 32 - 1;
 const MOST_APPS_COUNTED = 2 ** 32 - 1;
@@ -71,8 +73,23 @@ const stretchOfFocusShape = objectWith({
   toSecond: countOfSeconds(MOST_SECONDS_THIS_PAGE_COUNTS_EXACTLY),
 });
 
-const reportShape = objectWith({
-  version: exactly(REPORT_VERSION),
+const deviceLineShape = objectWith({
+  seen: text(),
+  measure: nullOr(text()),
+  note: nullOr(text()),
+});
+
+const microphonesOfAnAppShape = objectWith({
+  app: text(),
+  lines: listOf(deviceLineShape),
+});
+
+const cameraAndMicrophoneShape = objectWith({
+  cameras: listOf(deviceLineShape),
+  microphones: listOf(microphonesOfAnAppShape),
+});
+
+const fieldsOfEveryVersion = {
   invitation: nullOr(invitationShape),
   session: sessionShape,
   writtenBy: writtenByShape,
@@ -80,7 +97,23 @@ const reportShape = objectWith({
   apps: listOf(appShape),
   partsOfTheOperatingSystemLeftOut: wholeNumberBetween(0, MOST_APPS_COUNTED),
   timeline: listOf(stretchOfFocusShape),
+};
+
+const firstReportShape = objectWith({
+  version: exactly(FIRST_REPORT_VERSION),
+  ...fieldsOfEveryVersion,
 });
+
+const reportShapeWithCameraAndMicrophone = objectWith({
+  version: exactly(REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE),
+  ...fieldsOfEveryVersion,
+  cameraAndMicrophone: cameraAndMicrophoneShape,
+});
+
+function reportShape(value, path) {
+  const isOfTheFirstVersion = isJsonObject(value) && value.version === FIRST_REPORT_VERSION;
+  return isOfTheFirstVersion ? firstReportShape(value, path) : reportShapeWithCameraAndMicrophone(value, path);
+}
 
 export function problemsWithReport(value) {
   const problemsWithItsShape = reportShape(value, "report");
@@ -94,6 +127,7 @@ export function problemsWithReport(value) {
     ...findingsThePolicyTablePlacesDifferently(value),
     ...evidenceMeasuredTwice(value),
     ...iconsWithoutAFinding(value),
+    ...cameraOrMicrophoneLinesInARehearsal(value),
   ];
 }
 
@@ -104,7 +138,7 @@ export function readReport(fileText) {
   if (value === undefined) {
     return refused("unreadable");
   }
-  if (isJsonObject(value) && Object.hasOwn(value, "version") && value.version !== REPORT_VERSION) {
+  if (isJsonObject(value) && Object.hasOwn(value, "version") && !REPORT_VERSIONS_THIS_PAGE_READS.includes(value.version)) {
     return refused("unknownVersion");
   }
   const problems = [...problemsWithHowItIsWritten, ...problemsWithReport(value)];
@@ -158,6 +192,18 @@ function iconsWithoutAFinding(report) {
   return report.apps.flatMap((app, index) =>
     app.icon !== null && app.finding === null ? [`report.apps[${index}].icon must be null, because only an app with a finding carries its icon.`] : [],
   );
+}
+
+function cameraOrMicrophoneLinesInARehearsal(report) {
+  const stated = cameraAndMicrophoneOf(report);
+  const statesADevice = stated !== null && (stated.cameras.length > 0 || stated.microphones.length > 0);
+  return report.session.isRehearsal && statesADevice
+    ? ["report.cameraAndMicrophone must have no camera line and no microphone, because the report of a rehearsal carries none."]
+    : [];
+}
+
+export function cameraAndMicrophoneOf(report) {
+  return report.version === FIRST_REPORT_VERSION ? null : report.cameraAndMicrophone;
 }
 
 function refused(reason, problems = []) {

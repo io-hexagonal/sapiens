@@ -4,29 +4,32 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::blind_spot::BlindSpot;
+use crate::camera_and_microphone::CameraAndMicrophone;
 use crate::evidence::{AiFinding, FindingLevel, Usage, UsageSeconds};
 use crate::evidence_line::EvidenceLine;
 use crate::focus_stretch::FocusStretch;
-use crate::format_version::FormatVersion;
 use crate::icon::Icon;
 use crate::invitation::Invitation;
 use crate::policy::Policy;
+use crate::report_version::ReportVersion;
 use crate::report_writer::ReportWriter;
 use crate::required_nullable::required_nullable;
 use crate::session_closing::{EndedBy, SessionClosing};
-use crate::session_evidence::{AppOverTheSession, SessionEvidence};
+use crate::session_evidence::{AppOverTheSession, DevicesOverTheSession, SessionEvidence};
 use crate::session_opening::{InvitationMissing, SessionOpening};
 use crate::utc_timestamp::UtcTimestamp;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", try_from = "SessionReportFields")]
 pub struct SessionReport {
-    pub version: FormatVersion,
+    pub version: ReportVersion,
     pub invitation: Option<Invitation>,
     pub session: SessionSummary,
     pub written_by: ReportWriter,
     pub not_covered: Vec<BlindSpot>,
     pub apps: Vec<AppReport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub camera_and_microphone: Option<CameraAndMicrophone>,
     pub parts_of_the_operating_system_left_out: u32,
     pub timeline: Vec<FocusStretch>,
 }
@@ -34,13 +37,15 @@ pub struct SessionReport {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SessionReportFields {
-    version: FormatVersion,
+    version: ReportVersion,
     #[serde(deserialize_with = "required_nullable")]
     invitation: Option<Invitation>,
     session: SessionSummary,
     written_by: ReportWriter,
     not_covered: Vec<BlindSpot>,
     apps: Vec<AppReport>,
+    #[serde(default)]
+    camera_and_microphone: Option<CameraAndMicrophone>,
     parts_of_the_operating_system_left_out: u32,
     timeline: Vec<FocusStretch>,
 }
@@ -51,6 +56,9 @@ pub enum InvalidSessionReport {
     PlacedDifferentlyByThePolicyTable { app: String, is_within_policy: bool },
     IconWithoutAFinding { app: String },
     FindingInARehearsal { app: String },
+    CameraAndMicrophoneInTheFirstVersion,
+    CameraAndMicrophoneMissing,
+    CameraAndMicrophoneInARehearsal,
 }
 
 impl fmt::Display for InvalidSessionReport {
@@ -67,6 +75,17 @@ impl fmt::Display for InvalidSessionReport {
             InvalidSessionReport::FindingInARehearsal { app } => {
                 write!(formatter, "{app} must have no finding, because the report of a rehearsal carries none")
             }
+            InvalidSessionReport::CameraAndMicrophoneInTheFirstVersion => {
+                write!(formatter, "cameraAndMicrophone is not a field version 1 knows")
+            }
+            InvalidSessionReport::CameraAndMicrophoneMissing => {
+                write!(formatter, "cameraAndMicrophone is missing, and version 2 always states it")
+            }
+            InvalidSessionReport::CameraAndMicrophoneInARehearsal => write!(
+                formatter,
+                "cameraAndMicrophone must state nothing, because the report of a rehearsal carries no camera or \
+                 microphone line"
+            ),
         }
     }
 }
@@ -77,6 +96,13 @@ impl TryFrom<SessionReportFields> for SessionReport {
     fn try_from(fields: SessionReportFields) -> Result<Self, Self::Error> {
         if fields.invitation.is_none() && !fields.session.is_rehearsal {
             return Err(InvalidSessionReport::InvitationMissing(InvitationMissing));
+        }
+        match (fields.version, &fields.camera_and_microphone) {
+            (ReportVersion::First, Some(_)) => return Err(InvalidSessionReport::CameraAndMicrophoneInTheFirstVersion),
+            (ReportVersion::WithCameraAndMicrophone, None) => {
+                return Err(InvalidSessionReport::CameraAndMicrophoneMissing)
+            }
+            (ReportVersion::First, None) | (ReportVersion::WithCameraAndMicrophone, Some(_)) => {}
         }
         let policy = fields.invitation.as_ref().map(Invitation::policy);
         for app in &fields.apps {
@@ -96,6 +122,10 @@ impl TryFrom<SessionReportFields> for SessionReport {
                 }
             }
         }
+        let states_a_device = fields.camera_and_microphone.as_ref().is_some_and(|stated| !stated.states_nothing());
+        if fields.session.is_rehearsal && states_a_device {
+            return Err(InvalidSessionReport::CameraAndMicrophoneInARehearsal);
+        }
         Ok(SessionReport {
             version: fields.version,
             invitation: fields.invitation,
@@ -103,6 +133,7 @@ impl TryFrom<SessionReportFields> for SessionReport {
             written_by: fields.written_by,
             not_covered: fields.not_covered,
             apps: fields.apps,
+            camera_and_microphone: fields.camera_and_microphone,
             parts_of_the_operating_system_left_out: fields.parts_of_the_operating_system_left_out,
             timeline: fields.timeline,
         })
@@ -119,8 +150,9 @@ impl SessionReport {
                 AppReport::of(app, policy)
             }
         };
+        let devices = if opening.is_rehearsal() { DevicesOverTheSession::default() } else { evidence.devices };
         SessionReport {
-            version: FormatVersion,
+            version: ReportVersion::WithCameraAndMicrophone,
             invitation: opening.invitation().cloned(),
             session: SessionSummary {
                 started_at: opening.started_at().clone(),
@@ -130,8 +162,9 @@ impl SessionReport {
                 seconds_covered: evidence.seconds_covered,
             },
             written_by: closing.written_by,
-            not_covered: evidence.not_covered,
+            not_covered: evidence.not_covered.into_iter().chain(devices.not_covered).collect(),
             apps: evidence.apps.into_iter().map(app_report).collect(),
+            camera_and_microphone: Some(devices.camera_and_microphone),
             parts_of_the_operating_system_left_out: evidence.parts_of_the_operating_system_left_out,
             timeline: evidence.timeline,
         }
@@ -210,6 +243,7 @@ mod tests {
     use crate::small_image::examples::PNG_OF_ONE_PIXEL;
 
     const AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/report.json");
+    const AS_VERSION_ONE_SPECIFIED_IT: &str = include_str!("../../../fixtures/formats/report-version-1.json");
 
     fn as_specified() -> serde_json::Value {
         serde_json::from_str(AS_SPECIFIED).unwrap()
@@ -221,7 +255,61 @@ mod tests {
         assert_eq!(report.session.seconds_covered, 2569);
         assert_eq!(report.apps[0].microphone_seconds, 1802);
         assert_eq!(report.apps[0].finding.as_ref().unwrap().evidence[2].measure, None);
+        assert_eq!(report.version, ReportVersion::WithCameraAndMicrophone);
+        let stated = report.camera_and_microphone.as_ref().unwrap();
+        assert_eq!(stated.cameras[1].note, None);
+        assert_eq!(stated.microphones[0].app, "Meeting");
         assert_eq!(serde_json::to_value(&report).unwrap(), as_specified());
+    }
+
+    #[test]
+    fn a_report_of_version_one_is_read_and_written_back_field_for_field_with_no_camera_and_microphone_part() {
+        let as_it_was: serde_json::Value = serde_json::from_str(AS_VERSION_ONE_SPECIFIED_IT).unwrap();
+        let report: SessionReport = serde_json::from_str(AS_VERSION_ONE_SPECIFIED_IT).unwrap();
+        assert_eq!(report.version, ReportVersion::First);
+        assert_eq!(report.camera_and_microphone, None);
+        assert_eq!(report.apps[0].microphone_seconds, 1802);
+        let written_back = serde_json::to_value(&report).unwrap();
+        assert_eq!(written_back, as_it_was);
+        assert!(written_back.get("cameraAndMicrophone").is_none());
+    }
+
+    #[test]
+    fn the_report_of_version_one_is_the_one_of_version_two_without_its_camera_and_microphone_part() {
+        let mut without_the_part = as_specified();
+        without_the_part.as_object_mut().unwrap().remove("cameraAndMicrophone");
+        without_the_part["version"] = 1.into();
+        let as_it_was: serde_json::Value = serde_json::from_str(AS_VERSION_ONE_SPECIFIED_IT).unwrap();
+        assert_eq!(without_the_part, as_it_was);
+    }
+
+    #[test]
+    fn each_version_carries_the_camera_and_microphone_part_exactly_when_it_knows_it() {
+        let refusal_of =
+            |json: serde_json::Value| serde_json::from_value::<SessionReport>(json).unwrap_err().to_string();
+        let mut version_one_with_the_part = as_specified();
+        version_one_with_the_part["version"] = 1.into();
+        assert!(refusal_of(version_one_with_the_part).contains("cameraAndMicrophone is not a field version 1 knows"));
+        let mut version_two_without_it = as_specified();
+        version_two_without_it.as_object_mut().unwrap().remove("cameraAndMicrophone");
+        assert!(refusal_of(version_two_without_it).contains("cameraAndMicrophone is missing"));
+        let mut version_two_with_a_null = as_specified();
+        version_two_with_a_null["cameraAndMicrophone"] = serde_json::Value::Null;
+        assert!(refusal_of(version_two_with_a_null).contains("cameraAndMicrophone is missing"));
+    }
+
+    #[test]
+    fn a_rehearsal_that_carries_a_camera_or_microphone_line_is_refused() {
+        let mut rehearsal = as_specified();
+        rehearsal["session"]["isRehearsal"] = true.into();
+        rehearsal["apps"][0]["finding"] = serde_json::Value::Null;
+        rehearsal["apps"][0]["icon"] = serde_json::Value::Null;
+        let refusal = serde_json::from_value::<SessionReport>(rehearsal.clone()).unwrap_err();
+        assert!(refusal.to_string().contains("cameraAndMicrophone must state nothing"), "{refusal}");
+        rehearsal["cameraAndMicrophone"]["cameras"] = serde_json::json!([]);
+        assert!(serde_json::from_value::<SessionReport>(rehearsal.clone()).is_err(), "a microphone line is left");
+        rehearsal["cameraAndMicrophone"]["microphones"] = serde_json::json!([]);
+        assert!(serde_json::from_value::<SessionReport>(rehearsal).is_ok());
     }
 
     #[test]
@@ -231,6 +319,7 @@ mod tests {
         json["session"]["isRehearsal"] = true.into();
         json["apps"][0]["finding"] = serde_json::Value::Null;
         json["apps"][0]["icon"] = serde_json::Value::Null;
+        json["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "microphones": []});
         let report: SessionReport = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(report.invitation, None);
         assert_eq!(serde_json::to_value(&report).unwrap(), json);
@@ -243,7 +332,12 @@ mod tests {
             change(&mut json);
             serde_json::from_value::<SessionReport>(json).is_err()
         };
-        assert!(refused(|report| report["version"] = 2.into()));
+        assert!(refused(|report| report["version"] = 3.into()));
+        assert!(refused(|report| report["version"] = 0.into()));
+        assert!(refused(|report| report["cameraAndMicrophone"]["screens"] = 0.into()));
+        assert!(refused(|report| report["cameraAndMicrophone"]["cameras"][0]["frames"] = 0.into()));
+        assert!(refused(|report| report["cameraAndMicrophone"]["microphones"][0]["sound"] = 0.into()));
+        assert!(refused(|report| report["cameraAndMicrophone"]["microphones"][0]["lines"][0]["heard"] = 0.into()));
         assert!(refused(|report| report["score"] = 7.into()));
         assert!(refused(|report| report["session"]["screenshots"] = 0.into()));
         assert!(refused(|report| report["writtenBy"]["signedBy"] = "Apple".into()));
@@ -256,7 +350,7 @@ mod tests {
 
     #[test]
     fn a_missing_field_is_refused_and_no_field_has_a_default_at_every_depth() {
-        let fields_by_holder: [(&str, &[&str]); 7] = [
+        let fields_by_holder: [(&str, &[&str]); 11] = [
             (
                 "",
                 &[
@@ -266,10 +360,15 @@ mod tests {
                     "writtenBy",
                     "notCovered",
                     "apps",
+                    "cameraAndMicrophone",
                     "partsOfTheOperatingSystemLeftOut",
                     "timeline",
                 ],
             ),
+            ("/cameraAndMicrophone", &["cameras", "microphones"]),
+            ("/cameraAndMicrophone/cameras/0", &["seen", "measure", "note"]),
+            ("/cameraAndMicrophone/microphones/0", &["app", "lines"]),
+            ("/cameraAndMicrophone/microphones/0/lines/0", &["seen", "measure", "note"]),
             ("/session", &["startedAt", "endedAt", "endedBy", "isRehearsal", "secondsCovered"]),
             ("/writtenBy", &["version", "build"]),
             ("/notCovered/0", &["what", "detail"]),
@@ -324,6 +423,7 @@ mod tests {
         assert!(serde_json::from_value::<SessionReport>(rehearsal.clone()).is_err());
         rehearsal["apps"][0]["finding"] = serde_json::Value::Null;
         rehearsal["apps"][0]["icon"] = serde_json::Value::Null;
+        rehearsal["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "microphones": []});
         assert!(serde_json::from_value::<SessionReport>(rehearsal).is_ok());
     }
 

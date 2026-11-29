@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::fmt::Debug;
 
-use sapiens_domain::{EndedBy, FocusStretch, SessionReport};
+use sapiens_domain::{CameraAndMicrophone, DeviceLine, EndedBy, FocusStretch, SessionReport};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -23,6 +23,74 @@ pub struct ReportExpectations {
     pub parts_of_the_operating_system_left_out: Option<u32>,
     #[serde(default)]
     pub timeline: Option<Vec<FocusStretch>>,
+    #[serde(default)]
+    pub camera_and_microphone: Option<ExpectedCameraAndMicrophone>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExpectedCameraAndMicrophone {
+    pub cameras: Vec<ExpectedDeviceLine>,
+    pub microphones: Vec<ExpectedMicrophonesOfAnApp>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExpectedMicrophonesOfAnApp {
+    pub app: String,
+    pub lines: Vec<ExpectedDeviceLine>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExpectedDeviceLine {
+    pub seen: String,
+    #[serde(default)]
+    pub measure: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+impl ExpectedDeviceLine {
+    fn is_met_by(&self, line: &DeviceLine) -> bool {
+        let is_the_measure_as_stated =
+            self.measure.as_ref().is_none_or(|measure| line.measure.as_ref() == Some(measure));
+        let is_the_note_as_stated =
+            self.note.as_ref().is_none_or(|note| line.note.as_ref().is_some_and(|found| found.contains(note.as_str())));
+        line.seen.contains(&self.seen) && is_the_measure_as_stated && is_the_note_as_stated
+    }
+}
+
+fn are_met_in_order(expected: &[ExpectedDeviceLine], lines: &[DeviceLine]) -> bool {
+    expected.len() == lines.len() && expected.iter().zip(lines).all(|(expected, line)| expected.is_met_by(line))
+}
+
+impl ExpectedCameraAndMicrophone {
+    fn unmet_by(&self, found: Option<&CameraAndMicrophone>) -> Vec<String> {
+        let Some(found) = found else {
+            return vec!["report: expected a camera and microphone part, found none".to_string()];
+        };
+        let mut failures: Vec<String> = Vec::new();
+        if !are_met_in_order(&self.cameras, &found.cameras) {
+            failures.push(format!("report: expected camera lines {:?}, found {:?}", self.cameras, found.cameras));
+        }
+        let apps = |microphones: Vec<&str>| microphones.join(", ");
+        let expected_apps = apps(self.microphones.iter().map(|expected| expected.app.as_str()).collect());
+        let found_apps = apps(found.microphones.iter().map(|found| found.app.as_str()).collect());
+        if expected_apps != found_apps {
+            failures.push(format!("report: expected microphones of [{expected_apps}], found those of [{found_apps}]"));
+            return failures;
+        }
+        for (expected, found) in self.microphones.iter().zip(&found.microphones) {
+            if !are_met_in_order(&expected.lines, &found.lines) {
+                failures.push(format!(
+                    "report: {}: expected microphone lines {:?}, found {:?}",
+                    expected.app, expected.lines, found.lines
+                ));
+            }
+        }
+        failures
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,7 +126,11 @@ impl ReportExpectations {
             difference("the timeline", self.timeline.as_ref(), &report.timeline),
         ];
         let about_the_apps = self.apps.iter().flat_map(|expected| expected.unmet_by(report));
-        about_the_session.into_iter().flatten().chain(about_the_apps).collect()
+        let about_the_devices = self
+            .camera_and_microphone
+            .iter()
+            .flat_map(|expected| expected.unmet_by(report.camera_and_microphone.as_ref()));
+        about_the_session.into_iter().flatten().chain(about_the_apps).chain(about_the_devices).collect()
     }
 }
 

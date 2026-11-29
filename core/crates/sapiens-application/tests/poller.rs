@@ -9,6 +9,7 @@ fn poller_for(machine: &ReplayMachine) -> Poller {
         windows: Box::new(machine.clone()),
         input: Box::new(machine.clone()),
         audio: Box::new(machine.clone()),
+        cameras: Box::new(machine.clone()),
         focus: Box::new(machine.clone()),
         network: Box::new(machine.clone()),
         environment: Box::new(machine.clone()),

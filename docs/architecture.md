@@ -83,9 +83,10 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/family` | Which apps started which? |
 | `judge/ai` | Does it look like AI tooling, and how sure are we? |
 | `judge/coverage` | What could not be seen, right now and over the session? |
+| `judge/devices` | Which camera and microphone devices were in use, does a program provide them, and for how long? |
 | `judge/timeline` | Which app had focus, and when? |
 | `judge/conclusion` | What evidence did the whole session produce? |
-| `listed_ai_tools` | Which destinations are AI services, and which names are known tools? |
+| `listed_ai_tools` | Which destinations are AI services, which names are known tools, and which names are programs made to change a face or a voice or to pass a camera or a microphone on? |
 
 Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version`, `utc_timestamp`, `logo`, `email_address` and `report_key`, each of which refuses a value the format does not allow, `small_image`, the check of a small image written as a `data:` URL that the logo and an app's `icon` are held to, and `base64`, which reads its standard base64), `invitation_link` and `base64url` for the link an invitation travels as, `evidence_line` for one line of evidence, `session_opening` and `session_closing` for what a host says at the start and the end, `report_writer` for the version and build a host states of itself at the end, `session_evidence` for what the judge saw over a session, and `session_report`, which is made from an opening, a closing and that evidence.
 
@@ -102,10 +103,11 @@ What the rules need from a machine. Each is a small trait in [`sapiens-ports/src
 | `WindowSource` | Windows on screen, front to back, without the system's own menu bar, dock or taskbar, and windows that hide from capture while off screen |
 | `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from, including whether it is a part of the operating system. Reading where an app comes from may be slow the first time, so an adapter keeps what it has read for each program. `reset` is called when a session starts, so that the first second counts only processor time used after it |
 | `InputSource` | Running totals of keys, clicks and scrolls |
-| `AudioSource` | Which apps are using the microphone and which are playing audio. On or off only: an adapter must not open the devices |
+| `AudioSource` | Which apps are using the microphone and which are playing audio, and the sound input devices each listening app has, with the kind each declares and who provides it. An adapter must not open the devices |
+| `CameraSource` | The cameras there are, with the kind each declares, who provides it and whether it is in use. An adapter must not open one |
 | `FocusSource` | The process the user is really interacting with, and how many whole seconds ago the last input from the keyboard or the mouse was. The adapter names the process however long ago that was; the rules decide when nobody is there |
 | `NetworkFeed` | New connections by app since the last time it was asked, and whether connections can be observed at all. It is drained once when a session starts, so that connections opened before the session are not counted in it |
-| `EnvironmentSource` | Displays, mirroring, virtual machine, whether keyboard focus can be read, whether it can be read which windows hide from capture |
+| `EnvironmentSource` | Displays, mirroring, virtual machine, whether keyboard focus can be read, whether it can be read which windows hide from capture, and whether microphone devices and cameras can be read |
 
 One rule binds them together: **an app has one name, and every adapter uses it.** Windows, connections, audio and processor use only add up if they land on the same app.
 
@@ -157,7 +159,7 @@ A request is passed as two arguments, `request_utf8_json` and `request_byte_coun
 Properties of the protocol worth knowing:
 
 - **Unknown fields are refused.** A misspelt field name is an error, not a silent "nothing seen".
-- **What was in view is always stated.** `observe` refuses a request that leaves out `environment`, any of its five fields, or the snapshot's `isNetworkVisible`. The other fields of a snapshot may be left out and then mean "nothing seen"; a coverage fact left out would mean "everything was in view", and the core does not assume that for a host.
+- **What was in view is always stated.** `observe` refuses a request that leaves out `environment`, any of its seven fields, or the snapshot's `isNetworkVisible`. The other fields of a snapshot may be left out and then mean "nothing seen"; a coverage fact left out would mean "everything was in view", and the core does not assume that for a host.
 - **The reply to `conclude` is the report, byte for byte.** A host keeps the reply as it arrived and does not write the report again: it saves those bytes for a rehearsal, which the core writes with no finding in them, and [seals](formats.md#the-sealed-report) exactly those bytes for a session, so what the interviewer opens is what the core wrote. A refusal is still `{"error": …}`: a report has no field named `error`, and a reader of reports refuses a document with one.
 - **`learn` does not move time.** Only `observe` adds a second, so asking again never counts anything twice.
 - **The core does not read a clock.** The host says when the session started and ended; the core counts the seconds it was shown.
@@ -190,11 +192,13 @@ In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)
 - **`appsOfOffScreenWindowsHiddenFromCapture` names the app of each window that hides from capture while off screen**, once per window, so an app with two such windows is named twice.
 - **A connection burst's `destinations` holds only the destinations that had a name or an address.** `count` is every new connection, so it can be larger than the number of destinations.
 - **`microphoneApps` are the apps using the microphone, and `playingApps` those with audio output running.** On or off only; nothing says that sound was kept.
+- **`microphoneDevices` holds one entry for each sound input an app that uses the microphone has, and `cameras` one for each camera there is.** Each says the kind the device declares (`builtIn`, `external`, `phone`, `software` for one a program provides, `combined`, `unknown`), its `provider` (`identifier`, `maker`, and `isPartOfTheOperatingSystem`) or none when that could not be read, and its `name`. A camera says `isInUse`, which has no default. A host translates what the system says into these and decides nothing: [the rules derive](how-it-works.md#camera-and-microphone-devices) whether a program provides a device. A combined device is sent as its parts, each with `isPartOfACombinedDevice` when the host can tell that the app reached it through one; one that cannot be told into parts is sent as `combined`. A `provider` says `isPartOfTheOperatingSystem` only when the host has shown it, and `false` when it cannot tell, so a host that cannot tell for a camera does not send that camera as one a program provides: it says it cannot read the cameras. A host never opens a camera or a microphone to read any of this.
 - **`isNetworkVisible` is whether connections could be observed this second.** It has no default: a host that cannot observe connections says `false`, and the rules report it as not covered.
 
 In an environment ([`Environment`](../core/crates/sapiens-domain/src/snapshot.rs)), which is a reading of the machine sent with every `observe`, not a fact about the session:
 
-- **All five fields are required**: `canReadKeyboardFocus`, `canReadWhetherWindowsHideFromCapture`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as `adapter-windows` does for keyboard focus and for whether windows hide from capture on every system that is not Windows, where it reads nothing.
+- **All seven fields are required**: `canReadKeyboardFocus`, `canReadWhetherWindowsHideFromCapture`, `canReadMicrophoneDevices`, `canReadCameras`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as `adapter-windows` does for keyboard focus and for whether windows hide from capture on every system that is not Windows, where it reads nothing.
+- **`canReadMicrophoneDevices` and `canReadCameras` are whether the host could read, this second, each app's sound inputs and the cameras.** When one is `false`, the rules ignore that list for the second, the report lists it as not covered with how long, and that no camera was in use is not said. A host that has no reading yet says `false` for both, as `adapter-windows` does, and so does the macOS app wherever [its reading](#how-the-mac-is-read) was not seen to work.
 - **`canReadWhetherWindowsHideFromCapture` is whether the host could tell, this second, which windows hide from capture.** When it is `false`, the rules ignore every window's `isHiddenFromCapture` and every entry of `appsOfOffScreenWindowsHiddenFromCapture` that second, so a window said to hide is counted as an ordinary window and is never evidence, and the report lists "Windows hidden from screen sharing" as not covered, with how long. A host sends `false` whenever the system may answer for windows it cannot read: macOS says every window of another app hides from capture to a process without the Screen Recording permission.
 
 In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
@@ -220,7 +224,7 @@ And in the reply to `observe` and `learn`:
 
 Every [recorded scenario](scenarios.md) is begun, run and concluded through the driven ports and through the C interface, and the two must give identical evidence for the last second and an identical report of the session, down to the bytes the C interface answers `conclude` with. The macOS app's tests run the same scenarios through its Swift bridge (`CoreSession`).
 
-What they do not cover: the code in the macOS app that reads the Mac and fills the snapshot. That part has no automated test.
+What they do not cover: the code in the macOS app that reads the Mac and fills the snapshot. That part has no automated test, beyond the pure rules it is split into.
 
 ## The macOS app
 
@@ -229,7 +233,7 @@ apps/macos/Sapiens/
   App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the question asked before a session ends, the states a session moves through and the screen each one shows, opening the window, the app's actions on Finder, the site, saving and the mail draft, the link that carries a sealed report to the site's report page and the mail that carries the link or the file, the link that opens the unsealed report on that page (in a Debug build only), and removing Sapiens from the Mac
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
   Sealing/    the report key of an invitation, and the report sealed to it, with CryptoKit
-  System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, the icon of an app bundle, …), setting up the network observer and taking it off the Mac, the System Settings panes the app opens, and opening a draft in the candidate's mail app
+  System/     readings of the Mac (windows, processes, input, focus, audio, camera and microphone devices, permissions, where the app is, the icon of an app bundle, …), setting up the network observer and taking it off the Mac, the System Settings panes the app opens, and opening a draft in the candidate's mail app
   Observing/  the collectors of focus and connections, the registration with the network extension and the probe that only looks for a first connection, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, and what getting ready has found
   Storage/    the report files, the invitation held between launches, and deleting the record earlier versions kept
   Wording/    the words and order the screens show, made from the values the other folders publish
@@ -265,7 +269,7 @@ The intended direction of use between these folders:
 
 ### How the Mac is read
 
-Five readings in `System/` rest on decisions that are worth knowing before changing them.
+Six readings in `System/` rest on decisions that are worth knowing before changing them.
 
 **Which app the user is in.** Asking macOS for the frontmost application is not enough: menu bar apps, floating panels, launchers and overlays take clicks and typing without ever becoming frontmost. So `FocusResolver` watches three signals, and the most recent one wins: the frontmost app changed, a mouse click landed on a window (whoever owns it), or keyboard focus moved to another process (which needs the Accessibility permission). A signal is dropped once it stops being true; a click counts for as long as the clicked window stays on screen. Only the app is identified, by name: no window title is read. Clicks on the menu bar and the Dock are ignored, because clicking them is not using the process that draws them.
 
@@ -283,6 +287,13 @@ Five readings in `System/` rest on decisions that are worth knowing before chang
 
 An app is a part of macOS only when every program the host has seen under its name is one, so a program elsewhere that names itself like a system service makes the app "not a part". The shared WebKit helpers are never a part, because their work is done for Safari and the other apps that show web pages. The signature is read only for programs in macOS's own folders, and kept for each program.
 
+**Which camera and microphone devices are in use.** Nothing here opens a device or needs a permission: every reading below came back the same from a process whose permission for the camera and the microphone had never been asked. `CameraAndMicrophoneDevices` takes the readings only on the macOS they were seen working on, which is 26, and says on any earlier one that neither list can be read.
+
+- *Sound inputs.* `AudioActivity` asks Core Audio for the processes with sound input running, as it did for microphone use, and for each one the devices in its input list (`kAudioProcessPropertyDevices`). `AudioDeviceReading` reads what each device declares: its transport type, its name, its maker, whether it has input streams, and the driver that publishes it. `MicrophoneDevicesOfAnApp` (a pure rule, with tests) makes the entries: a device with no input stream is left out, because voice processing puts the speakers in the input list; an input list that could not be read is one input of no known kind; an empty list, which a change of device leaves for a moment, is nothing. macOS names the parts of a combined device there and never the combined device, so the app never says `isPartOfACombinedDevice`.
+- *Cameras.* `CameraList` asks Core Media I/O for the cameras, and for each its transport type, its name, the extension that provides it and whether it is running somewhere (`kCMIODevicePropertyDeviceIsRunningSomewhere`), which is the app's "in use". AVFoundation's `isInUseByAnotherApplication` was seen to stay false while a camera was in use, and is not used. `CamerasInUse` (a pure rule, with tests) sends the cameras only when every one of them is provided by a part of macOS and says whether it is running: "in use" was seen to read truthfully for the built-in camera only, and for a camera a program provides it may also read while nothing reads the camera. In any other second the app says the cameras cannot be read.
+- *The kind a device declares.* `DeviceTransport` (a pure rule, with tests) translates the transport type both lists use: built in, provided by a program (`virtual`), combined (`aggregate`), and external for USB, Thunderbolt, FireWire, Bluetooth, HDMI and DisplayPort. Every other code is `unknown`, the two of a phone used as a device included, until that reading has been seen.
+- *Who provides it.* `DeviceProviderProgram` answers `isPartOfTheOperatingSystem` for a provider by finding its program and holding it to the same rule as an app (`OperatingSystemPart`, with the `anchor apple` requirement). A sound driver is looked for among macOS's own drivers in `/System/Library/Audio/Plug-Ins/HAL`. A camera's provider is an extension that is running, so it is looked for among the running programs whose name is in the provider's identifier, and taken only when its code signature carries that identifier. A provider that is not found is not a part of macOS. What a provider or a device says of itself (name, maker, transport type) decides nothing here. The answer is kept for each identifier.
+
 ### Where the macOS app does not match this yet
 
 `scripts/check.sh` holds the views and the wording to the table above in what it can see: what each imports, and that neither names a type declared in `System/`, `Storage/` or `Observing/Collectors/`. The rest of the Swift side is held to it by review only. The known gaps, so nobody is surprised by them:
@@ -297,5 +308,6 @@ An app is a part of macOS only when every program the host has seen under its na
 The state of the Windows port is kept on one page, [Porting to Windows](porting-to-windows.md): what is written, that none of it has been run on Windows, what each adapter reads and what was decided. It is not repeated here. Three things said there are departures from this page:
 
 - **Connections are not read**, so a session on Windows reports them as not covered ([Connections](porting-to-windows.md#connections)).
+- **Camera and microphone devices are not read**, so a session on Windows reports both as not covered and its report states nothing about either.
 - **It misses some name twins.** `hasNameTwin` means the same on every system, [a name carried by more than one installed copy](#what-a-host-must-respect-in-what-it-sends), and the Windows adapter says it for fewer cases ([What was decided](porting-to-windows.md#what-was-decided-and-may-be-wrong)).
 - **It seals with libraries, where the Mac app and the site use the platform's own cryptography.** [Formats](formats.md#the-sealed-report) says which and why.

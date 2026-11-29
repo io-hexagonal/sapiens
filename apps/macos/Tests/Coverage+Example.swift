@@ -9,7 +9,8 @@ extension SecondSnapshot {
 
 extension MachineEnvironment {
     static func withNothingOutOfView(displayCount: UInt32 = 1) -> MachineEnvironment {
-        MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, displayCount: displayCount,
+        MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, canReadMicrophoneDevices: true,
+                           canReadCameras: true, displayCount: displayCount,
                            isMirrored: false, isVirtualMachine: false)
     }
 }

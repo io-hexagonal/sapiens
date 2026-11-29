@@ -121,6 +121,7 @@ fn through_the_ports(scenario: &Scenario) -> Outcome {
         windows: Box::new(machine.clone()),
         input: Box::new(machine.clone()),
         audio: Box::new(machine.clone()),
+        cameras: Box::new(machine.clone()),
         focus: Box::new(machine.clone()),
         network: Box::new(machine.clone()),
         environment: Box::new(machine.clone()),
@@ -248,11 +249,61 @@ fn the_concluded_report_of_a_rehearsal_carries_no_finding_and_no_icon_whatever_w
 }
 
 #[test]
+fn the_concluded_report_of_a_rehearsal_carries_no_camera_or_microphone_line_whatever_devices_were_in_use() {
+    let rehearsals: Vec<_> = scenarios().into_iter().filter(|scenario| scenario.opening.is_rehearsal()).collect();
+    let mut rehearsals_on_a_device = 0;
+    for scenario in rehearsals {
+        let is_on_a_device = scenario.frames().iter().any(|frame| {
+            !frame.snapshot.microphone_devices.is_empty()
+                || frame.snapshot.cameras.iter().any(|camera| camera.is_in_use)
+        });
+        rehearsals_on_a_device += usize::from(is_on_a_device);
+        let stated = through_the_c_interface(&scenario).concluded.camera_and_microphone.unwrap();
+        assert!(stated.states_nothing(), "{}: {stated:?}", scenario.name);
+    }
+    assert!(rehearsals_on_a_device > 0, "no rehearsal had a camera or microphone device, so nothing was left out");
+}
+
+#[test]
+fn no_scenario_gets_a_finding_or_a_flag_from_a_camera_or_microphone_device() {
+    let mut scenarios_on_a_device = 0;
+    for scenario in scenarios() {
+        let has_devices = |snapshot: &sapiens_domain::SecondSnapshot| {
+            !snapshot.microphone_devices.is_empty() || !snapshot.cameras.is_empty()
+        };
+        if !scenario.frames().iter().any(|frame| has_devices(&frame.snapshot)) {
+            continue;
+        }
+        scenarios_on_a_device += 1;
+        let mut without_devices = scenario.clone();
+        for step in &mut without_devices.steps {
+            step.snapshot.microphone_devices.clear();
+            step.snapshot.cameras.clear();
+        }
+        let (with, without) = (through_the_c_interface(&scenario), through_the_c_interface(&without_devices));
+        assert_eq!(with.last_second, without.last_second, "{}", scenario.name);
+        assert_eq!(with.concluded.apps, without.concluded.apps, "{}", scenario.name);
+    }
+    assert!(scenarios_on_a_device >= 4, "{scenarios_on_a_device} scenarios carry a camera or microphone device");
+}
+
+#[test]
 fn the_report_of_a_session_reads_as_the_format_specifies() {
     let scenario =
         scenarios().into_iter().find(|scenario| scenario.name == "policy-ai-allowed-hidden-assistant").unwrap();
     let report = serde_json::to_value(through_the_c_interface(&scenario).concluded).unwrap();
-    assert_eq!(report["version"], 1);
+    assert_eq!(report["version"], 2);
+    assert_eq!(
+        report["cameraAndMicrophone"],
+        serde_json::json!({
+            "cameras": [{
+                "seen": "No camera on this computer was in use at any time in the session",
+                "measure": null,
+                "note": "A call with the camera off reads the same."
+            }],
+            "microphones": []
+        })
+    );
     assert_eq!(report["invitation"]["policy"], "allowed");
     assert_eq!(report["session"]["startedAt"], "2026-12-04T10:02:11Z");
     assert_eq!(report["session"]["endedAt"], "2026-12-04T10:45:00Z");
@@ -314,7 +365,7 @@ fn a_session_cannot_be_concluded_through_the_c_interface_before_it_is_begun_or_t
         assert!(not_begun["error"].as_str().unwrap().contains("no session was begun"), "{not_begun}");
         let opening = serde_json::to_value(&scenario.opening).unwrap();
         assert!(reply_to(sapiens_session_begin, session, &opening)["opening"].is_object());
-        assert_eq!(reply_to(sapiens_session_conclude, session, &closing)["version"], 1);
+        assert_eq!(reply_to(sapiens_session_conclude, session, &closing)["version"], 2);
         assert!(reply_to(sapiens_session_conclude, session, &closing)["error"].is_string(), "it is over");
         sapiens_session_free(session);
     }
@@ -337,7 +388,7 @@ fn a_session_is_not_concluded_through_the_c_interface_while_an_origin_is_wanted(
         let origins: serde_json::Map<String, serde_json::Value> =
             evidence.origins_wanted.iter().map(|app| (app.clone(), serde_json::json!({}))).collect();
         reply_to(sapiens_session_learn, session, &serde_json::json!({"origins": origins}));
-        assert_eq!(reply_to(sapiens_session_conclude, session, &closing)["version"], 1);
+        assert_eq!(reply_to(sapiens_session_conclude, session, &closing)["version"], 2);
         sapiens_session_free(session);
     }
 }
@@ -377,7 +428,7 @@ fn an_invitation_is_read_from_its_link_through_the_c_interface() {
 #[test]
 fn what_the_machine_leaves_uncovered_is_read_through_the_c_interface() {
     let environment = serde_json::json!({
-        "canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false, "displayCount": 1,
+        "canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false, "canReadMicrophoneDevices": true, "canReadCameras": true, "displayCount": 1,
         "isMirrored": true, "isVirtualMachine": false
     });
     let bytes = serde_json::to_vec(&serde_json::json!({"environment": environment})).unwrap();

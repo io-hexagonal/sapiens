@@ -20,6 +20,12 @@ export function sampleSession(changes = {}) {
   return { ...structuredClone(REPORT_AS_SPECIFIED.session), ...changes };
 }
 
+export const NO_CAMERA_OR_MICROPHONE_LINE = Object.freeze({ cameras: [], microphones: [] });
+
+export function sampleRehearsal(changes = {}) {
+  return sampleReport({ session: sampleSession({ isRehearsal: true }), cameraAndMicrophone: structuredClone(NO_CAMERA_OR_MICROPHONE_LINE), ...changes });
+}
+
 export function sampleReport(changes = {}) {
   return { ...structuredClone(REPORT_AS_SPECIFIED), ...changes };
 }

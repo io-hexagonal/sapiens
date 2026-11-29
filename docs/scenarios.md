@@ -56,7 +56,7 @@ A `snapshot` is one second: the fields of [`SecondSnapshot`](../core/crates/sapi
 
 An `environment` is the reading of the machine that goes with the snapshot: the fields of `Environment`, in the same file.
 
-The coverage facts are the one place where a scenario is shorter than what a host sends. A host must state `isNetworkVisible` and all five fields of the environment with every second, and the core refuses a request without them. A scenario states only the ones that differ from a machine with everything in view: connections observable, keyboard focus readable, which windows hide from capture readable, one display, no mirroring, no virtual machine. The players fill in the rest before the core sees the step: `adapter-replay` for the two Rust ways, and the Swift scenario test for the third.
+The coverage facts are the one place where a scenario is shorter than what a host sends. A host must state `isNetworkVisible` and all seven fields of the environment with every second, and the core refuses a request without them. A scenario states only the ones that differ from a machine with everything in view: connections observable, keyboard focus readable, which windows hide from capture readable, microphone devices and cameras readable, one display, no mirroring, no virtual machine. The players fill in the rest before the core sees the step: `adapter-replay` for the two Rust ways, and the Swift scenario test for the third.
 
 An expectation checks only what it names:
 
@@ -84,6 +84,7 @@ What can be expected of the report, under `expect.sessionReport`:
 | `apps[].isWithinPolicy` | Whether the named app's finding is within the invitation's policy. Fails when the app has no finding |
 | `apps[].microphoneSeconds` | Seconds the named app used the microphone |
 | `apps[].hasIcon` | Whether the named app carries an icon in the report |
+| `cameraAndMicrophone` | The report's camera and microphone part, exactly: `cameras` is every camera line in order, and `microphones` every app with its `lines` in order, so an empty list says that nothing is stated. A line is expected by its `seen`, which appears in the line's `seen`, and when stated by its `measure`, which equals the line's, and its `note`, which appears in the line's |
 
 Whatever a scenario expects, every scenario is begun and concluded. In a scenario that is a session, the finding and evidence of each app in the report must be those of the last second; in one that is a rehearsal, no app in the report may have a finding or an icon.
 
@@ -155,6 +156,18 @@ sh scripts/check.sh                           # all three
 | `focus-ends-after-two-minutes-without-input` | An app keeps focus up to 119 seconds without input and no app has it from 120, by the rules and not by the host |
 | `icons-only-beside-findings` | The report carries an app's icon only beside a finding, and only one the host read |
 | `parts-of-the-operating-system-left-out` | Services of the operating system that only ran in the background are counted, not listed; one that contacted a listed service keeps its finding, and an unsigned helper named like a system service stays listed |
+
+**Camera and microphone**
+
+These state facts and must raise no finding and no flag: a test plays each of them again without its devices and holds the findings, the flags and the apps of the report to be the same.
+
+| Scenario | Shows |
+|---|---|
+| `call-on-the-built-in-camera-and-microphone` | A call on the built-in camera and microphone is stated plainly, with no caution and nothing left uncovered |
+| `call-with-a-software-microphone` | A sound input a program provides is stated with the maker of what provides it and with what else reads the same, and its own name, which is not listed, is not written |
+| `software-camera-behind-the-call` | A camera a program provides, in use with the built-in camera, is stated as fitting both readings, because which app read which is not known |
+| `camera-and-microphone-devices-unreadable` | A host that cannot read these devices has both listed as not covered, and nothing is stated, not even that no camera was in use |
+| `rehearsal-with-a-software-camera` | The report of a rehearsal holds no camera line and no microphone line |
 
 ## Adding one
 

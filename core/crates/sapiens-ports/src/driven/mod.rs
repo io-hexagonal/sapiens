@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use sapiens_domain::{ConnectionBurst, Environment, InputCounts, Origin};
+use sapiens_domain::{Camera, ConnectionBurst, Environment, InputCounts, MicrophoneDevice, Origin};
 
 pub type Pid = i64;
 
@@ -52,11 +52,16 @@ pub trait InputSource {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AudioActivity {
     pub using_microphone: Vec<String>,
+    pub microphone_devices: Vec<MicrophoneDevice>,
     pub playing: Vec<String>,
 }
 
 pub trait AudioSource {
     fn activity(&mut self) -> AudioActivity;
+}
+
+pub trait CameraSource {
+    fn cameras(&mut self) -> Vec<Camera>;
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

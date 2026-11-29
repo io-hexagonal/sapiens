@@ -4,7 +4,9 @@ use sapiens_domain::{
     EndedBy, Environment, EvidenceJudge, EvidenceThisSecond, InputCounts, Invitation, Policy, SecondSnapshot,
     SessionReport, Signature,
 };
-use sapiens_ports::driven::{FocusSource, InputSource, NetworkFeed, ProcessSource, WindowSource};
+use sapiens_ports::driven::{
+    AudioSource, CameraSource, FocusSource, InputSource, NetworkFeed, ProcessSource, WindowSource,
+};
 
 const TWO_STEPS: &str = r#"{
   "name": "two-steps",
@@ -213,4 +215,99 @@ fn check_session_report_reports_every_mismatch_in_words() {
         "report: Nowhere is missing",
     ];
     assert_eq!(failures, expected);
+}
+
+const ON_DEVICES: &str = r#"{
+  "name": "on-devices",
+  "description": "A call for twenty seconds on a sound input and a camera that programs provide.",
+  "session": {"begin": {"invitation": INVITATION, "startedAt": "2026-12-04T10:02:11Z", "isRehearsal": false}},
+  "steps": [{"repeat": 20, "snapshot": {
+      "microphoneApps": ["Meeting"],
+      "microphoneDevices": [{"app": "Meeting", "declaredKind": "software",
+          "provider": {"identifier": "com.example.audio", "maker": "Example Audio", "isPartOfTheOperatingSystem": false}}],
+      "cameras": [{"declaredKind": "software", "isInUse": true,
+          "provider": {"identifier": "com.example.camera", "maker": "Example Cameras", "isPartOfTheOperatingSystem": false}}]}}],
+  "expect": {"sessionReport": {"cameraAndMicrophone": EXPECTED}}
+}"#;
+
+fn on_devices_expecting(camera_and_microphone: &str) -> Scenario {
+    let invitation = include_str!("../../../fixtures/formats/invitation.json");
+    Scenario::from_json(&ON_DEVICES.replace("INVITATION", invitation).replace("EXPECTED", camera_and_microphone))
+        .unwrap()
+}
+
+fn report_of(scenario: &Scenario) -> SessionReport {
+    SessionReport::of(
+        &scenario.opening,
+        scenario.closing.clone(),
+        judged(scenario).evidence_over_the_session().unwrap(),
+    )
+}
+
+#[test]
+fn the_machine_replays_the_microphone_devices_and_the_cameras_of_each_second() {
+    let scenario = on_devices_expecting(r#"{"cameras": [], "microphones": []}"#);
+    let mut machine = ReplayMachine::new(&scenario);
+    assert_eq!(machine.cameras(), [], "nothing before the first second");
+    assert_eq!(machine.activity().microphone_devices, []);
+    assert!(machine.advance());
+    assert_eq!(machine.cameras(), scenario.frames()[0].snapshot.cameras);
+    assert_eq!(machine.cameras().len(), 1);
+    assert_eq!(machine.activity().microphone_devices, scenario.frames()[0].snapshot.microphone_devices);
+    assert_eq!(machine.activity().using_microphone, ["Meeting"]);
+}
+
+#[test]
+fn a_step_that_does_not_say_otherwise_can_read_microphone_devices_and_cameras() {
+    let unreadable = TWO_STEPS
+        .replace(r#"{"snapshot": {"isNetworkVisible": false}}"#, r#"{"environment": {"canReadCameras": false}}"#);
+    let frames = Scenario::from_json(&unreadable).unwrap().frames();
+    assert!(frames[0].environment.can_read_cameras && frames[0].environment.can_read_microphone_devices);
+    assert!(!frames[12].environment.can_read_cameras && frames[12].environment.can_read_microphone_devices);
+}
+
+#[test]
+fn check_session_report_passes_camera_and_microphone_lines_that_are_as_expected_in_their_order() {
+    let scenario = on_devices_expecting(
+        r#"{"cameras": [{"seen": "a device provided by Example Cameras", "measure": "20s", "note": "the face"}],
+            "microphones": [{"app": "Meeting", "lines": [{"seen": "a device provided by Example Audio"}]}]}"#,
+    );
+    assert_eq!(scenario.check_session_report(&report_of(&scenario)), Vec::<String>::new());
+}
+
+#[test]
+fn check_session_report_reports_camera_and_microphone_lines_that_differ_are_missing_or_were_not_expected() {
+    let failures_expecting = |camera_and_microphone: &str| {
+        let scenario = on_devices_expecting(camera_and_microphone);
+        scenario.check_session_report(&report_of(&scenario))
+    };
+    let nothing_expected = failures_expecting(r#"{"cameras": [], "microphones": []}"#);
+    assert_eq!(nothing_expected.len(), 2, "{nothing_expected:?}");
+    assert!(nothing_expected[0].starts_with("report: expected camera lines [], found [DeviceLine"));
+    assert_eq!(nothing_expected[1], "report: expected microphones of [], found those of [Meeting]");
+
+    let another_measure = failures_expecting(
+        r#"{"cameras": [{"seen": "A camera provided by a program", "measure": "21s"}],
+            "microphones": [{"app": "Meeting", "lines": [{"seen": "Took its sound input", "note": "the face"}]}]}"#,
+    );
+    assert_eq!(another_measure.len(), 2, "{another_measure:?}");
+    assert!(another_measure[0].starts_with("report: expected camera lines"));
+    assert!(another_measure[1].starts_with("report: Meeting: expected microphone lines"));
+
+    let one_line_more = failures_expecting(
+        r#"{"cameras": [{"seen": "A camera provided by a program"}, {"seen": "The built-in camera"}],
+            "microphones": [{"app": "Meeting", "lines": [{"seen": "Took its sound input"}]}]}"#,
+    );
+    assert_eq!(one_line_more.len(), 1, "{one_line_more:?}");
+}
+
+#[test]
+fn a_misspelt_expectation_of_the_camera_and_microphone_part_is_refused() {
+    let invitation = include_str!("../../../fixtures/formats/invitation.json");
+    let misspelt = ON_DEVICES
+        .replace("INVITATION", invitation)
+        .replace("EXPECTED", r#"{"cameras": [{"seen": "x", "measures": "20s"}], "microphones": []}"#);
+    assert!(Scenario::from_json(&misspelt).is_err());
+    let without_microphones = ON_DEVICES.replace("INVITATION", invitation).replace("EXPECTED", r#"{"cameras": []}"#);
+    assert!(Scenario::from_json(&without_microphones).is_err());
 }

@@ -3,9 +3,9 @@ mod common;
 
 use common::{installed, window};
 use sapiens_domain::{
-    AppReport, ConnectionBurst, EndedBy, Environment, EvidenceJudge, FindingLevel, InputCounts, Invitation, Origin,
-    OriginsWanted, ReportWriter, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature, Usage,
-    UtcTimestamp, WindowFact,
+    AppReport, Camera, CameraAndMicrophone, ConnectionBurst, DeclaredDeviceKind, DeviceProvider, EndedBy, Environment,
+    EvidenceJudge, FindingLevel, InputCounts, Invitation, MicrophoneDevice, Origin, OriginsWanted, ReportWriter,
+    SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature, Usage, UtcTimestamp, WindowFact,
 };
 
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
@@ -96,7 +96,105 @@ fn the_report_carries_the_invitation_and_the_times_the_host_gave() {
     assert_eq!(report.session.ended_at.as_str(), "2026-12-04T10:45:00Z");
     assert_eq!(report.session.ended_by, EndedBy::Schedule);
     assert!(!report.session.is_rehearsal);
-    assert_eq!(serde_json::to_value(&report).unwrap()["version"], 1);
+    assert_eq!(serde_json::to_value(&report).unwrap()["version"], 2);
+}
+
+fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
+    let provider = |identifier: &str, maker: &str| {
+        Some(DeviceProvider {
+            identifier: identifier.into(),
+            maker: Some(maker.into()),
+            is_part_of_the_operating_system: false,
+        })
+    };
+    SecondSnapshot {
+        microphone_apps: vec!["Meeting".into()],
+        microphone_devices: vec![MicrophoneDevice {
+            app: "Meeting".into(),
+            declared_kind: DeclaredDeviceKind::Software,
+            provider: provider("com.example.audio", "Example Audio"),
+            name: Some("Loopback".into()),
+            is_part_of_a_combined_device: false,
+        }],
+        cameras: vec![Camera {
+            declared_kind: DeclaredDeviceKind::Software,
+            provider: provider("com.example.camera", "Example Cameras"),
+            name: Some("Robin's iPhone Camera".into()),
+            is_in_use: true,
+        }],
+        ..typing_in("Editor")
+    }
+}
+
+#[test]
+fn the_report_of_a_session_states_the_camera_and_microphone_devices_as_facts_and_raises_no_finding_from_them() {
+    let report = session_of(&invited_under("notAllowed"), 60, &on_a_camera_and_a_microphone_that_programs_provide());
+    let stated = report.camera_and_microphone.as_ref().unwrap();
+    assert_eq!(
+        stated.cameras[0].seen,
+        "A camera provided by a program was in use on this computer during the session: a device provided by Example \
+         Cameras. Which app read it is not known."
+    );
+    assert_eq!(stated.cameras[0].measure.as_deref(), Some("1m 00s"));
+    assert_eq!(stated.microphones[0].app, "Meeting");
+    assert_eq!(
+        stated.microphones[0].lines[0].seen,
+        "Took its sound input from a device provided by a program: Loopback (Example Audio)"
+    );
+    assert!(report.apps.iter().all(|app| app.finding.is_none()), "{:?}", report.apps);
+    assert!(!serde_json::to_string(&report).unwrap().contains("Robin"), "a name that is not listed is never written");
+}
+
+#[test]
+fn the_evidence_of_each_second_carries_no_camera_or_microphone_device() {
+    let mut judge = EvidenceJudge::new();
+    let mut last_second = None;
+    for _ in 0..60 {
+        last_second =
+            Some(judge.observe(
+                &on_a_camera_and_a_microphone_that_programs_provide(),
+                &Environment::with_nothing_out_of_view(),
+            ));
+        judge.learn([("Editor".to_string(), installed()), ("Meeting".to_string(), installed())]);
+    }
+    let said = serde_json::to_string(&last_second.unwrap()).unwrap();
+    for word in ["camera", "Camera", "provided by a program", "Loopback", "Example"] {
+        assert!(!said.contains(word), "\"{word}\" in what the person running Sapiens is shown: {said}");
+    }
+}
+
+#[test]
+fn the_report_of_a_rehearsal_carries_no_camera_or_microphone_line_and_none_of_what_they_left_uncovered() {
+    let rehearsal = SessionOpening::rehearsal(None, at("2026-12-03T18:00:00Z"));
+    let mut on_devices = on_a_camera_and_a_microphone_that_programs_provide();
+    on_devices.cameras.push(Camera {
+        declared_kind: DeclaredDeviceKind::External,
+        provider: None,
+        name: None,
+        is_in_use: true,
+    });
+    let rehearsed = session_of(&rehearsal, 60, &on_devices);
+    assert_eq!(rehearsed.camera_and_microphone, Some(CameraAndMicrophone::default()));
+    assert_eq!(rehearsed.not_covered, []);
+    let session = session_of(&invited_under("notAllowed"), 60, &on_devices);
+    assert_eq!(session.not_covered.iter().map(|spot| spot.what.as_str()).collect::<Vec<_>>(), ["A camera in use"]);
+}
+
+#[test]
+fn a_host_that_cannot_read_the_devices_has_that_listed_as_not_covered_and_nothing_stated() {
+    let mut judge = EvidenceJudge::new();
+    let unreadable = Environment {
+        can_read_microphone_devices: false,
+        can_read_cameras: false,
+        ..Environment::with_nothing_out_of_view()
+    };
+    observe(&mut judge, 30, &typing_in("Editor"), &unreadable);
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(report.camera_and_microphone, Some(CameraAndMicrophone::default()));
+    assert_eq!(
+        report.not_covered.iter().map(|spot| spot.what.as_str()).collect::<Vec<_>>(),
+        ["Where each app's sound input comes from", "Cameras"]
+    );
 }
 
 #[test]

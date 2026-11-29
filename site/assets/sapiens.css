@@ -1765,6 +1765,19 @@ output.link-line {
   font-weight: 600;
 }
 
+.rows .name .note {
+  display: block;
+  font-weight: 400;
+}
+
+.device-group {
+  margin-top: 1.5rem;
+}
+
+.device-group > h3 {
+  margin-bottom: 0.5rem;
+}
+
 .rows .measure {
   font-size: 0.875rem;
   color: var(--stone-dark);

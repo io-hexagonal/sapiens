@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { nameAsShown } from "./listed-ai-tools.js";
 import { clockTime, dayInWords, endOfSession, sessionTimeInWords, timeZoneName } from "./local-time.js";
 import { policyInWords } from "./policy.js";
-import { FINDING_LEVELS_LEAST_SERIOUS_FIRST } from "./report.js";
+import { FINDING_LEVELS_LEAST_SERIOUS_FIRST, cameraAndMicrophoneOf } from "./report.js";
 
 const SECONDS_IN_A_MINUTE = 60;
 const SECONDS_IN_AN_HOUR = 3600;
@@ -125,6 +126,16 @@ export function appsWithAFinding(report) {
 
 export function appsWithoutAFinding(report) {
   return report.apps.filter((app) => app.finding === null);
+}
+
+export function cameraAndMicrophoneGroups(report) {
+  const stated = cameraAndMicrophoneOf(report);
+  if (stated === null) {
+    return [];
+  }
+  const cameras = stated.cameras.length > 0 ? [{ of: "Cameras on this computer", lines: stated.cameras }] : [];
+  const microphones = stated.microphones.map(({ app, lines }) => ({ of: `Sound inputs of ${nameAsShown(app)}`, lines }));
+  return [...cameras, ...microphones];
 }
 
 export function partsOfTheOperatingSystemLeftOutInWords(report) {

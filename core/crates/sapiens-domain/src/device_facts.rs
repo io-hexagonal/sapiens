@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DeclaredDeviceKind {
+    BuiltIn,
+    External,
+    Phone,
+    Software,
+    Combined,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DeviceProvider {
+    pub identifier: String,
+    #[serde(default)]
+    pub maker: Option<String>,
+    pub is_part_of_the_operating_system: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MicrophoneDevice {
+    pub app: String,
+    pub declared_kind: DeclaredDeviceKind,
+    #[serde(default)]
+    pub provider: Option<DeviceProvider>,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub is_part_of_a_combined_device: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Camera {
+    pub declared_kind: DeclaredDeviceKind,
+    #[serde(default)]
+    pub provider: Option<DeviceProvider>,
+    #[serde(default)]
+    pub name: Option<String>,
+    pub is_in_use: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_microphone_device_states_its_app_and_the_kind_it_declares_and_nothing_else_unless_read() {
+        let device: MicrophoneDevice =
+            serde_json::from_str(r#"{"app": "Meeting", "declaredKind": "builtIn"}"#).unwrap();
+        assert_eq!(
+            device,
+            MicrophoneDevice {
+                app: "Meeting".into(),
+                declared_kind: DeclaredDeviceKind::BuiltIn,
+                provider: None,
+                name: None,
+                is_part_of_a_combined_device: false,
+            }
+        );
+        assert!(serde_json::from_str::<MicrophoneDevice>(r#"{"app": "Meeting"}"#).is_err());
+        assert!(serde_json::from_str::<MicrophoneDevice>(r#"{"declaredKind": "builtIn"}"#).is_err());
+    }
+
+    #[test]
+    fn a_camera_must_say_whether_it_is_in_use() {
+        let camera: Camera = serde_json::from_str(r#"{"declaredKind": "external", "isInUse": true}"#).unwrap();
+        assert!(camera.is_in_use && camera.provider.is_none() && camera.name.is_none());
+        let refusal = serde_json::from_str::<Camera>(r#"{"declaredKind": "external"}"#).unwrap_err();
+        assert!(refusal.to_string().contains("isInUse"), "{refusal}");
+    }
+
+    #[test]
+    fn a_provider_must_say_whether_it_is_a_part_of_the_operating_system() {
+        let provider: DeviceProvider =
+            serde_json::from_str(r#"{"identifier": "com.example.camera", "isPartOfTheOperatingSystem": false}"#)
+                .unwrap();
+        assert_eq!(provider.maker, None);
+        let refusal = serde_json::from_str::<DeviceProvider>(r#"{"identifier": "com.example.camera"}"#).unwrap_err();
+        assert!(refusal.to_string().contains("isPartOfTheOperatingSystem"), "{refusal}");
+    }
+
+    #[test]
+    fn every_declared_kind_is_written_in_the_words_of_the_wire_and_no_other_is_read() {
+        let kinds: Vec<DeclaredDeviceKind> =
+            serde_json::from_str(r#"["builtIn", "external", "phone", "software", "combined", "unknown"]"#).unwrap();
+        assert_eq!(kinds.len(), 6);
+        assert!(serde_json::from_str::<DeclaredDeviceKind>(r#""virtual""#).is_err());
+        assert!(
+            serde_json::from_str::<Camera>(r#"{"declaredKind": "external", "isInUse": true, "frames": 3}"#).is_err()
+        );
+    }
+}

@@ -105,6 +105,16 @@
             "usageAtTheEndLabel": "In passive use"
           }
         ],
+        "cameraAndMicrophone": {
+          "cameras": [
+            {
+              "measure": null,
+              "note": "A call with the camera off reads the same.",
+              "seen": "No camera on this computer was in use at any time in the session"
+            }
+          ],
+          "microphones": []
+        },
         "invitation": {
           "company": "Northwind",
           "id": "q3J8m0Yw2bq1sVfXkT9cUA",
@@ -135,7 +145,7 @@
             "toSecond": 30
           }
         ],
-        "version": 1,
+        "version": 2,
         "writtenBy": {
           "build": "1",
           "version": "0.1"
@@ -274,19 +284,29 @@
             "usageAtTheEndLabel": "Idle"
           }
         ],
+        "cameraAndMicrophone": {
+          "cameras": [
+            {
+              "measure": null,
+              "note": "A call with the camera off reads the same.",
+              "seen": "No camera on this computer was in use at any time in the session"
+            }
+          ],
+          "microphones": []
+        },
         "invitation": {
-          "version": 1,
-          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "company": "Northwind",
-          "logo": null,
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "interviewer": "Dana Okafor",
           "interviewerEmail": "dana.okafor@northwind.example",
-          "title": "Senior engineer interview",
-          "startsAt": "2026-12-04T10:00:00Z",
+          "level": "standard",
+          "logo": null,
           "minutes": 45,
           "policy": "notAllowed",
-          "level": "standard",
-          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "title": "Senior engineer interview",
+          "version": 1
         },
         "notCovered": [],
         "partsOfTheOperatingSystemLeftOut": 0,
@@ -298,7 +318,7 @@
           "startedAt": "2026-12-04T10:00:00Z"
         },
         "timeline": [],
-        "version": 1,
+        "version": 2,
         "writtenBy": {
           "build": "1",
           "version": "0.1"
@@ -395,19 +415,29 @@
             "usageAtTheEndLabel": "Idle"
           }
         ],
+        "cameraAndMicrophone": {
+          "cameras": [
+            {
+              "measure": null,
+              "note": "A call with the camera off reads the same.",
+              "seen": "No camera on this computer was in use at any time in the session"
+            }
+          ],
+          "microphones": []
+        },
         "invitation": {
-          "version": 1,
-          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "company": "Northwind",
-          "logo": null,
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "interviewer": "Dana Okafor",
           "interviewerEmail": "dana.okafor@northwind.example",
-          "title": "Senior engineer interview",
-          "startsAt": "2026-12-04T10:00:00Z",
+          "level": "standard",
+          "logo": null,
           "minutes": 45,
           "policy": "notAllowed",
-          "level": "standard",
-          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "title": "Senior engineer interview",
+          "version": 1
         },
         "notCovered": [],
         "partsOfTheOperatingSystemLeftOut": 0,
@@ -419,7 +449,7 @@
           "startedAt": "2026-12-04T10:00:00Z"
         },
         "timeline": [],
-        "version": 1,
+        "version": 2,
         "writtenBy": {
           "build": "1",
           "version": "0.1"
@@ -494,19 +524,29 @@
             "usageAtTheEndLabel": "In active use"
           }
         ],
+        "cameraAndMicrophone": {
+          "cameras": [
+            {
+              "measure": null,
+              "note": "A call with the camera off reads the same.",
+              "seen": "No camera on this computer was in use at any time in the session"
+            }
+          ],
+          "microphones": []
+        },
         "invitation": {
-          "version": 1,
-          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "company": "Northwind",
-          "logo": null,
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "interviewer": "Dana Okafor",
           "interviewerEmail": "dana.okafor@northwind.example",
-          "title": "Senior engineer interview",
-          "startsAt": "2026-12-04T10:00:00Z",
+          "level": "standard",
+          "logo": null,
           "minutes": 45,
           "policy": "notAllowed",
-          "level": "standard",
-          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "title": "Senior engineer interview",
+          "version": 1
         },
         "notCovered": [],
         "partsOfTheOperatingSystemLeftOut": 0,
@@ -529,7 +569,7 @@
             "toSecond": 7206
           }
         ],
-        "version": 1,
+        "version": 2,
         "writtenBy": {
           "build": "1",
           "version": "0.1"
@@ -607,6 +647,16 @@
             "usageAtTheEndLabel": "In active use"
           }
         ],
+        "cameraAndMicrophone": {
+          "cameras": [
+            {
+              "measure": null,
+              "note": "A call with the camera off reads the same.",
+              "seen": "No camera on this computer was in use at any time in the session"
+            }
+          ],
+          "microphones": []
+        },
         "invitation": {
           "company": "Northwind",
           "id": "q3J8m0Yw2bq1sVfXkT9cUA",
@@ -647,7 +697,7 @@
             "toSecond": 75
           }
         ],
-        "version": 1,
+        "version": 2,
         "writtenBy": {
           "build": "1",
           "version": "0.1"
@@ -735,6 +785,16 @@
             "usageAtTheEndLabel": "Idle"
           }
         ],
+        "cameraAndMicrophone": {
+          "cameras": [
+            {
+              "measure": null,
+              "note": "A call with the camera off reads the same.",
+              "seen": "No camera on this computer was in use at any time in the session"
+            }
+          ],
+          "microphones": []
+        },
         "invitation": {
           "company": "Northwind",
           "id": "q3J8m0Yw2bq1sVfXkT9cUA",
@@ -765,7 +825,7 @@
             "toSecond": 20
           }
         ],
-        "version": 1,
+        "version": 2,
         "writtenBy": {
           "build": "1",
           "version": "0.1"
@@ -823,6 +883,10 @@
             "usageAtTheEndLabel": "Idle"
           }
         ],
+        "cameraAndMicrophone": {
+          "cameras": [],
+          "microphones": []
+        },
         "invitation": null,
         "notCovered": [
           {
@@ -843,7 +907,7 @@
           "startedAt": "2026-12-04T10:00:00Z"
         },
         "timeline": [],
-        "version": 1,
+        "version": 2,
         "writtenBy": {
           "build": "1",
           "version": "0.1"
@@ -943,19 +1007,29 @@
             "usageAtTheEndLabel": "Background activity"
           }
         ],
+        "cameraAndMicrophone": {
+          "cameras": [
+            {
+              "measure": null,
+              "note": "A call with the camera off reads the same.",
+              "seen": "No camera on this computer was in use at any time in the session"
+            }
+          ],
+          "microphones": []
+        },
         "invitation": {
-          "version": 1,
-          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "company": "Northwind",
-          "logo": null,
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "interviewer": "Dana Okafor",
           "interviewerEmail": "dana.okafor@northwind.example",
-          "title": "Senior engineer interview",
-          "startsAt": "2026-12-04T10:00:00Z",
+          "level": "full",
+          "logo": null,
           "minutes": 45,
           "policy": "notAllowed",
-          "level": "full",
-          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "title": "Senior engineer interview",
+          "version": 1
         },
         "notCovered": [],
         "partsOfTheOperatingSystemLeftOut": 3,
@@ -973,7 +1047,7 @@
             "toSecond": 140
           }
         ],
-        "version": 1,
+        "version": 2,
         "writtenBy": {
           "build": "1",
           "version": "0.1"

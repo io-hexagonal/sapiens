@@ -249,7 +249,7 @@ final class SessionEngineTests: XCTestCase {
         let opened = try SealedReportOpening.open(saved, with: .example)
         XCTAssertEqual(opened, concluded.reportAsTheCoreWroteIt)
         let text = try XCTUnwrap(String(data: opened, encoding: .utf8))
-        XCTAssertTrue(text.hasPrefix(#"{"version":1,"invitation":{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","#),
+        XCTAssertTrue(text.hasPrefix(#"{"version":2,"invitation":{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","#),
                       "the fields are in the order the core writes them, not sorted again: \(text)")
 
         engine.leaveReport()

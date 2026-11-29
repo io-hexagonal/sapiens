@@ -9,6 +9,7 @@ import { repositoryAddressOfPagesSite } from "./repository.js";
 import {
   appsWithAFinding,
   appsWithoutAFinding,
+  cameraAndMicrophoneGroups,
   coverageInWords,
   durationInWords,
   focusLanes,
@@ -63,6 +64,9 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
     ...report.notCovered.map(notCoveredRow),
     ...findings.map((app) => findingSection(app, report)),
   );
+  const deviceGroups = cameraAndMicrophoneGroups(report);
+  document.getElementById("camera-and-microphone-groups").replaceChildren(...deviceGroups.map(deviceGroup));
+  document.getElementById("camera-and-microphone").hidden = deviceGroups.length === 0;
   const leftOut = partsOfTheOperatingSystemLeftOutInWords(report);
   const leftOutNote = document.getElementById("parts-of-the-operating-system-left-out");
   document.getElementById("apps-with-nothing-found-rows").replaceChildren(...quietApps.map(appWithNothingFoundRow));
@@ -211,6 +215,19 @@ function serviceMark({ name, file, monogram }) {
   mark.src = new URL(file, import.meta.url).href;
   mark.title = name;
   return mark;
+}
+
+function deviceGroup({ of, lines }) {
+  const group = copyOfTemplate("device-group");
+  fillSlots(group, { of });
+  group.querySelector(".rows").replaceChildren(...lines.map(deviceLineRow));
+  return group;
+}
+
+function deviceLineRow(line) {
+  const row = copyOfTemplate("device-line");
+  fillSlots(row, { seen: line.seen, note: line.note ?? "", measure: line.measure ?? "" });
+  return row;
 }
 
 function appWithNothingFoundRow(app) {

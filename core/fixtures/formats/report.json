@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "interviewerEmail": "dana.okafor@northwind.example", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard", "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q" },
   "session": {
     "startedAt": "2026-12-04T10:02:11Z",
@@ -32,6 +32,20 @@
       }
     }
   ],
+  "cameraAndMicrophone": {
+    "cameras": [
+      { "seen": "A camera provided by a program was in use on this computer during the session: OBS (OBS Project). Which app read it is not known.", "measure": "31m 02s", "note": "Phone-as-webcam apps, camera makers' own software, presenter and background tools provide such a camera too; this does not show that the face was changed." },
+      { "seen": "The built-in camera was in use on this computer", "measure": "30m 58s", "note": null }
+    ],
+    "microphones": [
+      {
+        "app": "Meeting",
+        "lines": [
+          { "seen": "Had the built-in microphone as a sound input", "measure": "42m 40s", "note": null }
+        ]
+      }
+    ]
+  },
   "partsOfTheOperatingSystemLeftOut": 14,
   "timeline": [
     { "app": "Meeting", "fromSecond": 0, "toSecond": 131 },

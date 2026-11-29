@@ -1,0 +1,95 @@
+{
+  "name": "rehearsal-with-a-software-camera",
+  "description": "The candidate rehearses alone for a minute with a camera and a sound input that programs provide. A rehearsal is saved on the candidate's own computer as plain text, so its report carries no camera line and no microphone line, as it carries no finding: a rehearsal does not show what a session would state.",
+  "session": {
+    "begin": {
+      "invitation": null,
+      "startedAt": "2026-12-03T18:00:00Z",
+      "isRehearsal": true
+    }
+  },
+  "steps": [
+    {
+      "repeat": 60,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "microphoneDevices": [
+          {
+            "app": "Meeting",
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "audio.existential.BlackHole2ch",
+              "maker": "Existential Audio Inc.",
+              "isPartOfTheOperatingSystem": false
+            },
+            "name": "BlackHole 2ch"
+          }
+        ],
+        "cameras": [
+          {
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "com.obsproject.obs-studio.mac-camera-extension",
+              "maker": "OBS Project",
+              "isPartOfTheOperatingSystem": false
+            },
+            "name": "OBS Virtual Camera",
+            "isInUse": true
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "isRehearsal": true,
+      "notCovered": [],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [],
+        "microphones": []
+      }
+    }
+  }
+}

@@ -42,6 +42,7 @@ impl EvidenceJudge {
             apps,
             parts_of_the_operating_system_left_out: u32::try_from(left_out.len()).unwrap_or(u32::MAX),
             timeline: self.timeline.stretches().to_vec(),
+            devices: self.devices.over_the_session(self.seconds_observed, self.seconds_before_the_rules_restarted),
         })
     }
 

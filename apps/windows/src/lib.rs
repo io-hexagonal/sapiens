@@ -2,8 +2,8 @@
 #![forbid(unsafe_code)]
 
 use adapter_windows::{
-    WindowsAudioSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsInputSource, WindowsNetworkFeed,
-    WindowsProcessSource, WindowsWindowSource,
+    WindowsAudioSource, WindowsCameraSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsInputSource,
+    WindowsNetworkFeed, WindowsProcessSource, WindowsWindowSource,
 };
 use sapiens_application::{JudgeSession, Poller, Ports};
 
@@ -22,6 +22,7 @@ pub fn poller() -> Poller {
         windows: Box::new(WindowsWindowSource::new()),
         input: Box::new(WindowsInputSource::new()),
         audio: Box::new(WindowsAudioSource::new()),
+        cameras: Box::new(WindowsCameraSource::new()),
         focus: Box::new(WindowsFocusSource::new()),
         network: Box::new(WindowsNetworkFeed::new()),
         environment: Box::new(WindowsEnvironmentSource::new()),

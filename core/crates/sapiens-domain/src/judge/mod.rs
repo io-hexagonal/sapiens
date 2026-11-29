@@ -2,6 +2,7 @@
 mod ai;
 mod conclusion;
 mod coverage;
+mod devices;
 #[cfg(test)]
 mod examples;
 mod family;
@@ -25,6 +26,7 @@ use crate::snapshot::{Environment, SecondSnapshot};
 
 pub use coverage::not_covered_by_the_machine;
 use coverage::Coverage;
+use devices::DevicesSeen;
 
 use followed_app::FollowedApp;
 use forgotten::ForgottenApp;
@@ -42,6 +44,7 @@ pub struct EvidenceJudge {
     timeline: FocusTimeline,
     forgotten_apps: BTreeMap<String, ForgottenApp>,
     seconds_before_the_rules_restarted: Option<u64>,
+    devices: DevicesSeen,
 }
 
 impl EvidenceJudge {
@@ -64,6 +67,7 @@ impl EvidenceJudge {
 
     pub fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
         self.coverage.record(environment, snapshot.is_network_visible);
+        self.devices.record(snapshot, environment);
         self.timeline.record(focus::app_in_focus(snapshot), self.seconds_since_the_session_began());
         self.seconds_observed = self.seconds_observed.saturating_add(1);
         self.record(snapshot, environment);

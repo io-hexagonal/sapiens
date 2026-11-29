@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   appsWithAFinding,
   appsWithoutAFinding,
+  cameraAndMicrophoneGroups,
   coverageInWords,
   durationInWords,
   focusLanes,
@@ -21,8 +22,9 @@ import {
   useOverTheSessionInWords,
   writtenByInWords,
 } from "../assets/report-summary.js";
-import { sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession } from "./samples.js";
-import { sharedWordingFixture } from "./shared-fixtures.js";
+import { readFileSync } from "node:fs";
+import { NO_CAMERA_OR_MICROPHONE_LINE, sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession } from "./samples.js";
+import { sharedFormatFixture, sharedWordingFixture } from "./shared-fixtures.js";
 
 const IN_LONDON = { locale: "en-GB", timeZone: "Europe/London" };
 
@@ -256,5 +258,60 @@ test("nothing said of the seal or the writer uses a word that reads as proof", (
     .concat(writtenByInWords(sampleReport()));
   for (const sentence of everythingSaid) {
     assert.doesNotMatch(sentence, /verified|proof|proves|genuine|authentic|trusted|suspicious|cheat/i);
+  }
+});
+
+test("the camera and microphone part is shown as the cameras of the computer, then the sound inputs of each app, in the report's own lines", () => {
+  const report = sampleReport();
+  const groups = cameraAndMicrophoneGroups(report);
+  assert.deepEqual(
+    groups.map((group) => group.of),
+    ["Cameras on this computer", "Sound inputs of Meeting"],
+  );
+  assert.deepEqual(groups[0].lines, report.cameraAndMicrophone.cameras);
+  assert.deepEqual(groups[1].lines, report.cameraAndMicrophone.microphones[0].lines);
+  assert.match(groups[0].lines[0].note, /this does not show that the face was changed/);
+});
+
+test("a report with no camera line has no group of cameras, and one that states nothing has no group at all", () => {
+  const { microphones } = sampleReport().cameraAndMicrophone;
+  const withoutCameras = sampleReport({ cameraAndMicrophone: { cameras: [], microphones } });
+  assert.deepEqual(
+    cameraAndMicrophoneGroups(withoutCameras).map((group) => group.of),
+    ["Sound inputs of Meeting"],
+  );
+  assert.deepEqual(cameraAndMicrophoneGroups(sampleReport({ cameraAndMicrophone: NO_CAMERA_OR_MICROPHONE_LINE })), []);
+});
+
+test("a report of version 1 has no camera and microphone group, and nothing is said in its place", () => {
+  assert.deepEqual(cameraAndMicrophoneGroups(sharedFormatFixture("report-version-1.json")), []);
+});
+
+test("an app's sound inputs are headed by the name the app is shown under", () => {
+  const line = { seen: "Had the built-in microphone as a sound input", measure: "40s", note: null };
+  const report = sampleReport({ cameraAndMicrophone: { cameras: [], microphones: [{ app: "claude", lines: [line] }] } });
+  assert.deepEqual(cameraAndMicrophoneGroups(report), [{ of: "Sound inputs of Claude", lines: [line] }]);
+});
+
+test("the report page shows the camera and microphone part after the findings and says it holds facts and not findings", () => {
+  const page = readFileSync(new URL("../report/index.html", import.meta.url), "utf8");
+  const placeOf = (text) => {
+    const place = page.indexOf(text);
+    assert.notEqual(place, -1, text);
+    return place;
+  };
+  assert.ok(placeOf('id="observed"') < placeOf('id="camera-and-microphone"'));
+  assert.ok(placeOf('id="camera-and-microphone"') < placeOf('id="apps-with-nothing-found"'));
+  assert.ok(placeOf('id="camera-and-microphone" hidden') > 0, "hidden until a report states a device");
+  const section = page.slice(placeOf('id="camera-and-microphone"'), placeOf('id="apps-with-nothing-found"'));
+  assert.match(section, /<h2>Camera and microphone<\/h2>/);
+  assert.match(section, /These are facts and not findings\./);
+  assert.match(section, /No picture and no sound was read\./);
+  assert.match(section, /a second computer/);
+  for (const word of ["deepfake", "fake", "detected", "virtual camera", "suspicious"]) {
+    assert.ok(!section.toLowerCase().includes(word), word);
+  }
+  for (const template of ["device-group", "device-line"]) {
+    placeOf(`<template id="${template}">`);
   }
 });

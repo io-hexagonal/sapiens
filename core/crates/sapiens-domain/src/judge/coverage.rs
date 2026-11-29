@@ -14,6 +14,8 @@ enum Kind {
     Network,
     KeyboardFocus,
     WindowsHiddenFromCapture,
+    MicrophoneDevices,
+    Cameras,
     MoreDisplays,
     Mirroring,
     VirtualMachine,
@@ -42,6 +44,8 @@ impl Coverage {
             (Kind::Network, !is_network_visible),
             (Kind::KeyboardFocus, !environment.can_read_keyboard_focus),
             (Kind::WindowsHiddenFromCapture, !environment.can_read_whether_windows_hide_from_capture),
+            (Kind::MicrophoneDevices, !environment.can_read_microphone_devices),
+            (Kind::Cameras, !environment.can_read_cameras),
             (Kind::MoreDisplays, environment.display_count > 1),
             (Kind::Mirroring, environment.is_mirrored),
             (Kind::VirtualMachine, environment.is_virtual_machine),
@@ -87,6 +91,8 @@ impl Coverage {
             Kind::WindowsHiddenFromCapture => {
                 "Permission was not given, so whether a window hides from screen sharing cannot be read.".to_string()
             }
+            Kind::MicrophoneDevices => "Cannot be read, so an input provided by a program goes unseen.".to_string(),
+            Kind::Cameras => "Which cameras exist and whether one is in use cannot be read.".to_string(),
             Kind::MoreDisplays if is_one_more(displays) => "Connected. What it shows cannot be known.".to_string(),
             Kind::MoreDisplays => "Connected. What they show cannot be known.".to_string(),
             Kind::Mirroring => "The main display is being mirrored to another screen or device.".to_string(),
@@ -111,6 +117,12 @@ impl Coverage {
             Kind::WindowsHiddenFromCapture => format!(
                 "Permission was not given, so whether a window hid from screen sharing could not be read {how_long}."
             ),
+            Kind::MicrophoneDevices => {
+                format!("Could not be read {how_long}, so an input provided by a program in that time went unseen.")
+            }
+            Kind::Cameras => {
+                format!("Which cameras exist and whether one was in use could not be read {how_long}.")
+            }
             Kind::MoreDisplays if is_one_more(displays) => {
                 format!("Connected {how_long}. What it showed is not known.")
             }
@@ -172,6 +184,8 @@ fn name_of(kind: Kind, display_count: u32) -> String {
         Kind::Network => "Network connections".to_string(),
         Kind::KeyboardFocus => "Keyboard focus".to_string(),
         Kind::WindowsHiddenFromCapture => "Windows hidden from screen sharing".to_string(),
+        Kind::MicrophoneDevices => "Where each app's sound input comes from".to_string(),
+        Kind::Cameras => "Cameras".to_string(),
         Kind::MoreDisplays if is_one_more(display_count) => "A second display".to_string(),
         Kind::MoreDisplays => format!("{} more displays", display_count.saturating_sub(1)),
         Kind::Mirroring => "Display mirroring".to_string(),
@@ -254,6 +268,26 @@ mod tests {
     }
 
     #[test]
+    fn microphone_devices_and_cameras_that_cannot_be_read_are_blind_spots_said_live_and_with_how_long_they_lasted() {
+        let without_microphone_devices = Environment { can_read_microphone_devices: false, ..everything_in_view() };
+        let live = the_only(after(1, &without_microphone_devices, true).right_now());
+        assert_eq!(live.what, "Where each app's sound input comes from");
+        assert_eq!(live.detail, "Cannot be read, so an input provided by a program goes unseen.");
+        let without_cameras = Environment { can_read_cameras: false, ..everything_in_view() };
+        let live = the_only(after(1, &without_cameras, true).right_now());
+        assert_eq!(
+            (live.what.as_str(), live.detail.as_str()),
+            ("Cameras", "Which cameras exist and whether one is in use cannot be read.")
+        );
+        let mut coverage = after(90, &without_cameras, true);
+        coverage.record(&everything_in_view(), true);
+        assert_eq!(
+            the_only(coverage.over_the_session(91)).detail,
+            "Which cameras exist and whether one was in use could not be read for 1m 30s."
+        );
+    }
+
+    #[test]
     fn a_single_display_or_none_reported_is_not_a_blind_spot() {
         assert_eq!(after(1, &Environment { display_count: 0, ..everything_in_view() }, true).right_now(), []);
         assert_eq!(after(1, &Environment { display_count: 1, ..everything_in_view() }, true).right_now(), []);
@@ -307,6 +341,8 @@ mod tests {
         let everything_out_of_view = Environment {
             can_read_keyboard_focus: false,
             can_read_whether_windows_hide_from_capture: false,
+            can_read_microphone_devices: false,
+            can_read_cameras: false,
             display_count: 2,
             is_mirrored: true,
             is_virtual_machine: true,
@@ -325,6 +361,9 @@ mod tests {
                  in that time went unseen.",
                 "Windows hidden from screen sharing: Permission was not given, so whether a window hid from screen \
                  sharing could not be read throughout.",
+                "Where each app's sound input comes from: Could not be read throughout, so an input provided by a \
+                 program in that time went unseen.",
+                "Cameras: Which cameras exist and whether one was in use could not be read throughout.",
                 "A second display: Connected throughout. What it showed is not known.",
                 "Display mirroring: The main display was mirrored to another screen or device throughout.",
                 "A virtual machine: Sapiens ran inside one throughout, so programs on the host computer were out of \
@@ -334,10 +373,13 @@ mod tests {
     }
 
     #[test]
-    fn the_machine_leaves_uncovered_its_displays_mirroring_and_a_virtual_machine_in_their_live_words() {
+    fn the_machine_leaves_uncovered_devices_it_cannot_read_its_displays_mirroring_and_a_virtual_machine_in_their_live_words(
+    ) {
         let everything_out_of_view = Environment {
             can_read_keyboard_focus: false,
             can_read_whether_windows_hide_from_capture: false,
+            can_read_microphone_devices: false,
+            can_read_cameras: false,
             display_count: 3,
             is_mirrored: true,
             is_virtual_machine: true,
@@ -349,6 +391,9 @@ mod tests {
         assert_eq!(
             spots,
             [
+                "Where each app's sound input comes from: Cannot be read, so an input provided by a program goes \
+                 unseen.",
+                "Cameras: Which cameras exist and whether one is in use cannot be read.",
                 "2 more displays: Connected. What they show cannot be known.",
                 "Display mirroring: The main display is being mirrored to another screen or device.",
                 "A virtual machine: Sapiens is running inside one, so programs on the host computer are out of view.",

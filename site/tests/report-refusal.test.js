@@ -9,7 +9,7 @@ import { sharedFormatFixture } from "./shared-fixtures.js";
 const EVERY_REFUSAL_OF_A_PLAIN_REPORT = [
   REFUSAL_OF_A_FILE_NOT_OPENED,
   readReport("not a report").refusal,
-  readReport(JSON.stringify(sampleReport({ version: 2 }))).refusal,
+  readReport(JSON.stringify(sampleReport({ version: 3 }))).refusal,
   readReport(JSON.stringify(sampleReport({ score: 80 }))).refusal,
 ];
 

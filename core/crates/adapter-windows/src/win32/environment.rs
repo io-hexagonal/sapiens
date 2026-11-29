@@ -21,6 +21,8 @@ pub(crate) fn facts() -> Environment {
     Environment {
         can_read_keyboard_focus: true,
         can_read_whether_windows_hide_from_capture: super::windows::can_read_whether_a_window_hides_from_capture(),
+        can_read_microphone_devices: false,
+        can_read_cameras: false,
         display_count: u32::try_from(super::windows::system_metric(SM_CMONITORS)).unwrap_or(1).max(1),
         is_mirrored: shows_the_same_picture_on_two_displays(),
         is_virtual_machine: names_a_virtual_machine(

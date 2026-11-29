@@ -113,6 +113,8 @@ fn environment_with_nothing_out_of_view_unless_stated<'de, D: Deserializer<'de>>
     let coverage_facts = [
         "canReadKeyboardFocus",
         "canReadWhetherWindowsHideFromCapture",
+        "canReadMicrophoneDevices",
+        "canReadCameras",
         "displayCount",
         "isMirrored",
         "isVirtualMachine",

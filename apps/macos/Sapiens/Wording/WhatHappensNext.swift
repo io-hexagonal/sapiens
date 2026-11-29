@@ -11,7 +11,8 @@ struct WhatHappensNext {
 
     static let heading = "What happens next"
     static let whatIsObservedInBrief =
-        "Sapiens observes which apps are running and how they behave. It never reads your screen, or what you type or say."
+        "Sapiens observes which apps are running and how they behave, and which camera and microphone devices are in use and who provides them. "
+            + "It never reads your screen, pictures or sound, or what you type or say."
 
     private static let whatMacOSAsksAtEveryLevel =
         "macOS asks you to allow Accessibility and Screen & System Audio Recording for Sapiens."
