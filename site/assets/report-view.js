@@ -28,10 +28,12 @@ import { markOfService, servicesInWords } from "./service-marks.js";
 const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
 
 let hasAskedForAStar = false;
+let isListingOffered = false;
 
-for (const id of ["close-star", "not-now", "star-on-github"]) {
-  document.getElementById(id).addEventListener("click", () => document.getElementById("star").close());
+for (const control of document.querySelectorAll("[data-closes-the-asks]")) {
+  control.addEventListener("click", () => document.getElementById("asks").close());
 }
+document.getElementById("star-on-github").addEventListener("click", offerListingAfterAStarOrClose);
 
 export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneKept }) {
   const page = document.getElementById("report");
@@ -54,7 +56,7 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   document.getElementById("schedule-difference").hidden = difference === null;
   showImageOrHide(document.getElementById("company-logo"), report.invitation?.logo ?? null);
   document.getElementById("rehearsal-notice").hidden = !report.session.isRehearsal;
-  offerListing(report, isSealed);
+  offerListing(report);
   document.getElementById("observed").replaceChildren(
     ...scheduleRows(report),
     coverageRow(report),
@@ -81,26 +83,40 @@ function askForAStarOnceAFindingIsOpened(finding) {
     if (finding.open && !hasAskedForAStar) {
       hasAskedForAStar = true;
       document.getElementById("star-on-github").href = repository;
-      document.getElementById("star").showModal();
+      showInTheAsks("star");
+      document.getElementById("asks").showModal();
     }
   });
 }
 
-function showTheAsksThatAreOffered() {
-  const asks = document.getElementById("asks");
-  asks.hidden = Array.from(asks.children).every((ask) => ask.hidden);
+function offerListingAfterAStarOrClose() {
+  if (isListingOffered) {
+    showInTheAsks("listing-after-a-star");
+    document.getElementById("listing-heading").focus();
+  } else {
+    document.getElementById("asks").close();
+  }
 }
 
-function offerListing(report, isSealed) {
-  const listing = document.getElementById("listing");
-  listing.hidden = !isSealed || report.session.isRehearsal || report.invitation === null;
-  showTheAsksThatAreOffered();
-  if (listing.hidden) {
+function showInTheAsks(idOfTheAsk) {
+  for (const ask of document.querySelectorAll("#asks > section")) {
+    ask.hidden = ask.id !== idOfTheAsk;
+  }
+}
+
+function offerListing(report) {
+  isListingOffered = !report.session.isRehearsal && report.invitation !== null;
+  document.getElementById("listing").hidden = !isListingOffered;
+  if (!isListingOffered) {
     return;
   }
   const { company, interviewer } = report.invitation;
-  document.getElementById("listing-offer").textContent = listingOffer(company);
-  document.getElementById("ask-to-be-listed").href = listingRequestLink({ company, interviewer });
+  for (const words of document.querySelectorAll("[data-listing-offer]")) {
+    words.textContent = listingOffer(company);
+  }
+  for (const link of document.querySelectorAll("[data-asks-to-be-listed]")) {
+    link.href = listingRequestLink({ company, interviewer });
+  }
 }
 
 function scheduleRows(report) {

@@ -70,12 +70,6 @@
       <section class="glass" aria-labelledby="observed-heading">
         <h2 class="visually-hidden" id="observed-heading">What was observed</h2>
         <div class="glass-content" id="observed"></div>
-        <div class="asks" id="asks" hidden>
-          <aside class="ask" id="listing" aria-label="Being listed among the companies using Sapiens" hidden>
-            <p id="listing-offer"></p>
-            <a class="btn quiet" id="ask-to-be-listed" href="mailto:" aria-describedby="listing-offer">Ask to be listed</a>
-          </aside>
-        </div>
       </section>
 
       <section class="section" id="apps-with-nothing-found">
@@ -94,22 +88,44 @@
         <button class="btn light-quiet" id="read-another" type="button">Read another report</button>
         <span class="note" id="file-read"></span>
       </div>
+
+      <aside class="listing-offer" id="listing" aria-label="Being listed among the companies using Sapiens" hidden>
+        <p id="listing-offer" data-listing-offer></p>
+        <a class="btn light-quiet" href="mailto:" aria-describedby="listing-offer" data-asks-to-be-listed>Ask to be listed</a>
+      </aside>
     </article>
 
-    <dialog class="glass small" id="star" aria-labelledby="star-heading">
-      <header class="dialog-head">
-        <h2 id="star-heading" tabindex="-1" autofocus>Is Sapiens useful to you?</h2>
-        <button class="dialog-close" id="close-star" type="button" aria-label="Close">
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
-        </button>
-      </header>
-      <div class="glass-content">
-        <p class="sub" id="star-offer">Sapiens is free and open source. A star on GitHub helps other teams find it, and takes a moment.</p>
-        <div class="actions">
-          <a class="btn primary" id="star-on-github" target="_blank" rel="noopener" aria-describedby="star-offer">Star on GitHub</a>
-          <button class="btn quiet" id="not-now" type="button">Not now</button>
+    <dialog class="glass small" id="asks" aria-label="Two things Sapiens asks of you">
+      <section id="star" aria-labelledby="star-heading">
+        <header class="dialog-head">
+          <h2 id="star-heading" tabindex="-1" autofocus>Is Sapiens useful to you?</h2>
+          <button class="dialog-close" type="button" aria-label="Close" data-closes-the-asks>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
+          </button>
+        </header>
+        <div class="glass-content">
+          <p class="sub" id="star-offer">Sapiens is free and open source. A star on GitHub helps other teams find it, and takes a moment.</p>
+          <div class="actions">
+            <a class="btn primary" id="star-on-github" target="_blank" rel="noopener" aria-describedby="star-offer">Star on GitHub</a>
+            <button class="btn quiet" type="button" data-closes-the-asks>Not now</button>
+          </div>
         </div>
-      </div>
+      </section>
+      <section id="listing-after-a-star" aria-labelledby="listing-heading" hidden>
+        <header class="dialog-head">
+          <h2 id="listing-heading" tabindex="-1">Thank you</h2>
+          <button class="dialog-close" type="button" aria-label="Close" data-closes-the-asks>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
+          </button>
+        </header>
+        <div class="glass-content">
+          <p class="sub" id="listing-offer-after-a-star" data-listing-offer></p>
+          <div class="actions">
+            <a class="btn primary" href="mailto:" aria-describedby="listing-offer-after-a-star" data-asks-to-be-listed data-closes-the-asks>Ask to be listed</a>
+            <button class="btn quiet" type="button" data-closes-the-asks>Not now</button>
+          </div>
+        </div>
+      </section>
     </dialog>
   </main>
   <footer class="wrap reading footer">
