@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Invite a candidate. Sapiens</title>
 <meta name="description" content="Make a Sapiens invitation link in your browser. Nothing you type leaves it, and the key that opens the report stays in it.">
 <link rel="icon" href="../assets/mark.png">
@@ -24,7 +24,7 @@
   </header>
   <main class="wrap reading">
     <h1>Invite a candidate</h1>
-    <p class="lede">This makes a link to send with your calendar invite. Nothing you type here leaves your browser. The report comes back sealed, and the key that opens it is kept in this browser.</p>
+    <p class="lede">This makes a link to send with your calendar invite. Nothing you type here leaves your browser. The report comes back sealed, and the key that opens it is kept in this browser. You will be given that reading key to save as a backup.</p>
     <noscript>
       <p class="statement">This page makes the invitation in your browser, so it needs JavaScript to be switched on. Nothing is sent anywhere either way.</p>
     </noscript>
@@ -44,7 +44,7 @@
       <div class="field">
         <label for="email">Your email</label>
         <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-hint" required>
-        <p class="hint" id="email-hint">The candidate's app addresses the report to it. It travels inside the link, and the candidate sees it.</p>
+        <p class="hint" id="email-hint">The report is emailed to this address. The candidate sees it, and it travels inside the invitation link.</p>
       </div>
       <div class="field" id="logo-field">
         <label for="logo-file">Company logo, optional</label>
@@ -144,33 +144,38 @@
         </button>
       </header>
       <div class="glass-content">
-        <p class="sub">Send this link to the candidate. The invitation was made in this browser and is stored nowhere, so keep a copy of the link.</p>
-        <p class="link-line" id="join-link"></p>
-        <div class="actions">
-          <a class="btn primary" id="open-in-mail" href="mailto:">Open in Mail</a>
-          <button class="btn quiet" id="copy-link" type="button">Copy the link</button>
-          <a class="btn quiet" id="calendar-file" href="#made-invitation">Download a calendar file</a>
-          <span class="said" id="link-status" role="status"></span>
-        </div>
-        <div class="field">
-          <label for="reading-link">Your reading link</label>
-          <p class="hint" id="reading-link-hint"></p>
-          <output class="link-line" id="reading-link" aria-describedby="reading-link-hint"></output>
-          <div class="actions">
-            <button class="btn quiet" id="copy-reading-link" type="button">Copy the reading link</button>
-            <a class="btn quiet" id="reading-link-file" href="#made-invitation">Save it as a file</a>
-            <span class="said" id="reading-link-status" role="status"></span>
+        <section aria-labelledby="send-heading">
+          <h3 id="send-heading">Send to the candidate</h3>
+          <p class="sub">Send this link to the candidate. Nothing is stored on a server, so this is the only place the link is shown.</p>
+          <p class="link-line" id="join-link"></p>
+          <div class="field">
+            <label for="wording">Suggested wording</label>
+            <p class="hint" id="wording-hint">Change it until it sounds like you. The mail draft and the calendar file carry it as you leave it.</p>
+            <textarea id="wording" spellcheck="true" aria-describedby="wording-hint"></textarea>
           </div>
-        </div>
-        <div class="field">
-          <label for="wording">Suggested wording</label>
-          <p class="hint" id="wording-hint">Change it until it sounds like you. The mail draft and the calendar file carry it as you leave it.</p>
-          <textarea id="wording" spellcheck="true" aria-describedby="wording-hint"></textarea>
-        </div>
-        <div class="actions">
-          <button class="btn quiet" id="copy-wording" type="button">Copy the wording</button>
-          <span class="said" id="wording-status" role="status"></span>
-        </div>
+          <div class="actions">
+            <a class="btn primary" id="open-in-mail" href="mailto:">Open in Mail</a>
+            <button class="btn quiet" id="copy-link" type="button">Copy the link</button>
+            <button class="btn quiet" id="copy-wording" type="button">Copy the wording</button>
+            <a class="btn quiet" id="calendar-file" href="#made-invitation">Download a calendar file</a>
+            <span class="said" id="link-status" role="status"></span>
+            <span class="said" id="wording-status" role="status"></span>
+          </div>
+        </section>
+        <section class="kept-for-yourself" aria-labelledby="keep-heading">
+          <h3 id="keep-heading">Keep for yourself: save your reading key</h3>
+          <p class="sub" id="reading-key-hint"></p>
+          <div class="actions">
+            <a class="btn primary" id="reading-key-file" href="#made-invitation" aria-describedby="reading-key-hint">Save it as a file</a>
+            <button class="btn quiet" id="copy-reading-key" type="button">Copy the reading key</button>
+            <span class="said" id="reading-key-status" role="status"></span>
+          </div>
+          <p class="said" id="reading-key-saved" role="status"></p>
+          <details class="shown-on-request">
+            <summary>Show the reading key</summary>
+            <output class="link-line whole" id="reading-key"></output>
+          </details>
+        </section>
         <aside class="listing-offer" aria-label="Being listed among the companies using Sapiens">
           <p id="listing-offer"></p>
           <a class="btn quiet" id="ask-to-be-listed" href="mailto:" aria-describedby="listing-offer">Ask to be listed</a>

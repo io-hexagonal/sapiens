@@ -6,13 +6,13 @@ import { listItems } from "./dom.js";
 import { MOST_CHARACTERS_OF_AN_EMAIL_ADDRESS } from "./email-address.js";
 import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, joinLink } from "./invitation.js";
 import { invitationFromAnswers } from "./invitation-form.js";
-import { whereTheKeyIsKeptInWords } from "./kept-key-wording.js";
-import { keepKey } from "./kept-keys.js";
+import { whereTheKeyIsKeptInWords, whetherTheKeyIsSavedInWords } from "./kept-key-wording.js";
+import { KEEPING, keepKey } from "./kept-keys.js";
 import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { startLogoField } from "./logo-field.js";
 import { mailDraftLink } from "./mail-draft.js";
-import { keptKey, makeReadingKey, readingLink } from "./reading-key.js";
-import { addressHoldingReadingLinkFile, readingLinkFile, readingLinkFileName } from "./reading-link-file.js";
+import { keptKeyOfInvitation, makeReadingKey } from "./reading-key.js";
+import { addressHoldingReadingKeyFile, readingKeyFile, readingKeyFileName } from "./reading-key-file.js";
 import { startTimeField } from "./time-field.js";
 import { suggestedWording } from "./wording.js";
 
@@ -31,10 +31,11 @@ const listingOfferWords = document.getElementById("listing-offer");
 const askToBeListed = document.getElementById("ask-to-be-listed");
 const linkStatus = document.getElementById("link-status");
 const wordingStatus = document.getElementById("wording-status");
-const readingLinkLine = document.getElementById("reading-link");
-const readingLinkHint = document.getElementById("reading-link-hint");
-const readingLinkFileLink = document.getElementById("reading-link-file");
-const readingLinkStatus = document.getElementById("reading-link-status");
+const readingKeyLine = document.getElementById("reading-key");
+const readingKeyHint = document.getElementById("reading-key-hint");
+const readingKeyFileLink = document.getElementById("reading-key-file");
+const readingKeyStatus = document.getElementById("reading-key-status");
+const readingKeySaved = document.getElementById("reading-key-saved");
 
 let whatWasMade = null;
 
@@ -53,13 +54,20 @@ form.addEventListener("submit", async (event) => {
   if (invitation === null) {
     showProblems(problems);
   } else {
-    const keyKeptForItsReport = keptKey({ invitationId: invitation.id, ...madeKey });
-    showMadeInvitation(invitation, keyKeptForItsReport, keepKey(keyKeptForItsReport));
+    const keyKeptForItsReport = await keptKeyOfInvitation(invitation, madeKey.readingKey);
+    showMadeInvitation(invitation, keyKeptForItsReport, keepKey(keyKeptForItsReport) === KEEPING.kept);
   }
 });
 
 document.getElementById("copy-link").addEventListener("click", () => sayWhetherItWasCopied(copyLink(whatWasMade.link), linkStatus, "The link was copied."));
-document.getElementById("copy-reading-link").addEventListener("click", () => sayWhetherItWasCopied(copyText(readingLinkLine.textContent), readingLinkStatus, "The reading link was copied."));
+document.getElementById("copy-reading-key").addEventListener("click", async () => {
+  const copying = copyText(readingKeyLine.textContent);
+  sayWhetherItWasCopied(copying, readingKeyStatus, "The reading key was copied. Paste it somewhere only you can reach.");
+  if (await copying) {
+    sayWhetherTheKeyIsSaved(true);
+  }
+});
+readingKeyFileLink.addEventListener("click", () => sayWhetherTheKeyIsSaved(true));
 document.getElementById("copy-wording").addEventListener("click", () => sayWhetherItWasCopied(copyText(wordingBox.value), wordingStatus, "The wording was copied."));
 document.getElementById("close-made-invitation").addEventListener("click", () => madeInvitation.close());
 madeInvitation.addEventListener("close", () => makeInvitationButton.focus());
@@ -96,14 +104,14 @@ function showProblems(problems) {
 
 function showMadeInvitation(invitation, keyKeptForItsReport, isKeptInThisBrowser) {
   const link = joinLink(encodeInvitation(invitation), new URL("../join/", location.href).href);
-  whatWasMade = { invitation, link };
+  whatWasMade = { invitation, link, isKeptInThisBrowser };
   joinLinkLine.textContent = link;
-  const linkThatOpensItsReport = readingLink(keyKeptForItsReport, new URL("../report/", location.href).href);
-  readingLinkLine.textContent = linkThatOpensItsReport;
-  readingLinkHint.textContent = whereTheKeyIsKeptInWords(isKeptInThisBrowser);
-  readingLinkFileLink.href = addressHoldingReadingLinkFile(readingLinkFile({ invitation, readingLink: linkThatOpensItsReport }));
-  readingLinkFileLink.download = readingLinkFileName(invitation);
-  readingLinkStatus.textContent = "";
+  readingKeyLine.textContent = keyKeptForItsReport;
+  readingKeyHint.textContent = whereTheKeyIsKeptInWords(isKeptInThisBrowser);
+  readingKeyFileLink.href = addressHoldingReadingKeyFile(readingKeyFile({ invitation, keptKey: keyKeptForItsReport }));
+  readingKeyFileLink.download = readingKeyFileName(invitation);
+  readingKeyStatus.textContent = "";
+  sayWhetherTheKeyIsSaved(false);
   wordingBox.value = suggestedWording(invitation, link);
   offerTheWordingAsItStands();
   listingOfferWords.textContent = listingOffer(invitation.company);
@@ -120,6 +128,11 @@ function offerTheWordingAsItStands() {
   const file = calendarFile({ invitation, link, description: wordingBox.value, createdAt: new Date() });
   calendarFileLink.href = addressHoldingCalendarFile(file);
   calendarFileLink.download = calendarFileName(invitation);
+}
+
+function sayWhetherTheKeyIsSaved(isSaved) {
+  readingKeySaved.textContent = whetherTheKeyIsSavedInWords({ isSaved, isKeptInThisBrowser: whatWasMade.isKeptInThisBrowser });
+  readingKeySaved.classList.toggle("is-not-done", !isSaved);
 }
 
 async function sayWhetherItWasCopied(copying, status, whatToSayAfterwards) {

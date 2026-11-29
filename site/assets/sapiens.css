@@ -1238,6 +1238,44 @@ output.link-line {
   display: block;
 }
 
+.link-line.whole {
+  margin-top: 0.75rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.glass h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.125rem;
+}
+
+.kept-for-yourself {
+  margin-top: 0.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--glass-line);
+}
+
+.kept-for-yourself .actions {
+  margin-bottom: 0.75rem;
+}
+
+.kept-for-yourself .said {
+  margin: 0 0 1rem;
+}
+
+.said.is-not-done {
+  color: var(--on-glass);
+  font-weight: 600;
+}
+
+.shown-on-request summary {
+  color: var(--on-glass-2);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
 .glass .actions {
   margin: 0 0 1.5rem;
 }
@@ -1632,9 +1670,19 @@ output.link-line {
   outline-offset: 3px;
 }
 
-.reading-link-request,
-.statement + .drop {
+.reading-key-request,
+.statement + .drop,
+#refusal + .drop,
+.key-given + .drop {
   margin-top: 1.5rem;
+}
+
+.reading-key-request .note {
+  margin-top: 1rem;
+}
+
+.key-given .actions {
+  margin-top: 1rem;
 }
 
 .rehearsal-notice {
