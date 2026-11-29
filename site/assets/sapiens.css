@@ -429,6 +429,26 @@ button.link {
   margin-top: 1.75rem;
 }
 
+.platforms {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-left: 0.6rem;
+  opacity: 0.32;
+}
+
+.platforms img {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.platforms img:first-child {
+  position: relative;
+  top: -0.0625rem;
+  height: 1.25rem;
+}
+
 .actions .note {
   margin: 0;
 }
