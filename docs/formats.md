@@ -235,13 +235,15 @@ Any other version is refused.
 
 `cameraAndMicrophone` says which camera and microphone devices were in use on the computer while the session ran, whether a program provides them, and for how long. It is read from what each device declares about itself and from who provides it. No picture and no sound is read, and neither the camera nor the microphone is opened.
 
+A device is stated once it was in use for [the time the numbers give](how-it-works.md#the-numbers-in-one-place), and "long enough" below means that long.
+
 The lines are facts. A camera or a sound input provided by a program is what noise removal, a mixer, a presenter tool, a background tool and a phone used as a webcam all leave, so each line says beside it what else reads the same, and no line raises, changes or removes the finding of an app. The part's own `finding` weighs the lines together, on a ladder of its own, as an app's finding weighs that app's evidence. [Limitations](limitations.md#camera-and-microphone-devices) says what the part does not show.
 
 | Field | Meaning |
 |---|---|
-| `cameras` | One line for each kind of camera that was in use for 10 seconds or more, cameras a program provides first. One more line follows when the built-in camera and a camera a program provides were in use in the same seconds, which says that this fits both readings. When no camera was in use in any second, every second of the session could be read, and a camera was listed in at least one, it holds one line that says so. It is empty when cameras could not be read, and when none was ever listed: `notCovered` then has a line whose `what` is "Cameras". A camera whose use the host could not read is on no line, and `notCovered` has a line whose `what` is "Whether a software camera was on", or "Whether a camera was on" for any other camera. A camera in use whose provider or declared kind could not be read is on no line either, and `notCovered` has "A camera in use". |
-| `soundInputs` | One entry for each app that had a sound input stated, in the order of the apps' names. `app` is the app's name, as in `apps`; `lines` are the sound inputs it had for 10 seconds or more. An input whose kind could not be read is a line that says so, and `notCovered` has a line whose `what` is "A microphone of an app"; an app that used the microphone while the host listed no sound input for it has that line too. A device that was among the app's sound outputs too, beside another input, is not stated as a sound input: its line says that it was among the devices of both. When the host could not read sound inputs at all, no app has an entry, and `notCovered` says so. |
-| `programsByName` | One entry for each app that used the microphone for 10 seconds or more under the name of a program made to change a face or a voice, in the order of the apps' names, with one line that says so. It is a match by name and nothing else, so it is kept apart from `soundInputs`, and it is stated whether or not the host could read sound inputs. |
+| `cameras` | One line for each kind of camera that was in use long enough, cameras a program provides first. One more line follows when the built-in camera and a camera a program provides were in use in the same seconds, which says that this fits both readings. When no camera was in use in any second, every second of the session could be read, and a camera was listed in at least one, it holds one line that says so. It is empty when cameras could not be read, and when none was ever listed: `notCovered` then has one line whose `what` is "Cameras", which says that cameras could not be read when they could not be in some second, and otherwise that no camera was found. A camera whose use the host could not read is on no line, and `notCovered` has a line whose `what` is "Whether a software camera was on", or "Whether a camera was on" for any other camera. A camera in use whose provider or declared kind could not be read is on no line either, and `notCovered` has "A camera that was on". |
+| `soundInputs` | One entry for each app that had a sound input stated, in the order of the apps' names. `app` is the app's name, as in `apps`; `lines` are the sound inputs it had long enough. An input whose kind could not be read is a line that says so, and `notCovered` has a line whose `what` is "A microphone of an app"; an app that used the microphone while the host listed no sound input for it has that line too. A device that was among the app's sound outputs too, beside another input, is not stated as a sound input: its line says that it was among the devices of both. When the host could not read sound inputs at all, no app has an entry, and `notCovered` says so. |
+| `programsByName` | One entry for each app that used the microphone long enough under the name of a program made to change a face or a voice, in the order of the apps' names, with one line that says so. It is a match by name and nothing else, so it is kept apart from `soundInputs`, and it is stated whether or not the host could read sound inputs. |
 | `finding` | `null`, or the level the lines reach together, by [the ladder below](#the-level-of-the-camera-and-microphone-part). Version `2` does not have it. |
 | `finding.level` | `softwareDeviceUse`, `suspected` or `alteredCameraOrVoice`. |
 | `finding.label` | The level in words: "Software device in use", "Worth a closer look" or "Likely altered camera or voice". |
@@ -250,13 +252,13 @@ The lines are facts. A camera or a sound input provided by a program is what noi
 | `measure` | How long it lasted, or `null`. |
 | `note` | What else reads the same, or what the line does not show, in one sentence; `null` when the line needs none. A reader shows it directly under the line. |
 
-No device is named, because the name of a device can hold a person's name and no host reads it. A device a program provides is written as "a device provided by" the maker of what provides it, or by its identifier when no maker was read. A device no program provides is written by its kind alone.
+No device is named, because the name of a device can hold a person's name and no host reads it. A device a program provides is written as made by the maker of what provides it ("made by OBS Project"), or by its identifier when no maker was read; when what provides it could not be read, the line says that its maker could not be read. A device no program provides is written by its kind alone.
 
-The report of a rehearsal has every list empty and `finding` `null`, whatever was in use: a rehearsal is a file the candidate can read.
+The report of a rehearsal has every list empty and `finding` `null`, whatever was in use, and its `notCovered` leaves out the lines that come from these lists, such as "A camera that was on": a rehearsal is a file the candidate can read.
 
 #### The level of the camera and microphone part
 
-Only what the lines state counts, so a device counts from 10 seconds, as a line does.
+Only what the lines state counts, so a device counts once it is stated, as a line does.
 
 | Stated | `level` |
 |---|---|
