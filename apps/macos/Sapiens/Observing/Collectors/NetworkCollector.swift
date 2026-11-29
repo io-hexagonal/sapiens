@@ -1,24 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
-import Observation
 
-@Observable
 final class NetworkCollector: NSObject, Collector {
     private static let secondsBetweenConnectionAttempts: TimeInterval = 5
 
     private var isRegistered = false
-
-    @ObservationIgnored private let store: ActivityStore
-    @ObservationIgnored private var isCollecting = false
-    @ObservationIgnored private var connection: NSXPCConnection?
-    @ObservationIgnored private var retryTimer: Timer?
-    @ObservationIgnored private var positionInStoreByConnectionKey: [String: Int] = [:]
-    @ObservationIgnored private var burstByAppSinceLastDrain: [String: ConnectionBurst] = [:]
-
-    init(store: ActivityStore) {
-        self.store = store
-        super.init()
-    }
+    private var isCollecting = false
+    private var connection: NSXPCConnection?
+    private var retryTimer: Timer?
+    private var burstByAppSinceLastDrain: [String: ConnectionBurst] = [:]
 
     func start() {
         isCollecting = true
@@ -83,40 +73,9 @@ final class NetworkCollector: NSObject, Collector {
         connection?.invalidate()
     }
 
-    private func record(appID: String, appPath: String, host: String, port: String, direction: String, transport: String) {
-        let now = Date()
-        let name = appName(appID: appID, path: appPath)
-        addToTheBurst(of: name, host: host)
-        let key = [name, host, port, direction, transport].joined(separator: "|")
-        if let position = positionInStoreByConnectionKey[key], store.networkConnections.indices.contains(position),
-           store.networkConnections[position].appName == name, store.networkConnections[position].host == host {
-            countOneMoreConnection(at: position, seenAt: now)
-            return
-        }
-        let today = Calendar.current.startOfDay(for: now)
-        let positionOfTodaysRecordWhenTheIndexIsStale = store.networkConnections.firstIndex(where: {
-            $0.appName == name && $0.host == host && $0.port == port && $0.direction == direction
-                && $0.transport == transport && $0.firstSeen >= today
-        })
-        if let position = positionOfTodaysRecordWhenTheIndexIsStale {
-            countOneMoreConnection(at: position, seenAt: now)
-            positionInStoreByConnectionKey[key] = position
-            return
-        }
-        store.networkConnections.append(NetworkConnection(appID: appID, appName: name, host: host,
-                                                          port: port, direction: direction, transport: transport,
-                                                          count: 1, firstSeen: now, lastSeen: now))
-        positionInStoreByConnectionKey[key] = store.networkConnections.count - 1
-    }
-
     private func addToTheBurst(of app: String, host: String) {
         burstByAppSinceLastDrain[app, default: ConnectionBurst()].count += 1
         if !host.isEmpty { burstByAppSinceLastDrain[app]?.destinations.append(host) }
-    }
-
-    private func countOneMoreConnection(at position: Int, seenAt now: Date) {
-        store.networkConnections[position].count += 1
-        store.networkConnections[position].lastSeen = now
     }
 
     private func appName(appID: String, path: String) -> String {
@@ -130,7 +89,7 @@ extension NetworkCollector: NetworkExtensionClient {
             guard self.isCollecting else { return }
             let extensionSandboxCouldNotReadTheProgram = appPath.isEmpty && pid > 0
             let path = extensionSandboxCouldNotReadTheProgram ? AppIdentity.path(pid: pid) : appPath
-            self.record(appID: appID, appPath: path, host: host, port: port, direction: direction, transport: transport)
+            self.addToTheBurst(of: self.appName(appID: appID, path: path), host: host)
         }
     }
 }

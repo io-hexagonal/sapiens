@@ -11,6 +11,7 @@ final class AppObjects {
     let removal: Removal
 
     init() {
+        RecordFromEarlierVersions(folder: ApplicationFolder.url).delete()
         let session = CoreSession()
         let reports = ReportFiles(directory: ApplicationFolder.url)
         observation = MacObservation(session: session)

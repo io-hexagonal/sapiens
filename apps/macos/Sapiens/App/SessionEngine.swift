@@ -171,23 +171,6 @@ final class SessionEngine {
         }
     }
 
-    func beginOrEndSession() {
-        switch state {
-        case .rehearsing, .inSession: endSession()
-        case .invited:
-            agree()
-            beginSession()
-        case .gettingReady: beginSession()
-        case .noInvitation: beginRehearsal()
-        case .linkRefused:
-            dismissRefusedLink()
-            beginOrEndSession()
-        case .finished:
-            leaveReport()
-            beginOrEndSession()
-        }
-    }
-
     private func begin(at startedAt: Date, isRehearsal: Bool, by transition: (inout SessionState) throws -> Void) {
         var begun = state
         guard (try? transition(&begun)) != nil else { return }

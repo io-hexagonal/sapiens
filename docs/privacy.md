@@ -7,7 +7,7 @@ Sapiens observes a person's computer, so what it reads and what it leaves alone 
 1. **Nothing is observed until you start a session**, and observing stops when you end it or when the minutes of the invitation run out, whichever comes first. While a session runs, Sapiens's mark is in the menu bar, and the Sapiens window, from the Dock, shows the session.
 2. **Everything stays on your computer.** There is no server, no account and no upload. The rules run locally.
 3. **Counts and facts, never contents.** Sapiens reads that something happened, not what it was. It takes no screenshots and no recordings of the screen, and it reads no window titles, no web addresses, no text and no sound.
-4. **You can always see what is collected**: what Sapiens sees now, in its window and from the menu bar, and the report before you send it. The record of the session is deleted from *Settings*; the report files are ordinary files in a folder that *Settings* opens, and you delete them there.
+4. **You can always see what is collected**: what Sapiens sees now, in its window and from the menu bar, and the report before you send it. The report files are ordinary files in a folder that *File › Show Reports in Finder* opens, and you delete them there.
 
 ## What the evidence rules read
 
@@ -34,29 +34,17 @@ When you agree to an invitation in the app, the app keeps that invitation, and n
 
 The report holds what [Formats](formats.md#the-report) lists and nothing else: the invitation, when the session ran, what could not be seen, each app with its time in use and any finding with its evidence, and which app had focus when. It is not sent anywhere. You read it first, and you send it to the interviewer yourself. A later session with the same title on the same day replaces the earlier file.
 
-## What the macOS app also records
+## What the macOS app keeps
 
-Beside what the rules read, the macOS app keeps a record of the session, as described under [Features](features.md). Like the rules, it holds counts and facts and never contents. This table is all of that record; the report files above are kept beside it:
+The report files and the held invitation above are everything the macOS app writes. It keeps no record of its own beside them: no log of the apps you used, of your input, of sound or of connections.
 
-| Recorded | What it holds | What it never holds | Needs |
-|---|---|---|---|
-| Sessions | When each session started and ended | | Nothing |
-| Activity timeline | Which app was in use, by name, and when; when you were idle | Window titles, web addresses, anything a window shows | Nothing. With the Accessibility permission it also follows keyboard focus when that moves to a panel or overlay |
-| Input activity | Counts of key presses, clicks, pointer movements and scrolls per ten seconds | Which keys; any text; where the pointer was | Nothing |
-| Microphone, audio and camera use | Which app used the microphone or played audio, and when; when the camera was on | Any audio or video. The devices are never opened | Nothing |
-| Network connections | App, host, port, direction, transport (TCP or UDP), how many, first and last seen | Anything sent or received; the path of a URL | The network extension, which you install and approve |
-
-The host in this record is the name the app asked for, or the numeric address when it asked for none.
-
-This record is stored in `~/Library/Application Support/Sapiens/store.json` and nowhere else. It stays there until you delete it from *Settings*. Deleting it there does not delete the report files in `Reports/` and `Rehearsals/`: those stay until you delete them yourself, in the folder *Settings* opens.
-
-The activity timeline leaves out Sapiens' own window.
+Versions before this one kept such a record in `~/Library/Application Support/Sapiens/store.json`. The app deletes that file when it opens.
 
 The macOS app asks for one permission, Accessibility, and uses it for one thing: to know which app has keyboard focus. It does not ask for the Screen Recording permission and does not ask any browser for its pages.
 
 ## The network extension
 
-To see which app opened which connection, macOS requires a system extension, which you approve once in System Settings. Sapiens' extension is a content filter that **allows every connection and never looks inside one**: for each new connection it reports the program that opened it, the host, the port, the direction and the transport, and nothing else. It reports only to the Sapiens app, and only while a session is running. Once installed it stays in place between sessions, and a connection it sees while no session is running is dropped and stored nowhere.
+To see which app opened which connection, macOS requires a system extension, which you approve once in System Settings. Sapiens' extension is a content filter that **allows every connection and never looks inside one**: for each new connection it reports the program that opened it, the host, the port, the direction and the transport, and nothing else. It reports only to the Sapiens app, and only while a session is running. Once installed it stays in place between sessions, and a connection it sees while no session is running is dropped and stored nowhere. During a session, what it reports reaches the evidence rules and is kept nowhere else.
 
 ## Removing Sapiens
 
@@ -68,4 +56,4 @@ Sapiens notices windows that exclude themselves from screenshots and screen shar
 
 ## If you are asked to run Sapiens
 
-You are entitled to know what it does before you agree. In short: it observes which apps are running and how they behave for the length of the session, on your own computer, and shows the result to you first. It never captures your screen, and it never reads a window title, a web address, or anything you type or say. What the macOS app keeps is stored only on your computer and is listed on the *What's observed* screen. The report of the session is a file on your computer that you read before anyone else does.
+You are entitled to know what it does before you agree. In short: it observes which apps are running and how they behave for the length of the session, on your own computer, and shows the result to you first. It never captures your screen, and it never reads a window title, a web address, or anything you type or say. What the macOS app keeps is the report files and the invitation you agreed to, stored only on your computer. The report of the session is a file on your computer that you read before anyone else does.

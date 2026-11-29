@@ -5,7 +5,6 @@ import Observation
 @Observable
 final class WindowRequests {
     static let idOfTheSessionWindow = "sapiens"
-    static let idOfThePreviousWindow = "dashboard"
 
     private(set) var requestsToOpen = 0
 

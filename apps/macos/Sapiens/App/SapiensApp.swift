@@ -47,20 +47,6 @@ struct SapiensApp: App {
             }
         }
 
-        Window("Sapiens, previous window", id: WindowRequests.idOfThePreviousWindow) {
-            DashboardView()
-                .environment(objects.engine)
-                .environment(objects.observation.store)
-                .environment(objects.observation.settings)
-                .environment(objects.observation.permissions)
-                .environment(objects.observation.network)
-                .environment(objects.observation.activity)
-                .environment(objects.observation.evidence)
-        }
-        .defaultSize(width: 980, height: 660)
-        .defaultLaunchBehavior(.suppressed)
-        .restorationBehavior(.disabled)
-
         MenuBarExtra {
             SessionPanel(screen: screen, live: objects.observation.evidence.live)
                 .environment(objects.sessionEndQuestion)

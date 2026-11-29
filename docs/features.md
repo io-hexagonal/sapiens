@@ -1,10 +1,10 @@
 # Features
 
-What Sapiens does today. The macOS app is the only finished host; its interface is being redesigned, so this page describes what it does, not how it looks.
+What Sapiens does today. The macOS app is the only finished host.
 
 ## The session
 
-Nothing is read or recorded until the person at the computer **starts a session**, and everything stops when they end it, or when the minutes of the invitation run out. When it stops, the report of the session is saved as a file on their computer. A menu bar item is always visible and shows whether a session is running, so the person being observed can always tell.
+Nothing is read or recorded until the person at the computer **starts a session**, and everything stops when they end it, or when the minutes of the invitation run out. When it stops, the report of the session is saved as a file on their computer. While a session runs, Sapiens's mark is in the menu bar and the Sapiens window, from the Dock, shows the session, so the person being observed can always tell.
 
 ## App evidence
 
@@ -30,25 +30,29 @@ Apps with a finding are listed first, most serious first.
 
 Next to the evidence, Sapiens lists what it could not see, because "nothing found" means little when the view was blocked:
 
-- the network observer is not running, so connections are invisible;
+- connections cannot be seen, because the invitation is at the Standard level, where they are not observed, or because the network observer is not running;
 - permission to read keyboard focus is missing;
 - more than one display is connected;
 - the main display is being mirrored;
-- the system is running inside a virtual machine.
+- the system is running inside a virtual machine;
+- the evidence rules were restarted after an error, so what they saw before is not in the report.
 
-## The rest of the session record
+## The window
 
-Beside the evidence, the macOS app keeps a record of the session: which app was in use and when, counts of input, device use and network connections. It holds no screenshots, no screen recordings, no window titles and no web addresses. All of it is local, and all of it is visible to the person being observed on the **What's observed** screen.
+The macOS app is one window whose content follows the session, and a mark in the menu bar. It keeps no record beside the report: what it shows is what the rules see now, and then the report.
 
 | Screen | Shows |
 |---|---|
-| Live | What is being detected right now, and how. |
-| Overview | Time in session today, active and idle time, activity level, counts of key presses and clicks, time per app. |
-| Timeline | The sequence of apps in use, by name, with when each started and for how long. |
-| Audio & Camera | When each app used the microphone or played audio, and when the camera was on. |
-| Network | Which app connected to which host and port, in which direction, and how often. The network extension is set up while getting ready. |
-| What's observed | Every kind of data collected, and the permission it depends on. |
-| Settings | The idle threshold, where the record and the report files are stored, and deleting the record. Report files are deleted in that folder. |
+| No invitation | What to do first: open the invitation link. A rehearsal alone can be started from here. |
+| Invited | Who is asking and when, what Sapiens observes and what it never reads at the invitation's level, and the company's policy. The candidate agrees, or says they would rather not. |
+| Getting ready | What the session needs and what it will not cover: Accessibility, where the app is and the network observer at the Full level, and the conditions of the machine the rules will note, such as a second display. The session starts from here, and so does a rehearsal under the invitation. |
+| Link refused | Why a link could not be opened, and what to ask for. |
+| Rehearsal | What would be reported, from the computer as it is now. Nothing is sent. |
+| Session | What Sapiens sees now, who the session is for and when it ends. Ending it asks first. |
+| Report | The report as the interviewer will read it, the file it is saved in, and sending it. After a rehearsal, where each finding would fall against the policy. |
+| Remove | What removing Sapiens takes away, with a copy of the reports offered first. |
+
+The menu bar panel says the same in a few lines: who the session is for, when it ends, the findings and what is not covered. Its mark turns orange when something stops being covered after the session's first second.
 
 ## What Sapiens does not do
 

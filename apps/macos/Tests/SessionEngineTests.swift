@@ -365,20 +365,6 @@ final class SessionEngineTests: XCTestCase {
         guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
     }
 
-    func testTheOneButtonOfTheOldViewsBeginsWhatTheStateAllowsAndEndsWhatRuns() throws {
-        engine.beginOrEndSession()
-        XCTAssertEqual(engine.state, .rehearsing(nil, startedAt: Self.start))
-        engine.beginOrEndSession()
-        _ = try concludedSession()
-        try receive(.example())
-        engine.beginOrEndSession()
-        XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start))
-        engine.beginOrEndSession()
-        XCTAssertEqual(try concludedSession().report.session.endedBy, .candidate)
-        engine.beginOrEndSession()
-        XCTAssertEqual(engine.state, .rehearsing(nil, startedAt: Self.start), "the report was left and its invitation was used")
-    }
-
     func testAgreeingGetsReadyGoingBackShowsTheInvitationAgainAndDecliningLeavesIt() throws {
         try receive(.example())
         engine.agree()

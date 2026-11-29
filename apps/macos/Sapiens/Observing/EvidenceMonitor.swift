@@ -14,16 +14,16 @@ final class EvidenceMonitor: Collector {
                      notCoveredInTheFirstSecond: notCoveredInTheFirstSecond)
     }
 
-    @ObservationIgnored private let activity: ActivityCollector
+    @ObservationIgnored private let focus: FocusCollector
     @ObservationIgnored private let network: NetworkCollector
     @ObservationIgnored private let processes = ProcessSampler()
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastCounters = InputCounters.read()
 
-    init(session: CoreSession, activity: ActivityCollector, network: NetworkCollector) {
+    init(session: CoreSession, focus: FocusCollector, network: NetworkCollector) {
         self.session = session
-        self.activity = activity
+        self.focus = focus
         self.network = network
     }
 
@@ -72,7 +72,7 @@ final class EvidenceMonitor: Collector {
         let counters = InputCounters.read()
         snapshot.input = counters.since(lastCounters)
         lastCounters = counters
-        snapshot.focusedApp = activity.focusedPID.flatMap { processes.app(pid: $0) }
+        snapshot.focusedApp = focus.focusedPID.flatMap { processes.app(pid: $0) }
 
         let audio = AudioActivity.read()
         snapshot.playingApps = audio.playing

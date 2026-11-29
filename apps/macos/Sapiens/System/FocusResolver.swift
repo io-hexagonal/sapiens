@@ -2,22 +2,14 @@
 import AppKit
 
 final class FocusResolver {
-    enum Source: String {
-        case frontmost = "Frontmost app"
-        case click = "Mouse click on its window"
-        case keyboardFocus = "Keyboard focus"
-    }
-
-    struct Target {
-        let pid: pid_t
-        let name: String
+    private enum Source {
+        case frontmost, click, keyboardFocus
     }
 
     private struct Signal {
         var pid: pid_t
         var source: Source
         var windowID: CGWindowID?
-        var ownerName: String?
     }
 
     private static let secondsToWaitForAHungApp: Float = 0.25
@@ -26,8 +18,6 @@ final class FocusResolver {
     private var lastFrontmostPID: pid_t?
     private var lastKeyboardPID: pid_t?
     private var monitorOfClicksOutsideThisApp: Any?
-
-    private(set) var summary = "—"
 
     func start() {
         mostRecentSignal = nil
@@ -41,10 +31,9 @@ final class FocusResolver {
     func stop() {
         if let monitorOfClicksOutsideThisApp { NSEvent.removeMonitor(monitorOfClicksOutsideThisApp) }
         monitorOfClicksOutsideThisApp = nil
-        summary = "—"
     }
 
-    func resolve() -> Target? {
+    func resolve() -> pid_t? {
         let frontmost = NSWorkspace.shared.frontmostApplication
         noteIfFrontmostChanged(to: frontmost)
         let keyboardPID = Self.keyboardFocusPID()
@@ -62,21 +51,7 @@ final class FocusResolver {
             if !isStillTrue { mostRecentSignal = nil }
         }
 
-        guard let pid = mostRecentSignal?.pid ?? frontmost?.processIdentifier else {
-            summary = "No app identified"
-            return nil
-        }
-        let app = NSRunningApplication(processIdentifier: pid)
-        let source: Source = pid == frontmost?.processIdentifier ? .frontmost : (mostRecentSignal?.source ?? .frontmost)
-
-        let name = app?.localizedName ?? mostRecentSignal?.ownerName ?? "Process \(pid)"
-
-        if source == .frontmost {
-            summary = source.rawValue
-        } else {
-            summary = "\(source.rawValue) (macOS reports \(frontmost?.localizedName ?? "nothing") as frontmost)"
-        }
-        return Target(pid: pid, name: name)
+        return mostRecentSignal?.pid ?? frontmost?.processIdentifier
     }
 
     private func noteIfFrontmostChanged(to frontmost: NSRunningApplication?) {
@@ -101,7 +76,7 @@ final class FocusResolver {
             Self.topmostVisibleWindow(at: point, in: windows)
         }
         guard let hit, !hit.isMenuBarOrDock else { return }
-        mostRecentSignal = Signal(pid: hit.pid, source: .click, windowID: hit.id, ownerName: hit.ownerName)
+        mostRecentSignal = Signal(pid: hit.pid, source: .click, windowID: hit.id)
     }
 
     private static func topmostVisibleWindow(at point: CGPoint, in windowsFrontToBack: [WindowList.Window]) -> WindowList.Window? {

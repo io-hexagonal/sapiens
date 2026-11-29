@@ -92,6 +92,7 @@ targets:
       - Sapiens/Observing/Collectors/Collector.swift
       - Sapiens/Storage/ReportFiles.swift
       - Sapiens/Storage/HeldInvitation.swift
+      - Sapiens/Storage/RecordFromEarlierVersions.swift
       - Sapiens/Support/Timer+Repeating.swift
     preBuildScripts:
       - name: Build the Rust core
