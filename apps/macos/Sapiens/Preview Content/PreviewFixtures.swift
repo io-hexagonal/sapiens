@@ -62,10 +62,10 @@ enum PreviewFixtures {
 
     static let readiness = ReadinessFacts()
 
-    static let reports = ReportFiles(directory: FileManager.default.temporaryDirectory)
+    static let reports = ReportFiles(folder: FileManager.default.temporaryDirectory)
 
     static let removal = Removal(reports: reports,
-                                 applicationFolder: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens removed in a preview"),
+                                 applicationSupportFolder: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens removed in a preview"),
                                  networkObserver: { .on },
                                  mac: RemovalThatRemovesNothing())
 
@@ -74,7 +74,7 @@ enum PreviewFixtures {
                                          name: "Sapiens moved in a preview", reopen: { _ in false }, quit: {})
 
     static let engine = SessionEngine(session: CoreSession(writtenBy: PreviewFixtures.writerOfReports), observation: ObservationThatObservesNothing(), reports: reports,
-                                      heldInvitation: HeldInvitation(folder: reports.directory))
+                                      heldInvitation: HeldInvitation(folder: reports.folder))
 
     private static func decoded<Value: Decodable>(_ type: Value.Type, from path: String) -> Value {
         do {

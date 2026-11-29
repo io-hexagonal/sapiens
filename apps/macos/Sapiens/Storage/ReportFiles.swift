@@ -12,10 +12,10 @@ struct ReportFiles {
     private static let titleOfARehearsalWithNoInvitation = "Rehearsal"
     private static let lengthOfTheDateInATimestamp = "2026-12-04".count
 
-    let directory: URL
+    let folder: URL
 
     func folder(isRehearsal: Bool) -> URL {
-        directory.appendingPathComponent(isRehearsal ? Self.folderOfRehearsals : Self.folderOfSealedReports, isDirectory: true)
+        folder.appendingPathComponent(isRehearsal ? Self.folderOfRehearsals : Self.folderOfSealedReports, isDirectory: true)
     }
 
     func write(_ sealedReportOrRehearsal: Data, for report: SessionReport) throws -> URL {

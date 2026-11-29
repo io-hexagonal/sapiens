@@ -14,15 +14,15 @@ final class AppObjects {
     private static let nameOfTheApp = "Sapiens"
 
     init() {
-        RecordFromEarlierVersions(folder: ApplicationFolder.url).delete()
+        RecordFromEarlierVersions(folder: ApplicationSupportFolder.url).delete()
         let session = CoreSession(writtenBy: ThisBuild.writerOfReports)
-        let reports = ReportFiles(directory: ApplicationFolder.url)
+        let reports = ReportFiles(folder: ApplicationSupportFolder.url)
         observation = MacObservation(session: session)
         actions = AppActions(reports: reports)
         engine = SessionEngine(session: session, observation: observation, reports: reports,
-                               heldInvitation: HeldInvitation(folder: ApplicationFolder.url))
+                               heldInvitation: HeldInvitation(folder: ApplicationSupportFolder.url))
         sessionEndQuestion = SessionEndQuestion(engine: engine)
-        removal = Removal(reports: reports, applicationFolder: reports.directory,
+        removal = Removal(reports: reports, applicationSupportFolder: reports.folder,
                           networkObserver: { [readiness] in readiness.facts.networkObserver }, mac: RemovalFromThisMac())
         move = MoveToApplications(copy: ApplicationsFolderCopy(applicationsFolder: ApplicationsFolderCopy.applicationsFolderOfThisMac),
                                   app: Bundle.main.bundleURL, name: Self.nameOfTheApp, reopen: AppReopening.openOnceThisCopyHasQuit,

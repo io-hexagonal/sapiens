@@ -6,10 +6,10 @@ final class RemovalTests: XCTestCase {
         var failureOfTheNetworkObserver: String?
         var failureOfTheApp: String?
         private(set) var whatWasAsked: [String] = []
-        private let applicationFolder: URL
+        private let applicationSupportFolder: URL
 
-        init(applicationFolder: URL) {
-            self.applicationFolder = applicationFolder
+        init(applicationSupportFolder: URL) {
+            self.applicationSupportFolder = applicationSupportFolder
         }
 
         func removeTheNetworkObserver(then whenDone: @escaping (_ failure: String?) -> Void) {
@@ -18,7 +18,7 @@ final class RemovalTests: XCTestCase {
         }
 
         func moveTheAppToTheBin(then whenDone: @escaping (_ failure: String?) -> Void) {
-            let folderIsGone = !FileManager.default.fileExists(atPath: applicationFolder.path)
+            let folderIsGone = !FileManager.default.fileExists(atPath: applicationSupportFolder.path)
             whatWasAsked.append(folderIsGone ? "app, after the folder" : "app, before the folder")
             whenDone(failureOfTheApp)
         }
@@ -29,7 +29,7 @@ final class RemovalTests: XCTestCase {
     }
 
     private var directory: URL!
-    private var applicationFolder: URL!
+    private var applicationSupportFolder: URL!
     private var reports: ReportFiles!
     private var networkObserver = NetworkObserverState.on
     private var mac: MacThatRecordsWhatIsRemoved!
@@ -37,10 +37,10 @@ final class RemovalTests: XCTestCase {
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        applicationFolder = directory.appendingPathComponent("Sapiens", isDirectory: true)
-        reports = ReportFiles(directory: applicationFolder)
-        mac = MacThatRecordsWhatIsRemoved(applicationFolder: applicationFolder)
-        removal = Removal(reports: reports, applicationFolder: applicationFolder, networkObserver: { [unowned self] in networkObserver },
+        applicationSupportFolder = directory.appendingPathComponent("Sapiens", isDirectory: true)
+        reports = ReportFiles(folder: applicationSupportFolder)
+        mac = MacThatRecordsWhatIsRemoved(applicationSupportFolder: applicationSupportFolder)
+        removal = Removal(reports: reports, applicationSupportFolder: applicationSupportFolder, networkObserver: { [unowned self] in networkObserver },
                           mac: mac)
     }
 
@@ -68,7 +68,7 @@ final class RemovalTests: XCTestCase {
         XCTAssertEqual(removal.progress.copy, .kept)
 
         removal.removeEverything()
-        XCTAssertFalse(FileManager.default.fileExists(atPath: applicationFolder.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: applicationSupportFolder.path))
         XCTAssertEqual(try Data(contentsOf: copy.appendingPathComponent("Reports/\(report.lastPathComponent)")), Data("report".utf8))
     }
 

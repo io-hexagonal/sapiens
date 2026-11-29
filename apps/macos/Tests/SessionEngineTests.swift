@@ -49,7 +49,7 @@ final class SessionEngineTests: XCTestCase {
         session = CoreSession(writtenBy: .example)
         observation = ObservationThatAnswersEveryOriginAsInstalled(session: session)
         return SessionEngine(session: session, observation: observation,
-                             reports: ReportFiles(directory: directory), heldInvitation: HeldInvitation(folder: directory),
+                             reports: ReportFiles(folder: directory), heldInvitation: HeldInvitation(folder: directory),
                              now: { [unowned self] in self.timeNow })
     }
 
