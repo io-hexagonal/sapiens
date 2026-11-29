@@ -70,6 +70,16 @@
       <section class="glass" aria-labelledby="observed-heading">
         <h2 class="visually-hidden" id="observed-heading">What was observed</h2>
         <div class="glass-content" id="observed"></div>
+        <div class="asks" id="asks" hidden>
+          <aside class="ask" id="star" aria-label="A star for Sapiens on GitHub" hidden>
+            <p id="star-offer">Did this help you read the session? Sapiens is free and open source, and a star on GitHub helps other teams find it.</p>
+            <a class="btn quiet" id="star-on-github" rel="noopener" aria-describedby="star-offer">Star on GitHub</a>
+          </aside>
+          <aside class="ask" id="listing" aria-label="Being listed among the companies using Sapiens" hidden>
+            <p id="listing-offer"></p>
+            <a class="btn quiet" id="ask-to-be-listed" href="mailto:" aria-describedby="listing-offer">Ask to be listed</a>
+          </aside>
+        </div>
       </section>
 
       <section class="section" id="apps-with-nothing-found">
@@ -88,11 +98,6 @@
         <button class="btn light-quiet" id="read-another" type="button">Read another report</button>
         <span class="note" id="file-read"></span>
       </div>
-
-      <aside class="listing-offer" id="listing" aria-label="Being listed among the companies using Sapiens" hidden>
-        <p id="listing-offer"></p>
-        <a class="btn light-quiet" id="ask-to-be-listed" href="mailto:" aria-describedby="listing-offer">Ask to be listed</a>
-      </aside>
     </article>
   </main>
   <footer class="wrap reading footer">
@@ -109,12 +114,12 @@
 </template>
 
 <template id="finding">
-  <section class="finding">
-    <div class="app-row">
+  <details class="finding">
+    <summary class="app-row">
       <span class="app-icon-place"></span>
       <h3 class="name"><span data-slot="name"></span><span class="use" data-slot="use"></span></h3>
       <span class="pill" data-slot="pill"></span>
-    </div>
+    </summary>
     <ul class="ledger"></ul>
     <div class="reading-help">
       <span class="who">Only you see this</span>
@@ -123,7 +128,7 @@
         <p class="ask" data-slot="question"></p>
       </div>
     </div>
-  </section>
+  </details>
 </template>
 
 <template id="evidence">

@@ -1325,24 +1325,40 @@ output.link-line {
   font-size: 0.875rem;
 }
 
-.listing-offer {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  margin-top: 4rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--hairline);
+.asks {
+  position: relative;
+  z-index: 1;
+  padding: 0 2rem 1.5rem;
 }
 
-.listing-offer[hidden] {
+.asks[hidden],
+.ask[hidden] {
   display: none;
 }
 
-.listing-offer p {
+.ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.1rem 0 0;
+  border-top: 1px solid var(--glass-line);
+}
+
+.ask + .ask {
+  margin-top: 1.1rem;
+}
+
+.ask p {
   margin: 0;
-  color: var(--stone-dark);
-  font-size: 0.9375rem;
-  line-height: 1.5;
+  max-width: 58ch;
+  color: var(--on-glass-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.ask .btn {
+  flex: none;
 }
 
 .pill {
@@ -1425,15 +1441,47 @@ output.link-line {
 }
 
 .finding {
-  padding: 1.6rem 0 0.4rem;
+  padding: 1.1rem 0;
   border-top: 1px solid var(--glass-line);
 }
 
 .finding .app-row {
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   gap: 14px;
   padding: 0;
   border-top: 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.finding .app-row::-webkit-details-marker {
+  display: none;
+}
+
+.finding .app-row::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0.25rem 0.2rem 0.1rem;
+  border-right: 1.5px solid var(--on-glass-2);
+  border-bottom: 1.5px solid var(--on-glass-2);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.finding[open] .app-row::after {
+  margin-bottom: -0.2rem;
+  transform: rotate(-135deg);
+}
+
+.finding .app-row:focus-visible {
+  outline: 2px solid var(--on-glass);
+  outline-offset: 6px;
+  border-radius: var(--r-button);
+}
+
+.finding .app-row h3 {
+  margin: 0;
 }
 
 .app-icon {
@@ -1589,7 +1637,7 @@ output.link-line {
 }
 
 .reading-help {
-  margin: 1.1rem 0 1rem;
+  margin: 1.1rem 0 0;
 }
 
 .reading-help .who {
@@ -1877,7 +1925,11 @@ output.link-line {
     padding: 1.25rem 1.25rem 1.5rem;
   }
 
-  .listing-offer {
+  .asks {
+    padding: 0 1.25rem 1.5rem;
+  }
+
+  .ask {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;

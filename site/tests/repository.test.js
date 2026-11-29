@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
-import { FOLDERS_OF_THIS_SITE, downloadAddressOfPagesSite } from "../assets/repository.js";
+import { FOLDERS_OF_THIS_SITE, downloadAddressOfPagesSite, repositoryAddressOfPagesSite } from "../assets/repository.js";
 
 const SITE = new URL("../", import.meta.url);
 const FOLDERS_THAT_ARE_NOT_PUBLISHED = ["tests"];
@@ -12,6 +12,11 @@ test("a project site on GitHub Pages leads to the app in the latest release of i
     downloadAddressOfPagesSite({ hostname: "example.github.io", pathname: "/sapiens/join/" }),
     "https://github.com/example/sapiens/releases/latest/download/Sapiens.zip",
   );
+});
+
+test("a project site on GitHub Pages names its own repository, and any other site names none", () => {
+  assert.equal(repositoryAddressOfPagesSite({ hostname: "example.github.io", pathname: "/sapiens/report/" }), "https://github.com/example/sapiens");
+  assert.equal(repositoryAddressOfPagesSite({ hostname: "localhost", pathname: "/report/" }), null);
 });
 
 test("a site whose repository cannot be told from its address gives no download address", () => {

@@ -5,6 +5,7 @@ import { listedAiProgram, nameAsShown } from "./listed-ai-programs.js";
 import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { monogramOf } from "./monogram.js";
 import { readingHelp } from "./reading-help.js";
+import { repositoryAddressOfPagesSite } from "./repository.js";
 import {
   appsWithAFinding,
   appsWithoutAFinding,
@@ -48,6 +49,7 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   showImageOrHide(document.getElementById("company-logo"), report.invitation?.logo ?? null);
   document.getElementById("rehearsal-notice").hidden = !report.session.isRehearsal;
   offerListing(report, isSealed);
+  holdBackTheAskForAStar();
   document.getElementById("observed").replaceChildren(
     ...scheduleRows(report),
     coverageRow(report),
@@ -65,9 +67,34 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   page.hidden = false;
 }
 
+function holdBackTheAskForAStar() {
+  document.getElementById("star").hidden = true;
+  showTheAsksThatAreOffered();
+}
+
+function askForAStarOnceAFindingIsOpened(finding) {
+  const repository = repositoryAddressOfPagesSite(location);
+  if (repository === null) {
+    return;
+  }
+  finding.addEventListener("toggle", () => {
+    if (finding.open) {
+      document.getElementById("star-on-github").href = repository;
+      document.getElementById("star").hidden = false;
+      showTheAsksThatAreOffered();
+    }
+  });
+}
+
+function showTheAsksThatAreOffered() {
+  const asks = document.getElementById("asks");
+  asks.hidden = Array.from(asks.children).every((ask) => ask.hidden);
+}
+
 function offerListing(report, isSealed) {
   const listing = document.getElementById("listing");
   listing.hidden = !isSealed || report.session.isRehearsal || report.invitation === null;
+  showTheAsksThatAreOffered();
   if (listing.hidden) {
     return;
   }
@@ -112,6 +139,7 @@ function findingSection(app, report) {
   section.querySelector(".pill").classList.add(PILL_STYLE_OF_LEVEL[app.finding.level]);
   section.querySelector(".app-icon-place").replaceWith(appIcon(app));
   section.querySelector(".ledger").replaceChildren(...app.finding.evidence.map(evidenceRow));
+  askForAStarOnceAFindingIsOpened(section);
   return section;
 }
 
