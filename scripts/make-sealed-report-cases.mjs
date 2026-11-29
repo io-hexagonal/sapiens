@@ -2,15 +2,18 @@
 import { createECDH } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { base64urlToBytes, bytesToBase64url } from "../site/assets/base64url.js";
+import { digestOfInvitation } from "../site/assets/reading-key.js";
 
 const FORMATS = new URL("../core/fixtures/formats/", import.meta.url);
 const CASES_FILE = "sealed-report-cases.json";
 const REPORT_FILE = "report.json";
 const NAME_OF_THIS_SCRIPT = "scripts/make-sealed-report-cases.mjs";
-const REPORT_PAGE_OF_THE_EXAMPLE = "https://sapiens.example/report/";
 
 const MARKER = new TextEncoder().encode("SAPIENS");
-const VERSION = 1;
+const VERSION = 2;
+const VERSION_OF_THE_SEAL_BEFORE_THIS_ONE = 1;
+const BUCKET_BYTE_COUNT = 16_384;
+const STATED_LENGTH_BYTE_COUNT = 4;
 const HEADER_BYTE_COUNT = 24;
 const POINT_BYTE_COUNT = 65;
 const CLEAR_BYTE_COUNT = HEADER_BYTE_COUNT + POINT_BYTE_COUNT;
@@ -22,7 +25,7 @@ const KEY_AGREEMENT_ON_P256 = { name: "ECDH", namedCurve: "P-256" };
 
 const FIRST_BYTE_OF_THE_READING_KEY = 0x01;
 const FIRST_BYTE_OF_ANOTHER_READING_KEY = 0x21;
-const FIRST_BYTES_OF_THE_EPHEMERAL_KEYS = [0x41, 0x61, 0x81, 0xa1, 0xc1];
+const FIRST_BYTES_OF_THE_EPHEMERAL_KEYS = [0x41, 0x61, 0x81, 0xa1, 0xc1, 0x31, 0x51, 0x71, 0x91, 0xb1, 0xd1, 0x11, 0x13];
 const ANOTHER_INVITATION = "AAECAwQFBgcICQoLDA0ODw";
 
 function joined(...parts) {
@@ -71,8 +74,25 @@ async function sealedPlaintext(plaintext, { invitationId, reportKey, ephemeral }
   return joined(clear, new Uint8Array(await crypto.subtle.encrypt(sealing, key, plaintext)));
 }
 
+function padded(packedReport, { statedLength = packedReport.length, byteCount = paddedByteCountOf(packedReport) } = {}) {
+  const whole = new Uint8Array(byteCount);
+  new DataView(whole.buffer).setUint32(0, statedLength);
+  whole.set(packedReport, STATED_LENGTH_BYTE_COUNT);
+  return whole;
+}
+
+function paddedByteCountOf(packedReport) {
+  return Math.ceil((STATED_LENGTH_BYTE_COUNT + packedReport.length) / BUCKET_BYTE_COUNT) * BUCKET_BYTE_COUNT;
+}
+
 async function sealed(report, under) {
-  return sealedPlaintext(await packed(report), under);
+  return sealedPlaintext(padded(await packed(report)), under);
+}
+
+function reportUnderInvitationWith(changes) {
+  const changed = JSON.parse(new TextDecoder().decode(report));
+  Object.assign(changed.invitation, changes);
+  return new TextEncoder().encode(JSON.stringify(changed));
 }
 
 function withByteChangedAt(index, bytes) {
@@ -82,11 +102,12 @@ function withByteChangedAt(index, bytes) {
 }
 
 function keptKey(invitationId, { scalar, point }) {
-  return `${invitationId}.${bytesToBase64url(scalar)}.${bytesToBase64url(point)}`;
+  return `${invitationId}.${bytesToBase64url(scalar)}.${bytesToBase64url(point)}.${digestOfTheInvitation}`;
 }
 
 const report = new Uint8Array(readFileSync(new URL(REPORT_FILE, FORMATS)));
 const invitation = JSON.parse(new TextDecoder().decode(report)).invitation;
+const digestOfTheInvitation = await digestOfInvitation(invitation);
 const reader = pairCountingFrom(FIRST_BYTE_OF_THE_READING_KEY);
 const anotherReader = pairCountingFrom(FIRST_BYTE_OF_ANOTHER_READING_KEY);
 const ephemerals = FIRST_BYTES_OF_THE_EPHEMERAL_KEYS.map(pairCountingFrom);
@@ -102,7 +123,18 @@ const withAnotherPoint = joined(asSpecified.slice(0, HEADER_BYTE_COUNT), ephemer
 const withNoPoint = joined(asSpecified.slice(0, HEADER_BYTE_COUNT + 1), new Uint8Array(POINT_BYTE_COUNT - 1), asSpecified.slice(CLEAR_BYTE_COUNT));
 const sealedUnderAnotherInvitation = await sealed(report, { invitationId: ANOTHER_INVITATION, reportKey: reader.point, ephemeral: ephemerals[1] });
 const sealedToAnotherKey = await sealed(report, { invitationId: invitation.id, reportKey: anotherReader.point, ephemeral: ephemerals[2] });
-const notPacked = await sealedPlaintext(report, { invitationId: invitation.id, reportKey: reader.point, ephemeral: ephemerals[3] });
+const toTheReader = (ephemeral) => ({ invitationId: invitation.id, reportKey: reader.point, ephemeral });
+const packedReport = await packed(report);
+const notPacked = await sealedPlaintext(padded(report), toTheReader(ephemerals[3]));
+const notPadded = await sealedPlaintext(packedReport, toTheReader(ephemerals[5]));
+const paddedWithAByteThatIsNotZero = await sealedPlaintext(withByteChangedAt(-1, padded(packedReport)), toTheReader(ephemerals[6]));
+const statingMoreThanWasSealed = await sealedPlaintext(padded(packedReport, { statedLength: BUCKET_BYTE_COUNT }), toTheReader(ephemerals[7]));
+const paddedByOneBucketMoreThanItNeeds = await sealedPlaintext(padded(packedReport, { byteCount: 2 * BUCKET_BYTE_COUNT }), toTheReader(ephemerals[8]));
+const underAnInvitationChangedIn = async (changes, ephemeral) => sealed(reportUnderInvitationWith(changes), toTheReader(ephemeral));
+const withAnotherPolicy = await underAnInvitationChangedIn({ policy: "allowed" }, ephemerals[9]);
+const withAnotherLevel = await underAnInvitationChangedIn({ level: "full" }, ephemerals[10]);
+const withFewerMinutes = await underAnInvitationChangedIn({ minutes: 5 }, ephemerals[11]);
+const withAnotherStart = await underAnInvitationChangedIn({ startsAt: "2026-12-03T10:00:00Z" }, ephemerals[12]);
 const notAReport = await sealed(new TextEncoder().encode("{}"), { invitationId: invitation.id, reportKey: reader.point, ephemeral: ephemerals[4] });
 
 function opened(name, bytes, keyHeld = held) {
@@ -125,8 +157,12 @@ const cases = [
   refused("the ephemeral key replaced with bytes that are no point", "changed", withNoPoint),
   refused("the ephemeral key no longer written as an uncompressed point", "changed", withByteChangedAt(HEADER_BYTE_COUNT, asSpecified)),
   refused("moved under another invitation's id, with a key held for that one", "changed", underAnotherId, keptKey(ANOTHER_INVITATION, reader)),
-  refused("sealed under another invitation's id than the report inside names", "otherInvitation", sealedUnderAnotherInvitation, keptKey(ANOTHER_INVITATION, reader)),
-  refused("sealed to another key than the report inside names", "otherInvitation", sealedToAnotherKey, keptKey(invitation.id, anotherReader)),
+  refused("sealed under another invitation's id than the report inside names", "invitationChanged", sealedUnderAnotherInvitation, keptKey(ANOTHER_INVITATION, reader)),
+  refused("sealed to another key than the report inside names", "invitationChanged", sealedToAnotherKey, keptKey(invitation.id, anotherReader)),
+  refused("sealed under the invitation with its policy changed to allow AI tools", "invitationChanged", withAnotherPolicy),
+  refused("sealed under the invitation with its level changed", "invitationChanged", withAnotherLevel),
+  refused("sealed under the invitation with its minutes changed", "invitationChanged", withFewerMinutes),
+  refused("sealed under the invitation with its start changed", "invitationChanged", withAnotherStart),
   refused("one byte added at the end", "changed", joined(asSpecified, Uint8Array.of(0))),
   refused("the last byte cut off", "changed", asSpecified.slice(0, -1)),
   refused("cut to the clear part and the tag, with no report between them", "changed", joined(asSpecified.slice(0, CLEAR_BYTE_COUNT), asSpecified.slice(-TAG_BYTE_COUNT))),
@@ -134,9 +170,14 @@ const cases = [
   refused("nothing at all", "notSealed", new Uint8Array(0)),
   refused("another marker", "notSealed", withByteChangedAt(0, asSpecified)),
   refused("the report as the core wrote it, not sealed", "notSealed", report),
-  refused("version 2", "unknownVersion", joined(asSpecified.slice(0, 7), Uint8Array.of(2), asSpecified.slice(8))),
+  refused("the version of the seal before this one", "unknownVersion", joined(asSpecified.slice(0, 7), Uint8Array.of(VERSION_OF_THE_SEAL_BEFORE_THIS_ONE), asSpecified.slice(8))),
+  refused("version 3", "unknownVersion", joined(asSpecified.slice(0, 7), Uint8Array.of(3), asSpecified.slice(8))),
   refused("version 0", "unknownVersion", joined(asSpecified.slice(0, 7), Uint8Array.of(0), asSpecified.slice(8))),
   refused("sealed without being packed first", "invalid", notPacked),
+  refused("sealed without being padded", "invalid", notPadded),
+  refused("padded with a byte that is not zero", "invalid", paddedWithAByteThatIsNotZero),
+  refused("stating a longer report than was sealed", "invalid", statingMoreThanWasSealed),
+  refused("padded by one bucket more than the report needs", "invalid", paddedByOneBucketMoreThanItNeeds),
   refused("sealed around something that is not a report", "invalid", notAReport),
 ];
 
@@ -145,7 +186,6 @@ const document = {
   report: REPORT_FILE,
   keptKey: held,
   sealed: bytesToBase64url(asSpecified),
-  link: `${REPORT_PAGE_OF_THE_EXAMPLE}#${bytesToBase64url(asSpecified)}`,
   cases,
 };
 

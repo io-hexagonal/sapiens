@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { base64urlToBytes, bytesToBase64url } from "./base64url.js";
-import { partsOfKeptKey } from "./reading-key.js";
+import { digestOfInvitation, partsOfKeptKey } from "./reading-key.js";
 import { readReport } from "./report.js";
 import { textOfUtf8 } from "./utf8.js";
 
 const MARKER = Array.from("SAPIENS", (letter) => letter.charCodeAt(0));
-const VERSION_OF_THE_SEAL = 1;
+const VERSION_OF_THE_SEAL = 2;
 const HEADER_BYTE_COUNT = MARKER.length + 1 + 16;
 const POINT_BYTE_COUNT = 65;
 const COORDINATE_BYTE_COUNT = 32;
 const CLEAR_BYTE_COUNT = HEADER_BYTE_COUNT + POINT_BYTE_COUNT;
 const TAG_BYTE_COUNT = 16;
+const BYTE_COUNT_OF_THE_STATED_LENGTH = 4;
+const BYTE_COUNT_OF_A_BUCKET = 16_384;
 const FEWEST_BYTES_OF_A_SEALED_REPORT = CLEAR_BYTE_COUNT + TAG_BYTE_COUNT;
 const KEY_BYTE_COUNT = 32;
 const NONCE_BYTE_COUNT = 12;
@@ -20,12 +22,13 @@ const KEY_AGREEMENT_ON_P256 = { name: "ECDH", namedCurve: "P-256" };
 const PACKING = "deflate-raw";
 
 const PROBLEM_WITH_WHAT_WAS_SEALED = {
+  notPadded: "What was sealed is not padded to a whole number of buckets with the length of the report stated in front.",
   notUnpacked: "What was sealed does not unpack to a report of a size this page reads.",
   unreadable: "What was sealed is not written as a report.",
   unknownVersion: "What was sealed is a report of a version this page does not know.",
 };
 
-export async function openSealedReport(sealed, keptKeyHeldFor) {
+export async function openSealedReport(sealed, keptKeysHeldFor) {
   if (sealed.length < FEWEST_BYTES_OF_A_SEALED_REPORT || !MARKER.every((byte, index) => sealed[index] === byte)) {
     return refused("notSealed");
   }
@@ -33,16 +36,21 @@ export async function openSealedReport(sealed, keptKeyHeldFor) {
     return refused("unknownVersion");
   }
   const invitationId = bytesToBase64url(sealed.subarray(MARKER.length + 1, HEADER_BYTE_COUNT));
-  const held = partsOfKeptKey(keptKeyHeldFor(invitationId));
-  if (held === null) {
+  const keysHeld = keptKeysHeldFor(invitationId).filter((keptKey) => partsOfKeptKey(keptKey) !== null);
+  if (keysHeld.length === 0) {
     return refused("noKey");
   }
-  if (held.invitationId !== invitationId) {
+  const keysOfThisInvitation = keysHeld.filter((keptKey) => partsOfKeptKey(keptKey).invitationId === invitationId);
+  if (keysOfThisInvitation.length === 0) {
     return refused("otherInvitation");
   }
-  const packed = await openedWith(held, sealed);
-  if (packed === null) {
+  const opening = await openedWithTheFirstKeyThatOpens(keysOfThisInvitation, sealed);
+  if (opening === null) {
     return refused("changed");
+  }
+  const packed = packedReportIn(opening.padded);
+  if (packed === null) {
+    return refused("invalid", [PROBLEM_WITH_WHAT_WAS_SEALED.notPadded]);
   }
   const reportText = textOfUtf8(await unpacked(packed));
   if (reportText === null) {
@@ -52,8 +60,38 @@ export async function openSealedReport(sealed, keptKeyHeldFor) {
   if (report === null) {
     return refused("invalid", refusal.reason === "invalid" ? refusal.problems : [PROBLEM_WITH_WHAT_WAS_SEALED[refusal.reason]]);
   }
-  const isOfTheInvitationItWasSealedUnder = report.invitation?.id === invitationId && report.invitation.reportKey === held.reportKey;
-  return isOfTheInvitationItWasSealedUnder ? { report, refusal: null } : refused("otherInvitation");
+  const isUnderTheInvitationAsItWasMade = await isTheInvitationTheKeyWasMadeWith(report.invitation, invitationId, partsOfKeptKey(opening.keptKey));
+  return isUnderTheInvitationAsItWasMade ? { report, refusal: null, keptKey: opening.keptKey } : refused("invitationChanged");
+}
+
+async function openedWithTheFirstKeyThatOpens(keptKeys, sealed) {
+  for (const keptKey of keptKeys) {
+    const padded = await openedWith(partsOfKeptKey(keptKey), sealed);
+    if (padded !== null) {
+      return { padded, keptKey };
+    }
+  }
+  return null;
+}
+
+function packedReportIn(padded) {
+  if (padded.length === 0 || padded.length % BYTE_COUNT_OF_A_BUCKET !== 0) {
+    return null;
+  }
+  const statedLength = new DataView(padded.buffer, padded.byteOffset, BYTE_COUNT_OF_THE_STATED_LENGTH).getUint32(0);
+  const endOfTheReport = BYTE_COUNT_OF_THE_STATED_LENGTH + statedLength;
+  const isPaddedWithZerosOnly = endOfTheReport <= padded.length && padded.subarray(endOfTheReport).every((byte) => byte === 0);
+  const fillsItsLastBucket = padded.length - endOfTheReport < BYTE_COUNT_OF_A_BUCKET;
+  return isPaddedWithZerosOnly && fillsItsLastBucket ? padded.subarray(BYTE_COUNT_OF_THE_STATED_LENGTH, endOfTheReport) : null;
+}
+
+async function isTheInvitationTheKeyWasMadeWith(invitation, invitationId, held) {
+  return (
+    invitation !== null &&
+    invitation.id === invitationId &&
+    invitation.reportKey === held.reportKey &&
+    (await digestOfInvitation(invitation)) === held.invitationDigest
+  );
 }
 
 async function openedWith({ readingKey, reportKey }, sealed) {
@@ -120,5 +158,5 @@ function joined(first, second) {
 }
 
 function refused(reason, problems = []) {
-  return { report: null, refusal: { reason, problems } };
+  return { report: null, refusal: { reason, problems }, keptKey: null };
 }

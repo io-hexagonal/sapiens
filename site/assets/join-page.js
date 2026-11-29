@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { declineAdvice, howTheReportTravels } from "./consent.js";
 import { fillSlots, fillWithEmphasis, listItems, show, showImageOrHide } from "./dom.js";
-import { appLink, decodeInvitation, payloadFromFragment } from "./invitation.js";
+import { appLink, decodeInvitationTheAppWouldTake, payloadFromFragment } from "./invitation.js";
 import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
 import { WHAT_IS_NEVER_READ, whatIsObserved } from "./observation.js";
@@ -9,7 +9,7 @@ import { policyWithEmphasis } from "./policy.js";
 import { downloadAddressOfPagesSite } from "./repository.js";
 
 const payload = payloadFromFragment(location.hash);
-const { invitation, refusal } = decodeInvitation(payload);
+const { invitation, refusal } = await decodeInvitationTheAppWouldTake(payload);
 
 if (invitation === null) {
   showRefusal(refusal);

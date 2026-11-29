@@ -10,26 +10,27 @@ import { sharedFormatFixture } from "./shared-fixtures.js";
 
 const TEXT_OF_THE_REPORT_AS_SPECIFIED = readFileSync(new URL("../../core/fixtures/formats/report.json", import.meta.url), "utf8");
 const { cases, keptKey, sealed } = sharedFormatFixture("sealed-report-cases.json");
-const UNREADABLE = { report: null, refusal: { reason: "unreadable", problems: [] }, isSealed: false };
+const UNREADABLE = { report: null, refusal: { reason: "unreadable", problems: [] }, isSealed: false, keptKey: null };
 
 function bytesOf(text) {
   return new TextEncoder().encode(text);
 }
 
 function holdingNoKey() {
-  return null;
+  return [];
 }
 
 test("a sealed report is opened with the key held for its invitation and said to be sealed", async () => {
-  const reading = await readReportBytes(base64urlToBytes(sealed), () => keptKey);
+  const reading = await readReportBytes(base64urlToBytes(sealed), () => [keptKey]);
   assert.equal(reading.isSealed, true);
   assert.equal(reading.refusal, null);
+  assert.equal(reading.keptKey, keptKey);
   assert.deepEqual(reading.report, readReport(TEXT_OF_THE_REPORT_AS_SPECIFIED).report);
 });
 
 test("a sealed report that does not open is refused as a sealed report, for the reason its case gives", async () => {
   for (const sealedCase of cases.filter((one) => !one.isOpened && one.refusal !== "notSealed")) {
-    const reading = await readReportBytes(base64urlToBytes(sealedCase.sealed), () => sealedCase.keptKey);
+    const reading = await readReportBytes(base64urlToBytes(sealedCase.sealed), () => (sealedCase.keptKey === null ? [] : [sealedCase.keptKey]));
     assert.equal(reading.report, null, sealedCase.case);
     assert.equal(reading.isSealed, true, sealedCase.case);
     assert.equal(reading.refusal.reason, sealedCase.refusal, sealedCase.case);
@@ -37,8 +38,8 @@ test("a sealed report that does not open is refused as a sealed report, for the 
 });
 
 test("a plain report is read as the same text, and said not to be sealed", async () => {
-  const reading = await readReportBytes(bytesOf(TEXT_OF_THE_REPORT_AS_SPECIFIED), () => keptKey);
-  assert.deepEqual(reading, { ...readReport(TEXT_OF_THE_REPORT_AS_SPECIFIED), isSealed: false });
+  const reading = await readReportBytes(bytesOf(TEXT_OF_THE_REPORT_AS_SPECIFIED), () => [keptKey]);
+  assert.deepEqual(reading, { ...readReport(TEXT_OF_THE_REPORT_AS_SPECIFIED), isSealed: false, keptKey: null });
   assert.notEqual(reading.report, null);
 });
 
@@ -59,7 +60,7 @@ test("names written outside ASCII come back unchanged", async () => {
 test("a plain document that breaks the format is refused with the same problems as the same text", async () => {
   for (const broken of [sampleReport({ version: 2 }), sampleReport({ timeline: "not a timeline" })]) {
     const text = JSON.stringify(broken);
-    assert.deepEqual(await readReportBytes(bytesOf(text), holdingNoKey), { ...readReport(text), isSealed: false });
+    assert.deepEqual(await readReportBytes(bytesOf(text), holdingNoKey), { ...readReport(text), isSealed: false, keptKey: null });
   }
 });
 
@@ -71,5 +72,5 @@ test("bytes that are neither sealed nor UTF-8, and no bytes at all, are refused 
 
 test("a sealed report cut shorter than one can be is refused as no report, and never shown", async () => {
   const cut = cases.find((one) => one.case === "cut one byte shorter than a sealed report can be");
-  assert.deepEqual(await readReportBytes(base64urlToBytes(cut.sealed), () => cut.keptKey), UNREADABLE);
+  assert.deepEqual(await readReportBytes(base64urlToBytes(cut.sealed), () => [cut.keptKey]), UNREADABLE);
 });

@@ -6,8 +6,10 @@ import {
   appLink,
   createInvitation,
   decodeInvitation,
+  decodeInvitationTheAppWouldTake,
   encodeInvitation,
   fieldsThatBreakTheFormat,
+  invitationAsItsLinkCarriesIt,
   joinLink,
   payloadFromFragment,
   problemsWithInvitation,
@@ -259,4 +261,31 @@ test("a name that is not well-formed text is refused", () => {
 test("the fields that break the format are named, so that a form can point at them", () => {
   assert.deepEqual(fieldsThatBreakTheFormat(sampleInvitation()), []);
   assert.deepEqual(fieldsThatBreakTheFormat(sampleInvitation({ company: "", minutes: 4 })), ["company", "minutes"]);
+});
+
+test("the join page takes the invitation as specified, which the app would take", async () => {
+  const { invitation, refusal } = await decodeInvitationTheAppWouldTake(encodeInvitation(sampleInvitation()));
+  assert.equal(refusal, null);
+  assert.deepEqual(invitation, sampleInvitation());
+});
+
+test("the join page refuses an invitation whose report key is no point on the curve, as the app does, though its format is right", async () => {
+  const offTheCurve = Buffer.from(Uint8Array.of(4, ...new Uint8Array(64).fill(1))).toString("base64url");
+  const payload = encodeInvitation(sampleInvitation({ reportKey: offTheCurve }));
+  assert.equal(decodeInvitation(payload).refusal, null);
+  const { invitation, refusal } = await decodeInvitationTheAppWouldTake(payload);
+  assert.equal(invitation, null);
+  assert.deepEqual(refusal, { reason: "invalid", problems: ["invitation.reportKey must be a point on the curve P-256."] });
+});
+
+test("the join page refuses what the format refuses for the same reason", async () => {
+  assert.equal((await decodeInvitationTheAppWouldTake("")).refusal.reason, "missing");
+  assert.equal((await decodeInvitationTheAppWouldTake(textToBase64url("not json"))).refusal.reason, "unreadable");
+});
+
+test("an invitation as its link carries it is its JSON with the fields in the order of the specification, whatever order they are held in", () => {
+  const invitation = sampleInvitation();
+  assert.equal(invitationAsItsLinkCarriesIt(invitation), JSON.stringify(invitation));
+  assert.equal(invitationAsItsLinkCarriesIt(Object.fromEntries(Object.entries(invitation).reverse())), JSON.stringify(invitation));
+  assert.equal(textToBase64url(invitationAsItsLinkCarriesIt(invitation)), encodeInvitation(invitation));
 });

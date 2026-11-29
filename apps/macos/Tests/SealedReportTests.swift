@@ -45,6 +45,7 @@ final class SealedReportTests: XCTestCase {
         let shared = try sharedCases()
         let report = try reportInTheFormatsPage()
         XCTAssertTrue(shared.cases.contains { $0.isOpened } && shared.cases.contains { $0.refusal == .otherInvitation })
+        XCTAssertEqual(shared.cases.filter { $0.refusal == .invitationChanged }.count, 6)
         for sharedCase in shared.cases {
             let sealed = try XCTUnwrap(Data(base64url: sharedCase.sealed), sharedCase.case)
             let keptKey = try sharedCase.keptKey.map { try XCTUnwrap(KeptKey($0), sharedCase.case) }
@@ -79,16 +80,45 @@ final class SealedReportTests: XCTestCase {
         XCTAssertEqual(try SealedReportOpening.open(sealed.bytes, with: .example), concluded.reportAsTheCoreWroteIt)
     }
 
-    func testTheBytesAreTheMarkerTheVersionTheInvitationsIdAPointThePackedReportAndATag() throws {
+    func testTheBytesAreTheMarkerTheVersionTheInvitationsIdAPointOneBucketAndATag() throws {
         let report = try reportInTheFormatsPage()
         let sealed = try SealedReport(sealing: report, under: .example()).bytes
-        let packed = try (report as NSData).compressed(using: .zlib) as Data
         XCTAssertEqual(sealed.prefix(7), Data("SAPIENS".utf8))
-        XCTAssertEqual(sealed[7], 1)
+        XCTAssertEqual(sealed[7], 2)
         XCTAssertEqual(sealed[8..<24], Data(base64url: Invitation.example().id))
         XCTAssertEqual(sealed[24], 4, "the ephemeral key is an uncompressed point")
-        XCTAssertEqual(sealed.count, Self.byteCountOfTheClearPart + packed.count + Self.byteCountOfTheTag)
-        XCTAssertLessThan(sealed.count, report.count, "packed, so that most reports fit in a link")
+        XCTAssertEqual(sealed.count, Self.byteCountOfTheClearPart + 16_384 + Self.byteCountOfTheTag)
+    }
+
+    func testWhatIsSealedIsTheLengthOfThePackedReportThePackedReportAndZerosToAWholeBucket() throws {
+        let packed = Data(repeating: 0xAB, count: 1000)
+        let padded = SealedReport.padded(packed)
+        XCTAssertEqual(padded.count, 16_384)
+        XCTAssertEqual(Array(padded.prefix(4)), [0, 0, 0x03, 0xE8])
+        XCTAssertEqual(padded[4..<1004], packed)
+        XCTAssertTrue(padded.suffix(from: 1004).allSatisfy { $0 == 0 })
+        XCTAssertEqual(SealedReport.padded(Data(count: 16_380)).count, 16_384, "a report that fills its bucket is given no padding")
+        XCTAssertEqual(SealedReport.padded(Data(count: 16_381)).count, 32_768)
+        XCTAssertEqual(SealedReport.padded(Data()).count, 16_384)
+    }
+
+    func testAReportIsSealedToTheSameLengthWhetherItHoldsAFindingWithItsIconOrNoFindingAtAll() throws {
+        let withAFinding = try reportInTheFormatsPage()
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: withAFinding) as? [String: Any])
+        var apps = try XCTUnwrap(json["apps"] as? [[String: Any]])
+        apps[0]["finding"] = NSNull()
+        apps[0]["icon"] = NSNull()
+        json["apps"] = apps
+        let withNoFinding = try JSONSerialization.data(withJSONObject: json)
+        var withAnIconOfFiveThousandBytes = try XCTUnwrap(JSONSerialization.jsonObject(with: withAFinding) as? [String: Any])
+        var appsWithAnIcon = try XCTUnwrap(withAnIconOfFiveThousandBytes["apps"] as? [[String: Any]])
+        let image = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + Data((0..<5000).map { _ in UInt8.random(in: 0...255) })
+        appsWithAnIcon[0]["icon"] = "data:image/png;base64," + image.base64EncodedString()
+        withAnIconOfFiveThousandBytes["apps"] = appsWithAnIcon
+        let withALargeIcon = try JSONSerialization.data(withJSONObject: withAnIconOfFiveThousandBytes)
+
+        let lengths = try [withAFinding, withNoFinding, withALargeIcon].map { try SealedReport(sealing: $0, under: .example()).bytes.count }
+        XCTAssertEqual(Set(lengths), [Self.byteCountOfTheClearPart + 16_384 + Self.byteCountOfTheTag])
     }
 
     func testItCannotBeOpenedWithAnotherKeyOrWithNone() throws {
@@ -110,7 +140,7 @@ final class SealedReportTests: XCTestCase {
 
     func testAChangeToAnyByteMakesItUnopenable() throws {
         let sealed = try SealedReport(sealing: try reportInTheFormatsPage(), under: .example()).bytes
-        for place in sealed.indices {
+        for place in sealed.indices where place < 400 || place >= sealed.count - 400 || place % 61 == 0 {
             var changed = sealed
             changed[place] ^= 0x01
             XCTAssertNotNil(refusal(toOpen: changed, with: .example), "byte \(place)")

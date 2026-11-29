@@ -16,7 +16,9 @@ struct SealedReport: Equatable {
     }
 
     static let marker = Data("SAPIENS".utf8)
-    static let version: UInt8 = 1
+    static let version: UInt8 = 2
+    static let byteCountOfABucket = 16_384
+    static let byteCountOfTheStatedLength = 4
     static let byteCountOfAnInvitationId = 16
     static let byteCountOfTheKey = 32
     static let byteCountOfTheNonce = 12
@@ -37,8 +39,15 @@ struct SealedReport: Equatable {
         let keyAndNonce = secret.hkdfDerivedSymmetricKey(using: SHA256.self, salt: ephemeralPoint + reportKey.bytes, sharedInfo: header,
                                                          outputByteCount: Self.byteCountOfTheKey + Self.byteCountOfTheNonce)
             .withUnsafeBytes { Data($0) }
-        let box = try AES.GCM.seal(packed, using: SymmetricKey(data: keyAndNonce.prefix(Self.byteCountOfTheKey)),
+        let box = try AES.GCM.seal(Self.padded(packed), using: SymmetricKey(data: keyAndNonce.prefix(Self.byteCountOfTheKey)),
                                    nonce: AES.GCM.Nonce(data: keyAndNonce.suffix(Self.byteCountOfTheNonce)), authenticating: clearPart)
         bytes = clearPart + box.ciphertext + box.tag
+    }
+
+    static func padded(_ packed: Data) -> Data {
+        let statedLength = withUnsafeBytes(of: UInt32(packed.count).bigEndian) { Data($0) }
+        let unpadded = statedLength + packed
+        let bucketCount = (unpadded.count + byteCountOfABucket - 1) / byteCountOfABucket
+        return unpadded + Data(count: bucketCount * byteCountOfABucket - unpadded.count)
     }
 }

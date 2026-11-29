@@ -8,7 +8,8 @@ let casesFile = "sealed-report-cases.json"
 let reportFile = "report.json"
 let sealedFile = "sealed-report-by-cryptokit.json"
 let marker = Data("SAPIENS".utf8)
-let version: UInt8 = 1
+let version: UInt8 = 2
+let bucketByteCount = 16_384
 let keyByteCount = 32
 let nonceByteCount = 12
 
@@ -33,8 +34,14 @@ func base64url(of bytes: Data) -> String {
         .replacingOccurrences(of: "=", with: "")
 }
 
+func padded(_ packed: Data) -> Data {
+    let unpadded = withUnsafeBytes(of: UInt32(packed.count).bigEndian) { Data($0) } + packed
+    let bucketCount = (unpadded.count + bucketByteCount - 1) / bucketByteCount
+    return unpadded + Data(count: bucketCount * bucketByteCount - unpadded.count)
+}
+
 func sealed(_ report: Data, underInvitation id: Data, to reportKey: Data) throws -> Data {
-    let packed = try (report as NSData).compressed(using: .zlib) as Data
+    let packed = padded(try (report as NSData).compressed(using: .zlib) as Data)
     let ephemeral = P256.KeyAgreement.PrivateKey()
     let point = ephemeral.publicKey.x963Representation
     let header = marker + [version] + id

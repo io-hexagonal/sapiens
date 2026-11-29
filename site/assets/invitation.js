@@ -4,7 +4,7 @@ import { emailAddress } from "./email-address.js";
 import { logoDataUrl } from "./logo.js";
 import { OBSERVATION_LEVELS } from "./observation.js";
 import { POLICIES } from "./policy.js";
-import { reportKey } from "./report-key.js";
+import { isAPointOnTheCurve, reportKey } from "./report-key.js";
 import { readStrictJson } from "./strict-json.js";
 import { exactly, isJsonObject, nullOr, objectWith, oneOf, textMatching, textOfLength, utcTimestamp, wholeNumberBetween } from "./shape.js";
 
@@ -69,6 +69,10 @@ export function utcTimestampToTheSecond(moment) {
   return moment.toISOString().replace(MILLISECONDS_OF_A_TIMESTAMP, "Z");
 }
 
+export function invitationAsItsLinkCarriesIt(invitation) {
+  return JSON.stringify(Object.fromEntries(Object.keys(checkOfEachField).map((field) => [field, invitation[field]])));
+}
+
 export function encodeInvitation(invitation) {
   return textToBase64url(JSON.stringify(invitation));
 }
@@ -86,6 +90,14 @@ export function decodeInvitation(payload) {
   }
   const problems = [...problemsWithHowItIsWritten, ...problemsWithInvitation(value)];
   return problems.length === 0 ? { invitation: value, refusal: null } : refused("invalid", problems);
+}
+
+export async function decodeInvitationTheAppWouldTake(payload) {
+  const decoded = decodeInvitation(payload);
+  if (decoded.invitation === null || (await isAPointOnTheCurve(decoded.invitation.reportKey))) {
+    return decoded;
+  }
+  return refused("invalid", ["invitation.reportKey must be a point on the curve P-256."]);
 }
 
 export function joinLink(payload, joinPageAddress) {
