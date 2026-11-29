@@ -53,7 +53,7 @@ Sapiens does not ask any browser for its pages.
 
 ## The network extension
 
-To see which app opened which connection, macOS requires a system extension, which you approve once in System Settings. Sapiens' extension is a content filter that **allows every connection and never looks inside one**: for each new connection it reports the program that opened it, the host, the port, the direction and the transport, and nothing else. It reports only to the Sapiens app, and only while a session is running. Once installed it stays in place between sessions, and a connection it sees while no session is running is dropped and stored nowhere. During a session, what it reports reaches the evidence rules and is kept nowhere else.
+To see which app opened which connection, macOS requires a system extension, which you allow once in System Settings, and then allow to filter network content when macOS asks. Without it, a session can still run, and the report says that network connections were not covered. Sapiens' extension is a content filter that **allows every connection and never looks inside one**: for each new connection it reports the program that opened it, the host, the port, the direction and the transport, and nothing else. It reports only to the Sapiens app, and only while a session is running. Once installed it stays in place between sessions, and a connection it sees while no session is running is dropped and stored nowhere. During a session, what it reports reaches the evidence rules and is kept nowhere else.
 
 ## Removing Sapiens
 

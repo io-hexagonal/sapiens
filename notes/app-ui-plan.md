@@ -135,25 +135,27 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
   |---|---|---|---|
   | Accessibility | always | done · "Granted" / to do · **"Grant"** → `readiness.askForAccessibility()` | "So Sapiens can tell which app has keyboard focus. It does not read what is in the app." Once asked, it adds: "In System Settings › Privacy & Security › Accessibility, turn on Sapiens." |
   | Screen & System Audio Recording | always | done · "Granted" / to do · **"Grant"** → `readiness.askForScreenRecording()`, which calls `CGRequestScreenCaptureAccess()` and opens the pane | "Only so macOS tells Sapiens truthfully which windows hide from screen sharing. Sapiens never captures the screen or reads what is on it." Once asked, it adds: "In System Settings › Privacy & Security › Screen & System Audio Recording, turn on Sapiens, then let macOS reopen it." Missing, it is not a blocker: the session notes "Windows hidden from screen sharing" as not covered |
-  | Where Sapiens is | Full, and outside /Applications or translocated | to do · **"Show in Finder"** | "macOS runs the network observer only for an app in the Applications folder. Move Sapiens there, then open it again." |
   | Network observer | Full only | see the table below | "So Sapiens can see which app contacts which service. It never looks inside a connection." |
   | Each condition of the machine the core would note (second display, more displays, mirroring, virtual machine) | when present | not covered · "Will be noted" | the core's `what` as the subject and its live `detail` as the reason *(core)*, for example "A second display" / "Connected. What it shows cannot be known." |
   | Not a virtual machine | when it is not one | done · "Fine" | "Checked automatically." |
 
   There is **no network row at Standard**: S2's list already says what that level covers, and the candidate can do nothing about it (D8). There is no "One display" row and no closing note.
 
-  | `NetworkObserverState` | Mark · state | Added to the reason |
-  |---|---|---|
-  | `.checking` | to do · "Checking" | — |
-  | `.notSetUp` | to do · **"Set up"** → `readiness.setUpNetworkObserver()` | "macOS will ask for your password." |
-  | `.awaitingApproval` | to do · **"Open System Settings"** → `readiness.openNetworkExtensionSettings()` | "In System Settings › General › Login Items & Extensions › Network Extensions, turn on Sapiens." |
-  | `.awaitingFilterConsent` | to do · "Allow it" | "macOS asks to let Sapiens filter network content. Choose Allow." |
-  | `.on` | done · "Ready" | "Rehearse to see it working." |
-  | `.switchedOff` | to do · **"Turn on again"** | "It was switched off in System Settings." |
-  | `.refused` | to do · **"Set up"** | "Filtering was not allowed, so connections will not be observed." |
-  | `.awaitingRestart` | to do · "Restart to finish" | "macOS finishes setting it up when the Mac restarts." |
-  | `.cannotBeSetUp(.notInApplications / .translocated)` | (the "Where Sapiens is" row stands for it) | — |
-  | `.cannotBeSetUp(.notPermittedOnThisMac / .unexpected)` | not covered · "Will be noted" | "It cannot be set up on this Mac, so which services apps contact will not be observed." Details shows the error code |
+  The network observer row lists three steps under its reason, from `Wording/NetworkObserverSteps`, each done, now (Ember arrow) or to come: "Move Sapiens to Applications", "Allow the extension in System Settings", "Allow filtering when macOS asks". Under them one line says what macOS is waiting for and the one thing to do; the row reserves the height of the longest. While macOS waits, a quiet "Check again" sits under it, beside the reading every second.
+
+  | `NetworkObserverState` | Mark · state | Step | The line |
+  |---|---|---|---|
+  | `.checking` | to do · "Checking" | — | — |
+  | `.cannotBeSetUp(.notInApplications / .inAReadOnlyPlace)` | to do · **"Move to Applications"** (then "Moving…", or **"Show in Finder"** after a failure) | 1 | "macOS runs the network observer only for an app in the Applications folder." From a disk image or a read-only copy it adds: "Sapiens is running from a disk image or a read-only copy. Once it is moved, use the copy in Applications from now on." The failures and the replacement sheet are in `MoveToApplicationsWording` |
+  | `.notSetUp` | to do · **"Set up"** | 2 | "macOS will ask you to allow it in System Settings, with your password." |
+  | `.awaitingApproval` | to do · **"Open System Settings"** · Check again | 2 | "macOS is waiting for you to allow it. In System Settings › General › Login Items & Extensions › Network Extensions, turn on Sapiens, then click Done. macOS asks for your password." |
+  | `.extensionSwitchedOff` | to do · **"Open System Settings"** · Check again | 2 | "It was switched off. In System Settings › General › Login Items & Extensions › Network Extensions, turn on Sapiens, then click Done." |
+  | `.awaitingRestart` | to do · "Restart to finish" | 2 | "macOS finishes setting it up when the Mac restarts." |
+  | `.awaitingFilterConsent` | to do · "Waiting for you" · Check again | 3 | "macOS is waiting for you to allow filtering. In its alert, “Sapiens” Would Like to Filter Network Content, click Allow." |
+  | `.refused` | to do · **"Ask again"** | 3 | "Filtering was not allowed, so connections will not be observed. Ask again, then click Allow." |
+  | `.filterSwitchedOff` | to do · **"Turn on again"** · Check again | 3 | "Filtering was switched off in System Settings. Turn it on again, then click Allow if macOS asks." |
+  | `.on` | done · "Ready" | all done | "Rehearse to see it working." |
+  | `.cannotBeSetUp(.notPermittedOnThisMac / .unexpected)` | not covered · "Will be noted" | no steps | "It cannot be set up on this Mac, so which services apps contact will not be observed." Details shows the error code, and for `.unexpected` also "Content filters of other apps, such as VPN and security apps, are listed in System Settings › Network." |
 
 - A single `small` line above the actions: "The session can run for 45 minutes. You can end it at any time." When the scheduled start is more than an hour away (before or after), it begins "Scheduled for Friday 4 December, 10:00."
 - Failure panels:
@@ -162,7 +164,8 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
   - Either panel has a text action "Dismiss" → `engine.dismissFailure()`.
 - Actions: text "Back" → `engine.backToInvitation()`; quiet "Rehearse alone" → `engine.beginRehearsal()`; primary **"Start session"** → `engine.beginSession()`.
   - **Start is always enabled**: interviews get moved, and the report records when the session ran.
-  - Pressed more than an hour before `startsAt`, it first asks in a sheet: "The interview is on Friday 4 December at 10:00. Start the session now? An invitation can be used once." The buttons are "Not now" (default and cancel) and "Start session".
+  - What it asks first is `Wording/SessionStartQuestion`. Pressed more than an hour before `startsAt`, it asks in a sheet: "The interview starts tomorrow" and "It is on Friday 4 December at 10:00, your time. An invitation can be used once. If you start now, there will be no session left for the interview." The buttons are "Not now" (default and cancel) and the quiet "Start now anyway".
+  - At Full, while the network observer still waits for the candidate, the line above the actions adds "You can also start the session without the network observer.", and Start session asks "Start without the network observer?" with "The report will say that network connections were not covered." The buttons are "Not now" (default and cancel) and the quiet "Start without it", which has no key. Far from the schedule, the early sheet adds "The network observer is not on, so the report will say that network connections were not covered."
 - Closing the window is "done for now". The invitation is held (D4).
 
 ### S4 Link refused (500, glass)
