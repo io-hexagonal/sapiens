@@ -20,34 +20,3 @@ enum Spacing {
     static let besideALogo: CGFloat = 10
     static let besideAServiceMark: CGFloat = 8
 }
-
-enum Height {
-    static let tallestContentBeforeItScrolls: CGFloat = 640
-}
-
-enum Width {
-    static let invitationFlow: CGFloat = 720
-    static let standingAlone: CGFloat = 500
-    static let menuBarPanel: CGFloat = 336
-    static let markColumn: CGFloat = 24
-}
-
-enum MarkSize {
-    static let windowTitle: CGFloat = 14
-    static let checklist: CGFloat = 18
-    static let labelDot: CGFloat = 7
-    static let stroke: CGFloat = 1.5
-    static let dash: [CGFloat] = [3, 2]
-    static let liveHalo: CGFloat = 3
-    static let hairline: CGFloat = 1
-}
-
-enum LabelPadding {
-    static let vertical: CGFloat = 4
-    static let horizontal: CGFloat = 11
-}
-
-enum ImageSize {
-    static let companyLogo: CGFloat = 28
-    static let markOnTheFirstScreen: CGFloat = 56
-}
