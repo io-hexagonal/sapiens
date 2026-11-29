@@ -286,7 +286,9 @@ An app is a part of macOS only when every program the host has seen under its na
 
 ### Where the macOS app does not match this yet
 
-`scripts/check.sh` holds the views and the wording to the table above. The rest of the Swift side is held to it by review only. The known gaps, so nobody is surprised by them:
+`scripts/check.sh` holds the views to the table above, by what they import and by the types they name. It holds the wording by what it imports only, so a type of `System/` named in `Wording/` passes it. The rest of the Swift side is held to the table by review only. The known gaps, so nobody is surprised by them:
+
+- **`App/` acts on the Mac itself in a few places**, which the table allows and the rule that `System/` reads the Mac does not mention: `App/AppActions.swift` opens addresses and folders and shows a file in the Finder, `App/Removal.swift` removes the folder the app keeps its files in, and `App/RemovalFromThisMac.swift` moves the app to the Bin. These act and read nothing that reaches the rules.
 
 - **Connections are received outside `System/`.** `Observing/Collectors/NetworkCollector.swift` speaks to the network extension over XPC itself and names each connection's app through `System/AppIdentity`.
 - **The macOS app assembles the snapshot itself**, in Swift, parallel to what the Rust poller does for a Rust host.
