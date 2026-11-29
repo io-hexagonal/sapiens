@@ -10,25 +10,30 @@ No finding is not proof either. It means the rules saw nothing that met their th
 
 ## What the seal shows and what it does not
 
-The report of a session reaches the interviewer sealed ([Formats](formats.md#the-sealed-report)). It is worth being exact about what that gives.
+The report of a session reaches the interviewer sealed ([Formats](formats.md#the-sealed-report)). It is worth being exact about what that gives, because it gives less than the word suggests.
 
 What it shows:
 
-- **Nobody read the report on the way.** Only the reading key in the interviewer's browser opens it. The candidate cannot read the findings in the file they send.
-- **Nobody changed the report after it was sealed.** A change to any byte makes it unopenable, and the report page says so.
-- **The report belongs to this invitation.** It is sealed under the invitation's id, and one moved under another invitation does not open.
+- **Nobody read this file on the way.** Only the reading key in the interviewer's browser opens it. The candidate cannot read the file they send, and nobody who gets hold of the file or the mail can.
+- **Nobody changed this file after it was sealed.** A change to any byte makes it unopenable, and the report page says so.
+- **The report belongs to this invitation, as the interviewer made it.** It is sealed under the invitation's id, and one moved under another invitation does not open. The interviewer's browser also keeps a digest of the whole invitation, and refuses a report whose session ran under an invitation with another policy, level, start, length or any other field. Without that, a candidate could change `notAllowed` to `allowed` in the link, run the unmodified app, and send a report that opened as unchanged.
+- **Not, by its length, whether there is a finding.** A sealed report is padded to a whole number of buckets of 16,384 bytes, and always travels as an attached file, so one with a finding and its icon is as long as one without and travels the same way. The padding has a limit: a report that outgrows one bucket is 16,384 bytes longer, and a report grows with the length of the session, the number of apps and the icons of apps with findings. Two or three findings with large icons can reach a second bucket, and so can a very long session with none.
 
 What it does not show:
 
-- **Which program wrote the report.** The key a report is sealed to is public: it travels in the invitation link, so anyone who has the link can seal anything to it. The seal stops a file from being edited, and it does not stop someone from writing a different report and sealing that. Sapiens is open source, so a person can also build an app that observes less or reports differently.
+- **Which app wrote the report.** The key a report is sealed to is public: it travels in the invitation link, so anyone who has the link can seal anything to it. The seal stops a file from being edited, and it does not stop someone from writing a different report and sealing that. Sapiens is open source, so a person can also build an app that observes less or reports differently.
 - **That the version it states is true.** The report says which Sapiens wrote it, a version and a build, and the report page shows that as a statement. A rebuilt app can say any version it likes.
+- **That the candidate could not learn what the session found.** The seal keeps the candidate from reading one file. It does not keep them from learning its content another way, with the unmodified app and no rebuilding: they can put a key of their own in the place of `reportKey` in the invitation link, run a session, and open the report with their own reading key. That report does not open for the interviewer, whose kept key holds another report key and another digest, so it cannot be passed off; but the candidate has read what a session on their Mac reports, and can then run the real one. A rehearsal does not give them this: its report carries no finding. What a candidate reads this way is what the rules found once, not how to avoid them, and nothing short of the operating system vouching for the app prevents it.
+- **That this is the only session, or the one the interviewer sat in.** Nothing limits an invitation to one session or to its scheduled time. A candidate can open the same link again and run another session the day before or the hour after, and each report opens as unchanged for the same invitation. Only the times tell them apart: the report page shows the time the invitation scheduled beside the time the session ran, and says plainly when no part of the session ran within the scheduled time or when it was observed for less than half the minutes asked for. A candidate who runs two sessions within the scheduled time and sends the one they prefer is not caught by this.
 
-Confirming that a report comes from an unmodified Sapiens needs the operating system to vouch for the app that sealed it. On macOS that is Apple's App Attest, in which Apple signs a statement that a key belongs to a genuine copy of an app. Sapiens does not do this yet; it is a later step, and until then "opened unchanged" means unchanged since it was sealed, and nothing more.
+Confirming that a report comes from an unmodified Sapiens needs the operating system to vouch for the app that sealed it. On macOS that is Apple's App Attest, in which Apple signs a statement that a key belongs to a genuine copy of an app. Sapiens does not do this yet; it is a later step, and until then "opened unchanged" means unchanged since it was sealed, under the invitation as it was made, and nothing more. App Attest would answer the first two limits above. It would not answer the last one, since the genuine app wrote each of those reports.
 
-Two more limits follow from having no server:
+More limits follow from having no server:
 
-- **The reading key lives in one browser.** If the interviewer clears the site's data and has not kept the reading link, the report cannot be opened by anyone.
-- **Sending is the candidate's act.** Sapiens opens a mail draft and the candidate presses Send. A report that never arrives was not sent; Sapiens cannot send it for them.
+- **The reading key lives in one browser.** If the interviewer clears the site's data and has not saved the reading key, the report cannot be opened by anyone.
+- **A reading key is only as good as where it came from.** The report page cannot tell whose key it is given. An interviewer who took a reading key from somebody else, in a file or a message, would be shown that person's reports as opened unchanged. The key to give the page is the one the interviewer saved when they made the invitation, and no other.
+- **Other sites on the same host could read the keys.** A browser gives local storage to a whole origin. Published as a GitHub Pages project site, the pages share theirs with every other Pages site of the same owner. A release needs the site on a domain of its own ([The site](site.md#publishing)).
+- **Sending is the candidate's act.** Sapiens opens a mail draft and the candidate presses Send. A report that never arrives was not sent; Sapiens cannot send it for them, and it cannot tell the interviewer that a session was run and its report kept back.
 
 ## What is outside its view
 
@@ -70,5 +75,5 @@ The rules are the same on every system, but each host decides how it reads the m
 ## Using it fairly
 
 - Tell people before they run it what it observes. [Privacy](privacy.md) is written to be shared.
-- Tell the person what the report holds, and show them what it says about their session when they ask. The macOS app shows the candidate when the session ran and what was not covered; the findings are sealed for the interviewer.
+- Tell the person what the report holds, and show them what it says about their session when they ask. The macOS app shows the candidate when the session ran and what was not covered; the findings are sealed for the interviewer, and a rehearsal's report carries none.
 - Treat a finding as a reason to ask a question, not as an answer.
