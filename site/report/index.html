@@ -72,6 +72,12 @@
         <div class="glass-content" id="observed"></div>
       </section>
 
+      <section class="section" id="camera-and-microphone" hidden>
+        <h2>Camera and microphone</h2>
+        <p class="note">Which camera and microphone devices were in use on the candidate's computer, read from what each device declares and who provides it. No picture and no sound was read. These are facts and not findings. A device provided by a program is what noise removal, presenter tools and a phone used as a webcam leave too, and a device that reads as hardware does not show that the picture or the voice is the person's own: one made on a second computer and passed in through a capture adapter reads as an ordinary camera.</p>
+        <div id="camera-and-microphone-groups"></div>
+      </section>
+
       <section class="section" id="apps-with-nothing-found">
         <h2>Apps with nothing found</h2>
         <ul class="rows" id="apps-with-nothing-found-rows"></ul>
@@ -181,6 +187,17 @@
 
 <template id="plain-app-icon">
   <span class="app-icon plain" role="img"></span>
+</template>
+
+<template id="device-group">
+  <div class="device-group">
+    <h3 data-slot="of"></h3>
+    <ul class="rows"></ul>
+  </div>
+</template>
+
+<template id="device-line">
+  <li><span class="name"><span data-slot="seen"></span><span class="note" data-slot="note"></span></span><span class="measure" data-slot="measure"></span></li>
 </template>
 
 <template id="app-with-nothing-found">

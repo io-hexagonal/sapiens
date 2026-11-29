@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MOST_ICON_BYTES } from "../assets/app-icon.js";
 import { POLICIES } from "../assets/policy.js";
-import { problemsWithReport, readReport } from "../assets/report.js";
-import { sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession, without } from "./samples.js";
+import { cameraAndMicrophoneOf, problemsWithReport, readReport } from "../assets/report.js";
+import { NO_CAMERA_OR_MICROPHONE_LINE, sampleApp, sampleFinding, sampleInvitation, sampleRehearsal, sampleReport, sampleSession, without } from "./samples.js";
+import { sharedFormatFixture } from "./shared-fixtures.js";
 import { WEBP_OF_ONE_PIXEL, pngOfByteCount } from "./small-images.js";
 
 function isRefused(report) {
@@ -41,7 +42,7 @@ test("something that is not an object is refused", () => {
 });
 
 test("each field of the report is required", () => {
-  for (const field of ["version", "invitation", "session", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut", "timeline"]) {
+  for (const field of ["version", "invitation", "session", "notCovered", "apps", "cameraAndMicrophone", "partsOfTheOperatingSystemLeftOut", "timeline"]) {
     assert.deepEqual(problemsWithReport(without(sampleReport(), field)), [`report.${field} is missing.`]);
   }
 });
@@ -50,18 +51,73 @@ test("a field the report format does not know is refused", () => {
   assert.deepEqual(problemsWithReport(sampleReport({ score: 80 })), ["report.score is not a field this version knows."]);
 });
 
-test("the version must be the number 1", () => {
-  assert.ok(isRefused(sampleReport({ version: 2 })));
-  assert.ok(isRefused(sampleReport({ version: "1" })));
+test("the version must be the number 1 or the number 2", () => {
+  assert.ok(isRefused(sampleReport({ version: 3 })));
+  assert.ok(isRefused(sampleReport({ version: 0 })));
+  assert.ok(isRefused(sampleReport({ version: "2" })));
+  assert.ok(isRefused(without(sampleReport({ version: "1" }), "cameraAndMicrophone")));
+});
+
+test("a report of version 1 is accepted as it was written, with no camera and microphone part", () => {
+  const reportOfVersionOne = sharedFormatFixture("report-version-1.json");
+  assert.equal(reportOfVersionOne.version, 1);
+  assert.deepEqual(problemsWithReport(reportOfVersionOne), []);
+  assert.deepEqual(readReport(JSON.stringify(reportOfVersionOne)), { report: reportOfVersionOne, refusal: null });
+  assert.equal(cameraAndMicrophoneOf(reportOfVersionOne), null);
+});
+
+test("the report of version 1 is the one of version 2 without its camera and microphone part", () => {
+  assert.deepEqual(without(sampleReport({ version: 1 }), "cameraAndMicrophone"), sharedFormatFixture("report-version-1.json"));
+});
+
+test("a report of version 1 is refused a camera and microphone part, which that version does not know", () => {
+  assert.deepEqual(problemsWithReport(sampleReport({ version: 1 })), ["report.cameraAndMicrophone is not a field this version knows."]);
+});
+
+test("a report of version 2 states its camera and microphone part, which may hold nothing", () => {
+  assert.deepEqual(problemsWithReport(without(sampleReport(), "cameraAndMicrophone")), ["report.cameraAndMicrophone is missing."]);
+  assert.deepEqual(problemsWithReport(sampleReport({ cameraAndMicrophone: null })), ["report.cameraAndMicrophone must be an object."]);
+  assert.deepEqual(problemsWithReport(sampleReport({ cameraAndMicrophone: NO_CAMERA_OR_MICROPHONE_LINE })), []);
+  assert.deepEqual(cameraAndMicrophoneOf(sampleReport()), sampleReport().cameraAndMicrophone);
+});
+
+test("each field of the camera and microphone part is required and no other is known", () => {
+  const withPart = (changes) => sampleReport({ cameraAndMicrophone: { ...sampleReport().cameraAndMicrophone, ...changes } });
+  const line = { seen: "The built-in camera was in use on this computer", measure: "30m 58s", note: null };
+  assert.deepEqual(problemsWithReport(withPart({ cameras: [line], microphones: [{ app: "Meeting", lines: [line] }] })), []);
+  for (const field of ["cameras", "microphones"]) {
+    assert.deepEqual(problemsWithReport(sampleReport({ cameraAndMicrophone: without(sampleReport().cameraAndMicrophone, field) })), [
+      `report.cameraAndMicrophone.${field} is missing.`,
+    ]);
+  }
+  assert.deepEqual(problemsWithReport(withPart({ screens: [] })), ["report.cameraAndMicrophone.screens is not a field this version knows."]);
+  for (const field of ["seen", "measure", "note"]) {
+    assert.deepEqual(problemsWithReport(withPart({ cameras: [without(line, field)] })), [`report.cameraAndMicrophone.cameras[0].${field} is missing.`]);
+    assert.deepEqual(problemsWithReport(withPart({ microphones: [{ app: "Meeting", lines: [without(line, field)] }] })), [
+      `report.cameraAndMicrophone.microphones[0].lines[0].${field} is missing.`,
+    ]);
+  }
+  assert.deepEqual(problemsWithReport(withPart({ cameras: [{ ...line, frames: 3 }] })), ["report.cameraAndMicrophone.cameras[0].frames is not a field this version knows."]);
+  assert.deepEqual(problemsWithReport(withPart({ cameras: [{ ...line, measure: 1858 }] })), ["report.cameraAndMicrophone.cameras[0].measure must be text."]);
+  assert.deepEqual(problemsWithReport(withPart({ microphones: [{ lines: [] }] })), ["report.cameraAndMicrophone.microphones[0].app is missing."]);
+  assert.deepEqual(problemsWithReport(withPart({ microphones: [{ app: "Meeting" }] })), ["report.cameraAndMicrophone.microphones[0].lines is missing."]);
+});
+
+test("a rehearsal that carries a camera line or a microphone is refused", () => {
+  const refusal = ["report.cameraAndMicrophone must have no camera line and no microphone, because the report of a rehearsal carries none."];
+  const { cameras, microphones } = sampleReport().cameraAndMicrophone;
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras, microphones: [] } })), refusal);
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras: [], microphones } })), refusal);
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [] })), []);
 });
 
 test("a rehearsal with no invitation is accepted", () => {
-  const rehearsal = sampleReport({ invitation: null, session: sampleSession({ isRehearsal: true }), apps: [] });
+  const rehearsal = sampleRehearsal({ invitation: null, apps: [] });
   assert.deepEqual(problemsWithReport(rehearsal), []);
 });
 
 test("a rehearsal that ran under an invitation is accepted when it carries no finding", () => {
-  assert.deepEqual(problemsWithReport(sampleReport({ session: sampleSession({ isRehearsal: true }), apps: [sampleApp({ finding: null, icon: null })] })), []);
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [sampleApp({ finding: null, icon: null })] })), []);
 });
 
 test("a session that was not a rehearsal is refused when it has no invitation", () => {
@@ -104,7 +160,7 @@ test("a session ended on schedule or by the candidate", () => {
 });
 
 test("whether a session was a rehearsal is true or false", () => {
-  assert.ok(!isRefused(sampleReport({ session: sampleSession({ isRehearsal: true }), apps: [] })));
+  assert.ok(!isRefused(sampleRehearsal({ apps: [] })));
   assert.ok(isRefused(reportWithSession({ isRehearsal: "false" })));
   assert.ok(isRefused(reportWithSession({ isRehearsal: 0 })));
 });
@@ -292,7 +348,7 @@ test("a report file with its invitation taken out is refused", () => {
 });
 
 test("a report of a version this page does not know is refused as an unknown version", () => {
-  assert.equal(readReport(JSON.stringify(sampleReport({ version: 2 }))).refusal.reason, "unknownVersion");
+  assert.equal(readReport(JSON.stringify(sampleReport({ version: 3 }))).refusal.reason, "unknownVersion");
 });
 
 test("a report file that breaks the format is refused with its problems", () => {
@@ -326,7 +382,7 @@ for (const { level, policy, isWithinPolicy } of PLACE_IN_THE_POLICY_TABLE) {
 
 test("a rehearsal that carries a finding is refused, with an invitation or with none", () => {
   for (const invitation of [null, sampleInvitation()]) {
-    const rehearsal = sampleReport({ invitation, session: sampleSession({ isRehearsal: true }) });
+    const rehearsal = sampleRehearsal({ invitation });
     assert.deepEqual(problemsWithReport(rehearsal), ["report.apps[0].finding must be null, because the report of a rehearsal carries no finding."]);
   }
 });

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { base64urlToBytes } from "../assets/base64url.js";
 import { readReport } from "../assets/report.js";
 import { readReportBytes } from "../assets/report-bytes.js";
-import { sampleInvitation, sampleReport, sampleSession } from "./samples.js";
+import { sampleInvitation, sampleRehearsal, sampleReport } from "./samples.js";
 import { sharedFormatFixture } from "./shared-fixtures.js";
 
 const TEXT_OF_THE_REPORT_AS_SPECIFIED = readFileSync(new URL("../../core/fixtures/formats/report.json", import.meta.url), "utf8");
@@ -44,7 +44,7 @@ test("a plain report is read as the same text, and said not to be sealed", async
 });
 
 test("a rehearsal with no invitation is read with no key at all", async () => {
-  const rehearsal = sampleReport({ invitation: null, session: sampleSession({ isRehearsal: true }), apps: [] });
+  const rehearsal = sampleRehearsal({ invitation: null, apps: [] });
   const reading = await readReportBytes(bytesOf(JSON.stringify(rehearsal)), holdingNoKey);
   assert.deepEqual(reading.report, rehearsal);
   assert.equal(reading.isSealed, false);
