@@ -85,9 +85,11 @@ A release build sets `SAPIENS_SITE_ADDRESS` to the address where the site is pub
 
 ### Reading a report as the interviewer
 
-A Debug build, which is what Xcode and the commands above build, adds one quiet action to the report screen, after a rehearsal and after a session: "Read it as the interviewer", beside a "Development build" label, so that a screenshot of it cannot pass for the screen candidates see. It opens the site's report page, at [the site's address](#the-sites-address), with the saved report file already loaded, so you read your own rehearsal as the interviewer would without dragging the file onto the page.
+A Debug build, which is what Xcode and the commands above build, adds one quiet action to the report screen, after a rehearsal and after a session: "Read it as the interviewer", beside a "Development build" label, so that a screenshot of it cannot pass for the screen candidates see. It opens the site's report page, at [the site's address](#the-sites-address), with the report already loaded, so you read your own rehearsal or session as the interviewer would without dragging a file onto the page.
 
-The report travels in the address after the `#`, as base64url (the URL alphabet, no padding) of the saved file's exact bytes, the same way an invitation travels to the join page. A browser never sends that part of an address to a server, and the page takes it out of the address once it has read it. The report is not compressed: base64url makes it a third longer, so the report in [Formats](formats.md#the-report) (1,473 bytes) makes a link of 1,994 characters on `http://127.0.0.1:8765`, and a report of tens of kilobytes a link of tens of thousands, which browsers open without trouble.
+The saved file of a session is sealed, and the browser that opens the page need not hold its reading key, so the action does not pass the saved file. It passes the report as the core wrote it, which the app still holds while the report screen is shown; nothing unsealed is written to disk for it. The page reads a plain report as [not sealed](formats.md#opening) and says so above it. To read the sealed file as an interviewer does, make the invitation on the site in the same browser and drop the `.sapiens` file onto the report page.
+
+The report travels in the address after the `#`, as base64url (the URL alphabet, no padding) of the exact bytes the core wrote, the same way an invitation travels to the join page. A browser never sends that part of an address to a server, and the page takes it out of the address once it has read it. The report is not compressed: base64url makes it a third longer, so the report in [Formats](formats.md#the-report) (1,473 bytes) makes a link of 1,994 characters on `http://127.0.0.1:8765`, and a report of tens of kilobytes a link of tens of thousands, which browsers open without trouble.
 
 **A Release build does not contain this action.** Its code and its words are inside `#if DEBUG`, which only the Debug configuration sets, and `scripts/check.sh` fails when any of them appears outside it. Build what candidates get with the Release configuration:
 
@@ -150,5 +152,5 @@ It builds and runs on any system today, because its adapters do not read Windows
 | `target/apple/libsapiens_core.a` | The core, as the macOS app links it |
 | `apps/macos/build/` | Xcode build output |
 | `~/Library/Application Support/Sapiens/Reports/` | The report of each session run under an invitation, sealed, one `.sapiens` file each |
-| `~/Library/Application Support/Sapiens/Rehearsals/` | The report of each rehearsal, one `.sapiens.json` file each |
+| `~/Library/Application Support/Sapiens/Rehearsals/` | The report of each rehearsal, one `.sapiens.json` file each, not sealed |
 | `~/Library/Application Support/Sapiens/Held invitation.json` | The invitation the candidate agreed to, until its session ends or it is declined |
