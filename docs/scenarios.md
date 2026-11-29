@@ -98,7 +98,7 @@ Every scenario runs three ways:
 2. Through the C interface, as a foreign host would call it.
 3. Through the macOS app's Swift bridge.
 
-Ways 1 and 2 must produce identical evidence for the last second and an identical report of the session, byte for byte, and both are checked against the scenario's expectations by the same code. Way 3 checks the same expectations with a checker of its own, written in Swift, so a new kind of expectation has to be added in both places.
+Ways 1 and 2 must produce identical evidence for the last second and an identical report of the session, byte for byte, and both are checked against the scenario's expectations by the same code, which `adapter-replay` holds with the format of a scenario (`Scenario::check_evidence_this_second` and `Scenario::check_session_report`). Way 3 checks the same expectations with a checker of its own, written in Swift, so a new kind of expectation has to be added in both places.
 
 ```sh
 cargo test -p sapiens-core --test scenarios   # ways 1 and 2
