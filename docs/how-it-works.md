@@ -125,6 +125,7 @@ Concluding a session produces [the report](formats.md#the-report). It is assembl
 - **Every app seen**, except the quiet parts of the operating system described below, most actively used over the session first, with the seconds it spent in each kind of use and the seconds it used the microphone. It also says how the app stood in the last second observed, under a name that says so (`usageAtTheEnd`), because that is one second and not a summary: an app in active use for most of an interview and quiet at the end is idle there.
 - **How many parts of the operating system were left out.** A computer runs many services of its own that do nothing a person asked for and tell the interviewer nothing: an indexer, a graphics helper, a service that stores usage data. An app is left out of the list, and counted instead, when the host says it is a part of the operating system (on macOS, an Apple-signed program in the system's own folders that is not an app people open), and it was never in active or passive use, and it did nothing that bears on an AI finding: it contacted no listed service, carried no listed name, hid no window, used no microphone and did not react to input. Any one of those keeps it in the list, with its finding if it has one. So the filter removes only background work, never evidence, and a program that only names itself like a system service is not left out, because the host judges it by where it lives and who signed it, not by its name.
 - **Each finding, held against the policy.** The rules give the same findings whatever the invitation says. The policy only decides whether a finding is within what the interviewer allowed: AI in plain view is within a policy that allows AI, and a tool kept out of sight is never within any. A rehearsal is the exception: the rules run as they would in a session, and its report leaves every finding out, with the icons that go with them, because a rehearsal is a file the candidate can read and it must not show them what a session reports.
+- **Which camera and microphone devices were in use**, as facts beside the findings. [Its own section](#camera-and-microphone-devices) says how they are told apart.
 - **What was not covered**, at any time in the session, with how long it lasted. A second display that was connected for ten minutes of an hour is in the report even if it was unplugged before the end.
 - **The timeline**: which app had focus, in seconds from the start. Consecutive seconds in the same app are one stretch, and seconds with no app in focus are left out.
 
@@ -134,6 +135,31 @@ Two refusals protect the report. A session that was never begun cannot be conclu
 
 Once a session is concluded, the rules keep nothing of it.
 
+## Camera and microphone devices
+
+A host reports, with every second, the sound inputs each app that uses the microphone has, and the cameras there are. For each device it says three things apart and decides nothing: the kind the device declares about itself, who provides it (the identifier and the maker of the driver or the extension behind it, and whether that is a part of the operating system), and for a camera whether it is in use. The rules decide what that makes the device, so the judgement is written once and scenarios test it.
+
+| A device is… | When |
+|---|---|
+| a sound input provided by a program | it declares that a program provides it |
+| the built-in microphone | it declares itself built in and the operating system provides it |
+| a sound input that declares itself external, or a phone | it declares that. Hardware often comes with its maker's own driver, so the provider does not decide this |
+| a camera provided by a program | something that is not a part of the operating system provides it, whatever kind it declares |
+| the built-in camera, or a camera that declares itself external or a phone | the operating system provides it and it declares that kind |
+| not known | anything else: a provider that could not be read, a combined device that could not be told into its parts, a sound input that declares itself built in under another driver |
+
+A device that is not known is never stated as either kind. It is listed as not covered, with how long.
+
+The rules count the seconds each kind was in use and write the lines of the report's camera and microphone part when the session is concluded. A device is stated once it was in use for 10 seconds. Three things keep the lines from saying more than was read:
+
+- **They are never a finding.** Nothing here reaches the three questions of [the AI finding](#the-ai-finding), and a session with these devices gives the same findings and the same flags as the same session without them, which a test holds every scenario to. A camera and a microphone both provided by programs is one honest setup, a streamer's for instance.
+- **Each line that could be misread says what else reads the same.** A sound input provided by a program is what noise removal and mixers use; a camera provided by a program is what presenter tools and a phone used as a webcam provide. When an app had such an input beside another one, the line says "alongside another sound input" and does not call it the app's input.
+- **Only listed names are written.** The name of a device is written when it is the name of a program on the rules' list of programs that pass a camera or a microphone on. Any other device is "a device provided by" its maker, because a device's name can hold a person's name.
+
+That no camera was in use is said only when every second of the session could be read and none had a camera in use. With one unreadable second, or after the rules were restarted, nothing is said.
+
+While the session runs, none of this is in the evidence of each second, which is what the app has to show: the facts are written at the end, for the interviewer. The report of a rehearsal holds none of them.
+
 ## The list
 
 The list of AI services is the weaker half of the finding and is kept deliberately narrow. A destination is listed when traffic to it means the service itself is in use: its API or its chat site. A vendor's website, documentation or status page is not listed, so reading the docs is not "using AI".
@@ -141,6 +167,8 @@ The list of AI services is the weaker half of the finding and is kept deliberate
 App names are matched whole. An app called "Realm Studio" is not a local model runtime because its name contains the letters of one.
 
 An AI tool known by its name is named with its service, so the report shows whose it is. A listed tool that is open but idle for the whole session is not a finding, because being installed and open is not use. A name is weak evidence either way: a program can be renamed, and an AI service used in a browser tab carries the browser's name, so at the Standard level it is not seen at all.
+
+Two more lists, in the same file, name programs for [the camera and microphone part](#camera-and-microphone-devices), each stated as what it is. A program made to change a face or a voice: Voicemod, and no other until its name has been read from a source. Programs that pass a camera or a microphone on to other apps, which have many ordinary uses: OBS, Streamlabs Desktop, Loopback, Audio Hijack, mmhmm Studio, XSplit VCam and Elgato Camera Hub. Neither list raises a finding. The first states a match by name on the row of an app that used the microphone; both decide which device names may be written.
 
 The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain/src/listed_ai_tools.rs), and is meant to be kept current by contributors.
 
@@ -167,5 +195,6 @@ The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain
 | "Just after" input means within | 3 seconds |
 | Evidence says how long ago hidden windows were last on screen after | 60 seconds |
 | Recent destinations shown per app | 4 |
+| A camera or a sound input is stated once it was in use for | 10 seconds |
 
 The source of truth is the code: these are named constants at the top of the files in [`sapiens-domain/src/judge/`](../core/crates/sapiens-domain/src/judge/). If this page and a constant disagree, the constant is right and this page needs fixing.

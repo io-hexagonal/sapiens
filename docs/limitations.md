@@ -43,9 +43,25 @@ Sapiens says so in the report whenever it knows its view was limited. These are 
 - **Another display.** Sapiens reports how many displays are connected; it cannot know what a display that is not being shared was showing to the person.
 - **The host of a virtual machine.** Inside a virtual machine, Sapiens sees only the guest, and says that it is in one.
 - **Connections it was not allowed to observe.** Without the network observer, AI services cannot be seen at all, and the report says so.
+- **Camera and microphone devices, when the host cannot read them.** The report then states nothing about them, not even that no camera was in use, and lists them as not covered. [Camera and microphone devices](#camera-and-microphone-devices) says what is not shown even when they are read.
 - **Windows hidden from screen sharing, when it may not ask.** Whether a window excludes itself from screen sharing can only be read with the system's permission (on macOS, Screen Recording). Without it, no window is taken to be hidden, so an app that hides one is not seen hiding it, and the report says so, with how long.
 - **Services not on the list, and models that run on the computer itself.** The list is finite. The behaviour rules exist for this reason, and they report less confidently than a named service would.
 - **Processes it cannot read.** The macOS app reads the current user's processes.
+
+## Camera and microphone devices
+
+The report states which camera and microphone devices were in use on the computer, whether a program provides them, and for how long ([Formats](formats.md#camera-and-microphone)). It reads the plumbing and never the content, and that decides what it can and cannot show.
+
+- **It is not a detector of a changed face or voice.** Sapiens reads no picture and no sound, so it cannot tell whether either was changed, and no line says so.
+- **A device provided by a program is not a changed face or voice.** Noise removal, a mixer, audio-interface software, a recording tool, a presenter or background tool, a camera maker's own software and a phone used as a webcam all provide such a device. That is why these lines are facts and never a finding, and why each says beside it what else reads the same.
+- **A device that reads as hardware does not show that the picture or the voice is the person's own.** A second computer can make the picture and pass it in through a capture adapter, which this computer sees as an ordinary camera. A hardware voice changer and a face changed on the phone used as the camera read the same way. Nothing on this computer shows any of them, and no later version of these readings will: what is made off the machine is out of its view.
+- **Whether a device that declares itself hardware is hardware is not known.** An external device and a phone are stated by what they declare about themselves, and the report says so on the line. The built-in camera and microphone are the exception: they are stated only when the operating system itself provides them.
+- **Which app read a camera is not known.** A camera in use was in use by something on the computer. When the built-in camera and a camera provided by a program were both in use, that fits a program reading the real camera and passing it on, and it equally fits an app reading the built-in camera directly.
+- **"No camera was in use" covers only the seconds Sapiens could read.** It is said only when every second of the session could be read and none had a camera in use. A call with the camera off reads the same.
+- **A device in use for less than 10 seconds is not stated**, so that an app trying its devices for a moment is not reported as using them.
+- **Names are matched whole and can be changed.** A program made to change a face or a voice is known by its exact name, and only Voicemod is listed today. The line says it was matched by name and does not show that the program was applied to anything. A renamed program, and one run from its source, carry another name.
+- **An app that makes its own sound input is stated like any other.** A call app that takes computer sound through a device of its own maker has that device listed as provided by a program.
+- **The macOS app does not read these devices yet.** The rules, the report and the report page are written; the Mac's readings are being verified on real call apps first. Until they are written, every session on a Mac lists "Where each app's sound input comes from" and "Cameras" as not covered, and its report states nothing about either. Windows does not read them either.
 
 ## Focus while nobody is there
 
@@ -73,7 +89,7 @@ The rules are the same on every system, but each host decides how it reads the m
 | System | State |
 |---|---|
 | macOS 15 and later | Working |
-| Windows | A console host and its readings are written and compile for Windows, but have never been run there. Connections are not read, so an AI tool is found only by its name |
+| Windows | A console host and its readings are written and compile for Windows, but have never been run there. Connections are not read, so an AI tool is found only by its name. Camera and microphone devices are not read, and are listed as not covered |
 | Linux | The core builds and tests; there is no host |
 
 ## Using it fairly

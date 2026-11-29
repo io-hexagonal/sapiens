@@ -26,6 +26,19 @@ The heart of Sapiens. While a session is on, the rules follow every running app,
 
 Apps with a finding are listed first, most serious first. The interviewer reads this on the site's report page; the app does not show it to the candidate, during the session or after it (see [the window](#the-window)).
 
+## Camera and microphone
+
+Beside the findings, and never as one, the report states which camera and microphone devices were in use on the computer while the session ran:
+
+- **For each app that used the microphone**, the sound inputs it had and for how long: the built-in microphone, an input that declares itself external or a phone, or an input provided by a program, with the maker of what provides it. A combined device is stated by its parts.
+- **For the computer**, each kind of camera that was in use and for how long, and who provides a camera that a program provides. Which app read a camera is not known, and the report says so.
+- **That no camera was in use**, when every second could be read and none had one.
+- **A program made to change a face or a voice**, when an app carrying such a name used the microphone, stated as a match by name.
+
+A device provided by a program is what noise removal, a presenter tool and a phone used as a webcam leave too, so every such line says beside it what else reads the same, and none raises or changes a finding. A device has to be in use for 10 seconds before it is stated. Sapiens reads what each device declares and who provides it, and never opens a camera or a microphone: no picture and no sound is read. The interviewer reads these lines on the report page; the app does not show them to the candidate, and the report of a rehearsal holds none. [Limitations](limitations.md#camera-and-microphone-devices) says what they do not show, a picture made on a second computer above all.
+
+The macOS app does not read these devices yet: until its readings are written, a session on a Mac lists them as not covered.
+
 ## Blind spots
 
 Next to the evidence, the report lists what Sapiens could not see, because "nothing found" means little when the view was blocked:
@@ -33,6 +46,8 @@ Next to the evidence, the report lists what Sapiens could not see, because "noth
 - connections cannot be seen, because the invitation is at the Standard level, where they are not observed, or because the network observer is not running;
 - permission to read keyboard focus is missing;
 - permission to read whether windows hide from screen sharing is missing;
+- which sound input each app has cannot be read, or which cameras exist and whether one is in use;
+- who provides a camera in use could not be read, or what an app's sound input is;
 - more than one display is connected;
 - the main display is being mirrored;
 - the system is running inside a virtual machine;
