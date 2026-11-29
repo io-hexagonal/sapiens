@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use serde::{Deserialize, Serialize};
 
-use crate::required_nullable::{required_nullable, FieldOfALaterVersion};
+use crate::field_of_a_later_version::FieldOfALaterVersion;
+use crate::report_version::ReportVersion;
+use crate::required_nullable::required_nullable;
 use crate::wording::short_duration;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -21,7 +23,7 @@ impl CameraAndMicrophone {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CameraAndMicrophoneLevel {
     AlteredCameraOrVoice,
@@ -72,12 +74,12 @@ pub(crate) struct CameraAndMicrophoneFields {
 }
 
 impl CameraAndMicrophoneFields {
-    pub(crate) fn written(part: CameraAndMicrophone, with_its_finding: bool) -> Self {
+    pub(crate) fn written(part: CameraAndMicrophone, version: ReportVersion) -> Self {
         CameraAndMicrophoneFields {
             cameras: part.cameras,
             sound_inputs: part.sound_inputs,
             programs_by_name: part.programs_by_name,
-            finding: if with_its_finding {
+            finding: if version.carries_the_camera_and_microphone_finding() {
                 FieldOfALaterVersion::Stated(part.finding)
             } else {
                 FieldOfALaterVersion::LeftOut
@@ -149,12 +151,10 @@ mod tests {
     }
 
     #[test]
-    fn labels_say_what_each_level_means_and_levels_order_from_most_to_least_serious() {
+    fn labels_say_what_each_level_means() {
         assert_eq!(CameraAndMicrophoneLevel::AlteredCameraOrVoice.label(), "Likely altered camera or voice");
         assert_eq!(CameraAndMicrophoneLevel::Suspected.label(), "Worth a closer look");
         assert_eq!(CameraAndMicrophoneLevel::SoftwareDeviceUse.label(), "Software device in use");
-        assert!(CameraAndMicrophoneLevel::AlteredCameraOrVoice < CameraAndMicrophoneLevel::Suspected);
-        assert!(CameraAndMicrophoneLevel::Suspected < CameraAndMicrophoneLevel::SoftwareDeviceUse);
     }
 
     #[test]
@@ -200,13 +200,18 @@ mod tests {
     }
 
     #[test]
-    fn a_part_is_written_with_its_finding_or_without_that_field() {
-        let written = |with_its_finding| {
-            serde_json::to_string(&CameraAndMicrophoneFields::written(CameraAndMicrophone::default(), with_its_finding))
-                .unwrap()
+    fn a_part_is_written_with_its_finding_or_without_that_field_as_its_version_carries_it() {
+        let written = |version| {
+            serde_json::to_string(&CameraAndMicrophoneFields::written(CameraAndMicrophone::default(), version)).unwrap()
         };
-        assert_eq!(written(true), r#"{"cameras":[],"soundInputs":[],"programsByName":[],"finding":null}"#);
-        assert_eq!(written(false), r#"{"cameras":[],"soundInputs":[],"programsByName":[]}"#);
+        assert_eq!(
+            written(ReportVersion::WithCameraAndMicrophoneFinding),
+            r#"{"cameras":[],"soundInputs":[],"programsByName":[],"finding":null}"#
+        );
+        assert_eq!(
+            written(ReportVersion::WithCameraAndMicrophone),
+            r#"{"cameras":[],"soundInputs":[],"programsByName":[]}"#
+        );
     }
 
     #[test]

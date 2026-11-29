@@ -15,6 +15,22 @@ pub enum ReportVersion {
     WithCameraAndMicrophoneFinding,
 }
 
+impl ReportVersion {
+    pub fn carries_the_camera_and_microphone_part(self) -> bool {
+        match self {
+            ReportVersion::First => false,
+            ReportVersion::WithCameraAndMicrophone | ReportVersion::WithCameraAndMicrophoneFinding => true,
+        }
+    }
+
+    pub fn carries_the_camera_and_microphone_finding(self) -> bool {
+        match self {
+            ReportVersion::First | ReportVersion::WithCameraAndMicrophone => false,
+            ReportVersion::WithCameraAndMicrophoneFinding => true,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnknownReportVersion(u32);
 
@@ -64,6 +80,16 @@ mod tests {
         assert_eq!(serde_json::to_string(&ReportVersion::First).unwrap(), "1");
         assert_eq!(serde_json::to_string(&ReportVersion::WithCameraAndMicrophone).unwrap(), "2");
         assert_eq!(serde_json::to_string(&ReportVersion::WithCameraAndMicrophoneFinding).unwrap(), "3");
+    }
+
+    #[test]
+    fn version_one_carries_no_camera_and_microphone_part_two_carries_it_and_three_carries_its_finding_too() {
+        let carried = |version: ReportVersion| {
+            (version.carries_the_camera_and_microphone_part(), version.carries_the_camera_and_microphone_finding())
+        };
+        assert_eq!(carried(ReportVersion::First), (false, false));
+        assert_eq!(carried(ReportVersion::WithCameraAndMicrophone), (true, false));
+        assert_eq!(carried(ReportVersion::WithCameraAndMicrophoneFinding), (true, true));
     }
 
     #[test]

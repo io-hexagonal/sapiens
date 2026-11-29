@@ -2,10 +2,10 @@
 use std::fmt::Debug;
 
 use sapiens_domain::{
-    CameraAndMicrophone, CameraAndMicrophoneLevel, DeviceLine, EndedBy, FocusStretch, LinesOfAnApp, SessionReport,
-    SoftwareDevices,
+    required_nullable, CameraAndMicrophone, CameraAndMicrophoneLevel, DeviceLine, EndedBy, FocusStretch, LinesOfAnApp,
+    SessionReport, SoftwareDevices,
 };
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -36,7 +36,7 @@ pub struct ExpectedCameraAndMicrophone {
     pub cameras: Vec<ExpectedDeviceLine>,
     pub sound_inputs: Vec<ExpectedLinesOfAnApp>,
     pub programs_by_name: Vec<ExpectedLinesOfAnApp>,
-    #[serde(deserialize_with = "stated_even_when_none")]
+    #[serde(deserialize_with = "required_nullable")]
     pub finding: Option<ExpectedCameraAndMicrophoneFinding>,
 }
 
@@ -45,14 +45,6 @@ pub struct ExpectedCameraAndMicrophone {
 pub struct ExpectedCameraAndMicrophoneFinding {
     pub level: CameraAndMicrophoneLevel,
     pub software_devices: SoftwareDevices,
-}
-
-fn stated_even_when_none<'de, Reader, Value>(reader: Reader) -> Result<Option<Value>, Reader::Error>
-where
-    Reader: Deserializer<'de>,
-    Value: Deserialize<'de>,
-{
-    Option::<Value>::deserialize(reader)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

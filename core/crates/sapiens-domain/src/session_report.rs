@@ -76,18 +76,27 @@ impl fmt::Display for InvalidSessionReport {
             InvalidSessionReport::FindingInARehearsal { app } => {
                 write!(formatter, "{app} must have no finding, because the report of a rehearsal carries none")
             }
-            InvalidSessionReport::CameraAndMicrophoneInTheFirstVersion => {
-                write!(formatter, "cameraAndMicrophone is not a field version 1 knows")
-            }
-            InvalidSessionReport::CameraAndMicrophoneMissing => {
-                write!(formatter, "cameraAndMicrophone is missing, and versions 2 and 3 always state it")
-            }
-            InvalidSessionReport::CameraAndMicrophoneFindingInTheSecondVersion => {
-                write!(formatter, "cameraAndMicrophone.finding is not a field version 2 knows")
-            }
-            InvalidSessionReport::CameraAndMicrophoneFindingMissing => {
-                write!(formatter, "cameraAndMicrophone.finding is missing, and version 3 always states it")
-            }
+            InvalidSessionReport::CameraAndMicrophoneInTheFirstVersion => write!(
+                formatter,
+                "cameraAndMicrophone is not a field version {} knows",
+                u32::from(ReportVersion::First)
+            ),
+            InvalidSessionReport::CameraAndMicrophoneMissing => write!(
+                formatter,
+                "cameraAndMicrophone is missing, and versions {} and {} always state it",
+                u32::from(ReportVersion::WithCameraAndMicrophone),
+                u32::from(ReportVersion::WithCameraAndMicrophoneFinding)
+            ),
+            InvalidSessionReport::CameraAndMicrophoneFindingInTheSecondVersion => write!(
+                formatter,
+                "cameraAndMicrophone.finding is not a field version {} knows",
+                u32::from(ReportVersion::WithCameraAndMicrophone)
+            ),
+            InvalidSessionReport::CameraAndMicrophoneFindingMissing => write!(
+                formatter,
+                "cameraAndMicrophone.finding is missing, and version {} always states it",
+                u32::from(ReportVersion::WithCameraAndMicrophoneFinding)
+            ),
             InvalidSessionReport::CameraAndMicrophoneInARehearsal => write!(
                 formatter,
                 "cameraAndMicrophone must state nothing, because the report of a rehearsal carries no camera line, \
@@ -106,20 +115,16 @@ impl TryFrom<SessionReportFields> for SessionReport {
         }
         let states_its_finding =
             fields.camera_and_microphone.as_ref().map(CameraAndMicrophoneFields::states_its_finding);
-        match (fields.version, states_its_finding) {
-            (ReportVersion::First, Some(_)) => return Err(InvalidSessionReport::CameraAndMicrophoneInTheFirstVersion),
-            (ReportVersion::WithCameraAndMicrophone | ReportVersion::WithCameraAndMicrophoneFinding, None) => {
-                return Err(InvalidSessionReport::CameraAndMicrophoneMissing)
-            }
-            (ReportVersion::WithCameraAndMicrophone, Some(true)) => {
+        let carries_the_part = fields.version.carries_the_camera_and_microphone_part();
+        let carries_its_finding = fields.version.carries_the_camera_and_microphone_finding();
+        match states_its_finding {
+            Some(_) if !carries_the_part => return Err(InvalidSessionReport::CameraAndMicrophoneInTheFirstVersion),
+            None if carries_the_part => return Err(InvalidSessionReport::CameraAndMicrophoneMissing),
+            Some(true) if !carries_its_finding => {
                 return Err(InvalidSessionReport::CameraAndMicrophoneFindingInTheSecondVersion)
             }
-            (ReportVersion::WithCameraAndMicrophoneFinding, Some(false)) => {
-                return Err(InvalidSessionReport::CameraAndMicrophoneFindingMissing)
-            }
-            (ReportVersion::First, None)
-            | (ReportVersion::WithCameraAndMicrophone, Some(false))
-            | (ReportVersion::WithCameraAndMicrophoneFinding, Some(true)) => {}
+            Some(false) if carries_its_finding => return Err(InvalidSessionReport::CameraAndMicrophoneFindingMissing),
+            None | Some(_) => {}
         }
         let camera_and_microphone = fields.camera_and_microphone.map(CameraAndMicrophone::from);
         let policy = fields.invitation.as_ref().map(Invitation::policy);
@@ -140,8 +145,8 @@ impl TryFrom<SessionReportFields> for SessionReport {
                 }
             }
         }
-        let states_a_device = camera_and_microphone.as_ref().is_some_and(|stated| !stated.states_nothing());
-        if fields.session.is_rehearsal && states_a_device {
+        let states_something = camera_and_microphone.as_ref().is_some_and(|stated| !stated.states_nothing());
+        if fields.session.is_rehearsal && states_something {
             return Err(InvalidSessionReport::CameraAndMicrophoneInARehearsal);
         }
         Ok(SessionReport {
@@ -160,7 +165,6 @@ impl TryFrom<SessionReportFields> for SessionReport {
 
 impl From<SessionReport> for SessionReportFields {
     fn from(report: SessionReport) -> Self {
-        let with_its_finding = report.version == ReportVersion::WithCameraAndMicrophoneFinding;
         SessionReportFields {
             version: report.version,
             invitation: report.invitation,
@@ -170,7 +174,7 @@ impl From<SessionReport> for SessionReportFields {
             apps: report.apps,
             camera_and_microphone: report
                 .camera_and_microphone
-                .map(|part| CameraAndMicrophoneFields::written(part, with_its_finding)),
+                .map(|part| CameraAndMicrophoneFields::written(part, report.version)),
             parts_of_the_operating_system_left_out: report.parts_of_the_operating_system_left_out,
             timeline: report.timeline,
         }

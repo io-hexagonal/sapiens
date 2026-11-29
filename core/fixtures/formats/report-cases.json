@@ -577,6 +577,30 @@
     "isAccepted": false
   },
   {
+    "case": "a rehearsal that carries a program by name",
+    "set": {
+      "/session/isRehearsal": true,
+      "/apps/0/finding": null,
+      "/apps/0/icon": null,
+      "/cameraAndMicrophone/cameras": [],
+      "/cameraAndMicrophone/soundInputs": [],
+      "/cameraAndMicrophone/finding": null,
+      "/cameraAndMicrophone/programsByName": [
+        {
+          "app": "Voicemod",
+          "lines": [
+            {
+              "seen": "Used the microphone, and has the name of a known face or voice changer",
+              "measure": "10m 00s",
+              "note": "Matched by name only. This does not show that it was used on the call, or on anything."
+            }
+          ]
+        }
+      ]
+    },
+    "isAccepted": false
+  },
+  {
     "case": "a field the format does not have",
     "set": {
       "/apps/0/windowTitle": "x"
