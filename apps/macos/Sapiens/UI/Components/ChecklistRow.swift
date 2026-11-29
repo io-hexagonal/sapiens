@@ -5,6 +5,12 @@ struct ChecklistRow: View {
     enum State {
         case said(String)
         case action(String, perform: () -> Void)
+
+        var words: String {
+            switch self {
+            case .said(let words), .action(let words, _): words
+            }
+        }
     }
 
     let mark: ChecklistMarkKind
@@ -15,28 +21,42 @@ struct ChecklistRow: View {
     var details: [String] = []
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.betweenRows) {
-            ChecklistMark(kind: mark)
-                .frame(width: Width.markColumn, alignment: .leading)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Spacing.unit }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: subject).textStyle(.body)
-                ZStack(alignment: .topLeading) {
-                    ForEach(everyReasonItMayShow, id: \.self) { Text(verbatim: $0).hidden() }
-                    Text(verbatim: reason)
+        VStack(alignment: .leading, spacing: Spacing.unit) {
+            spoken(HStack(alignment: .firstTextBaseline, spacing: Spacing.betweenRows) {
+                ChecklistMark(kind: mark)
+                    .frame(width: Width.markColumn, alignment: .leading)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Spacing.unit }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: subject).textStyle(.body)
+                    ZStack(alignment: .topLeading) {
+                        ForEach(everyReasonItMayShow, id: \.self) { Text(verbatim: $0).hidden() }
+                        Text(verbatim: reason)
+                    }
+                    .textStyle(.reason)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .textStyle(.reason)
-                .fixedSize(horizontal: false, vertical: true)
-                if !details.isEmpty {
-                    DetailsDisclosure(details: details)
-                        .padding(.top, Spacing.unit)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                stateView
+            })
+            if !details.isEmpty {
+                DetailsDisclosure(details: details)
+                    .padding(.leading, Width.markColumn + Spacing.betweenRows)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            stateView
         }
         .padding(.vertical, Spacing.betweenRows)
-        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func spoken(_ row: some View) -> some View {
+        let spokenRow = row
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(subject), \(state.words)"))
+            .accessibilityValue(Text(verbatim: reason))
+        switch state {
+        case .said:
+            spokenRow
+        case .action(_, let perform):
+            spokenRow.accessibilityAddTraits(.isButton).accessibilityAction(.default, perform)
+        }
     }
 
     @ViewBuilder private var stateView: some View {

@@ -17,6 +17,7 @@ struct EvidenceLedger: View {
                     measure(of: line)
                 }
                 .padding(.vertical, Spacing.aroundARow)
+                .accessibilityElement(children: .combine)
                 Hairline()
             }
             if let notProofLine {

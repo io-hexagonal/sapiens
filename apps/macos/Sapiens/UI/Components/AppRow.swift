@@ -23,6 +23,7 @@ struct AppRow<Below: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let status { status }
             }
+            .accessibilityElement(children: .combine)
             below
         }
         .padding(.vertical, Spacing.aroundARow)
