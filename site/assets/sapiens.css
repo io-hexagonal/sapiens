@@ -617,8 +617,9 @@ button.link {
 }
 
 .specimen-stage {
+  --stage-padding: 4.5rem;
   position: relative;
-  padding: 4.5rem 0;
+  padding: var(--stage-padding) 0;
 }
 
 .specimen .glass {
@@ -1634,16 +1635,22 @@ output.link-line {
   display: none;
 }
 
-.specimen .specimen-title,
-.specimen .sub,
-.specimen .finding .app-icon,
-.specimen .finding .name,
-.specimen .reading-help .ask {
-  transition: opacity 0.45s ease;
+.specimen .glass.is-arriving {
+  position: absolute;
+  inset: var(--stage-padding) 0 auto 0;
+  z-index: 2;
+  transform: translateX(calc(-100% - 1.25rem));
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.specimen .is-changing {
+.specimen .glass.is-arriving.is-settling {
+  transform: none;
+}
+
+.specimen .glass.is-leaving {
   opacity: 0;
+  transform: translateX(2.5rem);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out;
 }
 
 .logo-row {
@@ -1906,7 +1913,7 @@ output.link-line {
   }
 
   .specimen-stage {
-    padding: 3rem 0;
+    --stage-padding: 3rem;
   }
 
   .hero-words {

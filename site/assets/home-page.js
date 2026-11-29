@@ -3,49 +3,62 @@ import { SAMPLE_ON_THE_PAGE, sampleAfter, saidOfSample } from "./home-page-sampl
 import { monogramOf } from "./monogram.js";
 
 const MILLISECONDS_A_SAMPLE_IS_SHOWN = 6000;
-const MILLISECONDS_OF_THE_FADE = 450;
+const MILLISECONDS_BY_WHICH_THE_SLIDE_HAS_ENDED = 1000;
 
-const specimen = document.querySelector(".specimen");
-const title = specimen.querySelector(".specimen-title");
-const summary = specimen.querySelector(".sub span");
-const logoOnThePage = specimen.querySelector(".sub .company-logo");
-const appIcon = specimen.querySelector(".finding .app-icon");
-const appName = specimen.querySelector(".finding .name").firstChild;
-const question = specimen.querySelector(".reading-help .ask");
-const whatChanges = [title, summary.parentElement, appIcon, appName.parentElement, question];
-const wordsOnThePage = { summary: summary.textContent, question: question.textContent };
+const stage = document.querySelector(".specimen-stage");
+const windowOnThePage = stage.querySelector(".glass");
+const wordsOnThePage = {
+  summary: summaryOf(windowOnThePage).textContent,
+  question: questionOf(windowOnThePage).textContent,
+};
 const plainLogo = document.createElement("span");
 plainLogo.className = "company-logo plain";
 plainLogo.hidden = true;
-logoOnThePage.after(plainLogo);
+windowOnThePage.querySelector(".sub .company-logo").after(plainLogo);
 
 let shown = SAMPLE_ON_THE_PAGE;
+let windowShown = windowOnThePage;
 
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  setInterval(() => fadeTo(sampleAfter(shown)), MILLISECONDS_A_SAMPLE_IS_SHOWN);
+  setInterval(() => slideIn(sampleAfter(shown)), MILLISECONDS_A_SAMPLE_IS_SHOWN);
 }
 
-function fadeTo(sample) {
-  for (const element of whatChanges) {
-    element.classList.add("is-changing");
-  }
+function slideIn(sample) {
+  const leaving = windowShown;
+  const arriving = leaving.cloneNode(true);
+  write(sample, arriving);
+  arriving.classList.add("is-arriving");
+  stage.append(arriving);
+  arriving.getBoundingClientRect();
+  arriving.classList.add("is-settling");
+  leaving.classList.add("is-leaving");
   setTimeout(() => {
-    show(sample);
-    for (const element of whatChanges) {
-      element.classList.remove("is-changing");
-    }
-  }, MILLISECONDS_OF_THE_FADE);
+    leaving.remove();
+    arriving.classList.remove("is-arriving", "is-settling");
+  }, MILLISECONDS_BY_WHICH_THE_SLIDE_HAS_ENDED);
+  shown = sample;
+  windowShown = arriving;
 }
 
-function show(sample) {
-  shown = sample;
-  title.textContent = sample.title;
-  summary.textContent = saidOfSample(wordsOnThePage.summary, sample);
-  question.textContent = saidOfSample(wordsOnThePage.question, sample);
-  appName.textContent = sample.appName;
+function write(sample, sampleWindow) {
+  const isTheSampleOnThePage = sample === SAMPLE_ON_THE_PAGE;
+  const [logoOnThePage, logoOfItsFirstLetter] = sampleWindow.querySelectorAll(".sub .company-logo");
+  const appIcon = sampleWindow.querySelector(".finding .app-icon");
+  sampleWindow.querySelector(".specimen-title").textContent = sample.title;
+  summaryOf(sampleWindow).textContent = saidOfSample(wordsOnThePage.summary, sample);
+  questionOf(sampleWindow).textContent = saidOfSample(wordsOnThePage.question, sample);
+  sampleWindow.querySelector(".finding .name").firstChild.textContent = sample.appName;
   appIcon.textContent = monogramOf(sample.appName);
   appIcon.setAttribute("aria-label", sample.appName);
-  logoOnThePage.hidden = sample !== SAMPLE_ON_THE_PAGE;
-  plainLogo.hidden = sample === SAMPLE_ON_THE_PAGE;
-  plainLogo.textContent = monogramOf(sample.company);
+  logoOnThePage.hidden = !isTheSampleOnThePage;
+  logoOfItsFirstLetter.hidden = isTheSampleOnThePage;
+  logoOfItsFirstLetter.textContent = monogramOf(sample.company);
+}
+
+function summaryOf(sampleWindow) {
+  return sampleWindow.querySelector(".sub > span:last-child");
+}
+
+function questionOf(sampleWindow) {
+  return sampleWindow.querySelector(".reading-help .ask");
 }
