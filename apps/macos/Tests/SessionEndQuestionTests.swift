@@ -2,17 +2,6 @@
 import XCTest
 
 final class SessionEndQuestionTests: XCTestCase {
-    private final class ObservationThatObservesNothing: SessionObservation {
-        func start() {}
-        func stop() {}
-        func origin(of app: String) -> Origin { Origin(signature: .developer) }
-    }
-
-    private final class CollectorThatCollectsNothing: Collector {
-        func start() {}
-        func stop() {}
-    }
-
     private var directory: URL!
     private var engine: SessionEngine!
     private var question: SessionEndQuestion!

@@ -2,17 +2,6 @@
 import XCTest
 
 final class HeldInvitationTests: XCTestCase {
-    private final class ObservationThatObservesNothing: SessionObservation {
-        func start() {}
-        func stop() {}
-        func origin(of app: String) -> Origin { Origin() }
-    }
-
-    private final class CollectorThatCollectsNothing: Collector {
-        func start() {}
-        func stop() {}
-    }
-
     private var folder: URL!
 
     override func setUpWithError() throws {
