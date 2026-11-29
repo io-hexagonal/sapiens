@@ -56,8 +56,8 @@ fn hidden_overlay(app: &str) -> WindowFact {
     WindowFact { is_normal_level: false, is_hidden_from_capture: true, ..window(app) }
 }
 
-fn connection(app: &str, host: &str) -> (String, ConnectionBurst) {
-    (app.to_string(), ConnectionBurst { count: 1, destinations: vec![host.to_string()] })
+fn connection(app: &str, destination: &str) -> (String, ConnectionBurst) {
+    (app.to_string(), ConnectionBurst { count: 1, destinations: vec![destination.to_string()] })
 }
 
 fn level(apps: &HashMap<String, AppEvidence>, app: &str) -> Option<FindingLevel> {

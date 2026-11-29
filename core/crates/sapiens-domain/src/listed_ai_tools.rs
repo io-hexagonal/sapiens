@@ -174,7 +174,7 @@ mod tests {
         assert_eq!(name_of("api.openai.com"), Some("OpenAI"));
         assert_eq!(name_of("status.openai.com"), None, "the vendor's other sites are not the service");
         assert_eq!(name_of("docs.anthropic.com"), None);
-        assert_eq!(name_of("eu.api.openai.com"), None, "a host listing does not cover names under it");
+        assert_eq!(name_of("eu.api.openai.com"), None, "a listing for one name does not cover names under it");
     }
 
     #[test]

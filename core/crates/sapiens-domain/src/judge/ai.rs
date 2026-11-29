@@ -323,8 +323,8 @@ mod tests {
             self
         }
 
-        fn contacting(mut self, host: &str) -> Recorder {
-            self.history.remember_destinations(&[host.to_string()]);
+        fn contacting(mut self, destination: &str) -> Recorder {
+            self.history.remember_destinations(&[destination.to_string()]);
             self.then(1, &Sample { connections: 1, ai_connections: 1, ..Sample::default() })
         }
     }
