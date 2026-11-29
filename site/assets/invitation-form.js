@@ -5,6 +5,7 @@ const FROM_ONE_CHARACTER_TO_THE_MOST = `needs 1 to ${MOST_CHARACTERS_SHOWN} char
 
 const PROBLEM_WITH_EACH_FIELD = {
   interviewer: { answers: ["interviewer"], message: `Your name ${FROM_ONE_CHARACTER_TO_THE_MOST}` },
+  interviewerEmail: { answers: ["email"], message: "Your email needs an address the report can be sent to, written like name@company.com." },
   company: { answers: ["company"], message: `Company ${FROM_ONE_CHARACTER_TO_THE_MOST}` },
   logo: { answers: ["logo"], message: "Company logo could not be used. Choose another image, or remove it." },
   title: { answers: ["title"], message: `Interview ${FROM_ONE_CHARACTER_TO_THE_MOST}` },
@@ -12,9 +13,10 @@ const PROBLEM_WITH_EACH_FIELD = {
   minutes: { answers: ["minutes"], message: `Length in minutes needs a whole number from ${FEWEST_MINUTES} to ${MOST_MINUTES}.` },
   policy: { answers: ["policy"], message: "Choose whether the candidate may use AI tools." },
   level: { answers: ["level"], message: "Choose how much Sapiens should see." },
+  reportKey: { answers: [], message: "This browser could not make the key that seals the report. Try again, or use another browser." },
 };
 
-export function invitationFromAnswers(answers, fillWithRandomBytes) {
+export function invitationFromAnswers(answers, reportKey, fillWithRandomBytes) {
   const startsAt = new Date(`${answers.date}T${answers.time}`);
   if (Number.isNaN(startsAt.getTime())) {
     return notMade(["startsAt"]);
@@ -24,11 +26,13 @@ export function invitationFromAnswers(answers, fillWithRandomBytes) {
       company: answers.company.trim(),
       logo: answers.logo === undefined || answers.logo === "" ? null : answers.logo,
       interviewer: answers.interviewer.trim(),
+      interviewerEmail: answers.email.trim(),
       title: answers.title.trim(),
       startsAt,
       minutes: Number(answers.minutes),
       policy: answers.policy,
       level: answers.level,
+      reportKey,
     },
     fillWithRandomBytes,
   );

@@ -11,7 +11,7 @@ final class SessionStateTests: XCTestCase {
     private let tooManyMinutes = LinkRefusal(reason: .invalid, problems: ["minutes must be 5 to 480"])
 
     private func concluded(under invitation: Invitation?, isRehearsal: Bool) throws -> CoreSession.ConcludedSession {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         try session.begin(invitation: invitation, startedAt: start, isRehearsal: isRehearsal)
         return try session.conclude(endedAt: start.addingTimeInterval(60), endedBy: .candidate)
     }

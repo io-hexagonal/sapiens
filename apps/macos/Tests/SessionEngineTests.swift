@@ -45,7 +45,7 @@ final class SessionEngineTests: XCTestCase {
     }
 
     private func makeEngine(savingReportsIn directory: URL) -> SessionEngine {
-        session = CoreSession()
+        session = CoreSession(writtenBy: .example)
         observation = ObservationThatAnswersEveryOriginAsInstalled()
         networkCollection = CollectorThatCountsItsStarts()
         return SessionEngine(session: session, observation: observation, networkCollection: networkCollection,

@@ -4,8 +4,8 @@ mod common;
 use common::{installed, window};
 use sapiens_domain::{
     AppReport, ConnectionBurst, EndedBy, Environment, EvidenceJudge, FindingLevel, InputCounts, Invitation, Origin,
-    OriginsWanted, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature, Usage, UtcTimestamp,
-    WindowFact,
+    OriginsWanted, ReportWriter, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature, Usage,
+    UtcTimestamp, WindowFact,
 };
 
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
@@ -24,8 +24,12 @@ fn invited_under(policy: &str) -> SessionOpening {
     SessionOpening::invited(invitation_with_policy(policy), at("2026-12-04T10:02:11Z"))
 }
 
+fn written_by() -> ReportWriter {
+    ReportWriter::stating("0.1", "1").unwrap()
+}
+
 fn on_schedule() -> SessionClosing {
-    SessionClosing { ended_at: at("2026-12-04T10:45:00Z"), ended_by: EndedBy::Schedule }
+    SessionClosing { ended_at: at("2026-12-04T10:45:00Z"), ended_by: EndedBy::Schedule, written_by: written_by() }
 }
 
 fn typing_in(app: &str) -> SecondSnapshot {
@@ -157,7 +161,8 @@ fn an_app_with_no_finding_has_none_in_the_report() {
 #[test]
 fn the_report_says_who_ended_the_session() {
     let judge = EvidenceJudge::new();
-    let by_the_candidate = SessionClosing { ended_at: at("2026-12-04T10:20:00Z"), ended_by: EndedBy::Candidate };
+    let by_the_candidate =
+        SessionClosing { ended_at: at("2026-12-04T10:20:00Z"), ended_by: EndedBy::Candidate, written_by: written_by() };
     assert_eq!(reported(&judge, &invited_under("notAllowed"), by_the_candidate).session.ended_by, EndedBy::Candidate);
 }
 

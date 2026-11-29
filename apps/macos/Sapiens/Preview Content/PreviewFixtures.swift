@@ -33,9 +33,12 @@ enum PreviewFixtures {
 
     static func invitation(level: ObservationLevel = .standard, policy: Policy = .notAllowed, hasALogo: Bool = true) -> Invitation {
         Invitation(version: invitation.version, id: invitation.id, company: invitation.company, logo: hasALogo ? companyLogo : nil,
-                   interviewer: invitation.interviewer, title: invitation.title, startsAt: invitation.startsAt,
-                   minutes: invitation.minutes, policy: policy, level: level)
+                   interviewer: invitation.interviewer, interviewerEmail: invitation.interviewerEmail, title: invitation.title,
+                   startsAt: invitation.startsAt, minutes: invitation.minutes, policy: policy, level: level,
+                   reportKey: invitation.reportKey)
     }
+
+    static let writerOfReports = ReportWriter(version: "0.1", build: "1")
 
     static let startedAt = invitation.startsAtDate ?? Date(timeIntervalSince1970: 0)
     static let endsAt = SessionEngine.momentTheMinutesRunOut(of: invitation, startedAt: startedAt)
@@ -53,7 +56,7 @@ enum PreviewFixtures {
     static let reportNotSaved = SessionEngine.Failure.reportNotSaved(reason: "You don't have permission to save the file in the folder Reports.")
 
     static func concluded(under invitation: Invitation?, isRehearsal: Bool) -> CoreSession.ConcludedSession? {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: PreviewFixtures.writerOfReports)
         guard (try? session.begin(invitation: invitation, startedAt: startedAt, isRehearsal: isRehearsal)) != nil else { return nil }
         return try? session.conclude(endedAt: endsAt, endedBy: .schedule)
     }
@@ -74,7 +77,7 @@ enum PreviewFixtures {
                                          app: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens moved in a preview.app"),
                                          name: "Sapiens moved in a preview", reopen: { _ in false }, quit: {})
 
-    static let engine = SessionEngine(session: CoreSession(), observation: ObservationThatObservesNothing(),
+    static let engine = SessionEngine(session: CoreSession(writtenBy: PreviewFixtures.writerOfReports), observation: ObservationThatObservesNothing(),
                                       networkCollection: CollectorThatCollectsNothing(), reports: reports,
                                       heldInvitation: HeldInvitation(folder: reports.directory))
 

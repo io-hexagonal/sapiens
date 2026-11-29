@@ -67,7 +67,7 @@ extension PreviewFixtures {
 
     private static func reportPlayed(under invitation: Invitation?, isRehearsal: Bool, seconds: Int,
                                   desk: Desk) -> CoreSession.ConcludedSession {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: PreviewFixtures.writerOfReports)
         do {
             try session.begin(invitation: invitation, startedAt: endsAt.addingTimeInterval(-TimeInterval(seconds)),
                               isRehearsal: isRehearsal)

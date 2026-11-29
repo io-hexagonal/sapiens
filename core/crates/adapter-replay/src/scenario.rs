@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 
 use sapiens_domain::{
-    EndedBy, Environment, EvidenceThisSecond, NotAUtcTimestamp, Origin, SecondSnapshot, SessionClosing, SessionOpening,
+    EndedBy, Environment, EvidenceThisSecond, Origin, ReportWriter, SecondSnapshot, SessionClosing, SessionOpening,
     SessionReport, Signature, UtcTimestamp,
 };
 use serde::de::Error;
@@ -12,6 +12,8 @@ use crate::expectations::Expectations;
 
 const START_WHEN_NONE_IS_STATED: &str = "2026-12-04T10:00:00Z";
 const END_WHEN_NONE_IS_STATED: &str = "2026-12-04T10:45:00Z";
+const VERSION_WHEN_NONE_IS_STATED: &str = "0.1";
+const BUILD_WHEN_NONE_IS_STATED: &str = "1";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(try_from = "StatedScenario")]
@@ -49,18 +51,20 @@ struct StatedSession {
 }
 
 impl TryFrom<StatedScenario> for Scenario {
-    type Error = NotAUtcTimestamp;
+    type Error = String;
 
     fn try_from(stated: StatedScenario) -> Result<Self, Self::Error> {
         let opening = match stated.session.begin {
             Some(opening) => opening,
-            None => SessionOpening::rehearsal(None, UtcTimestamp::try_from(START_WHEN_NONE_IS_STATED)?),
+            None => SessionOpening::rehearsal(None, time(START_WHEN_NONE_IS_STATED)?),
         };
         let closing = match stated.session.conclude {
             Some(closing) => closing,
             None => SessionClosing {
-                ended_at: UtcTimestamp::try_from(END_WHEN_NONE_IS_STATED)?,
+                ended_at: time(END_WHEN_NONE_IS_STATED)?,
                 ended_by: EndedBy::Schedule,
+                written_by: ReportWriter::stating(VERSION_WHEN_NONE_IS_STATED, BUILD_WHEN_NONE_IS_STATED)
+                    .map_err(|invalid| invalid.to_string())?,
             },
         };
         Ok(Scenario {
@@ -74,6 +78,10 @@ impl TryFrom<StatedScenario> for Scenario {
             expect: stated.expect,
         })
     }
+}
+
+fn time(text: &str) -> Result<UtcTimestamp, String> {
+    UtcTimestamp::try_from(text).map_err(|not_a_time| not_a_time.to_string())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -3,7 +3,7 @@ import { iconDataUrl } from "./app-icon.js";
 import { invitationShape } from "./invitation.js";
 import { isWithinPolicy } from "./policy.js";
 import { readStrictJson } from "./strict-json.js";
-import { countOfSeconds, exactly, isJsonObject, listOf, nullOr, objectWith, oneOf, text, trueOrFalse, utcTimestamp, wholeNumberBetween } from "./shape.js";
+import { countOfSeconds, exactly, isJsonObject, listOf, nullOr, objectWith, oneOf, text, textMatching, trueOrFalse, utcTimestamp, wholeNumberBetween } from "./shape.js";
 
 const REPORT_VERSION = 1;
 const MOST_SECONDS_THIS_PAGE_COUNTS_EXACTLY = Number.MAX_SAFE_INTEGER;
@@ -11,6 +11,7 @@ const MOST_SECONDS_OF_ONE_APP = 2 ** 32 - 1;
 const MOST_APPS_COUNTED = 2 ** 32 - 1;
 const WAYS_A_SESSION_ENDS = ["schedule", "candidate"];
 const KINDS_OF_USE = ["activeUse", "passiveUse", "background", "idle"];
+const VERSION_OR_BUILD = /^[A-Za-z0-9.+_-]{1,40}$/;
 export const FINDING_LEVELS_LEAST_SERIOUS_FIRST = ["aiUse", "suspected", "hiddenAssistant"];
 
 const kindOfUse = oneOf(KINDS_OF_USE);
@@ -21,6 +22,13 @@ const sessionShape = objectWith({
   endedBy: oneOf(WAYS_A_SESSION_ENDS),
   isRehearsal: trueOrFalse(),
   secondsCovered: countOfSeconds(MOST_SECONDS_THIS_PAGE_COUNTS_EXACTLY),
+});
+
+const versionOrBuild = textMatching(VERSION_OR_BUILD, "1 to 40 letters, digits, dots, hyphens, underscores or plus signs");
+
+const writtenByShape = objectWith({
+  version: versionOrBuild,
+  build: versionOrBuild,
 });
 
 const notCoveredShape = objectWith({
@@ -67,6 +75,7 @@ const reportShape = objectWith({
   version: exactly(REPORT_VERSION),
   invitation: nullOr(invitationShape),
   session: sessionShape,
+  writtenBy: writtenByShape,
   notCovered: listOf(notCoveredShape),
   apps: listOf(appShape),
   partsOfTheOperatingSystemLeftOut: wholeNumberBetween(0, MOST_APPS_COUNTED),

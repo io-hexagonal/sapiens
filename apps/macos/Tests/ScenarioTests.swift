@@ -50,7 +50,7 @@ final class ScenarioTests: XCTestCase {
     private static let originWhenTheScenarioGivesNone: [String: Any] = ["signature": "developer"]
     private static let rehearsalWithNoInvitation: [String: Any] =
         ["invitation": NSNull(), "startedAt": "2026-12-04T10:00:00Z", "isRehearsal": true]
-    private static let endOnSchedule: [String: Any] = ["endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule"]
+    private static let endOnSchedule: [String: Any] = ["endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule", "writtenBy": ["version": "0.1", "build": "1"]]
 
     private static let scenarioFolder = SharedFixtures.repositoryRoot.appendingPathComponent("core/fixtures/scenarios")
 
@@ -63,7 +63,7 @@ final class ScenarioTests: XCTestCase {
     }
 
     private func play(_ scenario: Scenario) throws -> (lastSecond: EvidenceThisSecond, concluded: SessionReport) {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         try session.begin(json: scenario.begin)
         var evidence = EvidenceThisSecond(apps: [], notCovered: [], originsWanted: [])
         for request in scenario.oneRequestPerSecond {

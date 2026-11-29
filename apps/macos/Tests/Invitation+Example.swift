@@ -6,7 +6,9 @@ extension Invitation {
                         minutes: Int = 45, policy: Policy = .notAllowed, level: ObservationLevel = .standard,
                         logo: String? = nil) -> Invitation {
         Invitation(version: version, id: id, company: "Northwind", logo: logo, interviewer: "Dana Okafor",
-                   title: title, startsAt: "2026-12-04T10:00:00Z", minutes: minutes, policy: policy, level: level)
+                   interviewerEmail: "dana.okafor@northwind.example", title: title, startsAt: "2026-12-04T10:00:00Z",
+                   minutes: minutes, policy: policy, level: level,
+                   reportKey: "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q")
     }
 
     func asLink(start: String = "sapiens://invite/") throws -> String {

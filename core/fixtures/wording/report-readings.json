@@ -109,10 +109,12 @@
           "company": "Northwind",
           "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "interviewer": "Dana Okafor",
+          "interviewerEmail": "dana.okafor@northwind.example",
           "level": "standard",
           "logo": null,
           "minutes": 45,
           "policy": "allowed",
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
           "startsAt": "2026-12-04T10:00:00Z",
           "title": "Senior engineer interview",
           "version": 1
@@ -133,7 +135,11 @@
             "toSecond": 30
           }
         ],
-        "version": 1
+        "version": 1,
+        "writtenBy": {
+          "build": "1",
+          "version": "0.1"
+        }
       },
       "reading": {
         "title": "Senior engineer interview",
@@ -279,7 +285,11 @@
           "startedAt": "2026-12-04T10:00:00Z"
         },
         "timeline": [],
-        "version": 1
+        "version": 1,
+        "writtenBy": {
+          "build": "1",
+          "version": "0.1"
+        }
       },
       "reading": {
         "title": "A session with no invitation",
@@ -383,7 +393,11 @@
           "startedAt": "2026-12-04T10:00:00Z"
         },
         "timeline": [],
-        "version": 1
+        "version": 1,
+        "writtenBy": {
+          "build": "1",
+          "version": "0.1"
+        }
       },
       "reading": {
         "title": "A session with no invitation",
@@ -476,7 +490,11 @@
             "toSecond": 7206
           }
         ],
-        "version": 1
+        "version": 1,
+        "writtenBy": {
+          "build": "1",
+          "version": "0.1"
+        }
       },
       "reading": {
         "title": "A session with no invitation",
@@ -554,10 +572,12 @@
           "company": "Northwind",
           "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "interviewer": "Dana Okafor",
+          "interviewerEmail": "dana.okafor@northwind.example",
           "level": "standard",
           "logo": null,
           "minutes": 45,
           "policy": "notAllowed",
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
           "startsAt": "2026-12-04T10:00:00Z",
           "title": "Senior engineer interview",
           "version": 1
@@ -588,7 +608,11 @@
             "toSecond": 75
           }
         ],
-        "version": 1
+        "version": 1,
+        "writtenBy": {
+          "build": "1",
+          "version": "0.1"
+        }
       },
       "reading": {
         "title": "Senior engineer interview",
@@ -676,10 +700,12 @@
           "company": "Northwind",
           "id": "q3J8m0Yw2bq1sVfXkT9cUA",
           "interviewer": "Dana Okafor",
+          "interviewerEmail": "dana.okafor@northwind.example",
           "level": "standard",
           "logo": null,
           "minutes": 45,
           "policy": "notAllowed",
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
           "startsAt": "2026-12-04T10:00:00Z",
           "title": "Senior engineer interview",
           "version": 1
@@ -700,7 +726,11 @@
             "toSecond": 20
           }
         ],
-        "version": 1
+        "version": 1,
+        "writtenBy": {
+          "build": "1",
+          "version": "0.1"
+        }
       },
       "reading": {
         "title": "Senior engineer interview",
@@ -774,7 +804,11 @@
           "startedAt": "2026-12-04T10:00:00Z"
         },
         "timeline": [],
-        "version": 1
+        "version": 1,
+        "writtenBy": {
+          "build": "1",
+          "version": "0.1"
+        }
       },
       "reading": {
         "title": "A session with no invitation",
@@ -887,7 +921,11 @@
             "toSecond": 140
           }
         ],
-        "version": 1
+        "version": 1,
+        "writtenBy": {
+          "build": "1",
+          "version": "0.1"
+        }
       },
       "reading": {
         "title": "A session with no invitation",

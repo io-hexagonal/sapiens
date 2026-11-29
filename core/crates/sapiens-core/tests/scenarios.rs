@@ -332,7 +332,8 @@ fn begin_and_conclude_refuse_unknown_fields_and_null_pointers_through_the_c_inte
     unsafe {
         let misspelt = serde_json::json!({"invitation": null, "startedAt": "2026-12-04T10:00:00Z", "rehearsal": true});
         assert!(reply_to(sapiens_session_begin, session, &misspelt)["error"].as_str().unwrap().contains("rehearsal"));
-        let misspelt = serde_json::json!({"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule", "by": "x"});
+        let misspelt = serde_json::json!({"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule",
+            "writtenBy": {"version": "0.1", "build": "1"}, "by": "x"});
         assert!(reply_to(sapiens_session_conclude, session, &misspelt)["error"].is_string());
         assert!(take(sapiens_session_begin(std::ptr::null_mut(), std::ptr::null(), 0))["error"].is_string());
         assert!(take(sapiens_session_begin(session, std::ptr::null(), 0))["error"].is_string());

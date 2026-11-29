@@ -11,6 +11,7 @@ use crate::format_version::FormatVersion;
 use crate::icon::Icon;
 use crate::invitation::Invitation;
 use crate::policy::Policy;
+use crate::report_writer::ReportWriter;
 use crate::required_nullable::required_nullable;
 use crate::session_closing::{EndedBy, SessionClosing};
 use crate::session_evidence::{AppOverTheSession, SessionEvidence};
@@ -23,6 +24,7 @@ pub struct SessionReport {
     pub version: FormatVersion,
     pub invitation: Option<Invitation>,
     pub session: SessionSummary,
+    pub written_by: ReportWriter,
     pub not_covered: Vec<BlindSpot>,
     pub apps: Vec<AppReport>,
     pub parts_of_the_operating_system_left_out: u32,
@@ -36,6 +38,7 @@ struct SessionReportFields {
     #[serde(deserialize_with = "required_nullable")]
     invitation: Option<Invitation>,
     session: SessionSummary,
+    written_by: ReportWriter,
     not_covered: Vec<BlindSpot>,
     apps: Vec<AppReport>,
     parts_of_the_operating_system_left_out: u32,
@@ -90,6 +93,7 @@ impl TryFrom<SessionReportFields> for SessionReport {
             version: fields.version,
             invitation: fields.invitation,
             session: fields.session,
+            written_by: fields.written_by,
             not_covered: fields.not_covered,
             apps: fields.apps,
             parts_of_the_operating_system_left_out: fields.parts_of_the_operating_system_left_out,
@@ -111,6 +115,7 @@ impl SessionReport {
                 is_rehearsal: opening.is_rehearsal(),
                 seconds_covered: evidence.seconds_covered,
             },
+            written_by: closing.written_by,
             not_covered: evidence.not_covered,
             apps: evidence.apps.into_iter().map(|app| AppReport::of(app, policy)).collect(),
             parts_of_the_operating_system_left_out: evidence.parts_of_the_operating_system_left_out,
@@ -223,6 +228,7 @@ mod tests {
         assert!(refused(|report| report["version"] = 2.into()));
         assert!(refused(|report| report["score"] = 7.into()));
         assert!(refused(|report| report["session"]["screenshots"] = 0.into()));
+        assert!(refused(|report| report["writtenBy"]["signedBy"] = "Apple".into()));
         assert!(refused(|report| report["notCovered"][0]["severity"] = "high".into()));
         assert!(refused(|report| report["apps"][0]["windowTitle"] = "x".into()));
         assert!(refused(|report| report["apps"][0]["secondsByUsage"][0]["share"] = 1.into()));
@@ -232,13 +238,14 @@ mod tests {
 
     #[test]
     fn a_missing_field_is_refused_and_no_field_has_a_default_at_every_depth() {
-        let fields_by_holder: [(&str, &[&str]); 6] = [
+        let fields_by_holder: [(&str, &[&str]); 7] = [
             (
                 "",
                 &[
                     "version",
                     "invitation",
                     "session",
+                    "writtenBy",
                     "notCovered",
                     "apps",
                     "partsOfTheOperatingSystemLeftOut",
@@ -246,6 +253,7 @@ mod tests {
                 ],
             ),
             ("/session", &["startedAt", "endedAt", "endedBy", "isRehearsal", "secondsCovered"]),
+            ("/writtenBy", &["version", "build"]),
             ("/notCovered/0", &["what", "detail"]),
             (
                 "/apps/0",
@@ -302,6 +310,16 @@ mod tests {
         json["apps"][0]["finding"] = serde_json::Value::Null;
         let refusal = serde_json::from_value::<SessionReport>(json).unwrap_err();
         assert!(refusal.to_string().contains("Helper must have no icon"), "{refusal}");
+    }
+
+    #[test]
+    fn a_report_states_which_sapiens_wrote_it_as_the_closing_said() {
+        let report: SessionReport = serde_json::from_str(AS_SPECIFIED).unwrap();
+        assert_eq!(report.written_by, ReportWriter::stating("0.1", "1").unwrap());
+        let mut json = as_specified();
+        json["writtenBy"]["build"] = "1 (signed by Apple)".into();
+        let refusal = serde_json::from_value::<SessionReport>(json).unwrap_err();
+        assert!(refusal.to_string().contains("writtenBy.build must be 1 to 40"), "{refusal}");
     }
 
     #[test]

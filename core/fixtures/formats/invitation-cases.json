@@ -346,6 +346,249 @@
     "refusal": "invalid"
   },
   {
+    "case": "an email of the shortest kind",
+    "set": {
+      "/interviewerEmail": "d@n.io"
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "an email with the marks a name may hold",
+    "set": {
+      "/interviewerEmail": "o'brien+hiring@mail.north-wind.example"
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "an email of 254 characters",
+    "set": {
+      "/interviewerEmail": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.example"
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "an email of 255 characters",
+    "set": {
+      "/interviewerEmail": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email that is empty",
+    "set": {
+      "/interviewerEmail": ""
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email with no @",
+    "set": {
+      "/interviewerEmail": "northwind.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email with two @",
+    "set": {
+      "/interviewerEmail": "dana@okafor@northwind.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email with no name",
+    "set": {
+      "/interviewerEmail": "@northwind.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email with a space",
+    "set": {
+      "/interviewerEmail": "dana okafor@northwind.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email with a comma, which would add a second recipient",
+    "set": {
+      "/interviewerEmail": "dana,ola@northwind.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email with a letter outside ASCII",
+    "set": {
+      "/interviewerEmail": "dána@northwind.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email written with a name around it",
+    "set": {
+      "/interviewerEmail": "Dana Okafor <dana@northwind.example>"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email whose domain has no dot",
+    "set": {
+      "/interviewerEmail": "dana@localhost"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email whose domain ends in a dot",
+    "set": {
+      "/interviewerEmail": "dana@northwind."
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email whose domain has an empty label",
+    "set": {
+      "/interviewerEmail": "dana@north..example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email whose domain has a label that starts with a hyphen",
+    "set": {
+      "/interviewerEmail": "dana@-northwind.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email whose domain has a label of 63 characters",
+    "set": {
+      "/interviewerEmail": "dana@nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.example"
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "an email whose domain has a label of 64 characters",
+    "set": {
+      "/interviewerEmail": "dana@nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.example"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email that carries a subject for the mail draft",
+    "set": {
+      "/interviewerEmail": "dana@northwind.example?subject=x"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "an email that is not text",
+    "set": {
+      "/interviewerEmail": null
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "no email",
+    "remove": [
+      "/interviewerEmail"
+    ],
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "another report key",
+    "set": {
+      "/reportKey": "BB8UAUa_sbJR-E9N2-DUzc_Xev2YSpUg41eUAh-DErue7JlaCLH6dwTfPcwLUKlmUmP7dxH5X5-KRJxQluR8iSs"
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a report key of 64 bytes",
+    "set": {
+      "/reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fkw"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "a report key of 66 bytes",
+    "set": {
+      "/reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1QA"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "a report key written as a compressed point",
+    "set": {
+      "/reportKey": "AlFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANf"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "a report key that does not start as an uncompressed point",
+    "set": {
+      "/reportKey": "BVFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "a report key with padding",
+    "set": {
+      "/reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q="
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "a report key in the other base64 alphabet",
+    "set": {
+      "/reportKey": "BFFcPW6545a5BNP+yn9U/c0MwemXvzddylFa0KbDtANfRTa+OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "a report key that is empty",
+    "set": {
+      "/reportKey": ""
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "a report key that is not text",
+    "set": {
+      "/reportKey": null
+    },
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
+    "case": "no report key",
+    "remove": [
+      "/reportKey"
+    ],
+    "isAccepted": false,
+    "refusal": "invalid"
+  },
+  {
     "case": "a field the format does not have",
     "set": {
       "/note": "x"

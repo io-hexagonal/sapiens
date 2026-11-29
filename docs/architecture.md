@@ -84,7 +84,7 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/conclusion` | What evidence did the whole session produce? |
 | `listed_ai_tools` | Which destinations are AI services, and which names are known tools? |
 
-Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version`, `utc_timestamp` and `logo`, each of which refuses a value the format does not allow, `small_image`, the check of a small image written as a `data:` URL that the logo and an app's `icon` are held to, and `base64`, which reads its standard base64), `invitation_link` and `base64url` for the link an invitation travels as, `evidence_line` for one line of evidence, `session_opening` and `session_closing` for what a host says at the start and the end, `session_evidence` for what the judge saw over a session, and `session_report`, which is made from an opening, a closing and that evidence.
+Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version`, `utc_timestamp`, `logo`, `email_address` and `report_key`, each of which refuses a value the format does not allow, `small_image`, the check of a small image written as a `data:` URL that the logo and an app's `icon` are held to, and `base64`, which reads its standard base64), `invitation_link` and `base64url` for the link an invitation travels as, `evidence_line` for one line of evidence, `session_opening` and `session_closing` for what a host says at the start and the end, `report_writer` for the version and build a host states of itself at the end, `session_evidence` for what the judge saw over a session, and `session_report`, which is made from an opening, a closing and that evidence.
 
 The judge knows nothing of invitations or policies: it reports evidence. The session in `sapiens-application` holds the opening it began with, and at the end has the report made under that opening's invitation.
 
@@ -130,7 +130,7 @@ sequenceDiagram
             Core-->>Host: {"evidenceThisSecond": …}
         end
     end
-    Host->>Core: conclude {"endedAt": …, "endedBy": "schedule" or "candidate"}
+    Host->>Core: conclude {"endedAt": …, "endedBy": "schedule" or "candidate", "writtenBy": {"version": …, "build": …}}
     Core-->>Host: the report itself
 ```
 
@@ -140,7 +140,7 @@ sequenceDiagram
 | `sapiens_session_begin` | `{"invitation": Invitation or null, "startedAt": time, "isRehearsal": bool}` | `{"opening": SessionOpening}`, the request as it was accepted |
 | `sapiens_session_observe` | `{"snapshot": SecondSnapshot, "environment": Environment}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
 | `sapiens_session_learn` | `{"origins": {"App name": Origin}}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
-| `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | [The report](formats.md#the-report) itself, with nothing around it: the reply is the document a host saves |
+| `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate", "writtenBy": {"version": text, "build": text}}` | [The report](formats.md#the-report) itself, with nothing around it: the reply is the document a host saves |
 | `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}`, or `{"refusal": {"reason": …, "problems": […]}}` when the link carries no invitation it can read, for [the reasons the site gives](formats.md#as-a-link) |
 | `sapiens_not_covered_by_the_machine` | `{"environment": Environment}` | `{"notCovered": [BlindSpot]}`: what the machine itself will leave out of view in a session (more displays, mirroring, a virtual machine), in the words a session uses for them while they last. Keyboard focus, whether windows hide from capture, and the network are left out, because a host asks for them separately before a session |
 | any of the six that take a request, on failure | | `{"error": "what went wrong"}` |
@@ -156,9 +156,10 @@ Properties of the protocol worth knowing:
 
 - **Unknown fields are refused.** A misspelt field name is an error, not a silent "nothing seen".
 - **What was in view is always stated.** `observe` refuses a request that leaves out `environment`, any of its five fields, or the snapshot's `isNetworkVisible`. The other fields of a snapshot may be left out and then mean "nothing seen"; a coverage fact left out would mean "everything was in view", and the core does not assume that for a host.
-- **The reply to `conclude` is the report, byte for byte.** A host saves the reply as it arrived and does not write the report again, so the file is what the core wrote. A refusal is still `{"error": …}`: a report has no field named `error`, and a reader of reports refuses a document with one.
+- **The reply to `conclude` is the report, byte for byte.** A host keeps the reply as it arrived and does not write the report again: it saves those bytes for a rehearsal, and [seals](formats.md#the-sealed-report) exactly those bytes for a session, so what the interviewer opens is what the core wrote. A refusal is still `{"error": …}`: a report has no field named `error`, and a reader of reports refuses a document with one.
 - **`learn` does not move time.** Only `observe` adds a second, so asking again never counts anything twice.
 - **The core does not read a clock.** The host says when the session started and ended; the core counts the seconds it was shown.
+- **The host says which Sapiens it is.** `writtenBy` in the conclude request is the host's own version and build, which the core holds to [the format](formats.md#which-sapiens-wrote-it) and writes into the report as stated. The core cannot check it, and the report presents it as a statement. The macOS app reads its own from its bundle in `System/ThisBuild.swift`.
 - **`begin` forgets the session before it, and `conclude` ends the session.** A session that is not a rehearsal needs an invitation. Concluding a session that was not begun is an error, and so is concluding while `originsWanted` is not empty: the host answers with `learn` and concludes again. After `conclude` the core keeps nothing of the session.
 - **Observing without `begin` still gives the evidence of each second**, as it did before sessions had a beginning. Such a session cannot be concluded.
 - **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until `sapiens_session_restart_rules` or `sapiens_session_reset` is called on it. A host that wants the session's report restarts the rules: the session goes on under its opening, and the report says what was lost. This depends on the library being built with unwinding panics, which the workspace sets explicitly.

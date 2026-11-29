@@ -13,7 +13,7 @@ final class ScreenTests: XCTestCase {
     ]
 
     private func concluded(isRehearsal: Bool) throws -> CoreSession.ConcludedSession {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         try session.begin(invitation: invitation, startedAt: start, isRehearsal: isRehearsal)
         return try session.conclude(endedAt: start.addingTimeInterval(60), endedBy: .candidate)
     }

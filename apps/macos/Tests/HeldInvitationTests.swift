@@ -13,7 +13,7 @@ final class HeldInvitationTests: XCTestCase {
     }
 
     private func launch() -> SessionEngine {
-        SessionEngine(session: CoreSession(), observation: ObservationThatObservesNothing(),
+        SessionEngine(session: CoreSession(writtenBy: .example), observation: ObservationThatObservesNothing(),
                       networkCollection: CollectorThatCollectsNothing(), reports: ReportFiles(directory: folder),
                       heldInvitation: HeldInvitation(folder: folder))
     }

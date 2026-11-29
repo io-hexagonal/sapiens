@@ -69,13 +69,15 @@ fn invitation() -> String {
 const REPORT_OF_AN_EMPTY_REHEARSAL: &str = r#"{"version": 1, "invitation": null,
     "session": {"startedAt": "2026-12-03T18:00:00Z", "endedAt": "2026-12-03T18:10:00Z", "endedBy": "candidate",
                 "isRehearsal": true, "secondsCovered": 0},
+    "writtenBy": {"version": "0.1", "build": "1"},
     "notCovered": [], "apps": [], "partsOfTheOperatingSystemLeftOut": 0, "timeline": []}"#;
 
 const A_QUIET_SECOND: &str = r#"{"snapshot": {"isNetworkVisible": true},
     "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "displayCount": 1,
                     "isMirrored": false, "isVirtualMachine": false}}"#;
 
-const CONCLUDE: &str = r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule"}"#;
+const CONCLUDE: &str =
+    r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule", "writtenBy": {"version": "0.1", "build": "1"}}"#;
 
 fn begin_under_the_invitation() -> String {
     format!(r#"{{"invitation": {}, "startedAt": "2026-12-04T10:02:11Z", "isRehearsal": false}}"#, invitation())
@@ -234,10 +236,13 @@ fn conclude_refuses_a_request_the_format_does_not_allow() {
     let mut session = Recorder::default();
     begin_json(&mut session, &begin_under_the_invitation());
     for request in [
-        r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "interviewer"}"#,
-        r#"{"endedAt": "2026-12-04T10:45:00Z"}"#,
-        r#"{"endedAt": "10:45", "endedBy": "schedule"}"#,
-        r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule", "sendTo": "x"}"#,
+        r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "interviewer", "writtenBy": {"version": "0.1", "build": "1"}}"#,
+        r#"{"endedAt": "2026-12-04T10:45:00Z", "writtenBy": {"version": "0.1", "build": "1"}}"#,
+        r#"{"endedAt": "10:45", "endedBy": "schedule", "writtenBy": {"version": "0.1", "build": "1"}}"#,
+        r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule"}"#,
+        r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule", "writtenBy": {"version": "0.1"}}"#,
+        r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule", "writtenBy": {"version": "0.1", "build": ""}}"#,
+        r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule", "writtenBy": {"version": "0.1", "build": "1"}, "sendTo": "x"}"#,
     ] {
         let reply = value(&conclude_json(&mut session, request));
         assert!(reply["error"].as_str().unwrap().contains("the conclude request is not valid"), "{request}");

@@ -4,10 +4,12 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::base64url;
+use crate::email_address::EmailAddress;
 use crate::format_version::FormatVersion;
 use crate::logo::Logo;
 use crate::observation_level::ObservationLevel;
 use crate::policy::Policy;
+use crate::report_key::ReportKey;
 use crate::required_nullable::required_nullable;
 use crate::utc_timestamp::UtcTimestamp;
 
@@ -24,11 +26,13 @@ pub struct Invitation {
     company: String,
     logo: Option<Logo>,
     interviewer: String,
+    interviewer_email: EmailAddress,
     title: String,
     starts_at: UtcTimestamp,
     minutes: u32,
     policy: Policy,
     level: ObservationLevel,
+    report_key: ReportKey,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -40,11 +44,13 @@ struct InvitationFields {
     #[serde(deserialize_with = "required_nullable")]
     logo: Option<Logo>,
     interviewer: String,
+    interviewer_email: EmailAddress,
     title: String,
     starts_at: UtcTimestamp,
     minutes: u32,
     policy: Policy,
     level: ObservationLevel,
+    report_key: ReportKey,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,11 +106,13 @@ impl TryFrom<InvitationFields> for Invitation {
             company: fields.company,
             logo: fields.logo,
             interviewer: fields.interviewer,
+            interviewer_email: fields.interviewer_email,
             title: fields.title,
             starts_at: fields.starts_at,
             minutes: fields.minutes,
             policy: fields.policy,
             level: fields.level,
+            report_key: fields.report_key,
         })
     }
 }
@@ -205,6 +213,21 @@ mod tests {
             .unwrap_err()
             .contains("logo must be an image/png"));
         assert!(with("logo", &"".into()).is_err());
+    }
+
+    #[test]
+    fn the_interviewers_email_is_an_address_a_report_can_be_sent_to() {
+        assert!(with("interviewerEmail", &"dana@northwind.example".into()).is_ok());
+        let refusal = with("interviewerEmail", &"Dana Okafor".into()).unwrap_err();
+        assert!(refusal.contains("an email address is a name"), "{refusal}");
+        assert!(with("interviewerEmail", &serde_json::Value::Null).is_err());
+    }
+
+    #[test]
+    fn the_report_key_is_an_uncompressed_point_as_base64url() {
+        let refusal = with("reportKey", &"q3J8m0Yw2bq1sVfXkT9cUA".into()).unwrap_err();
+        assert!(refusal.contains("reportKey must be the 65 bytes"), "{refusal}");
+        assert!(with("reportKey", &serde_json::Value::Null).is_err());
     }
 
     #[test]

@@ -23,7 +23,7 @@ final class ReportPageLinkTests: XCTestCase {
     }
 
     func testTheFragmentCarriesTheSavedReportOfARehearsalByteForByte() throws {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         _ = try session.begin(invitation: nil, startedAt: Date(timeIntervalSince1970: 1_800_000_000), isRehearsal: true)
         let concluded = try session.conclude(endedAt: Date(timeIntervalSince1970: 1_800_000_180), endedBy: .candidate)
         let file = try reports.write(concluded.reportAsTheCoreWroteIt, title: "Rehearsal", date: "2027-01-15", isRehearsal: true)

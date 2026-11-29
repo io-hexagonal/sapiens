@@ -42,7 +42,7 @@ extension PreviewFixtures {
 
     private static func played(under invitation: Invitation?, isRehearsal: Bool,
                                second: (Int) -> (SecondSnapshot, MachineEnvironment)) -> LiveCoverage {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: PreviewFixtures.writerOfReports)
         var coverage = LiveCoverage()
         do {
             _ = try session.begin(invitation: invitation, startedAt: startedAt, isRehearsal: isRehearsal)

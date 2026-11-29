@@ -72,7 +72,7 @@ final class CoreSessionTests: XCTestCase {
 
     private func reportOfAChatSiteInTheOpen(under invitation: Invitation?, isRehearsal: Bool = false,
                                             endedBy: EndedBy = .schedule) throws -> CoreSession.ConcludedSession {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         try session.begin(invitation: invitation, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: isRehearsal)
         for _ in 0..<20 {
             let evidence = try session.observe(snapshotOfAChatSiteInTheOpen(), environment: .withNothingOutOfView())
@@ -84,7 +84,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     private func evidenceOfTheLastSecond(afterSeconds seconds: Int, answeringOriginsWith origin: Origin,
-                                         in session: CoreSession = CoreSession()) throws -> EvidenceThisSecond {
+                                         in session: CoreSession = CoreSession(writtenBy: .example)) throws -> EvidenceThisSecond {
         var evidence = EvidenceThisSecond(apps: [], notCovered: [], originsWanted: [])
         for _ in 0..<seconds {
             evidence = try session.observe(snapshotWithEveryFieldSet(), environment: environmentWithEveryFieldSet())
@@ -125,7 +125,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testWindowsSaidToHideAreNotEvidenceWhenWhetherTheyHideCannotBeRead() throws {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         var environment = MachineEnvironment.withNothingOutOfView()
         environment.canReadWhetherWindowsHideFromCapture = false
         var evidence = EvidenceThisSecond(apps: [], notCovered: [], originsWanted: [])
@@ -143,7 +143,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testEveryFieldOfASessionAndItsReportIsSentAndRead() throws {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         let sent = Invitation.example(policy: .allowedIfDisclosed, level: .full)
         let began = try session.begin(invitation: sent, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)
         XCTAssertEqual(began, SessionOpening(invitation: sent, startedAt: "1970-01-01T00:00:00Z", isRehearsal: false))
@@ -159,6 +159,7 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(report.session.endedBy, .schedule)
         XCTAssertFalse(report.session.isRehearsal)
         XCTAssertEqual(report.session.secondsCovered, 12)
+        XCTAssertEqual(report.writtenBy, .example)
         XCTAssertEqual(report.notCovered.map(\.what), Self.everythingNotCovered)
         XCTAssertEqual(report.notCovered[2].detail, "Connected throughout. What it showed is not known.")
         XCTAssertEqual(report.timeline, [FocusStretch(app: "Editor", fromSecond: 0, toSecond: 12)])
@@ -189,7 +190,8 @@ final class CoreSessionTests: XCTestCase {
         let concluded = try reportOfAChatSiteInTheOpen(under: nil, isRehearsal: true)
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: concluded.reportAsTheCoreWroteIt) as? [String: Any])
         XCTAssertEqual(Set(written.keys),
-                       ["version", "invitation", "session", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut", "timeline"])
+                       ["version", "invitation", "session", "writtenBy", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut",
+                        "timeline"])
         XCTAssertTrue(written["invitation"] is NSNull, "no invitation is written as null, not left out")
         XCTAssertEqual(written["version"] as? Int, 1)
         let browser = try XCTUnwrap((written["apps"] as? [[String: Any]])?.first)
@@ -212,9 +214,9 @@ final class CoreSessionTests: XCTestCase {
                              "isMirrored": false, "isVirtualMachine": false}}
             """#.utf8)
         let learn = Data(#"{"origins": {"Browser": {"signature": "developer"}}}"#.utf8)
-        let conclude = Data(#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "candidate"}"#.utf8)
+        let conclude = Data(#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "candidate", "writtenBy": {"version": "0.1", "build": "1"}}"#.utf8)
 
-        let throughTheBridge = CoreSession()
+        let throughTheBridge = CoreSession(writtenBy: .example)
         try throughTheBridge.begin(json: begin)
         _ = try throughTheBridge.send(.observe, json: observe)
         _ = try throughTheBridge.send(.learn, json: learn)
@@ -239,8 +241,8 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testARefusalToConcludeIsNeverHeldAsAReport() throws {
-        let session = CoreSession()
-        XCTAssertThrowsError(try session.conclude(json: Data(#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "candidate"}"#.utf8))) { error in
+        let session = CoreSession(writtenBy: .example)
+        XCTAssertThrowsError(try session.conclude(json: Data(#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "candidate", "writtenBy": {"version": "0.1", "build": "1"}}"#.utf8))) { error in
             guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(reason.contains("no session was begun"), reason)
         }
@@ -275,7 +277,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testASessionTheFormatDoesNotAllowIsRefused() {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         XCTAssertThrowsError(try session.begin(invitation: nil, startedAt: Date(), isRehearsal: false)) { error in
             guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(reason.contains("needs an invitation"), reason)
@@ -344,7 +346,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testResetStartsANewSession() throws {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
         session.reset()
         let report = try session.observe(SecondSnapshot.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
@@ -353,7 +355,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testRestartingTheRulesKeepsTheSessionAndSaysWhatWasLost() throws {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         let invitation = Invitation.example()
         try session.begin(invitation: invitation, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)
         _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
@@ -370,7 +372,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testARequestTheCoreCannotReadComesBackAsAnError() {
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         XCTAssertThrowsError(try session.send(.observe, json: Data("{\"snapshot\": {\"focussedApp\": \"x\"}}".utf8))) { error in
             guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
             XCTAssertTrue(reason.contains("focussedApp"), reason)
@@ -389,7 +391,7 @@ final class CoreSessionTests: XCTestCase {
         snapshot.focusedApp = "Editor"
         snapshot.input = InputCounts(keys: .max, clicks: .max, scrolls: .max)
         snapshot.connections = ["Editor": ConnectionBurst(count: .max, destinations: [])]
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: .example)
         for _ in 0..<3 {
             let report = try session.observe(snapshot, environment: .withNothingOutOfView(displayCount: .max))
             XCTAssertEqual(report.apps.first?.usage, .activeUse)

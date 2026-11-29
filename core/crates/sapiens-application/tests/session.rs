@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use sapiens_application::JudgeSession;
 use sapiens_domain::{
-    ConcludeRefusal, EndedBy, Environment, Origin, OriginsWanted, SecondSnapshot, SessionClosing, SessionOpening,
-    Signature, UtcTimestamp, WindowFact,
+    ConcludeRefusal, EndedBy, Environment, Origin, OriginsWanted, ReportWriter, SecondSnapshot, SessionClosing,
+    SessionOpening, Signature, UtcTimestamp, WindowFact,
 };
 use sapiens_ports::driving::EvidenceSession;
 
@@ -17,8 +17,12 @@ fn invited_under(policy: &str) -> SessionOpening {
     SessionOpening::invited(serde_json::from_value(invitation).unwrap(), at("2026-12-04T10:02:11Z"))
 }
 
+fn written_by() -> ReportWriter {
+    ReportWriter::stating("0.1", "1").unwrap()
+}
+
 fn on_schedule() -> SessionClosing {
-    SessionClosing { ended_at: at("2026-12-04T10:45:00Z"), ended_by: EndedBy::Schedule }
+    SessionClosing { ended_at: at("2026-12-04T10:45:00Z"), ended_by: EndedBy::Schedule, written_by: written_by() }
 }
 
 fn a_window_of(app: &str) -> SecondSnapshot {

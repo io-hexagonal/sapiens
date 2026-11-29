@@ -15,7 +15,7 @@ import {
 } from "../assets/invitation.js";
 import { sampleInvitation, without } from "./samples.js";
 
-const INVITATION_FIELDS = ["version", "id", "company", "logo", "interviewer", "title", "startsAt", "minutes", "policy", "level"];
+const INVITATION_FIELDS = ["version", "id", "company", "logo", "interviewer", "interviewerEmail", "title", "startsAt", "minutes", "policy", "level", "reportKey"];
 const NAMES_SHOWN_TO_THE_CANDIDATE = ["company", "interviewer", "title"];
 
 function isRefused(changes) {
@@ -137,11 +137,13 @@ test("a made invitation follows the format, with its fields in the order of the 
     company: "Northwind",
     logo: null,
     interviewer: "Dana Okafor",
+    interviewerEmail: "dana.okafor@northwind.example",
     title: "Senior engineer interview",
     startsAt: new Date("2026-12-04T11:00:00+01:00"),
     minutes: 45,
     policy: "allowedIfDisclosed",
     level: "full",
+    reportKey: sampleInvitation().reportKey,
   });
   assert.deepEqual(problemsWithInvitation(invitation), []);
   assert.deepEqual(Object.keys(invitation), INVITATION_FIELDS);

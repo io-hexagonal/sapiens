@@ -14,7 +14,7 @@ use serde_json::Value;
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
 const INVITATION_CASES: &str = include_str!("../../../fixtures/formats/invitation-cases.json");
 
-const INVITATION: &str = r#"{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","company":"Nørthwind","logo":null,"interviewer":"Dana Okafor","title":"Senior engineer interview","startsAt":"2026-12-04T10:00:00Z","minutes":45,"policy":"notAllowed","level":"standard"}"#;
+const INVITATION: &str = r#"{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","company":"Nørthwind","logo":null,"interviewer":"Dana Okafor","interviewerEmail":"dana.okafor@northwind.example","title":"Senior engineer interview","startsAt":"2026-12-04T10:00:00Z","minutes":45,"policy":"notAllowed","level":"standard","reportKey":"BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"}"#;
 
 fn invitation() -> Invitation {
     serde_json::from_str(INVITATION).unwrap()

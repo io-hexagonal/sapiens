@@ -15,7 +15,7 @@ final class AppObjects {
 
     init() {
         RecordFromEarlierVersions(folder: ApplicationFolder.url).delete()
-        let session = CoreSession()
+        let session = CoreSession(writtenBy: ThisBuild.writerOfReports)
         let reports = ReportFiles(directory: ApplicationFolder.url)
         observation = MacObservation(session: session)
         actions = AppActions(reports: reports)

@@ -33,10 +33,12 @@ final class CoreSession {
     }
 
     private let handle: OpaquePointer
+    private let writtenBy: ReportWriter
     private let encoder = JSONEncoder()
 
-    init() {
+    init(writtenBy: ReportWriter) {
         handle = sapiens_session_new()
+        self.writtenBy = writtenBy
     }
 
     deinit {
@@ -88,7 +90,7 @@ final class CoreSession {
     }
 
     func conclude(endedAt: Date, endedBy: EndedBy) throws -> ConcludedSession {
-        try conclude(json: encoder.encode(SessionClosing(endedAt: Self.utcTimestamp(endedAt), endedBy: endedBy)))
+        try conclude(json: encoder.encode(SessionClosing(endedAt: Self.utcTimestamp(endedAt), endedBy: endedBy, writtenBy: writtenBy)))
     }
 
     func conclude(json: Data) throws -> ConcludedSession {

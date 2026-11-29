@@ -133,11 +133,13 @@ struct Invitation: Codable, Equatable {
     let company: String
     let logo: String?
     let interviewer: String
+    let interviewerEmail: String
     let title: String
     let startsAt: String
     let minutes: Int
     let policy: Policy
     let level: ObservationLevel
+    let reportKey: String
 
     func encode(to encoder: Encoder) throws {
         var fields = encoder.container(keyedBy: CodingKeys.self)
@@ -146,11 +148,13 @@ struct Invitation: Codable, Equatable {
         try fields.encode(company, forKey: .company)
         try fields.encode(logo, forKey: .logo)
         try fields.encode(interviewer, forKey: .interviewer)
+        try fields.encode(interviewerEmail, forKey: .interviewerEmail)
         try fields.encode(title, forKey: .title)
         try fields.encode(startsAt, forKey: .startsAt)
         try fields.encode(minutes, forKey: .minutes)
         try fields.encode(policy, forKey: .policy)
         try fields.encode(level, forKey: .level)
+        try fields.encode(reportKey, forKey: .reportKey)
     }
 }
 
@@ -180,9 +184,15 @@ enum EndedBy: String, Codable {
     case schedule, candidate
 }
 
+struct ReportWriter: Codable, Equatable {
+    let version: String
+    let build: String
+}
+
 struct SessionClosing: Encodable {
     let endedAt: String
     let endedBy: EndedBy
+    let writtenBy: ReportWriter
 }
 
 struct SessionSummary: Decodable {
@@ -221,6 +231,7 @@ struct SessionReport: Decodable {
     let version: Int
     let invitation: Invitation?
     let session: SessionSummary
+    let writtenBy: ReportWriter
     let notCovered: [BlindSpot]
     let apps: [AppReport]
     let partsOfTheOperatingSystemLeftOut: Int

@@ -307,5 +307,97 @@
       "/timeline"
     ],
     "isAccepted": false
+  },
+  {
+    "case": "a version and a build of 40 characters",
+    "set": {
+      "/writtenBy/version": "1111111111111111111111111111111111111111",
+      "/writtenBy/build": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a version with every mark it may hold",
+    "set": {
+      "/writtenBy/version": "2.0.0-beta_3+mac"
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a version of 41 characters",
+    "set": {
+      "/writtenBy/version": "11111111111111111111111111111111111111111"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a version that is empty",
+    "set": {
+      "/writtenBy/version": ""
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a build that is empty",
+    "set": {
+      "/writtenBy/build": ""
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a build that says more than a build",
+    "set": {
+      "/writtenBy/build": "1 (signed by Apple)"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a version with a letter outside ASCII",
+    "set": {
+      "/writtenBy/version": "0.1é"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a version that is a number rather than text",
+    "set": {
+      "/writtenBy/version": 1
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a report that does not say which Sapiens wrote it",
+    "remove": [
+      "/writtenBy"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "a report that does not say its build",
+    "remove": [
+      "/writtenBy/build"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "a statement of who wrote it with a field the format does not have",
+    "set": {
+      "/writtenBy/signedBy": "Apple"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "an invitation in the report with an email that is not one",
+    "set": {
+      "/invitation/interviewerEmail": "Dana Okafor"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "an invitation in the report with no report key",
+    "remove": [
+      "/invitation/reportKey"
+    ],
+    "isAccepted": false
   }
 ]

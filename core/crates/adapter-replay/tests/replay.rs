@@ -152,7 +152,8 @@ fn a_scenario_can_state_how_its_session_begins_and_is_concluded() {
     let session = r#""session": {
         "begin": {"invitation": INVITATION,
                   "startedAt": "2026-12-04T10:02:11Z", "isRehearsal": false},
-        "conclude": {"endedAt": "2026-12-04T10:20:00Z", "endedBy": "candidate"}},
+        "conclude": {"endedAt": "2026-12-04T10:20:00Z", "endedBy": "candidate",
+                     "writtenBy": {"version": "0.2", "build": "7"}}},
       "steps":"#;
     let invitation = include_str!("../../../fixtures/formats/invitation.json").replace("\"notAllowed\"", "\"allowed\"");
     let session = session.replace("INVITATION", &invitation);

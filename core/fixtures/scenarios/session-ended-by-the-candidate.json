@@ -9,18 +9,24 @@
         "company": "Northwind",
         "logo": null,
         "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
         "title": "Senior engineer interview",
         "startsAt": "2026-12-04T10:00:00Z",
         "minutes": 45,
         "policy": "notAllowed",
-        "level": "standard"
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
       },
       "startedAt": "2026-12-04T10:02:11Z",
       "isRehearsal": false
     },
     "conclude": {
       "endedAt": "2026-12-04T10:02:31Z",
-      "endedBy": "candidate"
+      "endedBy": "candidate",
+      "writtenBy": {
+        "version": "0.1",
+        "build": "1"
+      }
     }
   },
   "steps": [

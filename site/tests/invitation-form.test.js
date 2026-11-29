@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { problemsWithInvitation } from "../assets/invitation.js";
 import { invitationFromAnswers } from "../assets/invitation-form.js";
+import { sampleInvitation } from "./samples.js";
+
+const REPORT_KEY = sampleInvitation().reportKey;
 
 function answers(changes = {}) {
   return {
     interviewer: "Dana Okafor",
+    email: "dana.okafor@northwind.example",
     company: "Northwind",
     title: "Senior engineer interview",
     date: "2026-12-04",
@@ -19,28 +23,30 @@ function answers(changes = {}) {
 }
 
 function problemsWith(changes) {
-  const { invitation, problems } = invitationFromAnswers(answers(changes));
+  const { invitation, problems } = invitationFromAnswers(answers(changes), REPORT_KEY);
   assert.equal(invitation, null);
   return problems;
 }
 
 test("complete answers make an invitation that follows the format", () => {
-  const { invitation, problems } = invitationFromAnswers(answers({ company: "  Northwind  " }));
+  const { invitation, problems } = invitationFromAnswers(answers({ company: "  Northwind  ", email: " dana.okafor@northwind.example " }), REPORT_KEY);
   assert.deepEqual(problems, []);
   assert.deepEqual(problemsWithInvitation(invitation), []);
   assert.equal(invitation.company, "Northwind");
+  assert.equal(invitation.interviewerEmail, "dana.okafor@northwind.example");
+  assert.equal(invitation.reportKey, REPORT_KEY);
   assert.equal(invitation.minutes, 45);
   assert.equal(invitation.startsAt, new Date("2026-12-04T10:00").toISOString().replace(".000Z", "Z"));
 });
 
 test("no logo, or an empty answer for it, makes an invitation with a null logo", () => {
-  assert.equal(invitationFromAnswers(answers()).invitation.logo, null);
-  assert.equal(invitationFromAnswers(answers({ logo: "" })).invitation.logo, null);
+  assert.equal(invitationFromAnswers(answers(), REPORT_KEY).invitation.logo, null);
+  assert.equal(invitationFromAnswers(answers({ logo: "" }), REPORT_KEY).invitation.logo, null);
 });
 
 test("a logo made in the browser is carried as it was made, and one that breaks the format is a problem", () => {
   const logo = "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==";
-  assert.equal(invitationFromAnswers(answers({ logo })).invitation.logo, logo);
+  assert.equal(invitationFromAnswers(answers({ logo }), REPORT_KEY).invitation.logo, logo);
   assert.deepEqual(problemsWith({ logo: "data:image/gif;base64,R0lGODlh" }), [
     { answers: ["logo"], message: "Company logo could not be used. Choose another image, or remove it." },
   ]);
@@ -50,6 +56,19 @@ test("a name of spaces only is a problem said with the label of its answer", () 
   assert.deepEqual(problemsWith({ company: "   " }), [{ answers: ["company"], message: "Company needs 1 to 120 characters." }]);
   assert.deepEqual(problemsWith({ interviewer: " " }), [{ answers: ["interviewer"], message: "Your name needs 1 to 120 characters." }]);
   assert.deepEqual(problemsWith({ title: "" }), [{ answers: ["title"], message: "Interview needs 1 to 120 characters." }]);
+});
+
+test("an email that is not an address a report can be sent to is a problem with that answer", () => {
+  const problem = { answers: ["email"], message: "Your email needs an address the report can be sent to, written like name@company.com." };
+  for (const email of ["", "Dana Okafor", "dana@northwind", "dana okafor@northwind.example", "dana@northwind.example, ola@northwind.example"]) {
+    assert.deepEqual(problemsWith({ email }), [problem], email);
+  }
+});
+
+test("without a key to seal the report to, no invitation is made, and the problem is with no answer", () => {
+  const { invitation, problems } = invitationFromAnswers(answers(), undefined);
+  assert.equal(invitation, null);
+  assert.deepEqual(problems, [{ answers: [], message: "This browser could not make the key that seals the report. Try again, or use another browser." }]);
 });
 
 test("a length outside 5 to 480 minutes, or not a whole number, is a problem", () => {

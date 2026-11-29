@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard" },
+  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "interviewerEmail": "dana.okafor@northwind.example", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard", "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q" },
   "session": {
     "startedAt": "2026-12-04T10:02:11Z",
     "endedAt": "2026-12-04T10:45:00Z",
@@ -8,6 +8,7 @@
     "isRehearsal": false,
     "secondsCovered": 2569
   },
+  "writtenBy": { "version": "0.1", "build": "1" },
   "notCovered": [
     { "what": "A second display", "detail": "Connected. What it shows cannot be known." }
   ],

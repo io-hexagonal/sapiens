@@ -4,9 +4,11 @@ Two things travel between a company and a candidate: an invitation going out and
 
 Both are JSON, with camelCase field names. Both carry a `version`. A reader refuses a version it does not know and any field it does not know, so a mistake is an error and never a silent default.
 
+The invitation travels as it is, inside a link. The report of a session travels [sealed](#the-sealed-report) to a key the invitation carries, so that only the interviewer can open it and nobody can change it on the way.
+
 ## The invitation
 
-An invitation says who is asking, for what, when, and under which rules. The interviewer makes it in the browser; nothing is stored anywhere.
+An invitation says who is asking, for what, when, and under which rules. The interviewer makes it in the browser. Nothing of it is sent anywhere, and the one thing the browser keeps is [the reading key](#the-report-key-and-the-reading-key) that opens its report.
 
 ```json
 {
@@ -15,11 +17,13 @@ An invitation says who is asking, for what, when, and under which rules. The int
   "company": "Northwind",
   "logo": null,
   "interviewer": "Dana Okafor",
+  "interviewerEmail": "dana.okafor@northwind.example",
   "title": "Senior engineer interview",
   "startsAt": "2026-12-04T10:00:00Z",
   "minutes": 45,
   "policy": "notAllowed",
-  "level": "standard"
+  "level": "standard",
+  "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
 }
 ```
 
@@ -28,11 +32,53 @@ An invitation says who is asking, for what, when, and under which rules. The int
 | `version` | `1`. |
 | `id` | 16 random bytes, base64url without padding. Ties a report to this invitation. |
 | `company`, `interviewer`, `title` | Shown to the candidate. Each 1 to 120 characters. |
+| `interviewerEmail` | Where the report goes: the app addresses its mail draft to it. [Its own section](#the-interviewers-email) says what it may hold. |
 | `logo` | The company's logo, or `null` when the interviewer added none. Shown beside the company's name. [Its own section](#the-logo) says what it may hold. |
 | `startsAt` | When the interview starts, as UTC in ISO 8601 with a `Z`. |
 | `minutes` | How long the session may run. 5 to 480. |
 | `policy` | Whether the candidate may use AI tools: `notAllowed`, `allowedIfDisclosed` or `allowed`. There is no default; the interviewer chooses. |
 | `level` | How much Sapiens is asked to see: `standard` (no network observer) or `full`. |
+| `reportKey` | The public key the report of a session under this invitation is sealed to. [Its own section](#the-report-key-and-the-reading-key) says how it is written and where its other half is kept. |
+
+Every field is required, and none has a default.
+
+### The interviewer's email
+
+The app opens a mail draft addressed to `interviewerEmail` when the candidate sends the report, so every reader holds it to a plain rule and refuses an address that breaks it:
+
+- at most 254 characters, with exactly one `@`;
+- before the `@`, a name of one or more letters `A` to `Z` and `a` to `z`, digits, and the marks ``. ! # $ % & ' * + / = ? ^ _ ` { | } ~ -``, which are the characters a browser's own email field accepts;
+- after the `@`, a domain of two or more labels joined by dots, each label 1 to 63 letters `A` to `Z` and `a` to `z`, digits and hyphens, and neither starting nor ending with a hyphen.
+
+So an address holds no space, no comma, no angle bracket, no line break and no character outside ASCII: nothing that could add a second recipient or a header to the draft. The rule is narrower than the standards for mail, which allow quoted names and addresses outside ASCII; an interviewer with such an address gives another one. Whoever writes the address into a `mailto:` link still percent-encodes it, because `%`, `&`, `?`, `+` and `=` are allowed in a name. The invitation page trims spaces around what the interviewer typed and changes nothing else.
+
+### The report key and the reading key
+
+When the interviewer makes an invitation, the browser makes a key pair for it on the curve P-256, with Web Crypto (`generateKey` for `ECDH` on `P-256`). One pair belongs to one invitation.
+
+| Half | Name | Written as | Where it is |
+|---|---|---|---|
+| Public | The report key, `reportKey` | The point, uncompressed: the byte `04`, then X and Y, 32 bytes each, big-endian. These 65 bytes as base64url without padding, 87 characters. It is what Web Crypto exports as `raw` and what CryptoKit calls the `x963Representation`. | In the invitation, so in the link the candidate receives. |
+| Private | The reading key | The scalar, 32 bytes, big-endian, as base64url without padding, 43 characters. It is the `d` of the key exported as a JWK, and what CryptoKit calls the `rawRepresentation`. | In the interviewer's browser only. It is in no link that is sent to anyone and in no file the app writes. |
+
+Every reader of an invitation checks that `reportKey` is base64url without padding, decodes to 65 bytes and starts with the byte `04`, and refuses it otherwise. That is all the core can check, because it holds no cryptography. Whether the 65 bytes are a point on the curve is checked by whoever uses the key: the app has CryptoKit read it when the invitation arrives, and refuses the invitation as `invalid` when CryptoKit does not accept it, so that a session never ends with a report that cannot be sealed.
+
+A browser cannot use a private scalar without its public point, so wherever the reading key is kept or carried, the invitation's id and the report key are beside it. The three together are **the kept key**, written as one line of text:
+
+```
+<invitation id>.<reading key>.<report key>
+```
+
+For the invitation above, whose report key belongs to the key pair of [the shared cases](#the-shared-cases), the kept key is `q3J8m0Yw2bq1sVfXkT9cUA.AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA.BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q`: 22, 43 and 87 characters, joined by two dots. A reader of a kept key refuses one that is not three parts of exactly those forms.
+
+The kept key is in two places, and nowhere else:
+
+| Place | Form |
+|---|---|
+| The browser's local storage, on the site's own origin | One entry for each invitation made in this browser: its name is `sapiens.readingKey.<invitation id>` and its value is the kept key. It is written when the invitation is made and read by the report page. It is never sent: the pages make no request that could carry it. |
+| The reading link, which the invitation page offers as a backup | `https://<site>/report/#key=<kept key>`. The part after `#` is never sent to a server. Opening it gives the report page the key, so a report can be read in another browser or after this one was cleared. |
+
+Whoever holds the kept key can read the report, so the reading link is for the interviewer to keep and never to send. Losing both the browser's entry and the reading link means the report of that invitation cannot be opened by anyone; the candidate would have to be invited again.
 
 ### The logo
 
@@ -56,7 +102,7 @@ The invitation travels as a link. The payload is the JSON above, encoded as UTF-
 | `https://<site>/join/#<payload>` | What the interviewer sends. The part after `#` is never sent to a server. |
 | `sapiens://invite/<payload>` | What the join page opens, to hand the invitation to the app. |
 
-The payload of the invitation above is 306 characters. A logo adds to it: one at the limit of 768 bytes makes the payload 1,699 characters, so the link a candidate receives is about 1,750 characters with the address of the site in front (1,739 at `https://example.github.io/sapiens/join/`). The limit is set so that a link with a logo stays under the 2,000 or so characters that mail apps carry. The mail draft the invitation page opens holds the suggested wording and the link, so it is about 2,000 characters without a logo and about 3,400 with one at the limit; some mail apps cut a `mailto:` draft at about 2,000 characters, and an interviewer whose draft arrives without the end of the link copies the link instead.
+The payload of the invitation above is 510 characters, of which the report key and the email address take about 200. A logo adds to it: one at the limit of 768 bytes makes the payload 1,902 characters, so the link a candidate receives is about 1,950 characters with the address of the site in front (1,942 at `https://example.github.io/sapiens/join/`). The limit is set so that a link with a logo stays under the 2,000 or so characters that mail apps carry, for an email address of the example's length; a longer address adds four characters to the link for every three of its own. The mail draft the invitation page opens holds the suggested wording and the link, so it is about 2,300 characters without a logo and about 3,700 with one at the limit; some mail apps cut a `mailto:` draft at about 2,000 characters, and an interviewer whose draft arrives without the end of the link copies the link instead.
 
 A link that cannot be opened is refused for one of four reasons, which the join page and the app both use, each with the problems found:
 
@@ -83,12 +129,12 @@ A tool kept out of sight is never within policy.
 
 ## The report
 
-A report is what a session produced. The core assembles it and writes it; the app saves the bytes the core wrote, adds nothing to them and removes nothing from them. It holds no screenshots, no window titles, no web addresses and nothing a person typed or said.
+A report is what a session produced. The core assembles it and writes it; the app adds nothing to the bytes the core wrote and removes nothing from them. The report of a session is [sealed](#the-sealed-report) around those bytes before it is saved; the report of a rehearsal is saved as they are. It holds no screenshots, no window titles, no web addresses and nothing a person typed or said.
 
 ```json
 {
   "version": 1,
-  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard" },
+  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "interviewerEmail": "dana.okafor@northwind.example", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard", "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q" },
   "session": {
     "startedAt": "2026-12-04T10:02:11Z",
     "endedAt": "2026-12-04T10:45:00Z",
@@ -96,6 +142,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
     "isRehearsal": false,
     "secondsCovered": 2569
   },
+  "writtenBy": { "version": "0.1", "build": "1" },
   "notCovered": [
     { "what": "A second display", "detail": "Connected. What it shows cannot be known." }
   ],
@@ -131,8 +178,9 @@ A report is what a session produced. The core assembles it and writes it; the ap
 |---|---|
 | `invitation` | The invitation this session ran under, exactly as received. Required unless the session is a rehearsal: only a rehearsal run with no invitation has `null` here. |
 | `session.endedBy` | `schedule` when the time ran out, `candidate` when the candidate ended it. |
-| `session.isRehearsal` | A rehearsal is never sent to anyone. A report viewer shows it only as a rehearsal. |
+| `session.isRehearsal` | A rehearsal is never sent to anyone and never sealed. A report viewer shows it only as a rehearsal. |
 | `session.secondsCovered` | How many seconds were observed. When the rules were restarted after an error, only the seconds after the last restart: what was seen before then is not in the report, and `notCovered` says so in a line whose `what` is "The evidence rules". |
+| `writtenBy` | Which Sapiens wrote the report, as that Sapiens states it: the `version` and the `build` of the app that ran the session. [Its own section](#which-sapiens-wrote-it) says what it may hold and what it does not show. |
 | `notCovered` | What could not be seen. `what` names it in a few words; `detail` is one sentence. Empty when everything was in view. A session at the `standard` level, and a rehearsal with no invitation, which runs at that level, does not observe the network: its `Network connections` line says `Not observed at the Standard level.`, a fact of the level rather than a loss. |
 | `apps` | Every app seen, most actively used first, except the parts of the operating system counted in `partsOfTheOperatingSystemLeftOut`. |
 | `apps[].icon` | The app's own icon, or `null`. Only an app with a finding carries one, and only when the host could read it: a program outside any app bundle, such as a command-line tool or a helper run on its own, has none, and the report never puts another image in its place. [Its own section](#the-icon) says what it may hold. |
@@ -147,6 +195,12 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `services[]` | A name from [the core's list of AI services](../core/fixtures/formats/listed-ai-services.json), exactly as written there. A reader shows each by the service's mark in place of its name, or by a plain mark of its first letter when it has none, and keeps the name as what a screen reader says and what a pointer resting on the mark shows; [Service marks](../site/assets/service-marks/NOTICE.md) says which services have one and where each came from. |
 | `partsOfTheOperatingSystemLeftOut` | How many apps were left out of `apps` because the host said they are parts of the operating system, they were never in active or passive use, and they did nothing that bears on an AI finding. A whole number from 0 to 4294967295. [How it works](how-it-works.md#the-session-and-its-report) has the rule. |
 | `timeline` | Which app had focus, and when, in seconds from the start of the session. Names apps and nothing inside them. Stretches with no app in focus are left out, and so is the time before the rules were last restarted, which keeps the stretches after it in their place. Every stretch has a length: its `toSecond` is greater than its `fromSecond`. |
+
+### Which Sapiens wrote it
+
+The host tells the core its version and its build when it concludes the session, in the `writtenBy` of [the conclude request](architecture.md#two-ways-in), and the core writes them into the report as they were said. The macOS app says its `CFBundleShortVersionString` and its `CFBundleVersion`, and `unknown` for one its bundle does not state. Each is 1 to 40 characters, of letters `A` to `Z` and `a` to `z`, digits, and the marks `.`, `-`, `_` and `+`; every reader refuses anything else, so the statement cannot carry a sentence.
+
+It is a statement and not proof. A report reader shows it as what the app said about itself, and never as a confirmation: an app rebuilt from the source can say any version and build, and the seal does not show which program made a report ([Limitations](limitations.md#what-the-seal-shows-and-what-it-does-not)).
 
 ### The icon
 
@@ -163,14 +217,19 @@ The macOS app reads the icon of the app bundle a program belongs to, only for ap
 
 ### As a file
 
-A report saved to disk is the JSON above, byte for byte as the core wrote it, in a file named `<title> <date>.sapiens.json`.
+The app saves one file for each session, and the end of its name says what it holds.
+
+| Session | File | Holds |
+|---|---|---|
+| Under an invitation | `<title> <date>.sapiens` | [The sealed report](#the-sealed-report), which is not text and which the candidate cannot read. |
+| A rehearsal, with an invitation or with none | `<title> <date>.sapiens.json` | The JSON above, byte for byte as the core wrote it. A rehearsal is never sent, so it is not sealed, and one with no invitation has no key to be sealed to. |
 
 - `<title>` is the invitation's `title`. A rehearsal with no invitation is titled `Rehearsal`. A character a file name cannot hold is replaced with `-`, and a title too long for a file name is cut.
 - `<date>` is the UTC date the session started: the first ten characters of `session.startedAt`, for example `2026-12-04`.
 
 ### What a reader refuses
 
-A report passes through the candidate's hands on its way to the interviewer, so every reader checks it again and refuses a report that breaks any of these, as it refuses an unknown version or an unknown field:
+A report passes through the candidate's hands on its way to the interviewer. The seal shows that a file was not changed, and not which program wrote it, so every reader checks the report inside again and refuses a report that breaks any of these, as it refuses an unknown version or an unknown field:
 
 - `invitation` is `null` and `session.isRehearsal` is `false`.
 - The invitation inside the report is not a valid invitation.
@@ -178,6 +237,7 @@ A report passes through the candidate's hands on its way to the interviewer, so 
 - An evidence line has both a `measure` and `services`.
 - A finding's `isWithinPolicy` is not what the policy table gives for its `level` under the invitation's `policy`, or is `true` when there is no invitation.
 - An app with no finding has an icon, or an icon is not what [its section](#the-icon) allows.
+- `writtenBy` is missing, or its `version` or `build` is not what [its section](#which-sapiens-wrote-it) allows.
 
 ## Time
 
