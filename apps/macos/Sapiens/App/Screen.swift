@@ -36,7 +36,7 @@ enum Screen: Equatable {
             self = .rehearsal(invitation, startedAt: startedAt)
         case .inSession(let invitation, let startedAt):
             self = .session(invitation, startedAt: startedAt,
-                            endsAt: SessionEngine.momentTheMinutesRunOut(of: invitation, startedAt: startedAt),
+                            endsAt: invitation.momentTheMinutesRunOut(startedAt: startedAt),
                             hasALinkSetAside: hasALinkSetAside)
         case .finished(let concluded):
             let reportFailure = failure.filter { if case .reportNotSaved = $0 { true } else { false } }

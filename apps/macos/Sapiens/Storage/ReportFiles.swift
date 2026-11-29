@@ -9,11 +9,17 @@ struct ReportFiles {
     private static let folderOfRehearsals = "Rehearsals"
     private static let separatorsOfAPath: Set<Unicode.Scalar> = ["/", ":"]
     private static let standInForACharacterAFileNameCannotHold: Character = "-"
+    private static let titleOfARehearsalWithNoInvitation = "Rehearsal"
+    private static let lengthOfTheDateInATimestamp = "2026-12-04".count
 
     let directory: URL
 
     func folder(isRehearsal: Bool) -> URL {
         directory.appendingPathComponent(isRehearsal ? Self.folderOfRehearsals : Self.folderOfSealedReports, isDirectory: true)
+    }
+
+    func write(_ sealedReportOrRehearsal: Data, for report: SessionReport) throws -> URL {
+        try write(sealedReportOrRehearsal, title: Self.title(of: report), date: Self.date(of: report), isRehearsal: report.session.isRehearsal)
     }
 
     func write(_ sealedReportOrRehearsal: Data, title: String, date: String, isRehearsal: Bool) throws -> URL {
@@ -49,6 +55,10 @@ struct ReportFiles {
         [folder(isRehearsal: false), folder(isRehearsal: true)]
     }
 
+    static func fileName(of report: SessionReport) -> String {
+        fileName(title: title(of: report), date: date(of: report), isRehearsal: report.session.isRehearsal)
+    }
+
     static func fileName(title: String, date: String, isRehearsal: Bool) -> String {
         let afterTheTitle = " \(date)\(isRehearsal ? endOfTheNameOfARehearsal : endOfTheNameOfASealedReport)"
         var titleThatFits = String(title.map { isAllowedInAFileName($0) ? $0 : standInForACharacterAFileNameCannotHold })
@@ -56,6 +66,14 @@ struct ReportFiles {
             titleThatFits.removeLast()
         }
         return titleThatFits + afterTheTitle
+    }
+
+    private static func title(of report: SessionReport) -> String {
+        report.invitation?.title ?? titleOfARehearsalWithNoInvitation
+    }
+
+    private static func date(of report: SessionReport) -> String {
+        String(report.session.startedAt.prefix(lengthOfTheDateInATimestamp))
     }
 
     private static func isAllowedInAFileName(_ character: Character) -> Bool {

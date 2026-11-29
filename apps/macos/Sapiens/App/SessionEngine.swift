@@ -20,10 +20,7 @@ final class SessionEngine {
     }
 
     private static let levelOfARehearsalWithNoInvitation = ObservationLevel.standard
-    private static let titleOfARehearsalWithNoInvitation = "Rehearsal"
-    private static let secondsInAMinute: TimeInterval = 60
     private static let secondsBetweenLooksAtTheSchedule: TimeInterval = 1
-    private static let lengthOfTheDateInATimestamp = "2026-12-04".count
 
     private(set) var state = SessionState.noInvitation
     private(set) var failure: Failure?
@@ -70,11 +67,7 @@ final class SessionEngine {
 
     var momentTheMinutesRunOut: Date? {
         guard case .inSession(let invitation, let startedAt) = state else { return nil }
-        return Self.momentTheMinutesRunOut(of: invitation, startedAt: startedAt)
-    }
-
-    static func momentTheMinutesRunOut(of invitation: Invitation, startedAt: Date) -> Date {
-        startedAt.addingTimeInterval(TimeInterval(invitation.minutes) * secondsInAMinute)
+        return invitation.momentTheMinutesRunOut(startedAt: startedAt)
     }
 
     var reportFile: URL? {
@@ -84,8 +77,7 @@ final class SessionEngine {
 
     var nameOfTheReportFile: String? {
         guard case .finished(let concluded) = state else { return nil }
-        return ReportFiles.fileName(title: Self.title(of: concluded.report), date: Self.date(of: concluded.report),
-                                    isRehearsal: concluded.report.session.isRehearsal)
+        return ReportFiles.fileName(of: concluded.report)
     }
 
     func receive(link: URL) {
@@ -233,10 +225,8 @@ final class SessionEngine {
     }
 
     private func save(_ concluded: CoreSession.ConcludedSession) {
-        let report = concluded.report
         do {
-            fileOfTheLastReport = try reports.write(whatIsSaved(of: concluded), title: Self.title(of: report),
-                                                    date: Self.date(of: report), isRehearsal: report.session.isRehearsal)
+            fileOfTheLastReport = try reports.write(whatIsSaved(of: concluded), for: concluded.report)
             failure = nil
         } catch {
             failure = .reportNotSaved(reason: Self.reason(of: error))
@@ -255,14 +245,6 @@ final class SessionEngine {
     private func forgetTheLastReport() {
         fileOfTheLastReport = nil
         sealedReportOfTheLastSession = nil
-    }
-
-    private static func title(of report: SessionReport) -> String {
-        report.invitation?.title ?? titleOfARehearsalWithNoInvitation
-    }
-
-    private static func date(of report: SessionReport) -> String {
-        String(report.session.startedAt.prefix(lengthOfTheDateInATimestamp))
     }
 
     private static func reason(of error: Error) -> String {

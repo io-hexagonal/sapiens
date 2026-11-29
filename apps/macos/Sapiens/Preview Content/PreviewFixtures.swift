@@ -36,7 +36,7 @@ enum PreviewFixtures {
     static let writerOfReports = ReportWriter(version: "0.1", build: "1")
 
     static let startedAt = invitation.startsAtDate ?? Date(timeIntervalSince1970: 0)
-    static let endsAt = SessionEngine.momentTheMinutesRunOut(of: invitation, startedAt: startedAt)
+    static let endsAt = invitation.momentTheMinutesRunOut(startedAt: startedAt)
 
     static let refusals: [LinkRefusal] = [
         LinkRefusal(reason: .missing, problems: ["the link is not an invitation link"]),
