@@ -13,7 +13,7 @@ use crate::report_key::ReportKey;
 use crate::required_nullable::required_nullable;
 use crate::utc_timestamp::UtcTimestamp;
 
-const ID_BYTE_COUNT: usize = 16;
+const BYTE_COUNT_OF_AN_INVITATION_ID: usize = 16;
 const MOST_CHARACTERS_SHOWN: usize = 120;
 const FEWEST_MINUTES: u32 = 5;
 const MOST_MINUTES: u32 = 480;
@@ -24,7 +24,7 @@ pub struct Invitation {
     version: FormatVersion,
     id: String,
     #[serde(skip_serializing)]
-    id_bytes: [u8; ID_BYTE_COUNT],
+    id_bytes: [u8; BYTE_COUNT_OF_AN_INVITATION_ID],
     company: String,
     logo: Option<Logo>,
     interviewer: String,
@@ -66,7 +66,7 @@ impl fmt::Display for InvalidInvitation {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             InvalidInvitation::Id => {
-                write!(formatter, "id must be {ID_BYTE_COUNT} bytes as base64url without padding")
+                write!(formatter, "id must be {BYTE_COUNT_OF_AN_INVITATION_ID} bytes as base64url without padding")
             }
             InvalidInvitation::TextLength { field } => {
                 write!(formatter, "{field} must be 1 to {MOST_CHARACTERS_SHOWN} characters")
@@ -81,7 +81,7 @@ impl Invitation {
         &self.id
     }
 
-    pub fn id_bytes(&self) -> [u8; ID_BYTE_COUNT] {
+    pub fn id_bytes(&self) -> [u8; BYTE_COUNT_OF_AN_INVITATION_ID] {
         self.id_bytes
     }
 
@@ -127,7 +127,7 @@ impl TryFrom<InvitationFields> for Invitation {
 
     fn try_from(fields: InvitationFields) -> Result<Self, Self::Error> {
         let id_bytes = base64url::decode(&fields.id)
-            .and_then(|bytes| <[u8; ID_BYTE_COUNT]>::try_from(bytes).ok())
+            .and_then(|bytes| <[u8; BYTE_COUNT_OF_AN_INVITATION_ID]>::try_from(bytes).ok())
             .ok_or(InvalidInvitation::Id)?;
         let shown = [("company", &fields.company), ("interviewer", &fields.interviewer), ("title", &fields.title)];
         for (field, text) in shown {
