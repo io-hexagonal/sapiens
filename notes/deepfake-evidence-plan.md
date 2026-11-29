@@ -448,3 +448,24 @@ Every problem raised was judged real and is fixed above, except the points below
 - **Sizes.** No lane produced them, so they stay rough and marked; they now cover the whole path and start after the checks.
 
 Changes worth knowing by name: the camera and microphone lines no longer say "the call", "its microphone" or "not hardware"; "no camera was in use" has its own strict rule; the fallback that put a co-occurrence on an app's row is gone; the V1 name list is down to Voicemod; the finding rule requires a tie; the live page shows device facts whether or not there is a finding, sits on its own origin from V2, and says the sender is not verified; frames are padded; the adapters no longer decide the kind; the version bump, the report carrier, the frame store and macOS 15 are named work.
+
+---
+
+## After the review of the first version
+
+A reviewer read the first version of V1 as merged and reported ten problems. All ten were judged real. What was done, and what is still to be seen on a machine:
+
+- **An output is not stated as a sound input.** The host sends, for each sound input, whether the app also plays into the same device (`isAlsoASoundOutputOfTheApp`). Beside another input the rules state such a device as "among the devices of its sound input, which was among those of its sound output too". Alone, it is the input, which is what was seen with voice processing on BlackHole. **[UNVERIFIED]** with an app that cancels echo on the built-in microphone while it plays into BlackHole: `mic_hold vpio` was not run again, because it opens the microphone and needs the sound output changed. It is level 2 work before release.
+- **"No camera was in use" needs a camera that was listed.** With an empty list in every second the report lists "Cameras" as not covered. **[UNVERIFIED]** that the signed build is given the camera list: level 3 (one real session with the Release-signed build) is still to run.
+- **An app that listens with no sound input listed** counts as one of a kind that could not be read, from 10 seconds, decided in the rules.
+- **Every camera is sent, with `isInUse` null where the reading was not seen to tell the truth** (on a Mac, every camera macOS does not provide). The rules state the built-in camera, never state a camera of unknown use, withhold "no camera was in use", and list "Whether a camera provided by a program was in use" as not covered, with its pair.
+- **No device's name is read.** Rule 6 of section 6 said the name of a program-provided device is sent and written when listed. The lists hold names of programs, and the only device names seen (BlackHole 2ch, OBS Virtual Camera) match none, so the field had no use and was removed from the wire, the hosts and the privacy page. A device a program provides is "a device provided by" its maker. Matching device names waits for names read on the test machine (V2), with a list of device names of its own.
+- **The list of programs that pass a camera or a microphone on is gone** with it: nothing read it. It returns with the context line of section 6 when a finding exists to hang it under.
+- **"Through a combined device" is gone** from the wire and the wording: macOS names the parts and never the combined device, so no host could say it.
+- **A match by name is stated apart**, in `programsByName`, on every host, and the site heads it "Programs by name".
+- **The lists live in `listed/`**, one file each (decision 6).
+- **One word, sound input**, in the rules, the hosts, the site and on the wire.
+- **A camera the operating system provides that declares no known kind** is listed with its kind as what could not be read, apart from one whose provider could not be read.
+- **A camera provider that was not found is asked about again after a minute**, and getting ready reads no device.
+
+Version 2 of the report changed shape in this round (`soundInputs`, `programsByName`). No released app writes version 2, so no file in the field has the first shape; the site as published must be the one from this tree before an app that writes version 2 is released.
