@@ -96,11 +96,12 @@ if [ -n "$untokened" ]; then
 fi
 
 step "App: what the app says uses the product's words"
+words_the_app_never_says='dashboard|clock|work session|tracked|tracking|tracker|suspicious|warning|verified|cheating|score|breach'
 banned=$(grep -rnoE '"([^"\\]|\\.)*"' apps/macos/Sapiens/App apps/macos/Sapiens/UI apps/macos/Sapiens/Wording --include='*.swift' \
-    | grep -iE 'dashboard|clock|work session|tracked|tracking|tracker|suspicious|warning|verified|cheating|score|breach' || true)
+    | grep -iE "$words_the_app_never_says" || true)
 if [ -n "$banned" ]; then
     echo "$banned"
-    echo "error: the app says invitation, session, getting ready, rehearsal, finding and not covered; it never says dashboard, clock, tracking, suspicious, warning, verified, cheating, score or breach." >&2
+    echo "error: the app says invitation, session, getting ready, rehearsal, finding and not covered; it never says any of: $(printf '%s' "$words_the_app_never_says" | sed 's/|/, /g')." >&2
     exit 1
 fi
 
