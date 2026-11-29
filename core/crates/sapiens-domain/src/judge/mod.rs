@@ -6,6 +6,7 @@ mod conclusion;
 mod examples;
 mod family;
 mod focus;
+mod followed_app;
 mod forgotten;
 mod history;
 mod input;
@@ -25,21 +26,20 @@ use crate::snapshot::{Environment, SecondSnapshot};
 pub use blind_spots::not_covered_by_the_machine;
 use blind_spots::BlindSpots;
 
+use followed_app::FollowedApp;
 use forgotten::ForgottenApp;
-use history::{keep_newest, History, HISTORY_SECONDS};
+use history::{keep_newest, HISTORY_SECONDS};
 use input::InputSecond;
 use sample::Sample;
 use timeline::FocusTimeline;
 
 #[derive(Debug, Default)]
 pub struct EvidenceJudge {
-    history: BTreeMap<String, History>,
+    followed_apps: BTreeMap<String, FollowedApp>,
     recent_input: Vec<InputSecond>,
-    origins: BTreeMap<String, Origin>,
     seconds_observed: u64,
     blind_spots: BlindSpots,
     timeline: FocusTimeline,
-    is_part_of_the_operating_system_by_app: BTreeMap<String, bool>,
     forgotten_apps: BTreeMap<String, ForgottenApp>,
     seconds_before_the_rules_restarted: Option<u64>,
 }
@@ -72,11 +72,8 @@ impl EvidenceJudge {
 
     pub fn learn(&mut self, origins: impl IntoIterator<Item = (String, Origin)>) -> EvidenceThisSecond {
         for (app, origin) in origins {
-            let Some(history) = self.history.get(&app) else { continue };
-            let is_part = self.is_part_of_the_operating_system_by_app.entry(app.clone()).or_insert(true);
-            *is_part &= origin.is_part_of_the_operating_system;
-            if history.bears_on_ai() {
-                self.origins.insert(app, origin);
+            if let Some(followed) = self.followed_apps.get_mut(&app) {
+                followed.learn(origin);
             }
         }
         self.evidence_this_second()
@@ -92,27 +89,26 @@ impl EvidenceJudge {
 
         let samples = sample::per_app(snapshot, environment);
         for (app, sample) in &samples {
-            let is_already_followed = self.history.contains_key(app);
+            let is_already_followed = self.followed_apps.contains_key(app);
             if is_already_followed || sample.shows_any_activity() {
-                self.history
+                self.followed_apps
                     .entry(app.clone())
-                    .or_insert_with(|| History::of(app))
+                    .or_insert_with(|| FollowedApp::named(app))
+                    .history
                     .push(sample.clone(), self.seconds_observed);
             }
         }
-        for (app, history) in &mut self.history {
+        for (app, followed) in &mut self.followed_apps {
             if !samples.contains_key(app) {
-                history.push(Sample::default(), self.seconds_observed);
+                followed.history.push(Sample::default(), self.seconds_observed);
             }
             if let Some(burst) = snapshot.connections.get(app) {
-                history.remember_destinations(&burst.destinations);
+                followed.history.remember_destinations(&burst.destinations);
             }
         }
         self.forget_quiet_apps_keeping_their_seconds();
-        self.origins.retain(|app, _| self.history.contains_key(app));
-        self.is_part_of_the_operating_system_by_app.retain(|app, _| self.history.contains_key(app));
 
-        for (app, history) in &mut self.history {
+        for (app, FollowedApp { history, .. }) in &mut self.followed_apps {
             let reaction = reaction::describe(app, &history.samples, &self.recent_input);
             let reacts_to_input = reaction.is_some();
             let standing = usage::judge(history, reaction, snapshot.is_network_visible);
@@ -121,16 +117,19 @@ impl EvidenceJudge {
     }
 
     fn forget_quiet_apps_keeping_their_seconds(&mut self) {
-        let forgettable: Vec<String> =
-            self.history.iter().filter(|(_, history)| history.is_forgettable()).map(|(app, _)| app.clone()).collect();
+        let forgettable: Vec<String> = self
+            .followed_apps
+            .iter()
+            .filter(|(_, followed)| followed.history.is_forgettable())
+            .map(|(app, _)| app.clone())
+            .collect();
         for app in forgettable {
-            if let Some(history) = self.history.remove(&app) {
-                let is_part_of_the_operating_system = self.is_part_of_the_operating_system(&app);
+            if let Some(followed) = self.followed_apps.remove(&app) {
                 ForgottenApp::keep(
                     &mut self.forgotten_apps,
                     app,
-                    &history.seconds_by_usage,
-                    is_part_of_the_operating_system,
+                    &followed.history.seconds_by_usage,
+                    followed.is_part_of_the_operating_system(),
                 );
             }
         }
@@ -141,9 +140,9 @@ impl EvidenceJudge {
         let mut findings =
             if origins_wanted.is_empty() { self.ai_findings(ai::Moment::WhileTheSessionRuns) } else { BTreeMap::new() };
         let mut apps: Vec<AppEvidence> = self
-            .history
+            .followed_apps
             .iter()
-            .filter_map(|(name, history)| {
+            .filter_map(|(name, FollowedApp { history, .. })| {
                 let standing = history.standing.as_ref()?;
                 Some(AppEvidence {
                     name: name.clone(),
@@ -165,26 +164,18 @@ impl EvidenceJudge {
     }
 
     fn origins_wanted(&self) -> Vec<String> {
-        self.history
+        self.followed_apps
             .iter()
-            .filter(|(app, history)| {
-                let is_part_of_the_operating_system_known =
-                    self.is_part_of_the_operating_system_by_app.contains_key(*app);
-                !is_part_of_the_operating_system_known || (history.bears_on_ai() && !self.origins.contains_key(*app))
-            })
+            .filter(|(_, followed)| followed.is_its_origin_wanted())
             .map(|(app, _)| app.clone())
             .collect()
     }
 
-    fn is_part_of_the_operating_system(&self, app: &str) -> bool {
-        self.is_part_of_the_operating_system_by_app.get(app).copied().unwrap_or(false)
-    }
-
     fn ai_findings(&self, moment: ai::Moment) -> BTreeMap<&str, AiFinding> {
         let local_model_runtimes: Vec<&str> = self
-            .history
+            .followed_apps
             .iter()
-            .filter(|(_, history)| history.is_named_local_runtime)
+            .filter(|(_, followed)| followed.history.is_named_local_runtime)
             .map(|(app, _)| app.as_str())
             .collect();
         let surroundings = ai::Surroundings {
@@ -192,16 +183,16 @@ impl EvidenceJudge {
             local_model_runtimes: &local_model_runtimes,
             moment,
         };
-        self.history
+        self.followed_apps
             .iter()
-            .filter_map(|(name, history)| Some((name.as_str(), self.ai_finding(name, history, &surroundings)?)))
+            .filter_map(|(name, followed)| Some((name.as_str(), self.ai_finding(name, followed, &surroundings)?)))
             .collect()
     }
 
-    fn ai_finding(&self, name: &str, history: &History, surroundings: &ai::Surroundings) -> Option<AiFinding> {
-        let origin = self.origins.get(name)?;
-        let relatives = family::relatives_of(name, &self.origins, &self.history);
-        ai::judge(&ai::Subject { history, origin, relatives: &relatives }, surroundings)
+    fn ai_finding(&self, name: &str, followed: &FollowedApp, surroundings: &ai::Surroundings) -> Option<AiFinding> {
+        let origin = followed.origin()?;
+        let relatives = family::relatives_of(name, &self.followed_apps);
+        ai::judge(&ai::Subject { history: &followed.history, origin, relatives: &relatives }, surroundings)
     }
 }
 
