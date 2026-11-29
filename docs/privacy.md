@@ -63,6 +63,10 @@ To see which app opened which connection, macOS requires a system extension, whi
 
 Sapiens notices windows that exclude themselves from screenshots and screen sharing by asking the system which windows carry that setting. It does not capture them or try to see inside them. macOS answers that question truthfully only to an app with the Screen & System Audio Recording permission, which is the one reason Sapiens asks for it; without it, Sapiens takes no window to be hidden and says that it could not tell.
 
+## Being listed as a company that uses Sapiens
+
+The invitation page sends nothing. Its "Ask to be listed" only opens an email in the interviewer's own mail app, with the company and the interviewer's name and nothing about the candidate or the invitation, which they send themselves if they choose. A company is listed only after someone who can give permission replies from the company's address.
+
 ## If you are asked to run Sapiens
 
 You are entitled to know what it does before you agree. In short: it observes which apps are running and how they behave for the length of the session, on your own computer, and saves a report there that you send to the interviewer. While it runs, it shows you that the session is running and what it cannot cover; it does not show you what it finds. It never captures your screen, and it never reads a window title, a web address, or anything you type or say. What the macOS app keeps is the report files and the invitation you agreed to, stored only on your computer. The report of the session is a file on your computer until you send it.
