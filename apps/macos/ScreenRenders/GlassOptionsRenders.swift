@@ -3,7 +3,7 @@ import SwiftUI
 import XCTest
 
 @MainActor
-final class GlassCandidatesRenders: XCTestCase {
+final class GlassOptionsRenders: XCTestCase {
     private struct SystemDarkGlass: NSViewRepresentable {
         func makeNSView(context: Context) -> NSVisualEffectView {
             let view = NSVisualEffectView()
@@ -23,22 +23,22 @@ final class GlassCandidatesRenders: XCTestCase {
             .background { glass }
     }
 
-    func testCandidateAMaterialUnderTheFill() throws {
-        try ScreenRendering.render(invited(on: WindowGlass(depth: .glass)), named: "glass-candidate-a")
+    func testOptionAMaterialUnderTheFill() throws {
+        try ScreenRendering.render(invited(on: WindowGlass(depth: .glass)), named: "glass-option-a")
     }
 
-    func testCandidateBLiquidGlassTintedBlack() throws {
+    func testOptionBLiquidGlassTintedBlack() throws {
         guard #available(macOS 26, *) else { throw XCTSkip("Liquid Glass needs macOS 26.") }
         let glass = Rectangle().fill(.clear).glassEffect(.regular.tint(.black.opacity(0.8)), in: .rect)
-        try ScreenRendering.render(invited(on: glass), named: "glass-candidate-b")
+        try ScreenRendering.render(invited(on: glass), named: "glass-option-b")
     }
 
-    func testCandidateCSystemDarkGlass() throws {
+    func testOptionCSystemDarkGlass() throws {
         let glass = ZStack {
             SystemDarkGlass()
             Rectangle().fill(GlassDepth.glass.fill)
         }
-        try ScreenRendering.render(invited(on: glass), named: "glass-candidate-c")
-        try ScreenRendering.renderThroughAppKit(invited(on: glass), named: "glass-candidate-c-drawn-by-appkit")
+        try ScreenRendering.render(invited(on: glass), named: "glass-option-c")
+        try ScreenRendering.renderThroughAppKit(invited(on: glass), named: "glass-option-c-drawn-by-appkit")
     }
 }

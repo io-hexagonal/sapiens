@@ -624,7 +624,7 @@ Screens show clock times in the candidate's locale; only the fixtures fix the lo
 
 ## 10. Tests and checks
 
-**Swift unit tests** (XCTest, `SapiensCoreTests`, named as sentences)
+**Swift unit tests** (XCTest, `SapiensUnitTests`, named as sentences)
 
 | File | What it covers |
 |---|---|
@@ -817,7 +817,7 @@ Commits are made only when the owner asks. A wave over about 25 changed files, d
 
 What the app does where `notes/design.html` is silent or says otherwise. It was written from wave 1 as built, and W10 applied it to `notes/design.html`, in its section "The app as built".
 
-**Glass (D6, spike W1-S2): candidate A.** One material at two depths: `.ultraThinMaterial` under the guideline's black fill (rgb 10 8 7 at 80%, rgb 7 5 5 at 90% where there is evidence to read), solid black under Reduce Transparency. No sheen, no painted edge, no Liquid Glass on a reading surface. The three candidates were drawn to PNG over the guideline's backdrop (`glass-candidate-a.png`, `-b.png`, `-c.png`, `-c-drawn-by-appkit.png`), and chosen by this plan's criteria:
+**Glass (D6, spike W1-S2): option A.** One material at two depths: `.ultraThinMaterial` under the guideline's black fill (rgb 10 8 7 at 80%, rgb 7 5 5 at 90% where there is evidence to read), solid black under Reduce Transparency. No sheen, no painted edge, no Liquid Glass on a reading surface. The three options were drawn to PNG over the guideline's backdrop (`glass-option-a.png`, `-b.png`, `-c.png`, `-c-drawn-by-appkit.png`), and chosen by this plan's criteria:
 - **A** reads as the guideline's warm black: the backdrop is felt and not read, the type is crisp, and it is the same on macOS 15 and 26. It is pure SwiftUI, so it needs no exception to the rule that views name no AppKit type, and no `#available` at all.
 - **B** (Liquid Glass tinted black) let the backdrop through so strongly that the text over the statue could not be read. Liquid Glass is made for controls; on a reading surface it fails the first criterion. It would also differ between 15 and 26.
 - **C** (`NSVisualEffectView`, `.hudWindow`) cannot be drawn by `ImageRenderer` at all, so no screen on it could ever be reviewed from a PNG; drawn through AppKit it is a cold, neutral black that loses the marble warmth, and it needs a named exception file.

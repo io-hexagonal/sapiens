@@ -32,7 +32,7 @@ targets:
         script: sh "$SRCROOT/../../scripts/build-core.sh"
         basedOnDependencyAnalysis: false
     scheme:
-      testTargets: [SapiensCoreTests, SapiensScreenTests]
+      testTargets: [SapiensUnitTests, SapiensScreenRenders]
     info:
       path: Sapiens/Info.plist
       properties:
@@ -76,7 +76,7 @@ targets:
           SAPIENS_SITE_ADDRESS: http://127.0.0.1:8765
   # Runs the core's recorded scenarios through the same Swift bridge the app uses, and a session from
   # its invitation to its report file.
-  SapiensCoreTests:
+  SapiensUnitTests:
     type: bundle.unit-test
     platform: macOS
     # The bridge, the one reading it shares types with, and the session's lifecycle; nothing that reads the Mac.
@@ -118,16 +118,16 @@ targets:
     settings:
       groups: [core]
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensCoreTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensUnitTests
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
-  SapiensScreenTests:
+  SapiensScreenRenders:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - ScreenTests
+      - ScreenRenders
       - Shared
       - path: Sapiens
         excludes: [App/SapiensApp.swift, Info.plist, Sapiens.entitlements]
@@ -138,7 +138,7 @@ targets:
     settings:
       groups: [core]
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensScreenTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensScreenRenders
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
