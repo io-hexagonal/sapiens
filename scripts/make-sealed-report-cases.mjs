@@ -14,13 +14,20 @@ const VERSION_OF_THE_SEAL = 2;
 const VERSION_OF_THE_SEAL_BEFORE_THIS_ONE = 1;
 const BYTE_COUNT_OF_A_BUCKET = 16_384;
 const BYTE_COUNT_OF_THE_STATED_LENGTH = 4;
-const BYTE_COUNT_OF_THE_HEADER = 24;
+const BYTE_COUNT_OF_THE_VERSION = 1;
+const BYTE_COUNT_OF_AN_INVITATION_ID = 16;
+const START_OF_THE_VERSION = MARKER_OF_A_SEALED_REPORT.length;
+const START_OF_THE_INVITATION_ID = START_OF_THE_VERSION + BYTE_COUNT_OF_THE_VERSION;
+const BYTE_COUNT_OF_THE_HEADER = START_OF_THE_INVITATION_ID + BYTE_COUNT_OF_AN_INVITATION_ID;
 const BYTE_COUNT_OF_THE_EPHEMERAL_KEY = 65;
 const BYTE_COUNT_OF_THE_CLEAR_PART = BYTE_COUNT_OF_THE_HEADER + BYTE_COUNT_OF_THE_EPHEMERAL_KEY;
 const BYTE_COUNT_OF_THE_TAG = 16;
 const BYTE_COUNT_OF_THE_KEY = 32;
 const BYTE_COUNT_OF_THE_NONCE = 12;
 const BYTE_COUNT_OF_A_SCALAR = 32;
+const START_OF_THE_COORDINATES_IN_A_POINT = 1;
+const BYTE_COUNT_OF_A_COORDINATE = 32;
+const START_OF_THE_SECOND_COORDINATE = START_OF_THE_COORDINATES_IN_A_POINT + BYTE_COUNT_OF_A_COORDINATE;
 const KEY_AGREEMENT_ON_P256 = { name: "ECDH", namedCurve: "P-256" };
 
 const FIRST_BYTE_OF_THE_READING_KEY = 0x01;
@@ -50,8 +57,8 @@ function privateKeyOf({ scalar, point }) {
     kty: "EC",
     crv: "P-256",
     d: bytesToBase64url(scalar),
-    x: bytesToBase64url(point.slice(1, 33)),
-    y: bytesToBase64url(point.slice(33)),
+    x: bytesToBase64url(point.slice(START_OF_THE_COORDINATES_IN_A_POINT, START_OF_THE_SECOND_COORDINATE)),
+    y: bytesToBase64url(point.slice(START_OF_THE_SECOND_COORDINATE)),
   };
   return crypto.subtle.importKey("jwk", jwk, KEY_AGREEMENT_ON_P256, false, ["deriveBits"]);
 }
@@ -118,7 +125,7 @@ if (bytesToBase64url(reader.point) !== invitation.reportKey) {
 
 const asSpecified = await sealed(report, { invitationId: invitation.id, reportKey: reader.point, ephemeral: ephemerals[0] });
 const held = keptKey(invitation.id, reader);
-const underAnotherId = joined(asSpecified.slice(0, 8), base64urlToBytes(ANOTHER_INVITATION), asSpecified.slice(BYTE_COUNT_OF_THE_HEADER));
+const underAnotherId = joined(asSpecified.slice(0, START_OF_THE_INVITATION_ID), base64urlToBytes(ANOTHER_INVITATION), asSpecified.slice(BYTE_COUNT_OF_THE_HEADER));
 const withAnotherPoint = joined(asSpecified.slice(0, BYTE_COUNT_OF_THE_HEADER), ephemerals[1].point, asSpecified.slice(BYTE_COUNT_OF_THE_CLEAR_PART));
 const withNoPoint = joined(asSpecified.slice(0, BYTE_COUNT_OF_THE_HEADER + 1), new Uint8Array(BYTE_COUNT_OF_THE_EPHEMERAL_KEY - 1), asSpecified.slice(BYTE_COUNT_OF_THE_CLEAR_PART));
 const sealedUnderAnotherInvitation = await sealed(report, { invitationId: ANOTHER_INVITATION, reportKey: reader.point, ephemeral: ephemerals[1] });
@@ -170,9 +177,9 @@ const cases = [
   refused("nothing at all", "notSealed", new Uint8Array(0)),
   refused("another marker", "notSealed", withByteChangedAt(0, asSpecified)),
   refused("the report as the core wrote it, not sealed", "notSealed", report),
-  refused("the version of the seal before this one", "unknownVersion", joined(asSpecified.slice(0, 7), Uint8Array.of(VERSION_OF_THE_SEAL_BEFORE_THIS_ONE), asSpecified.slice(8))),
-  refused("version 3", "unknownVersion", joined(asSpecified.slice(0, 7), Uint8Array.of(3), asSpecified.slice(8))),
-  refused("version 0", "unknownVersion", joined(asSpecified.slice(0, 7), Uint8Array.of(0), asSpecified.slice(8))),
+  refused("the version of the seal before this one", "unknownVersion", joined(asSpecified.slice(0, START_OF_THE_VERSION), Uint8Array.of(VERSION_OF_THE_SEAL_BEFORE_THIS_ONE), asSpecified.slice(START_OF_THE_INVITATION_ID))),
+  refused("version 3", "unknownVersion", joined(asSpecified.slice(0, START_OF_THE_VERSION), Uint8Array.of(3), asSpecified.slice(START_OF_THE_INVITATION_ID))),
+  refused("version 0", "unknownVersion", joined(asSpecified.slice(0, START_OF_THE_VERSION), Uint8Array.of(0), asSpecified.slice(START_OF_THE_INVITATION_ID))),
   refused("sealed without being packed first", "invalid", notPacked),
   refused("sealed without being padded", "invalid", notPadded),
   refused("padded with a byte that is not zero", "invalid", paddedWithAByteThatIsNotZero),
