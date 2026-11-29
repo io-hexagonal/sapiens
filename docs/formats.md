@@ -4,7 +4,7 @@ Two things travel between a company and a candidate: an invitation going out and
 
 Both are JSON, with camelCase field names. Both carry a `version`. A reader refuses a version it does not know and any field it does not know, so a mistake is an error and never a silent default.
 
-The invitation travels as it is, inside a link. The report of a session travels [sealed](#the-sealed-report) to a key the invitation carries, so that only the interviewer can open it and nobody can change it on the way.
+The invitation travels as it is, inside a link. The report of a session travels [sealed](#the-sealed-report) to a key the invitation carries, so that only the interviewer can open it and nobody can change it on the way. Nothing signs the invitation, so the interviewer's browser keeps [a digest of it](#the-report-key-and-the-reading-key) and refuses a report whose session ran under an invitation that differs from the one that was made.
 
 ## The invitation
 
@@ -63,22 +63,26 @@ When the interviewer makes an invitation, the browser makes a key pair for it on
 
 Every reader of an invitation checks that `reportKey` is base64url without padding, decodes to 65 bytes and starts with the byte `04`, and refuses it otherwise. That is all the core can check, because it holds no cryptography. Whether the 65 bytes are a point on the curve is checked by whoever uses the key: the app has CryptoKit read it when the invitation arrives, and refuses the invitation as `invalid` when CryptoKit does not accept it, so that a session never ends with a report that cannot be sealed.
 
-A browser cannot use a private scalar without its public point, so wherever the reading key is kept or carried, the invitation's id and the report key are beside it. The three together are **the kept key**, written as one line of text:
+A browser cannot use a private scalar without its public point, so wherever the reading key is kept or carried, the invitation's id and the report key are beside it. A fourth part is kept with them: **the invitation's digest**, which is how a reader knows that the invitation inside a report is the one the interviewer made. The four together are **the kept key**, written as one line of text:
 
 ```
-<invitation id>.<reading key>.<report key>
+<invitation id>.<reading key>.<report key>.<invitation digest>
 ```
 
-For the invitation above, whose report key belongs to the key pair of [the shared cases](#the-shared-cases), the kept key is `q3J8m0Yw2bq1sVfXkT9cUA.AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA.BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q`: 22, 43 and 87 characters, joined by two dots. A reader of a kept key refuses one that is not three parts of exactly those forms.
+The invitation's digest is the SHA-256 (Web Crypto `digest`) of the invitation written as JSON in UTF-8, with its twelve fields in the order of the table above and nothing between them, which is exactly what `JSON.stringify` writes for the invitation the page made and what [the link](#as-a-link) carries before base64url. The 32 bytes are written as base64url without padding, 43 characters. The invitation is not secret and nothing signs it, so anyone who has the link can change its policy, its level, its times or its key and hand the result to the app, which cannot tell. The digest is what catches that: it stays with the interviewer, and a report is shown only when the invitation inside it, written the same way, has the same digest ([Opening](#opening)).
+
+For the invitation above, whose report key belongs to the key pair of [the shared cases](#the-shared-cases), the kept key is `q3J8m0Yw2bq1sVfXkT9cUA.AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA.BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q.uYt5qc8z5okywx8jeuAY0f9uGDsAgwk3J93tpgxzwrY`: 22, 43, 87 and 43 characters, joined by three dots. A reader of a kept key refuses one that is not four parts of exactly those forms.
 
 The kept key is in two places, and nowhere else:
 
 | Place | Form |
 |---|---|
 | The browser's local storage, on the site's own origin | One entry for each invitation made in this browser: its name is `sapiens.readingKey.<invitation id>` and its value is the kept key. It is written when the invitation is made and read by the report page. It is never sent: the pages make no request that could carry it. |
-| The reading link, which the invitation page offers as a backup | `https://<site>/report/#key=<kept key>`. The part after `#` is never sent to a server. Opening it gives the report page the key, so a report can be read in another browser or after this one was cleared. |
+| The reading key the invitation page offers as a backup | The kept key as text: copied, or saved as a small text file, `<title>, Sapiens reading key.txt`, which says what it is and holds the kept key on a line of its own. The report page takes it from that file, dropped or chosen, or pasted into a field, and finds it in any text that holds exactly one kept key. |
 
-Whoever holds the kept key can read the report, so the reading link is for the interviewer to keep and never to send. Losing both the browser's entry and the reading link means the report of that invitation cannot be opened by anyone; the candidate would have to be invited again.
+The kept key is never written into an address. A link that carried it would stay in the browser's history after the page had read it, would be offered again by the address bar, and would be uploaded by a browser that syncs its history; and a page that takes a key from its address can be handed one by anybody who sends a link. So the report page reads nothing of a key from its address, and a key reaches it only by what the interviewer does on the page.
+
+Whoever holds the kept key can read the report, so it is for the interviewer to keep and never to send. Losing both the browser's entry and the saved copy means the report of that invitation cannot be opened by anyone; the candidate would have to be invited again.
 
 ### The logo
 
@@ -129,7 +133,7 @@ A tool kept out of sight is never within policy.
 
 ## The report
 
-A report is what a session produced. The core assembles it and writes it; the app adds nothing to the bytes the core wrote and removes nothing from them. The report of a session is [sealed](#the-sealed-report) around those bytes before it is saved; the report of a rehearsal is saved as they are. It holds no screenshots, no window titles, no web addresses and nothing a person typed or said.
+A report is what a session produced. The core assembles it and writes it; the app adds nothing to the bytes the core wrote and removes nothing from them. The report of a session is [sealed](#the-sealed-report) around those bytes before it is saved; the report of a rehearsal is saved as they are, and the core leaves every finding out of it. It holds no screenshots, no window titles, no web addresses and nothing a person typed or said.
 
 ```json
 {
@@ -178,7 +182,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 |---|---|
 | `invitation` | The invitation this session ran under, exactly as received. Required unless the session is a rehearsal: only a rehearsal run with no invitation has `null` here. |
 | `session.endedBy` | `schedule` when the time ran out, `candidate` when the candidate ended it. |
-| `session.isRehearsal` | A rehearsal is never sent to anyone and never sealed. A report viewer shows it only as a rehearsal. |
+| `session.isRehearsal` | A rehearsal is never sent to anyone and never sealed, and its report carries no finding: the core writes `null` for the `finding` and the `icon` of every app, whatever the rules found while it ran. A rehearsal is a file the candidate can read, and one that listed findings would show a candidate what a session reports before they sit it. A report viewer shows it only as a rehearsal. |
 | `session.secondsCovered` | How many seconds were observed. When the rules were restarted after an error, only the seconds after the last restart: what was seen before then is not in the report, and `notCovered` says so in a line whose `what` is "The evidence rules". |
 | `writtenBy` | Which Sapiens wrote the report, as that Sapiens states it: the `version` and the `build` of the app that ran the session. [Its own section](#which-sapiens-wrote-it) says what it may hold and what it does not show. |
 | `notCovered` | What could not be seen. `what` names it in a few words; `detail` is one sentence. Empty when everything was in view. A session at the `standard` level, and a rehearsal with no invitation, which runs at that level, does not observe the network: its `Network connections` line says `Not observed at the Standard level.`, a fact of the level rather than a loss. |
@@ -190,7 +194,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `apps[].microphoneSeconds` | Seconds the app used the microphone. `0` when it never did. |
 | `apps[].finding` | `null`, or the AI finding. |
 | `finding.level` | `aiUse`, `suspected` or `hiddenAssistant`. |
-| `finding.isWithinPolicy` | Whether the invitation's policy allows this, by the table above. `false` in a rehearsal with no invitation. A report that places a finding differently from the table is refused. |
+| `finding.isWithinPolicy` | Whether the invitation's policy allows this, by the table above. A report that places a finding differently from the table is refused. |
 | `finding.evidence` | What was seen, one line each. `seen` is the fact, in the past tense. `measure` is how much of it (a duration, a count, a list of program names) or `null`. `services` names the listed AI services the line is about, in the order they were first contacted, and is empty for every other line. A line has a measure or names services, never both: the services are its measure. |
 | `services[]` | A name from [the core's list of AI services](../core/fixtures/formats/listed-ai-services.json), exactly as written there. A reader shows each by the service's mark in place of its name, or by a plain mark of its first letter when it has none, and keeps the name as what a screen reader says and what a pointer resting on the mark shows; [Service marks](../site/assets/service-marks/NOTICE.md) says which services have one and where each came from. |
 | `partsOfTheOperatingSystemLeftOut` | How many apps were left out of `apps` because the host said they are parts of the operating system, they were never in active or passive use, and they did nothing that bears on an AI finding. A whole number from 0 to 4294967295. [How it works](how-it-works.md#the-session-and-its-report) has the rule. |
@@ -200,7 +204,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 
 The host tells the core its version and its build when it concludes the session, in the `writtenBy` of [the conclude request](architecture.md#two-ways-in), and the core writes them into the report as they were said. The macOS app says its `CFBundleShortVersionString` and its `CFBundleVersion`, and `unknown` for one its bundle does not state. Each is 1 to 40 characters, of letters `A` to `Z` and `a` to `z`, digits, and the marks `.`, `-`, `_` and `+`; every reader refuses anything else, so the statement cannot carry a sentence.
 
-It is a statement and not proof. A report reader shows it as what the app said about itself, and never as a confirmation: an app rebuilt from the source can say any version and build, and the seal does not show which program made a report ([Limitations](limitations.md#what-the-seal-shows-and-what-it-does-not)).
+It is a statement and not proof. A report reader shows it as what the app said about itself, and never as a confirmation: an app rebuilt from the source can say any version and build, and the seal does not show which app made a report ([Limitations](limitations.md#what-the-seal-shows-and-what-it-does-not)).
 
 ### The icon
 
@@ -222,20 +226,21 @@ The app saves one file for each session, and the end of its name says what it ho
 | Session | File | Holds |
 |---|---|---|
 | Under an invitation | `<title> <date>.sapiens` | [The sealed report](#the-sealed-report), which is not text and which the candidate cannot read. |
-| A rehearsal, with an invitation or with none | `<title> <date>.sapiens.json` | The JSON above, byte for byte as the core wrote it. A rehearsal is never sent, so it is not sealed, and one with no invitation has no key to be sealed to. |
+| A rehearsal, with an invitation or with none | `<title> <date>.sapiens.json` | The JSON above, byte for byte as the core wrote it, which for a rehearsal holds no finding. A rehearsal is never sent, so it is not sealed, and one with no invitation has no key to be sealed to. |
 
 - `<title>` is the invitation's `title`. A rehearsal with no invitation is titled `Rehearsal`. A character a file name cannot hold is replaced with `-`, and a title too long for a file name is cut.
 - `<date>` is the UTC date the session started: the first ten characters of `session.startedAt`, for example `2026-12-04`.
 
 ### What a reader refuses
 
-A report passes through the candidate's hands on its way to the interviewer. The seal shows that a file was not changed, and not which program wrote it, so every reader checks the report inside again and refuses a report that breaks any of these, as it refuses an unknown version or an unknown field:
+A report passes through the candidate's hands on its way to the interviewer. The seal shows that a file was not changed, and not which app wrote it, so every reader checks the report inside again and refuses a report that breaks any of these, as it refuses an unknown version or an unknown field:
 
 - `invitation` is `null` and `session.isRehearsal` is `false`.
 - The invitation inside the report is not a valid invitation.
 - A stretch of the timeline has a `toSecond` that is not greater than its `fromSecond`.
 - An evidence line has both a `measure` and `services`.
-- A finding's `isWithinPolicy` is not what the policy table gives for its `level` under the invitation's `policy`, or is `true` when there is no invitation.
+- An app has a finding and `session.isRehearsal` is `true`.
+- A finding's `isWithinPolicy` is not what the policy table gives for its `level` under the invitation's `policy`.
 - An app with no finding has an icon, or an icon is not what [its section](#the-icon) allows.
 - `writtenBy` is missing, or its `version` or `build` is not what [its section](#which-sapiens-wrote-it) allows.
 
@@ -252,33 +257,44 @@ The seal is made of four standard pieces, each one provided by the platform on b
 | Sealing | AES-256-GCM, with a tag of 16 bytes | `encrypt` and `decrypt` with `AES-GCM` | `AES.GCM` |
 | Packing | Raw DEFLATE (RFC 1951), with no zlib or gzip wrapper | `CompressionStream` and `DecompressionStream` with `deflate-raw` | `NSData.compressed(using: .zlib)` and `decompressed(using: .zlib)` |
 
-P-256 was chosen over X25519 because every browser has had it in Web Crypto for years, while X25519 reached Chrome only in version 133, in 2025. The report is packed before it is sealed so that most reports are short enough to travel [as a link](#as-a-link-and-as-a-file).
+P-256 was chosen over X25519 because every browser has had it in Web Crypto for years, while X25519 reached Chrome only in version 133, in 2025.
+
+AES-GCM keeps the length of what it encrypts, and a report with a finding is longer than one without: the evidence takes a few hundred bytes and the app's icon several thousand. A candidate cannot read a sealed report, but could read its size. So the packed report is **padded** before it is sealed, to a whole number of buckets of 16,384 bytes. A session with no finding and one with a finding and its icon both seal to one bucket, and are the same length to the byte.
 
 ### The bytes
 
-A sealed report is one run of bytes, at least 105 of them:
+A sealed report is one run of bytes, 105 more than a whole number of buckets, so at least 16,489:
 
 | Offset | Length | Holds |
 |---|---|---|
 | 0 | 7 | The marker: `SAPIENS` in ASCII, the bytes `53 41 50 49 45 4E 53`. |
-| 7 | 1 | The version of the seal: `01`. |
+| 7 | 1 | The version of the seal: `02`. Version `01` had no padding and is no longer read. |
 | 8 | 16 | The invitation's `id`, as its 16 bytes. |
 | 24 | 65 | The ephemeral public key: a P-256 point, uncompressed, written as a `reportKey` is before base64url. |
-| 89 | n | The packed report, encrypted. As many bytes as the packed report has. |
+| 89 | n | The padded report, encrypted. n is a multiple of 16,384. |
 | 89 + n | 16 | The tag. |
 
 The first 24 bytes are **the header**. The first 89 bytes, the header and the ephemeral key, are **the clear part**: they are not secret, and they are authenticated.
+
+The padded report, before it is encrypted, is:
+
+| Offset | Length | Holds |
+|---|---|---|
+| 0 | 4 | The length of the packed report in bytes, as an unsigned number, big-endian. |
+| 4 | that length | The packed report. |
+| after it | 0 to 16,383 | Bytes of zero, as many as bring the whole to the next multiple of 16,384, and none when it already is one. |
 
 ### Sealing
 
 The app, with the report as the core wrote it, the invitation's `id` and its `reportKey`:
 
 1. packs the report with raw DEFLATE;
-2. makes a new P-256 key pair, the ephemeral pair, used for this report and never again;
-3. agrees a secret: ECDH between the ephemeral private key and the report key. The secret is the X coordinate of the shared point, 32 bytes;
-4. derives 44 bytes with HKDF-SHA-256, where the input key is the secret, the salt is the ephemeral public key followed by the report key (130 bytes), and the info is the header (24 bytes). The first 32 bytes are the key and the last 12 are the nonce;
-5. encrypts the packed report with AES-256-GCM under that key and nonce, with the clear part (89 bytes) as the additional authenticated data;
-6. writes the clear part, the encrypted bytes and the tag, in that order.
+2. pads the packed report as above;
+3. makes a new P-256 key pair, the ephemeral pair, used for this report and never again;
+4. agrees a secret: ECDH between the ephemeral private key and the report key. The secret is the X coordinate of the shared point, 32 bytes;
+5. derives 44 bytes with HKDF-SHA-256, where the input key is the secret, the salt is the ephemeral public key followed by the report key (130 bytes), and the info is the header (24 bytes). The first 32 bytes are the key and the last 12 are the nonce;
+6. encrypts the padded report with AES-256-GCM under that key and nonce, with the clear part (89 bytes) as the additional authenticated data;
+7. writes the clear part, the encrypted bytes and the tag, in that order.
 
 The nonce is derived and not stored. That is sound because the key is new for every report: a new ephemeral pair gives a new secret, so no key is ever used with a nonce twice. The invitation's id is bound in twice, in the info of the derivation and in the authenticated data, and the marker and the version with it, so a sealed report moved under another id or another version does not open.
 
@@ -289,44 +305,41 @@ A reader, with the bytes and the kept keys it holds, checks in this order and st
 | Step | Check | Refused as |
 |---|---|---|
 | 1 | There are at least 105 bytes, and the first 7 are the marker. | `notSealed` |
-| 2 | The version is `01`. | `unknownVersion` |
-| 3 | A kept key is held for the id in the header. | `noKey` when none is held; `otherInvitation` when the key offered is for another invitation |
+| 2 | The version is `02`. | `unknownVersion` |
+| 3 | A kept key is held for the id in the header. | `noKey` when no kept key is held at all; `otherInvitation` when every one held is for another invitation |
 | 4 | The 65 bytes of the ephemeral key are a point on P-256. | `changed` |
 | 5 | The secret, the key and the nonce are derived as in sealing, with the reading key in place of the ephemeral private key, and AES-256-GCM opens the rest under the clear part. | `changed` |
-| 6 | What was opened unpacks with raw DEFLATE, to no more than 4,194,304 bytes, and is a report by every rule above. | `invalid` |
-| 7 | The report's `invitation` is not `null`, its `id` is the id in the header, and its `reportKey` is the report key of the kept key. | `otherInvitation` |
+| 6 | What was opened is a whole number of buckets and at least one, states a length that fits in it, leaves less than one bucket after the packed report, and holds only zeros there. | `invalid` |
+| 7 | The packed report unpacks with raw DEFLATE, to no more than 4,194,304 bytes, and is a report by every rule above. | `invalid` |
+| 8 | The report's `invitation` is not `null`, its `id` is the id in the header, its `reportKey` is the report key of the kept key, and its digest, taken as [the kept key's was](#the-report-key-and-the-reading-key), is the digest in the kept key. | `invitationChanged` |
 
-Only after step 7 does a reader say that the report opened unchanged, and show it. Each refusal has plain words on the report page:
+A reader may hold more than one kept key for an invitation: the one the browser stored and one the interviewer gave on the page. It tries each at steps 4 and 5, and the report opens with the one it was sealed to, since the seal opens under no other; it is `changed` when it opens under none. Steps 6 to 8 use the kept key that opened it.
+
+Only after step 8 does a reader say that the report opened unchanged, and show it. Each refusal has plain words on the report page:
 
 | Refusal | Means |
 |---|---|
 | `notSealed` | These bytes are not a sealed report. |
 | `unknownVersion` | The report was sealed by a version of Sapiens this page does not know. |
-| `noKey` | This browser holds no key for the invitation the report names. The reading link gives it one. |
-| `otherInvitation` | The report was made for another invitation than the key that was offered, or it was sealed under another invitation than the one it reports on. |
-| `changed` | The report did not open: it was changed after it was written, or it was sealed to another key than the one held for this invitation. The two cannot be told apart. |
+| `noKey` | This browser holds no key for the invitation the report names. The saved reading key gives it one. |
+| `otherInvitation` | The report was made for another invitation than the key that was given. |
+| `changed` | The report did not open: it was changed after it was written, or it was sealed to another key than any held for this invitation. The two cannot be told apart. |
 | `invalid` | The report opened, and what is inside is not a report this page can read. |
+| `invitationChanged` | The report opened, and the invitation inside it is not the one the interviewer made: the session ran under an invitation whose policy, level, times, key or any other field was changed, or the report was sealed under another invitation than the one it reports on. |
 
 A reader that is given plain JSON where a sealed report was expected, the report of a rehearsal for instance, finds no marker at step 1. The report page reads such a file as a plain report and says above it that it was not sealed, so nothing shows that it is unchanged or who wrote it.
 
-### As a link, and as a file
+### As a file, in a mail draft
 
-A sealed report reaches the interviewer in a mail draft the app opens, addressed to `interviewerEmail`, which the candidate sends. It travels in one of two forms:
+A sealed report reaches the interviewer in a mail draft the app opens, addressed to `interviewerEmail`, which the candidate sends. The draft always carries the file `<title> <date>.sapiens`, attached, and the address of the site's report page, where the interviewer chooses it.
 
-| Form | When | What the draft carries |
-|---|---|---|
-| A link | The whole link is at most 2,000 characters. | `https://<site>/report/#<payload>`, where the payload is the sealed bytes as base64url without padding. |
-| A file | The link would be longer. | The file `<title> <date>.sapiens`, attached. |
+It never carries the report as a link. A sealed report is at least 16,489 bytes, which is 21,986 characters as base64url and far past the 2,000 or so that mail carries whole. And a rule that sent short reports as a link and long ones as a file would show the candidate, and anyone who saw the mail, which of the two a report was, which the padding exists to hide.
 
-2,000 characters is the length the invitation link is held to, and for the same reason: mail apps carry a link of about that length whole. The example report above seals to 1,044 bytes and makes a link of 1,424 characters at `https://sapiens.example/report/`; a report with an app's icon in it is usually too long and travels as a file.
-
-The part after `#` is never sent to a server by a browser. A mail system that rewrites links may pass the whole link through its own servers; what it then holds is sealed.
-
-The report page tells what its address carries by how it starts: `key=` and a kept key is [a reading link](#the-report-key-and-the-reading-key); anything else is the bytes of a file as base64url, sealed or plain, read exactly as the same bytes in a file would be. A development build of the app opens the page with a plain report that way ([Building](building.md#reading-a-report-as-the-interviewer)).
+The report page does read a report from its own address: `https://<site>/report/#<payload>`, where the payload is the bytes of a file as base64url, sealed or plain, read exactly as the same bytes in a file would be. A development build of the app opens the page with a plain report that way ([Building](building.md#reading-a-report-as-the-interviewer)). The part after `#` is never sent to a server by a browser, and the page takes it out of the address once it has read it; the browser's history still keeps the address it was opened with.
 
 ### The shared cases
 
-`core/fixtures/formats/sealed-report-cases.json` holds a kept key, the example report sealed to it, the link that carries it, and a list of cases: the same bytes changed, cut, moved under another invitation, opened with another key or with none, and sealed around something that is not a report, each with whether it opens and the refusal when it does not. A case gives the `sealed` bytes as base64url and the `keptKey` the reader holds, or `null` for none; a case that opens gives back the bytes of `report.json`. `core/fixtures/formats/sealed-report-by-cryptokit.json` is the same report sealed by CryptoKit and packed by Foundation, so that the site is tested against what the Mac writes.
+`core/fixtures/formats/sealed-report-cases.json` holds a kept key, the example report sealed to it, and a list of cases: the same bytes changed, cut, moved under another invitation, opened with another key or with none, padded wrongly, sealed around something that is not a report, and sealed around the same report with the policy, the level, the minutes or the start of its invitation changed, each with whether it opens and the refusal when it does not. A case gives the `sealed` bytes as base64url and the `keptKey` the reader holds, or `null` for none; a case that opens gives back the bytes of `report.json`. `core/fixtures/formats/sealed-report-by-cryptokit.json` is the same report sealed by CryptoKit and packed by Foundation, so that the site is tested against what the Mac writes. Every sealed report in these files is one bucket long, so the first file is large.
 
 The keys in these files are test keys, written in the scripts that make the files, and protect nothing. To make the files again:
 
