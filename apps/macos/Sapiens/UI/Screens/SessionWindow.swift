@@ -38,7 +38,7 @@ struct SessionWindow: View {
         case .invited(let invitation):
             InvitedScreen(invitation: invitation)
         case .gettingReady(let invitation, let failure):
-            GettingReadyScreen(invitation: invitation, failure: failure, readiness: readiness)
+            GettingReadyScreen(invitation: invitation, failure: failure, readiness: readiness, moving: moving)
         case .linkRefused(let refusal, let earlierInvitation):
             LinkRefusedScreen(refusal: refusal, earlierInvitation: earlierInvitation)
         case .rehearsal(_, let startedAt):

@@ -85,57 +85,102 @@ final class GettingReadyChecklistTests: XCTestCase {
         XCTAssertEqual(before.everyReasonItMayShow, [before.reason, after.reason])
     }
 
-    func testEachNetworkObserverStateHasItsMarkStateAndAddition() throws {
-        let why = "So Sapiens can see which app contacts which service. It never looks inside a connection."
-        let expected: [(NetworkObserverState, ChecklistMarkKind, Checklist.State, String?)] = [
-            (.checking, .toDo, .said("Checking"), nil),
-            (.notSetUp, .toDo, .action("Set up", .setUpNetworkObserver), "macOS will ask for your password."),
-            (.awaitingApproval, .toDo, .action("Open System Settings", .openNetworkExtensionSettings),
-             "In System Settings › General › Login Items & Extensions › Network Extensions, turn on Sapiens."),
-            (.awaitingFilterConsent, .toDo, .said("Allow it"), "macOS asks to let Sapiens filter network content. Choose Allow."),
-            (.on, .done, .said("Ready"), "Rehearse to see it working."),
-            (.extensionSwitchedOff, .toDo, .action("Open System Settings", .openNetworkExtensionSettings), "It was switched off in System Settings."),
-            (.filterSwitchedOff, .toDo, .action("Turn on again", .allowFiltering), "It was switched off in System Settings."),
-            (.refused, .toDo, .action("Set up", .setUpNetworkObserver), "Filtering was not allowed, so connections will not be observed."),
-            (.awaitingRestart, .toDo, .said("Restart to finish"), "macOS finishes setting it up when the Mac restarts."),
+    private func progress(_ row: Checklist.Row) -> [Checklist.Step.Progress] {
+        row.steps.map(\.progress)
+    }
+
+    func testTheNetworkObserverShowsTheThreeStepsInOrder() throws {
+        XCTAssertEqual(try networkRow(.notSetUp).steps.map(\.words),
+                       ["Move Sapiens to Applications", "Allow the extension in System Settings", "Allow filtering when macOS asks"])
+    }
+
+    func testEachNetworkObserverStateSaysWhatMacOSWaitsForAndTheOneThingToDo() throws {
+        let path = "System Settings › General › Login Items & Extensions › Network Extensions"
+        let expected: [(NetworkObserverState, ChecklistMarkKind, Checklist.State, [Checklist.Step.Progress], String?, Bool)] = [
+            (.checking, .toDo, .said("Checking"), [.done, .toCome, .toCome], nil, false),
+            (.notSetUp, .toDo, .action("Set up", .setUpNetworkObserver), [.done, .current, .toCome],
+             "macOS will ask you to allow it in System Settings, with your password.", false),
+            (.awaitingApproval, .toDo, .action("Open System Settings", .openNetworkExtensionSettings), [.done, .current, .toCome],
+             "macOS is waiting for you to allow it. In \(path), turn on Sapiens, then click Done. macOS asks for your password.", true),
+            (.extensionSwitchedOff, .toDo, .action("Open System Settings", .openNetworkExtensionSettings), [.done, .current, .toCome],
+             "It was switched off. In \(path), turn on Sapiens, then click Done.", true),
+            (.awaitingRestart, .toDo, .said("Restart to finish"), [.done, .current, .toCome],
+             "macOS finishes setting it up when the Mac restarts.", false),
+            (.awaitingFilterConsent, .toDo, .said("Waiting for you"), [.done, .done, .current],
+             "macOS is waiting for you to allow filtering. In its alert, “Sapiens” Would Like to Filter Network Content, click Allow.", true),
+            (.refused, .toDo, .action("Ask again", .allowFiltering), [.done, .done, .current],
+             "Filtering was not allowed, so connections will not be observed. Ask again, then click Allow.", false),
+            (.filterSwitchedOff, .toDo, .action("Turn on again", .allowFiltering), [.done, .done, .current],
+             "Filtering was switched off in System Settings. Turn it on again, then click Allow if macOS asks.", true),
+            (.on, .done, .said("Ready"), [.done, .done, .done], "Rehearse to see it working.", false),
         ]
-        for (state, mark, said, addition) in expected {
+        for (state, mark, said, steps, guidance, checksAgain) in expected {
             let row = try networkRow(state)
             XCTAssertEqual(row.mark, mark, "\(state)")
             XCTAssertEqual(row.state, said, "\(state)")
-            XCTAssertEqual(row.reason, [why, addition].compactMap { $0 }.joined(separator: " "), "\(state)")
+            XCTAssertEqual(row.reason, "So Sapiens can see which app contacts which service. It never looks inside a connection.", "\(state)")
+            XCTAssertEqual(progress(row), steps, "\(state)")
+            XCTAssertEqual(row.guidance, guidance, "\(state)")
+            XCTAssertEqual(row.quietAction, checksAgain ? Checklist.QuietAction(title: "Check again", action: .checkAgain) : nil, "\(state)")
             XCTAssertEqual(row.details, [], "\(state)")
         }
     }
 
-    func testEveryNetworkObserverStateReservesRoomForTheReasonOfEveryOther() throws {
-        let states: [NetworkObserverState] = [.checking, .notSetUp, .awaitingApproval, .awaitingFilterConsent, .on, .extensionSwitchedOff, .filterSwitchedOff, .refused,
-                                              .awaitingRestart, .cannotBeSetUp(.unexpected(domain: "NEFilterErrorDomain", code: 6))]
+    func testEveryNetworkObserverStateReservesRoomForTheGuidanceOfEveryOther() throws {
+        let states: [NetworkObserverState] = [.checking, .notSetUp, .awaitingApproval, .extensionSwitchedOff, .awaitingRestart,
+                                              .awaitingFilterConsent, .refused, .filterSwitchedOff, .on, .cannotBeSetUp(.notInApplications),
+                                              .cannotBeSetUp(.unexpected(domain: "NEFilterErrorDomain", code: 6))]
         let rows = try states.map(networkRow)
-        let reasons = Set(rows.map(\.reason))
         for row in rows {
-            XCTAssertEqual(Set(row.everyReasonItMayShow), reasons, "\(row.state)")
+            XCTAssertEqual(row.everyGuidanceItMayShow, rows[0].everyGuidanceItMayShow)
+            if let guidance = row.guidance { XCTAssertTrue(row.everyGuidanceItMayShow.contains(guidance), guidance) }
         }
     }
 
     func testAMacThatCannotRunTheObserverNotesItAndKeepsTheErrorBehindDetails() throws {
-        for obstacle in [NetworkObserverObstacle.notPermittedOnThisMac(domain: "OSSystemExtensionErrorDomain", code: 8),
-                         .unexpected(domain: "OSSystemExtensionErrorDomain", code: 8)] {
-            let row = try networkRow(.cannotBeSetUp(obstacle))
-            XCTAssertEqual(row.mark, .notCovered)
-            XCTAssertEqual(row.state, .said("Will be noted"))
-            XCTAssertTrue(row.reason.hasSuffix("It cannot be set up on this Mac, so which services apps contact will not be observed."))
-            XCTAssertFalse(row.reason.contains("8"))
-            XCTAssertEqual(row.details, ["OSSystemExtensionErrorDomain 8"])
+        let row = try networkRow(.cannotBeSetUp(.notPermittedOnThisMac(domain: "OSSystemExtensionErrorDomain", code: 8)))
+        XCTAssertEqual(row.mark, .notCovered)
+        XCTAssertEqual(row.state, .said("Will be noted"))
+        XCTAssertEqual(row.guidance, "It cannot be set up on this Mac, so which services apps contact will not be observed.")
+        XCTAssertEqual(row.steps, [])
+        XCTAssertEqual(row.details, ["OSSystemExtensionErrorDomain 8"])
+    }
+
+    func testAnUnexpectedFailureSaysWhereOtherAppsContentFiltersAreListedWithoutGuessingThatOneIsInTheWay() throws {
+        let row = try networkRow(.cannotBeSetUp(.unexpected(domain: "NEFilterErrorDomain", code: 6)))
+        XCTAssertEqual(row.details, ["NEFilterErrorDomain 6",
+                                     "Content filters of other apps, such as VPN and security apps, are listed in System Settings › Network."])
+    }
+
+    func testOutsideTheApplicationsFolderTheMoveIsTheFirstStepOfTheNetworkObserver() {
+        for obstacle in [NetworkObserverObstacle.notInApplications, .inAReadOnlyPlace] {
+            let rows = Checklist.rows(at: .full, from: facts { $0.networkObserver = .cannotBeSetUp(obstacle) })
+            XCTAssertEqual(rows.map(\.subject), ["Accessibility", "Screen & System Audio Recording", "Network observer", "Not a virtual machine"])
+            XCTAssertEqual(rows[2].state, .action("Move to Applications", .moveToApplications))
+            XCTAssertEqual(progress(rows[2]), [.current, .toCome, .toCome])
+            XCTAssertEqual(rows[2].guidance, "macOS runs the network observer only for an app in the Applications folder.")
         }
     }
 
-    func testOutsideTheApplicationsFolderTheFullLevelAsksToMoveSapiensInsteadOfTheNetworkRow() {
-        for obstacle in [NetworkObserverObstacle.notInApplications, .inAReadOnlyPlace] {
-            let rows = Checklist.rows(at: .full, from: facts { $0.networkObserver = .cannotBeSetUp(obstacle) })
-            XCTAssertEqual(rows.map(\.subject), ["Accessibility", "Screen & System Audio Recording", "Where Sapiens is", "Not a virtual machine"])
-            XCTAssertEqual(rows[2].state, .action("Show in Finder", .showAppInFinder))
+    func testTheMoveSaysTheSameOnTheRowAsOnTheFirstScreen() {
+        let progresses: [MoveToApplications.Progress] = [.notStarted, .moving, .failed(.notPermitted(reason: "NSCocoaErrorDomain 513")),
+                                                         .movedButNotReopened]
+        for moving in progresses {
+            let row = Checklist.rows(at: .full, from: facts {
+                $0.networkObserver = .cannotBeSetUp(.inAReadOnlyPlace)
+                $0.isInAReadOnlyPlace = true
+            }, moving: moving)[2]
+            let wording = MoveToApplicationsWording(progress: moving, isInAReadOnlyPlace: true)
+            XCTAssertEqual(row.guidance, wording.sentence, "\(moving)")
+            XCTAssertEqual(row.details, wording.details, "\(moving)")
         }
+    }
+
+    func testAMoveThatFailedOffersToShowSapiensInFinder() {
+        let row = Checklist.rows(at: .full, from: facts { $0.networkObserver = .cannotBeSetUp(.notInApplications) },
+                                 moving: .failed(.notCopied(reason: "NSCocoaErrorDomain 4")))[2]
+        XCTAssertEqual(row.state, .action("Show in Finder", .showAppInFinder))
+        XCTAssertEqual(row.details, ["NSCocoaErrorDomain 4"])
     }
 
     func testEachConditionOfTheMachineIsARowInTheCoresWords() {

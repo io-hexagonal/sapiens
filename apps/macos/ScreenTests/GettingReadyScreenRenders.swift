@@ -9,9 +9,9 @@ final class GettingReadyScreenRenders: XCTestCase {
                                            detail: "Sapiens is running inside one, so programs on the host computer are out of view.")
 
     private func render(_ invitation: Invitation, failure: SessionEngine.Failure? = nil, readiness: ReadinessFacts,
-                        named name: String) throws {
+                        moving: MoveToApplications.Progress = .notStarted, named name: String) throws {
         try ScreenRendering.render(SessionWindow(screen: .gettingReady(invitation, failure: failure), readiness: readiness,
-                                                 coverage: PreviewFixtures.coverageBeforeTheFirstSecond),
+                                                 coverage: PreviewFixtures.coverageBeforeTheFirstSecond, moving: moving),
                                    named: name)
     }
 
@@ -42,10 +42,29 @@ final class GettingReadyScreenRenders: XCTestCase {
             (.awaitingRestart, "awaiting-restart"),
             (.cannotBeSetUp(.notPermittedOnThisMac(domain: "OSSystemExtensionErrorDomain", code: 8)), "cannot-be-set-up"),
             (.cannotBeSetUp(.notInApplications), "not-in-applications"),
+            (.cannotBeSetUp(.unexpected(domain: "NEFilterErrorDomain", code: 6)), "unexpected-failure"),
         ]
         for (state, name) in states {
             try render(full, readiness: granted { $0.networkObserver = state }, named: "getting-ready-full-\(name)")
         }
+    }
+
+    func testMovingToApplicationsAtTheFullLevel() throws {
+        let full = PreviewFixtures.invitation(level: .full)
+        let outside = granted {
+            $0.networkObserver = .cannotBeSetUp(.notInApplications)
+            $0.isInTheApplicationsFolder = false
+        }
+        let onADiskImage = granted {
+            $0.networkObserver = .cannotBeSetUp(.inAReadOnlyPlace)
+            $0.isInAReadOnlyPlace = true
+        }
+        try render(full, readiness: onADiskImage, named: "getting-ready-full-on-a-disk-image")
+        try render(full, readiness: outside, moving: .moving, named: "getting-ready-full-moving")
+        try render(full, readiness: outside, moving: .failed(.notPermitted(reason: "NSCocoaErrorDomain 513")),
+                   named: "getting-ready-full-move-not-permitted")
+        try render(full, readiness: outside, moving: .failed(.notCopied(reason: "NSCocoaErrorDomain 4")), named: "getting-ready-full-move-failed")
+        try render(full, readiness: outside, moving: .movedButNotReopened, named: "getting-ready-full-moved-but-not-reopened")
     }
 
     func testGettingReadyAfterAFailure() throws {

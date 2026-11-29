@@ -5,14 +5,16 @@ struct GettingReadyScreen: View {
     let invitation: Invitation
     let failure: SessionEngine.Failure?
     let readiness: ReadinessFacts
+    var moving = MoveToApplications.Progress.notStarted
 
     @Environment(SessionEngine.self) private var engine
     @Environment(Readiness.self) private var readinessChecks
     @Environment(AppActions.self) private var actions
+    @Environment(MoveToApplications.self) private var move
     @State private var isConfirmingAnEarlyStart = false
 
     private var rows: [GettingReadyChecklist.Row] {
-        GettingReadyChecklist.rows(at: invitation.level, from: readiness)
+        GettingReadyChecklist.rows(at: invitation.level, from: readiness, moving: moving)
     }
 
     var body: some View {
@@ -31,7 +33,9 @@ struct GettingReadyScreen: View {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { position, row in
                     if position > 0 { Hairline() }
                     ChecklistRow(mark: row.mark, subject: row.subject, reason: row.reason, everyReasonItMayShow: row.everyReasonItMayShow,
-                                 state: state(of: row), details: row.details)
+                                 state: state(of: row), details: row.details, steps: row.steps, guidance: row.guidance,
+                                 everyGuidanceItMayShow: row.everyGuidanceItMayShow,
+                                 quietAction: row.quietAction.map { ChecklistRow.QuietAction(title: $0.title, perform: perform($0.action)) })
                 }
             }
             TimelineView(.everyMinute) { timeline in
@@ -59,10 +63,13 @@ struct GettingReadyScreen: View {
         switch action {
         case .askForAccessibility: readinessChecks.askForAccessibility
         case .askForScreenRecording: readinessChecks.askForScreenRecording
+        case .moveToApplications: move.start
         case .showAppInFinder: actions.showAppInFinder
+        case .quit: actions.quit
         case .setUpNetworkObserver: readinessChecks.setUpNetworkObserver
         case .openNetworkExtensionSettings: readinessChecks.openNetworkExtensionSettings
         case .allowFiltering: readinessChecks.allowFiltering
+        case .checkAgain: readinessChecks.checkAgain
         }
     }
 
