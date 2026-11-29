@@ -39,6 +39,12 @@ struct ReportScreen: View {
                     .textStyle(.reason)
                     .padding(.top, Spacing.unit * 2)
             }
+#if DEBUG
+            if failure == nil, let reportFile {
+                DevelopmentBuildAction(title: "Read it as the interviewer") { actions.readAsTheInterviewer(reportFile) }
+                    .padding(.top, Spacing.underTheSub)
+            }
+#endif
         }
     }
 

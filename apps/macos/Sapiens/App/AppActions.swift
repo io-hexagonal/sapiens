@@ -34,6 +34,13 @@ final class AppActions {
         NSWorkspace.shared.open(siteAddress.appendingPathComponent(link.pathOnTheSite, isDirectory: true))
     }
 
+#if DEBUG
+    func readAsTheInterviewer(_ reportFile: URL) {
+        guard let siteAddress, let link = try? ReportPageLink(siteAddress: siteAddress, reportFile: reportFile) else { return }
+        NSWorkspace.shared.open(link.address)
+    }
+#endif
+
     func askWhereToSave(suggestedName: String) -> URL? {
         askWhereToSave(suggestedName: suggestedName, as: .json)
     }
