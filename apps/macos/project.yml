@@ -25,6 +25,9 @@ targets:
     dependencies:
       - target: SapiensNetworkExtension
     preBuildScripts:
+      - name: Check the site's address
+        script: sh "$SRCROOT/../../scripts/check-site-address.sh" "$CONFIGURATION" "${SAPIENS_SITE_ADDRESS:-}"
+        basedOnDependencyAnalysis: false
       - name: Build the Rust core
         script: sh "$SRCROOT/../../scripts/build-core.sh"
         basedOnDependencyAnalysis: false
@@ -59,7 +62,6 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         DEVELOPMENT_ASSET_PATHS: "\"Sapiens/Preview Content\""
-        SAPIENS_SITE_ADDRESS: http://127.0.0.1:8765
         # Development signing (the network extension can't run ad-hoc signed). The team comes
         # from Config/Signing.xcconfig.
         # No sandbox: Accessibility on other apps needs it off.
@@ -67,6 +69,11 @@ targets:
         CODE_SIGN_IDENTITY: "Apple Development"
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
+      # The site served on the Mac that builds, for development. A Release build has no default: its address goes
+      # into the mail that carries a report, and scripts/check-site-address.sh refuses one that is not published.
+      configs:
+        Debug:
+          SAPIENS_SITE_ADDRESS: http://127.0.0.1:8765
   # Runs the core's recorded scenarios through the same Swift bridge the app uses, and a session from
   # its invitation to its report file.
   SapiensCoreTests:
@@ -90,7 +97,7 @@ targets:
       - Sapiens/App/SessionEndQuestion.swift
       - Sapiens/App/ReportPageLink.swift
       - Sapiens/App/SiteLink.swift
-      - Sapiens/App/SealedReportLink.swift
+      - Sapiens/App/ReportSending.swift
       - Sapiens/App/ReportMail.swift
       - Sapiens/App/Removal.swift
       - Sapiens/App/RemovingFromTheMac.swift

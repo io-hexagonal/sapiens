@@ -116,6 +116,30 @@ if [ -n "$undebugged" ]; then
     exit 1
 fi
 
+step "App: a Release build is refused without the address of the published site"
+for address in "" "http://127.0.0.1:8765" "http://sapiens.example" "https://localhost" "https://localhost:8765/sapiens" \
+        "https://127.0.0.1:8765" "https://[::1]:8765" "https://dev.localhost/sapiens" "https://"; do
+    if sh scripts/check-site-address.sh Release "$address" 2>/dev/null; then
+        echo "error: scripts/check-site-address.sh accepted \"$address\" for a Release build." >&2
+        exit 1
+    fi
+done
+for address in "https://sapiens.example" "https://example.github.io/sapiens" "https://sapiens.example:8443/"; do
+    if ! sh scripts/check-site-address.sh Release "$address"; then
+        echo "error: scripts/check-site-address.sh refused \"$address\" for a Release build." >&2
+        exit 1
+    fi
+done
+if ! sh scripts/check-site-address.sh Debug "http://127.0.0.1:8765" || ! sh scripts/check-site-address.sh Debug ""; then
+    echo "error: scripts/check-site-address.sh refused a Debug build, which may use the site served on this Mac." >&2
+    exit 1
+fi
+if ! awk '/^ {0,5}[^ ]/ { inConfigs = 0; inDebug = 0 } /^      configs:/ { inConfigs = 1 } inConfigs && /^        [A-Za-z]+:/ { inDebug = /Debug:/ }
+        /^[[:space:]]*SAPIENS_SITE_ADDRESS:/ && !inDebug { found = 1 } END { exit found }' apps/macos/project.yml; then
+    echo "error: apps/macos/project.yml gives SAPIENS_SITE_ADDRESS a value outside the Debug configuration, so a Release build would have a default." >&2
+    exit 1
+fi
+
 log=$(mktemp)
 sealer=$(mktemp -d)
 trap 'rm -rf "$log" "$sealer"' EXIT
@@ -123,8 +147,7 @@ trap 'rm -rf "$log" "$sealer"' EXIT
 if command -v node >/dev/null 2>&1; then
     step "App and site: the site opens the report the app seals"
     (swiftc -o "$sealer/seal" scripts/seal-with-the-app/main.swift apps/macos/Sapiens/Sealing/*.swift \
-        apps/macos/Sapiens/Support/Data+Base64url.swift apps/macos/Sapiens/Core/CoreTypes.swift \
-        apps/macos/Sapiens/App/SiteLink.swift apps/macos/Sapiens/App/SealedReportLink.swift)
+        apps/macos/Sapiens/Support/Data+Base64url.swift apps/macos/Sapiens/Core/CoreTypes.swift)
     ("$sealer/seal" | node scripts/open-what-the-app-sealed.mjs)
 else
     step "App and site: the site opens the report the app seals (skipped: node is not installed)"
@@ -137,6 +160,7 @@ if ! (cd apps/macos && xcodegen generate --quiet && xcodebuild -project Sapiens.
     echo "error: the app did not build or its tests failed." >&2
     exit 1
 fi
-grep -E "Executed [0-9]+ tests" "$log" | tail -1
+grep -E "^Test Suite '[A-Za-z]+\.xctest' (passed|failed)|^[[:space:]]*Executed [0-9]+ tests" "$log" \
+    | awk '/\.xctest/ { bundle = $3; next } bundle != "" { gsub(/^[[:space:]]+/, ""); print bundle ": " $0; bundle = "" }'
 
 printf '\nAll checks passed.\n'
