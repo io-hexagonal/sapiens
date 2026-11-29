@@ -3,10 +3,10 @@ const LISTED_AI_TOOLS = Object.freeze({
   claude: Object.freeze({ name: "Claude", service: "Anthropic" }),
 });
 
-export function listedAiTool(nameOfTheProgram) {
-  return Object.hasOwn(LISTED_AI_TOOLS, nameOfTheProgram) ? LISTED_AI_TOOLS[nameOfTheProgram] : null;
+export function listedAiTool(nameOfTheApp) {
+  return Object.hasOwn(LISTED_AI_TOOLS, nameOfTheApp) ? LISTED_AI_TOOLS[nameOfTheApp] : null;
 }
 
-export function nameAsShown(nameOfTheProgram) {
-  return listedAiTool(nameOfTheProgram)?.name ?? nameOfTheProgram;
+export function nameAsShown(nameOfTheApp) {
+  return listedAiTool(nameOfTheApp)?.name ?? nameOfTheApp;
 }

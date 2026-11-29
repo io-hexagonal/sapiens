@@ -179,8 +179,8 @@ function appIcon({ name, icon }) {
   return image;
 }
 
-function markOfTheMakerOf(nameOfTheProgram) {
-  const tool = listedAiTool(nameOfTheProgram);
+function markOfTheMakerOf(nameOfTheApp) {
+  const tool = listedAiTool(nameOfTheApp);
   return tool === null ? null : markOfService(tool.service).file;
 }
 
