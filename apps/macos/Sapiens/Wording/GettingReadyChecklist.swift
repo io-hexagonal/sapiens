@@ -23,11 +23,10 @@ enum GettingReadyChecklist {
     }
 
     private static let whyAccessibility = "So Sapiens can tell which app has keyboard focus. It does not read what is in the app."
-    private static let whereToTurnOnAccessibility = "In System Settings › Privacy & Security › Accessibility, turn on Sapiens."
+    private static let whereToTurnOnAccessibility = "In \(SystemSettingsPath.accessibility), turn on Sapiens."
     private static let whyTheNetworkObserver = "So Sapiens can see which app contacts which service. It never looks inside a connection."
     private static let passwordWillBeAsked = "macOS will ask for your password."
-    private static let whereToTurnOnTheNetworkObserver =
-        "In System Settings › General › Login Items & Extensions › Network Extensions, turn on Sapiens."
+    private static let whereToTurnOnTheNetworkObserver = "In \(SystemSettingsPath.networkExtensions), turn on Sapiens."
     private static let howToAllowFiltering = "macOS asks to let Sapiens filter network content. Choose Allow."
     private static let howToSeeItWorking = "Rehearse to see it working."
     private static let itWasSwitchedOff = "It was switched off in System Settings."

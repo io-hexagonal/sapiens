@@ -26,7 +26,7 @@ enum RemovalChecklist {
 
     private static let accessibility = Row(
         mark: .toDo, subject: "Accessibility",
-        reason: "macOS keeps Sapiens in this list. Remove it in System Settings › Privacy & Security › Accessibility.",
+        reason: "macOS keeps Sapiens in this list. Remove it in \(SystemSettingsPath.accessibility).",
         state: .said("Yours to remove"))
 
     static func rows(of progress: Removal.Progress) -> [Row] {
@@ -68,7 +68,7 @@ enum RemovalChecklist {
         switch leftover {
         case .networkObserver:
             Row(mark: .toDo, subject: "Network observer",
-                reason: "Remove it in System Settings › General › Login Items & Extensions › Network Extensions.", state: stillHere)
+                reason: "Remove it in \(SystemSettingsPath.networkExtensions).", state: stillHere)
         case .applicationFolder:
             Row(mark: .toDo, subject: "Reports and rehearsals",
                 reason: "Delete the Sapiens folder in your Library folder, under Application Support.", state: stillHere)
