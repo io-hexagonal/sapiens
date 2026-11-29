@@ -29,7 +29,20 @@ let placesDealt = 0;
 lay();
 
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  setInterval(() => {
+  let turning = turnTheDeck();
+  const hold = () => clearInterval(turning);
+  const letGo = () => {
+    clearInterval(turning);
+    turning = turnTheDeck();
+  };
+  stage.addEventListener("pointerenter", hold);
+  stage.addEventListener("pointerleave", letGo);
+  stage.addEventListener("focusin", hold);
+  stage.addEventListener("focusout", letGo);
+}
+
+function turnTheDeck() {
+  return setInterval(() => {
     placesDealt += 1;
     lay();
   }, MILLISECONDS_A_SAMPLE_IS_ON_TOP);
