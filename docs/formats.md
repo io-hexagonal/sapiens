@@ -239,6 +239,104 @@ A report passes through the candidate's hands on its way to the interviewer. The
 - An app with no finding has an icon, or an icon is not what [its section](#the-icon) allows.
 - `writtenBy` is missing, or its `version` or `build` is not what [its section](#which-sapiens-wrote-it) allows.
 
+## The sealed report
+
+At the end of a session under an invitation, the app seals the report to the invitation's `reportKey`. The candidate, who holds only that public key, cannot read the result, and a change to any byte of it makes it unopenable. The interviewer's browser, which holds the reading key, opens it and gets back the core's exact bytes.
+
+The seal is made of four standard pieces, each one provided by the platform on both sides: Web Crypto in the browser and CryptoKit, with Foundation's compression, on the Mac. No cryptography is written by hand and no library is added.
+
+| Piece | Choice | In the browser | On the Mac |
+|---|---|---|---|
+| Key agreement | ECDH on P-256, with a new key pair for every report | `deriveBits` with `ECDH` | `P256.KeyAgreement` |
+| Key derivation | HKDF with SHA-256 | `deriveBits` with `HKDF` | `hkdfDerivedSymmetricKey` |
+| Sealing | AES-256-GCM, with a tag of 16 bytes | `encrypt` and `decrypt` with `AES-GCM` | `AES.GCM` |
+| Packing | Raw DEFLATE (RFC 1951), with no zlib or gzip wrapper | `CompressionStream` and `DecompressionStream` with `deflate-raw` | `NSData.compressed(using: .zlib)` and `decompressed(using: .zlib)` |
+
+P-256 was chosen over X25519 because every browser has had it in Web Crypto for years, while X25519 reached Chrome only in version 133, in 2025. The report is packed before it is sealed so that most reports are short enough to travel [as a link](#as-a-link-and-as-a-file).
+
+### The bytes
+
+A sealed report is one run of bytes, at least 105 of them:
+
+| Offset | Length | Holds |
+|---|---|---|
+| 0 | 7 | The marker: `SAPIENS` in ASCII, the bytes `53 41 50 49 45 4E 53`. |
+| 7 | 1 | The version of the seal: `01`. |
+| 8 | 16 | The invitation's `id`, as its 16 bytes. |
+| 24 | 65 | The ephemeral public key: a P-256 point, uncompressed, written as a `reportKey` is before base64url. |
+| 89 | n | The packed report, encrypted. As many bytes as the packed report has. |
+| 89 + n | 16 | The tag. |
+
+The first 24 bytes are **the header**. The first 89 bytes, the header and the ephemeral key, are **the clear part**: they are not secret, and they are authenticated.
+
+### Sealing
+
+The app, with the report as the core wrote it, the invitation's `id` and its `reportKey`:
+
+1. packs the report with raw DEFLATE;
+2. makes a new P-256 key pair, the ephemeral pair, used for this report and never again;
+3. agrees a secret: ECDH between the ephemeral private key and the report key. The secret is the X coordinate of the shared point, 32 bytes;
+4. derives 44 bytes with HKDF-SHA-256, where the input key is the secret, the salt is the ephemeral public key followed by the report key (130 bytes), and the info is the header (24 bytes). The first 32 bytes are the key and the last 12 are the nonce;
+5. encrypts the packed report with AES-256-GCM under that key and nonce, with the clear part (89 bytes) as the additional authenticated data;
+6. writes the clear part, the encrypted bytes and the tag, in that order.
+
+The nonce is derived and not stored. That is sound because the key is new for every report: a new ephemeral pair gives a new secret, so no key is ever used with a nonce twice. The invitation's id is bound in twice, in the info of the derivation and in the authenticated data, and the marker and the version with it, so a sealed report moved under another id or another version does not open.
+
+### Opening
+
+A reader, with the bytes and the kept keys it holds, checks in this order and stops at the first refusal:
+
+| Step | Check | Refused as |
+|---|---|---|
+| 1 | There are at least 105 bytes, and the first 7 are the marker. | `notSealed` |
+| 2 | The version is `01`. | `unknownVersion` |
+| 3 | A kept key is held for the id in the header. | `noKey` when none is held; `otherInvitation` when the key offered is for another invitation |
+| 4 | The 65 bytes of the ephemeral key are a point on P-256. | `changed` |
+| 5 | The secret, the key and the nonce are derived as in sealing, with the reading key in place of the ephemeral private key, and AES-256-GCM opens the rest under the clear part. | `changed` |
+| 6 | What was opened unpacks with raw DEFLATE, to no more than 4,194,304 bytes, and is a report by every rule above. | `invalid` |
+| 7 | The report's `invitation` is not `null`, its `id` is the id in the header, and its `reportKey` is the report key of the kept key. | `otherInvitation` |
+
+Only after step 7 does a reader say that the report opened unchanged, and show it. Each refusal has plain words on the report page:
+
+| Refusal | Means |
+|---|---|
+| `notSealed` | These bytes are not a sealed report. |
+| `unknownVersion` | The report was sealed by a version of Sapiens this page does not know. |
+| `noKey` | This browser holds no key for the invitation the report names. The reading link gives it one. |
+| `otherInvitation` | The report was made for another invitation than the key that was offered, or it was sealed under another invitation than the one it reports on. |
+| `changed` | The report did not open: it was changed after it was written, or it was sealed to another key than the one held for this invitation. The two cannot be told apart. |
+| `invalid` | The report opened, and what is inside is not a report this page can read. |
+
+A reader that is given plain JSON where a sealed report was expected, the report of a rehearsal for instance, finds no marker at step 1. The report page reads such a file as a plain report and says above it that it was not sealed, so nothing shows that it is unchanged or who wrote it.
+
+### As a link, and as a file
+
+A sealed report reaches the interviewer in a mail draft the app opens, addressed to `interviewerEmail`, which the candidate sends. It travels in one of two forms:
+
+| Form | When | What the draft carries |
+|---|---|---|
+| A link | The whole link is at most 2,000 characters. | `https://<site>/report/#<payload>`, where the payload is the sealed bytes as base64url without padding. |
+| A file | The link would be longer. | The file `<title> <date>.sapiens`, attached. |
+
+2,000 characters is the length the invitation link is held to, and for the same reason: mail apps carry a link of about that length whole. The example report above seals to 1,044 bytes and makes a link of 1,424 characters at `https://sapiens.example/report/`; a report with an app's icon in it is usually too long and travels as a file.
+
+The part after `#` is never sent to a server by a browser. A mail system that rewrites links may pass the whole link through its own servers; what it then holds is sealed.
+
+The report page tells what its address carries by how it starts: `key=` and a kept key is [a reading link](#the-report-key-and-the-reading-key); anything else is the bytes of a file as base64url, sealed or plain, read exactly as the same bytes in a file would be. A development build of the app opens the page with a plain report that way ([Building](building.md#reading-a-report-as-the-interviewer)).
+
+### The shared cases
+
+`core/fixtures/formats/sealed-report-cases.json` holds a kept key, the example report sealed to it, the link that carries it, and a list of cases: the same bytes changed, cut, moved under another invitation, opened with another key or with none, and sealed around something that is not a report, each with whether it opens and the refusal when it does not. A case gives the `sealed` bytes as base64url and the `keptKey` the reader holds, or `null` for none; a case that opens gives back the bytes of `report.json`. `core/fixtures/formats/sealed-report-by-cryptokit.json` is the same report sealed by CryptoKit and packed by Foundation, so that the site is tested against what the Mac writes.
+
+The keys in these files are test keys, written in the scripts that make the files, and protect nothing. To make the files again:
+
+```sh
+node scripts/make-sealed-report-cases.mjs
+swift scripts/seal-with-cryptokit.swift
+```
+
+The first script seals with fixed ephemeral keys, so its cases stay the same from one run to the next for as long as Node packs the report into the same bytes; the second makes a new ephemeral key each time, as the app does, so its file changes on every run. Run the first after any change to `report.json`, and the second after the first.
+
 ## Time
 
 The core does not read a clock. The host tells it when the session started and ended; everything in between is counted in seconds observed.
