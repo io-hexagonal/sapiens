@@ -116,9 +116,21 @@ if [ -n "$undebugged" ]; then
     exit 1
 fi
 
-step "App: build and tests"
 log=$(mktemp)
-trap 'rm -f "$log"' EXIT
+sealer=$(mktemp -d)
+trap 'rm -rf "$log" "$sealer"' EXIT
+
+if command -v node >/dev/null 2>&1; then
+    step "App and site: the site opens the report the app seals"
+    (swiftc -o "$sealer/seal" scripts/seal-with-the-app/main.swift apps/macos/Sapiens/Sealing/*.swift \
+        apps/macos/Sapiens/Support/Data+Base64url.swift apps/macos/Sapiens/Core/CoreTypes.swift \
+        apps/macos/Sapiens/App/SiteLink.swift apps/macos/Sapiens/App/SealedReportLink.swift)
+    ("$sealer/seal" | node scripts/open-what-the-app-sealed.mjs)
+else
+    step "App and site: the site opens the report the app seals (skipped: node is not installed)"
+fi
+
+step "App: build and tests"
 if ! (cd apps/macos && xcodegen generate --quiet && xcodebuild -project Sapiens.xcodeproj -scheme Sapiens \
         -derivedDataPath build -allowProvisioningUpdates test) >"$log" 2>&1; then
     grep -E "error[: ]|failed|FAILED" "$log" | grep -v "DVTProvisioningProfileManager" | tail -30
