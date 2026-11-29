@@ -26,6 +26,7 @@ struct ScreenFrame<Content: View>: View {
         .toolbar(removing: .title)
         .toolbar {
             ToolbarItem(placement: .principal) { WindowTitle(title: title) }
+                .withoutTheSystemsGlass()
         }
         .windowGlass(depth)
     }
