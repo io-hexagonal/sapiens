@@ -42,7 +42,7 @@ impl Poller {
     }
 
     /// # Errors
-    /// Refuses when no session was begun, and while the origin of an app that bears on a finding is wanted.
+    /// Refuses when no session was begun, and while the origin of an app the rules follow is wanted.
     pub fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
         self.session.conclude(closing)
     }

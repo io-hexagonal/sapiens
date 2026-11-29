@@ -28,6 +28,7 @@ The rules are the same on every system, but each host decides how it reads the m
 - **Safari's web content appears as one shared entry.** Safari and other WebKit apps do their network and audio work through shared system helpers, which Sapiens lists as "Web content (Safari / WebKit)" and cannot attribute to a single app.
 - **One system process is left out of microphone use:** the one that listens for the voice assistant's wake phrase, which holds the microphone without anyone using it.
 - **"Playing audio" means an app has an audio output running.** A few apps keep one open while silent, and are reported as playing.
+- **Parts of macOS are counted, not listed, when they only worked in the background and bear on nothing.** That includes Apple's command-line programs in the system's folders, such as `curl` or `zsh`. A script built from them that contacts a listed service keeps its row and its finding, but at the Standard level, where connections are not observed, such a script that only ran in the background is one of the parts counted. Apple Intelligence and dictation are parts of macOS too: they are listed when they use the microphone or contact a listed service, and counted otherwise. On-device models and Apple's own servers are not on the list of AI services.
 - **A program whose location cannot be read may appear under more than one name.** Its windows, audio and connections are then listed on separate rows and are not added up.
 
 ## What it does not measure

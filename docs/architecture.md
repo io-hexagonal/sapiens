@@ -97,7 +97,7 @@ What the rules need from a machine. Each is a small trait in [`sapiens-ports/src
 | Port | Supplies |
 |---|---|
 | `WindowSource` | Windows on screen, front to back, without the system's own menu bar, dock or taskbar, and windows that hide from capture while off screen |
-| `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from. Reading where an app comes from may be slow the first time. `reset` is called when a session starts, so that the first second counts only processor time used after it |
+| `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from, including whether it is a part of the operating system. Reading where an app comes from may be slow the first time, so an adapter keeps what it has read for each program. `reset` is called when a session starts, so that the first second counts only processor time used after it |
 | `InputSource` | Running totals of keys, clicks and scrolls |
 | `AudioSource` | Which apps are using the microphone and which are playing audio. On or off only: an adapter must not open the devices |
 | `FocusSource` | The process the user is really interacting with, or nothing while the user is idle |
@@ -199,13 +199,15 @@ In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
 - **`location` is shortened for display.** The rules show it and do not interpret it.
 - **`launcher` is set only when the app that started this one is known and is a different app.**
 - **A `signature` of `unknown` says nothing either way** and is never held against an app. It is the value to send when the signature could not be read, for instance because the program has quit.
+- **`isPartOfTheOperatingSystem` is whether every program the host knows by this app's name is a component of the operating system itself**, as opposed to an app a person opens. A host sends `false` when it cannot tell, so "not known" lists an app just as "not a part" does. The macOS rule is [below](#how-the-mac-is-read).
 
 And in the reply to `observe` and `learn`:
 
 - **`usage` is how the app is being used now**, judged over the last minute, and `secondsByUsage` is the time it has spent in each kind of use since it was first seen. `surfaces` are the six things an app can be active on, each with `isActive` and a detail.
+- **`originsWanted` names the apps whose origin the rules want.** They ask about every app once, when they begin to follow it, and once more when it first does something that bears on an AI finding, so that a finding rests on an origin read at that point. An answer about an app the rules do not follow is ignored.
 - **`finding` is the AI finding, or `null`.** While `originsWanted` is not empty every `finding` is `null`: the rules give none until they know where those apps come from.
 - **`isUserFacing` means the app had a window, focus or audio** (playing or using the microphone) in the last minute.
-- **The rules do not say which apps are worth listing.** They report every app they follow. Whether a row is shown is the host's choice, made from facts the host already holds. The macOS app shows the candidate no app at all; the interviewer reads the apps on the site's report page.
+- **The evidence of each second lists every app the rules follow.** Whether a row is shown is the host's choice, made from facts the host already holds. The macOS app shows the candidate no app at all; the interviewer reads the apps on the site's report page. The report of a session is the one place the rules leave apps out: parts of the operating system that were never in use and did nothing that bears on a finding are counted there, not listed ([How it works](how-it-works.md#the-session-and-its-report)).
 - **An app can leave the list.** One that has been quiet for two minutes and never did anything that bears on an AI finding is forgotten, and counted afresh if it returns. Its seconds are kept for the report of the session. [How it works](how-it-works.md#what-the-rules-remember) has the rule.
 
 ### What the tests hold the two ways to
@@ -251,7 +253,7 @@ The intended direction of use between these folders:
 
 ### How the Mac is read
 
-Four readings in `System/` rest on decisions that are worth knowing before changing them.
+Five readings in `System/` rest on decisions that are worth knowing before changing them.
 
 **Which app the user is in.** Asking macOS for the frontmost application is not enough: menu bar apps, floating panels, launchers and overlays take clicks and typing without ever becoming frontmost. So `FocusResolver` watches three signals, and the most recent one wins: the frontmost app changed, a mouse click landed on a window (whoever owns it), or keyboard focus moved to another process (which needs the Accessibility permission). A signal is dropped once it stops being true; a click counts for as long as the clicked window stays on screen. Only the app is identified, by name: no window title is read. Clicks on the menu bar and the Dock are ignored, because clicking them is not using the process that draws them.
 
@@ -260,6 +262,14 @@ Four readings in `System/` rest on decisions that are worth knowing before chang
 **Who owns a connection.** The network extension is sandboxed and cannot read programs installed outside `/Applications` and the system folders, so the signing identifier and location it reports can be empty. It always reports the process id, and the app, which is not sandboxed, looks the location up from that. The extension reports only to the app that has registered with it. The app registers when a session or a rehearsal starts under an invitation at the `full` level, and not at all at the `standard` level or in a rehearsal with no invitation; it disconnects when the session ends; connections seen while no app is registered are dropped, not stored. It accepts a connection only from the Sapiens app signed by the same team as the extension itself.
 
 **Which windows hide from capture.** macOS says which windows exclude themselves from screen capture in each window's sharing state, but only to a process that has the Screen Recording permission: without it, every window of every other app is reported as sharing nothing, as if each one hid. So `WindowList` takes a window to hide only while `CGPreflightScreenCaptureAccess()` says the permission is given (`WindowSharingState` is that rule, with tests), and `MacEnvironment` sends the same reading to the core as `canReadWhetherWindowsHideFromCapture`, so the core ignores hidden windows in any second the permission is missing and reports it as not covered. The permission is used for nothing else: the app never captures the screen.
+
+**Which programs are parts of macOS.** `OperatingSystemPart` (a pure rule, with tests) and `CodeSignature` answer `isPartOfTheOperatingSystem`. A program is a part of macOS when all of these hold:
+
+- it lives in macOS's own folders: `/System/` (which holds the cryptexes too), `/usr/` other than `/usr/local/`, `/bin/`, `/sbin/` or `/Library/Apple/`;
+- it is not an app bundle directly inside a folder named `Applications`, or inside the `Utilities` folder of one: so Safari (in its cryptex), Notes, Terminal, Mail and the apps in `/System/Library/CoreServices/Applications` are never parts of macOS;
+- its code signature satisfies the requirement `anchor apple`, which only Apple's own code meets. `anchor apple generic` would also accept every developer Apple has given a certificate, so it is not used. The check (`SecStaticCodeCheckValidity`) validates the signature and the code, and skips sealing every resource of a bundle, which is what made it slow.
+
+An app is a part of macOS only when every program the host has seen under its name is one, so a program elsewhere that names itself like a system service makes the app "not a part". The shared WebKit helpers are never a part, because their work is done for Safari and the other apps that show web pages. The signature is read only for programs in macOS's own folders, and kept for each program.
 
 ### Where the macOS app does not match this yet
 

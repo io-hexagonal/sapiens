@@ -182,6 +182,48 @@
     "isAccepted": true
   },
   {
+    "case": "no part of the operating system left out",
+    "set": {
+      "/partsOfTheOperatingSystemLeftOut": 0
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "the most parts of the operating system left out",
+    "set": {
+      "/partsOfTheOperatingSystemLeftOut": 4294967295
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "one more part of the operating system left out than the most",
+    "set": {
+      "/partsOfTheOperatingSystemLeftOut": 4294967296
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a negative count of parts of the operating system left out",
+    "set": {
+      "/partsOfTheOperatingSystemLeftOut": -1
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a count of parts of the operating system left out that is not a whole number",
+    "set": {
+      "/partsOfTheOperatingSystemLeftOut": 1.5
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "no count of parts of the operating system left out",
+    "remove": [
+      "/partsOfTheOperatingSystemLeftOut"
+    ],
+    "isAccepted": false
+  },
+  {
     "case": "version 2",
     "set": {
       "/version": 2

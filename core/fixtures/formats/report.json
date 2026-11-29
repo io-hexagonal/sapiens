@@ -30,6 +30,7 @@
       }
     }
   ],
+  "partsOfTheOperatingSystemLeftOut": 14,
   "timeline": [
     { "app": "Meeting", "fromSecond": 0, "toSecond": 131 },
     { "app": "Editor", "fromSecond": 131, "toSecond": 2569 }

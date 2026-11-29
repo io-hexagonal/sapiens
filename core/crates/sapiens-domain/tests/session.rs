@@ -3,8 +3,9 @@ mod common;
 
 use common::{installed, window};
 use sapiens_domain::{
-    AppReport, ConnectionBurst, EndedBy, Environment, EvidenceJudge, FindingLevel, InputCounts, Invitation,
-    OriginsWanted, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Usage, UtcTimestamp, WindowFact,
+    AppReport, ConnectionBurst, EndedBy, Environment, EvidenceJudge, FindingLevel, InputCounts, Invitation, Origin,
+    OriginsWanted, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature, Usage, UtcTimestamp,
+    WindowFact,
 };
 
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
@@ -342,4 +343,107 @@ fn a_second_restart_of_the_rules_counts_from_the_start_of_the_session() {
     let report = reported(&judge.restarted(), &invited_under("allowed"), on_schedule());
     assert_eq!(report.session.seconds_covered, 0);
     assert!(report.not_covered[0].detail.starts_with("Restarted after an error, 2m 00s into the session."));
+}
+
+fn part_of_the_operating_system() -> Origin {
+    Origin { is_part_of_the_operating_system: true, ..installed() }
+}
+
+fn busy(app: &str, snapshot: SecondSnapshot) -> SecondSnapshot {
+    let mut cpu_by_app = snapshot.cpu_by_app.clone();
+    cpu_by_app.insert(app.to_string(), 5.0);
+    SecondSnapshot { cpu_by_app, ..snapshot }
+}
+
+fn observe_answering(
+    judge: &mut EvidenceJudge,
+    seconds: usize,
+    snapshot: &SecondSnapshot,
+    origin_of: fn(&str) -> Origin,
+) {
+    for _ in 0..seconds {
+        let report = judge.observe(snapshot, &Environment::with_nothing_out_of_view());
+        judge.learn(report.origins_wanted.into_iter().map(|app| {
+            let origin = origin_of(&app);
+            (app, origin)
+        }));
+    }
+}
+
+fn names_listed(report: &SessionReport) -> Vec<&str> {
+    report.apps.iter().map(|app| app.name.as_str()).collect()
+}
+
+fn only_the_biome_agent_is_part_of_the_operating_system(app: &str) -> Origin {
+    if app == "BiomeAgent" {
+        part_of_the_operating_system()
+    } else {
+        installed()
+    }
+}
+
+#[test]
+fn a_part_of_the_operating_system_that_was_never_in_use_and_bears_on_nothing_is_left_out_and_counted() {
+    let mut judge = EvidenceJudge::new();
+    let snapshot = busy("BiomeAgent", busy("helperd", typing_in("Editor")));
+    observe_answering(&mut judge, 30, &snapshot, only_the_biome_agent_is_part_of_the_operating_system);
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(names_listed(&report), ["Editor", "helperd"]);
+    assert_eq!(report.parts_of_the_operating_system_left_out, 1);
+}
+
+#[test]
+fn a_part_of_the_operating_system_that_was_in_use_or_bears_on_a_finding_is_listed() {
+    let mut judge = EvidenceJudge::new();
+    let snapshot = SecondSnapshot {
+        connections: [(
+            "assistantd".to_string(),
+            ConnectionBurst { count: 1, destinations: vec!["api.openai.com".into()] },
+        )]
+        .into(),
+        microphone_apps: vec!["corespeechd".into()],
+        ..typing_in("Finder")
+    };
+    observe_answering(&mut judge, 30, &snapshot, |_| part_of_the_operating_system());
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    let mut names = names_listed(&report);
+    names.sort_unstable();
+    assert_eq!(names, ["Finder", "assistantd", "corespeechd"]);
+    assert_eq!(report.parts_of_the_operating_system_left_out, 0);
+    let assistant = report.apps.iter().find(|app| app.name == "assistantd").unwrap();
+    assert_eq!(assistant.finding.as_ref().unwrap().level, FindingLevel::AiUse);
+}
+
+#[test]
+fn an_app_is_left_out_only_when_every_answer_about_it_said_it_is_part_of_the_operating_system() {
+    let mut judge = EvidenceJudge::new();
+    let snapshot = busy("BiomeAgent", busy("agent", typing_in("Editor")));
+    let origin_of = |app: &str| if app == "Editor" { installed() } else { part_of_the_operating_system() };
+    observe_answering(&mut judge, 30, &snapshot, origin_of);
+    judge.learn([("agent".to_string(), Origin { signature: Signature::Unsigned, ..Origin::default() })]);
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(names_listed(&report), ["Editor", "agent"]);
+    assert_eq!(report.parts_of_the_operating_system_left_out, 1);
+
+    let mut not_known = EvidenceJudge::new();
+    observe_answering(&mut not_known, 30, &busy("BiomeAgent", typing_in("Editor")), |_| Origin::default());
+    let report = reported(&not_known, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(
+        names_listed(&report),
+        ["Editor", "BiomeAgent"],
+        "an origin that could not be read leaves an app listed"
+    );
+}
+
+#[test]
+fn a_part_of_the_operating_system_forgotten_after_going_quiet_is_still_left_out_and_counted() {
+    let mut judge = EvidenceJudge::new();
+    let origin_of = only_the_biome_agent_is_part_of_the_operating_system;
+    observe_answering(&mut judge, 10, &busy("BiomeAgent", typing_in("Editor")), origin_of);
+    observe_answering(&mut judge, 300, &typing_in("Editor"), origin_of);
+    let live = judge.observe(&typing_in("Editor"), &Environment::with_nothing_out_of_view());
+    assert!(live.apps.iter().all(|app| app.name != "BiomeAgent"), "forgotten while the session runs");
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(names_listed(&report), ["Editor"]);
+    assert_eq!(report.parts_of_the_operating_system_left_out, 1);
 }

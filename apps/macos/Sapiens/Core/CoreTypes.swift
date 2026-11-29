@@ -54,6 +54,7 @@ struct Origin: Encodable {
     var isInUnusualPlace = false
     var launcher: String?
     var hasNameTwin = false
+    var isPartOfTheOperatingSystem = false
 }
 
 enum Usage: String, Decodable {
@@ -220,5 +221,6 @@ struct SessionReport: Decodable {
     let session: SessionSummary
     let notCovered: [BlindSpot]
     let apps: [AppReport]
+    let partsOfTheOperatingSystemLeftOut: Int
     let timeline: [FocusStretch]
 }

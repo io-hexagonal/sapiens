@@ -75,6 +75,15 @@ export function appsWithoutAFinding(report) {
   return report.apps.filter((app) => app.finding === null);
 }
 
+export function partsOfTheOperatingSystemLeftOutInWords(report) {
+  const count = report.partsOfTheOperatingSystemLeftOut;
+  if (count === 0) {
+    return null;
+  }
+  const parts = count === 1 ? "1 part" : `${count} parts`;
+  return `Not listed: ${parts} of the operating system that only ran in the background and did nothing that bears on a finding.`;
+}
+
 export function focusLanes(report) {
   const sessionSeconds = Math.max(report.session.secondsCovered, ...report.timeline.map((stretch) => stretch.toSecond));
   const lanesByApp = new Map();

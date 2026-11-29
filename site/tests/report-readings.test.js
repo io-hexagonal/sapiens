@@ -8,6 +8,7 @@ import {
   durationInWords,
   focusLanes,
   hasNoFindings,
+  partsOfTheOperatingSystemLeftOutInWords,
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
@@ -25,6 +26,7 @@ function readingOf(report) {
     hasNoFindings: hasNoFindings(report),
     appsWithAFinding: appsWithAFinding(report).map((app) => ({ name: app.name, use: useInWords(app) })),
     appsWithNothingFound: appsWithoutAFinding(report).map((app) => ({ name: app.name, use: useInWords(app) })),
+    partsOfTheOperatingSystemLeftOut: partsOfTheOperatingSystemLeftOutInWords(report),
     focusLanes: focusLanes(report).map((lane) => ({
       app: lane.app,
       timeInFront: durationInWords(lane.secondsInFocus),

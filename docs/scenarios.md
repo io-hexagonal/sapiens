@@ -45,7 +45,7 @@ This is `video-call-with-hidden-toolbar`, shortened a little.
 | `description` | What the situation is and why the expected evidence is right. Write it for a person. |
 | `steps` | The session, in order. Each step is one `snapshot`, played `repeat` times (default 1), with an optional `environment`. |
 | `loops` | Plays the whole list of steps this many times, for sessions with a rhythm (default 1). |
-| `origins` | Where named apps come from. An app not listed is an ordinary one: signed by a developer, installed normally, started by nothing in particular. |
+| `origins` | Where named apps come from. An app not listed is an ordinary one: signed by a developer, installed normally, started by nothing in particular, and not a part of the operating system. |
 | `session.begin` | How the session begins, exactly as a host says it: `invitation` (an [invitation](formats.md#the-invitation) or `null`), `startedAt` and `isRehearsal`. Left out, the scenario runs as a rehearsal with no invitation. |
 | `session.conclude` | How the session is concluded: `endedAt` and `endedBy`. Left out, it ends on schedule. |
 | `expect.apps` | What the evidence of the last second must say about each named app. |
@@ -78,6 +78,8 @@ What can be expected of the report, under `expect.sessionReport`:
 | `secondsCovered` | How many seconds were observed |
 | `notCovered` | The `what` of everything not covered at any time in the session, in order |
 | `timeline` | The stretches of focus, exactly: `app`, `fromSecond`, `toSecond` |
+| `partsOfTheOperatingSystemLeftOut` | How many parts of the operating system the report left out |
+| `apps[].isAbsent` | The named app is not in the report's apps |
 | `apps[].isWithinPolicy` | Whether the named app's finding is within the invitation's policy. Fails when the app has no finding |
 | `apps[].microphoneSeconds` | Seconds the named app used the microphone |
 
@@ -148,6 +150,7 @@ sh scripts/check.sh                           # all three
 | `rehearsal-with-no-invitation` | A rehearsal alone is reported as one, with no invitation and nothing within policy |
 | `session-ended-by-the-candidate` | The report says who ended the session |
 | `timeline-merges-consecutive-seconds` | The timeline has one stretch per run of seconds in the same app |
+| `parts-of-the-operating-system-left-out` | Services of the operating system that only ran in the background are counted, not listed; one that contacted a listed service keeps its finding, and an unsigned helper named like a system service stays listed |
 
 ## Adding one
 

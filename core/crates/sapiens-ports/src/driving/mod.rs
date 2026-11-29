@@ -16,6 +16,6 @@ pub trait EvidenceSession {
     fn learn(&mut self, origins: Vec<(String, Origin)>) -> EvidenceThisSecond;
 
     /// # Errors
-    /// Refuses when no session was begun, and while the origin of an app that bears on a finding is wanted.
+    /// Refuses when no session was begun, and while the origin of an app the rules follow is wanted.
     fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal>;
 }

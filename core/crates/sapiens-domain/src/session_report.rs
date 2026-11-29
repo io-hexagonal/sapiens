@@ -24,6 +24,7 @@ pub struct SessionReport {
     pub session: SessionSummary,
     pub not_covered: Vec<BlindSpot>,
     pub apps: Vec<AppReport>,
+    pub parts_of_the_operating_system_left_out: u32,
     pub timeline: Vec<FocusStretch>,
 }
 
@@ -36,6 +37,7 @@ struct SessionReportFields {
     session: SessionSummary,
     not_covered: Vec<BlindSpot>,
     apps: Vec<AppReport>,
+    parts_of_the_operating_system_left_out: u32,
     timeline: Vec<FocusStretch>,
 }
 
@@ -82,6 +84,7 @@ impl TryFrom<SessionReportFields> for SessionReport {
             session: fields.session,
             not_covered: fields.not_covered,
             apps: fields.apps,
+            parts_of_the_operating_system_left_out: fields.parts_of_the_operating_system_left_out,
             timeline: fields.timeline,
         })
     }
@@ -102,6 +105,7 @@ impl SessionReport {
             },
             not_covered: evidence.not_covered,
             apps: evidence.apps.into_iter().map(|app| AppReport::of(app, policy)).collect(),
+            parts_of_the_operating_system_left_out: evidence.parts_of_the_operating_system_left_out,
             timeline: evidence.timeline,
         }
     }
@@ -216,7 +220,18 @@ mod tests {
     #[test]
     fn a_missing_field_is_refused_and_no_field_has_a_default_at_every_depth() {
         let fields_by_holder: [(&str, &[&str]); 6] = [
-            ("", &["version", "invitation", "session", "notCovered", "apps", "timeline"]),
+            (
+                "",
+                &[
+                    "version",
+                    "invitation",
+                    "session",
+                    "notCovered",
+                    "apps",
+                    "partsOfTheOperatingSystemLeftOut",
+                    "timeline",
+                ],
+            ),
             ("/session", &["startedAt", "endedAt", "endedBy", "isRehearsal", "secondsCovered"]),
             ("/notCovered/0", &["what", "detail"]),
             (

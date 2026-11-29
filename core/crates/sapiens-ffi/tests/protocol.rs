@@ -69,7 +69,7 @@ fn invitation() -> String {
 const REPORT_OF_AN_EMPTY_REHEARSAL: &str = r#"{"version": 1, "invitation": null,
     "session": {"startedAt": "2026-12-03T18:00:00Z", "endedAt": "2026-12-03T18:10:00Z", "endedBy": "candidate",
                 "isRehearsal": true, "secondsCovered": 0},
-    "notCovered": [], "apps": [], "timeline": []}"#;
+    "notCovered": [], "apps": [], "partsOfTheOperatingSystemLeftOut": 0, "timeline": []}"#;
 
 const A_QUIET_SECOND: &str = r#"{"snapshot": {"isNetworkVisible": true},
     "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "displayCount": 1,
@@ -146,10 +146,14 @@ fn learn_decodes_origins_by_app_name() {
     let mut session = Recorder::default();
     let reply =
         learn_json(&mut session, r#"{"origins": {"agent": {"signature": "developer", "launcher": "Terminal"}}}"#);
+    learn_json(&mut session, r#"{"origins": {"BiomeAgent": {"isPartOfTheOperatingSystem": true}}}"#);
     assert!(value(&reply)["evidenceThisSecond"].is_object());
     assert_eq!(session.learned[0].0, "agent");
     assert_eq!(session.learned[0].1.launcher.as_deref(), Some("Terminal"));
     assert_eq!(session.learned[0].1.signature, Signature::Developer);
+    assert!(!session.learned[0].1.is_part_of_the_operating_system);
+    assert_eq!(session.learned[1].0, "BiomeAgent");
+    assert!(session.learned[1].1.is_part_of_the_operating_system);
 }
 
 #[test]

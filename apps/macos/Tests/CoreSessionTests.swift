@@ -183,7 +183,8 @@ final class CoreSessionTests: XCTestCase {
     func testTheReportIsKeptAsTheCoreWroteItWithNothingAddedOrRemoved() throws {
         let concluded = try reportOfAChatSiteInTheOpen(under: nil, isRehearsal: true)
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: concluded.reportAsTheCoreWroteIt) as? [String: Any])
-        XCTAssertEqual(Set(written.keys), ["version", "invitation", "session", "notCovered", "apps", "timeline"])
+        XCTAssertEqual(Set(written.keys),
+                       ["version", "invitation", "session", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut", "timeline"])
         XCTAssertTrue(written["invitation"] is NSNull, "no invitation is written as null, not left out")
         XCTAssertEqual(written["version"] as? Int, 1)
         let browser = try XCTUnwrap((written["apps"] as? [[String: Any]])?.first)

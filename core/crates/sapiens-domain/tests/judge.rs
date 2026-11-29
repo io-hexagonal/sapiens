@@ -471,16 +471,34 @@ fn no_ai_finding_is_given_for_any_app_until_every_origin_asked_for_is_known() {
 }
 
 #[test]
-fn apps_with_nothing_that_bears_on_ai_are_never_asked_about_and_answers_about_them_are_ignored() {
+fn every_app_followed_is_asked_about_once_and_again_when_it_first_bears_on_ai() {
     let mut judge = EvidenceJudge::new();
-    let snapshot = SecondSnapshot {
+    let quiet_work = SecondSnapshot {
         windows: vec![window("Editor"), window("Notes")],
         ..SecondSnapshot::quiet_with_the_network_in_view()
     };
-    let report = judge.observe(&snapshot, &Environment::with_nothing_out_of_view());
-    assert_eq!(report.origins_wanted, Vec::<String>::new());
-    let unsolicited = judge.learn([("Editor".to_string(), unsigned()), ("Nowhere".to_string(), unsigned())]);
-    assert_eq!(unsolicited, report);
+    let first = judge.observe(&quiet_work, &Environment::with_nothing_out_of_view());
+    assert_eq!(first.origins_wanted, ["Editor", "Notes"]);
+
+    let settled = judge.learn([
+        ("Editor".to_string(), installed()),
+        ("Notes".to_string(), installed()),
+        ("Nowhere".to_string(), unsigned()),
+    ]);
+    assert_eq!(settled.origins_wanted, Vec::<String>::new());
+    let names: Vec<&str> = settled.apps.iter().map(|app| app.name.as_str()).collect();
+    assert_eq!(names, ["Editor", "Notes"], "an answer about an app the rules do not follow is ignored");
+    assert_eq!(
+        judge.observe(&quiet_work, &Environment::with_nothing_out_of_view()).origins_wanted,
+        Vec::<String>::new()
+    );
+
+    let chatting = SecondSnapshot { connections: [connection("Notes", "chatgpt.com")].into(), ..quiet_work };
+    assert_eq!(
+        judge.observe(&chatting, &Environment::with_nothing_out_of_view()).origins_wanted,
+        ["Notes"],
+        "a finding rests on an origin read once the app bears on it"
+    );
 }
 
 #[test]

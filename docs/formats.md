@@ -118,6 +118,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
       }
     }
   ],
+  "partsOfTheOperatingSystemLeftOut": 14,
   "timeline": [
     { "app": "Meeting", "fromSecond": 0, "toSecond": 131 },
     { "app": "Editor", "fromSecond": 131, "toSecond": 2569 }
@@ -132,7 +133,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `session.isRehearsal` | A rehearsal is never sent to anyone. A report viewer shows it only as a rehearsal. |
 | `session.secondsCovered` | How many seconds were observed. When the rules were restarted after an error, only the seconds after the last restart: what was seen before then is not in the report, and `notCovered` says so in a line whose `what` is "The evidence rules". |
 | `notCovered` | What could not be seen. `what` names it in a few words; `detail` is one sentence. Empty when everything was in view. A session at the `standard` level, and a rehearsal with no invitation, which runs at that level, does not observe the network: its `Network connections` line says `Not observed at the Standard level.`, a fact of the level rather than a loss. |
-| `apps` | Every app seen, most actively used first. |
+| `apps` | Every app seen, most actively used first, except the parts of the operating system counted in `partsOfTheOperatingSystemLeftOut`. |
 | `apps[].secondsByUsage` | The app's use over the whole session: the seconds it spent in each kind of use, `activeUse`, `passiveUse`, `background` or `idle`, most active kind first. A kind it spent no second in is left out. `label` is the kind in words. |
 | `apps[].usageAtTheEnd` | The kind of use the app was in during the last second observed. It says how the app stood when the session ended and nothing about the time before: an app in active use for most of a session and quiet in its last minutes is `idle` here. An app that had been quiet long enough to be forgotten is `idle`. |
 | `apps[].usageAtTheEndLabel` | `usageAtTheEnd` in words. |
@@ -142,6 +143,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `finding.isWithinPolicy` | Whether the invitation's policy allows this, by the table above. `false` in a rehearsal with no invitation. A report that places a finding differently from the table is refused. |
 | `finding.evidence` | What was seen, one line each. `seen` is the fact, in the past tense. `measure` is how much of it (a duration, a count, a list of program names) or `null`. `services` names the listed AI services the line is about, in the order they were first contacted, and is empty for every other line. A line has a measure or names services, never both: the services are its measure. |
 | `services[]` | A name from [the core's list of AI services](../core/fixtures/formats/listed-ai-services.json), exactly as written there. A reader shows each by the service's mark in place of its name, or by a plain mark of its first letter when it has none, and keeps the name as what a screen reader says and what a pointer resting on the mark shows; [Service marks](../site/assets/service-marks/NOTICE.md) says which services have one and where each came from. |
+| `partsOfTheOperatingSystemLeftOut` | How many apps were left out of `apps` because the host said they are parts of the operating system, they were never in active or passive use, and they did nothing that bears on an AI finding. A whole number from 0 to 4294967295. [How it works](how-it-works.md#the-session-and-its-report) has the rule. |
 | `timeline` | Which app had focus, and when, in seconds from the start of the session. Names apps and nothing inside them. Stretches with no app in focus are left out, and so is the time before the rules were last restarted, which keeps the stretches after it in their place. Every stretch has a length: its `toSecond` is greater than its `fromSecond`. |
 
 ### As a file

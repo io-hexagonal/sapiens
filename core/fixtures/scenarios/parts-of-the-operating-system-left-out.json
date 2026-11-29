@@ -1,0 +1,149 @@
+{
+  "name": "parts-of-the-operating-system-left-out",
+  "description": "The candidate types in an editor while services of the operating system work in the background. Three of them only ever run in the background and do nothing that bears on a finding, so the report leaves them out and says how many there were; one of the three goes quiet and is forgotten before the end, and is still counted. A fourth is part of the operating system too, but contacts a listed AI service, so it keeps its finding. An unsigned helper that names itself like a system service is not part of the operating system by its origin, so it stays listed.",
+  "origins": {
+    "BiomeAgent": {
+      "location": "/System/Library/PrivateFrameworks/BiomeStreams.framework/Support/BiomeAgent",
+      "signature": "developer",
+      "isPartOfTheOperatingSystem": true
+    },
+    "GPU Host Task": {
+      "location": "/System/Library/Frameworks/ParavirtualizedGraphics.framework/Versions/A/XPCServices/com.apple.gpusw.ParavirtualizedGraphicsGPUTask.xpc/Contents/MacOS/com.apple.gpusw.ParavirtualizedGraphicsGPUTask",
+      "signature": "developer",
+      "isPartOfTheOperatingSystem": true
+    },
+    "com.apple.Virtualization.VirtualMachine": {
+      "location": "/System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine",
+      "signature": "developer",
+      "isPartOfTheOperatingSystem": true
+    },
+    "assistantd": {
+      "location": "/System/Library/PrivateFrameworks/AssistantServices.framework/Versions/A/Support/assistantd",
+      "signature": "developer",
+      "isPartOfTheOperatingSystem": true
+    },
+    "com.apple.siri.helper": {
+      "location": "~/Library/Application Support/com.apple.siri.helper",
+      "signature": "unsigned",
+      "isInUnusualPlace": true
+    }
+  },
+  "steps": [
+    {
+      "repeat": 10,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "cpuByApp": {
+          "BiomeAgent": 4.0,
+          "GPU Host Task": 6.0,
+          "com.apple.Virtualization.VirtualMachine": 8.0,
+          "assistantd": 3.0,
+          "com.apple.siri.helper": 5.0
+        },
+        "connections": {
+          "assistantd": {
+            "count": 1,
+            "destinations": [
+              "api.openai.com"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "repeat": 130,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "cpuByApp": {
+          "BiomeAgent": 4.0,
+          "GPU Host Task": 6.0,
+          "assistantd": 3.0,
+          "com.apple.siri.helper": 5.0
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Editor",
+        "finding": "none",
+        "usage": "activeUse"
+      },
+      {
+        "app": "assistantd",
+        "finding": "aiUse",
+        "evidenceContains": [
+          {
+            "seen": "Contacted listed AI services",
+            "services": [
+              "OpenAI"
+            ]
+          }
+        ]
+      },
+      {
+        "app": "com.apple.siri.helper",
+        "finding": "none",
+        "usage": "background"
+      },
+      {
+        "app": "BiomeAgent",
+        "finding": "none",
+        "usage": "background"
+      },
+      {
+        "app": "com.apple.Virtualization.VirtualMachine",
+        "isAbsent": true
+      }
+    ],
+    "sessionReport": {
+      "secondsCovered": 140,
+      "partsOfTheOperatingSystemLeftOut": 3,
+      "apps": [
+        {
+          "app": "Editor"
+        },
+        {
+          "app": "assistantd",
+          "isWithinPolicy": false
+        },
+        {
+          "app": "com.apple.siri.helper"
+        },
+        {
+          "app": "BiomeAgent",
+          "isAbsent": true
+        },
+        {
+          "app": "GPU Host Task",
+          "isAbsent": true
+        },
+        {
+          "app": "com.apple.Virtualization.VirtualMachine",
+          "isAbsent": true
+        }
+      ]
+    }
+  }
+}

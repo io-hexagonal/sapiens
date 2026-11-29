@@ -39,7 +39,7 @@ test("something that is not an object is refused", () => {
 });
 
 test("each field of the report is required", () => {
-  for (const field of ["version", "invitation", "session", "notCovered", "apps", "timeline"]) {
+  for (const field of ["version", "invitation", "session", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut", "timeline"]) {
     assert.deepEqual(problemsWithReport(without(sampleReport(), field)), [`report.${field} is missing.`]);
   }
 });

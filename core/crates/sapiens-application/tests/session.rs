@@ -35,7 +35,18 @@ fn a_hidden_window_of(app: &str) -> SecondSnapshot {
     SecondSnapshot { windows: vec![hidden], ..SecondSnapshot::quiet_with_the_network_in_view() }
 }
 
+fn installed() -> Origin {
+    Origin { signature: Signature::Developer, ..Origin::default() }
+}
+
 fn observe(session: &mut JudgeSession, seconds: usize, snapshot: &SecondSnapshot) {
+    for _ in 0..seconds {
+        let evidence = session.observe(snapshot, &Environment::with_nothing_out_of_view());
+        session.learn(evidence.origins_wanted.into_iter().map(|app| (app, installed())).collect());
+    }
+}
+
+fn observe_without_answering(session: &mut JudgeSession, seconds: usize, snapshot: &SecondSnapshot) {
     for _ in 0..seconds {
         session.observe(snapshot, &Environment::with_nothing_out_of_view());
     }
@@ -122,8 +133,8 @@ fn restarting_the_rules_keeps_the_session_and_its_report_says_what_was_lost() {
 #[test]
 fn resetting_a_session_forgets_what_it_saw_and_the_origins_it_learned() {
     let mut session = JudgeSession::new();
-    observe(&mut session, 15, &a_hidden_window_of("Helper"));
-    session.learn(vec![("Helper".to_string(), Origin { signature: Signature::Developer, ..Origin::default() })]);
+    observe_without_answering(&mut session, 15, &a_hidden_window_of("Helper"));
+    session.learn(vec![("Helper".to_string(), installed())]);
     session.reset();
 
     let first = session.observe(&a_hidden_window_of("Helper"), &Environment::with_nothing_out_of_view());
@@ -139,11 +150,10 @@ fn resetting_a_session_forgets_what_it_saw_and_the_origins_it_learned() {
 fn a_refused_conclusion_leaves_the_session_running_until_the_origin_is_learned() {
     let mut session = JudgeSession::new();
     session.begin(invited_under("notAllowed"));
-    observe(&mut session, 30, &a_hidden_window_of("Helper"));
+    observe_without_answering(&mut session, 30, &a_hidden_window_of("Helper"));
     let refusal = session.conclude(on_schedule()).unwrap_err();
     assert_eq!(refusal, ConcludeRefusal::OriginsWanted(OriginsWanted(vec!["Helper".to_string()])));
 
-    let installed = Origin { signature: Signature::Developer, ..Origin::default() };
-    session.learn(vec![("Helper".to_string(), installed)]);
+    session.learn(vec![("Helper".to_string(), installed())]);
     assert_eq!(session.conclude(on_schedule()).unwrap().session.seconds_covered, 30);
 }
