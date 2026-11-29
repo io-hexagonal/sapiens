@@ -213,6 +213,7 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
 - File line: "Saved as Senior engineer interview 2026-12-04.sapiens.json", with a text action "Show in Finder" (`AppActions.showInFinder`).
 - **Never shown here:** findings, the app list, the focus lanes, the evidence ledger, the interviewer-only note, any within/outside placement.
 - Set-aside link: "Another invitation was opened. It opens when you leave this report."
+- **Debug builds only** (here and on S7r, once the file is saved): a quiet line, a dashed "Development build" label and the text action "Read it as the interviewer", which opens the site's report page with the saved file in the address's fragment. A Release build does not contain it (`#if DEBUG`, held by `scripts/check.sh`); see `docs/building.md`.
 - Actions: text "Remove Sapiens from this Mac…" → S8; quiet "Done" → `engine.leaveReport()`; primary **"Send the report…"** → `ShareLink(item: reportFile)` (Mail, Messages, AirDrop; the invitation holds no address).
 - **`.reportNotSaved`:** the file line reads "The report could not be saved on this Mac." with Details. Actions:
   - quiet "Try again" → `engine.saveReportAgain()`;
@@ -223,7 +224,7 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
 - Only coverage (D10): how long it observed, what was not covered, and that everything worked.
 - Display: "Sapiens works on this Mac" ("The rehearsal has ended" when the report could not be saved). Sub: the coverage sentence, as on S7.
 - `NotCoveredList` headed "Not covered", or "Everything was covered."
-- No placement line and no file line. With `.reportNotSaved`: "The report could not be saved on this Mac." with Details.
+- No placement line and no file line; a Debug build adds the development line of S7. With `.reportNotSaved`: "The report could not be saved on this Mac." with Details.
 - Actions: quiet "Rehearse again" (`leaveReport()` then `beginRehearsal()`); primary **"Back to getting ready"** (with an invitation) or **"Done"** (without one) → `engine.leaveReport()`.
 
 ### S8 Remove (500, glass)

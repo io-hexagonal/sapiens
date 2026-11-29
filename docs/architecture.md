@@ -218,7 +218,7 @@ What they do not cover: the code in the macOS app that reads the Mac and fills t
 
 ```
 apps/macos/Sapiens/
-  App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the question asked before a session ends, the states a session moves through and the screen each one shows, opening the window, the app's actions on Finder, the site and saving, and removing Sapiens from the Mac
+  App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the question asked before a session ends, the states a session moves through and the screen each one shows, opening the window, the app's actions on Finder, the site and saving, the link that opens a saved report on the site's report page (in a Debug build only), and removing Sapiens from the Mac
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
   System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …), setting up the network observer and taking it off the Mac, and the System Settings panes the app opens
   Observing/  the collectors of focus and connections, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, and what getting ready has found

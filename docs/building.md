@@ -77,6 +77,18 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 A release build sets `SAPIENS_SITE_ADDRESS` to the address where the site is published, for example `xcodebuild … SAPIENS_SITE_ADDRESS=https://example.github.io/sapiens`.
 
+### Reading a report as the interviewer
+
+A Debug build, which is what Xcode and the commands above build, adds one quiet action to the report screen, after a rehearsal and after a session: "Read it as the interviewer", beside a "Development build" label, so that a screenshot of it cannot pass for the screen candidates see. It opens the site's report page, at [the site's address](#the-sites-address), with the saved report file already loaded, so you read your own rehearsal as the interviewer would without dragging the file onto the page.
+
+The report travels in the address after the `#`, as base64url (the URL alphabet, no padding) of the saved file's exact bytes, the same way an invitation travels to the join page. A browser never sends that part of an address to a server, and the page takes it out of the address once it has read it. The report is not compressed: base64url makes it a third longer, so the report in [Formats](formats.md#the-report) (1,473 bytes) makes a link of 1,994 characters on `http://127.0.0.1:8765`, and a report of tens of kilobytes a link of tens of thousands, which browsers open without trouble.
+
+**A Release build does not contain this action.** Its code and its words are inside `#if DEBUG`, which only the Debug configuration sets, and `scripts/check.sh` fails when any of them appears outside it. Build what candidates get with the Release configuration:
+
+```sh
+xcodebuild -project Sapiens.xcodeproj -scheme Sapiens -configuration Release -derivedDataPath build build
+```
+
 ### Looking at every screen
 
 Each screen of the app can be drawn to a PNG, one file for each screen and state, with the fixtures in `apps/macos/Sapiens/Preview Content/`. The tests in `apps/macos/ScreenTests` do it when `SAPIENS_RENDER_SCREENS` names a folder, and skip otherwise:
@@ -105,6 +117,7 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 | Script sandboxing is off for the build | The build runs `cargo`, which reads and writes outside Xcode's build folder. |
 | The test target `SapiensCoreTests` compiles `Sapiens/Core`, `Sapiens/Wording`, the few files of the engine and its states, the files of `Sapiens/Storage` it needs, and a few value files from `Sapiens/System` that read nothing | The tests exercise the bridge to the core, the session's lifecycle and the words, and build without the rest of the app. |
 | The test target `SapiensScreenTests` compiles the whole app except its entry point | It draws the screens, which need the app's views, its asset catalog and the objects the views are given. It is not hosted by the app, so testing never opens the app. |
+| Reading a report as the interviewer is inside `#if DEBUG` | It shows the candidate what the interviewer reads, which a candidate must never be shown. It is for whoever builds the app to check their own sessions. |
 | `Preview Content` is a development asset path, and its Swift file is built only for debugging | The fixtures it reads come from the repository by their path on the Mac that builds, so they must never reach a release. |
 
 ## Everything at once
