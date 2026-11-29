@@ -55,14 +55,14 @@ mod tests {
 
     #[test]
     fn a_line_states_a_fact_and_may_carry_how_long_it_lasted_and_what_reads_the_same() {
-        let line = DeviceLine::stating("The built-in camera was in use on this computer");
+        let line = DeviceLine::stating("The built-in camera was on");
         assert_eq!(
             serde_json::to_string(&line).unwrap(),
-            r#"{"seen":"The built-in camera was in use on this computer","measure":null,"note":null}"#
+            r#"{"seen":"The built-in camera was on","measure":null,"note":null}"#
         );
-        let line = line.lasting(1690).noting("A call with the camera off reads the same.");
+        let line = line.lasting(1690).noting("A call with the camera switched off looks the same.");
         assert_eq!(line.measure.as_deref(), Some("28m 10s"));
-        assert_eq!(line.note.as_deref(), Some("A call with the camera off reads the same."));
+        assert_eq!(line.note.as_deref(), Some("A call with the camera switched off looks the same."));
     }
 
     #[test]

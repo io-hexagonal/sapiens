@@ -34,13 +34,13 @@
   ],
   "cameraAndMicrophone": {
     "cameras": [
-      { "seen": "The built-in camera was in use on this computer", "measure": "30m 58s", "note": null }
+      { "seen": "The built-in camera was on", "measure": "30m 58s", "note": null }
     ],
     "soundInputs": [
       {
         "app": "Meeting",
         "lines": [
-          { "seen": "Took its sound input from a device provided by a program: a device provided by Existential Audio Inc.", "measure": "42m 40s", "note": "Noise removal, mixers, audio-interface software and recording tools use such a device too; this does not show that the voice was changed." }
+          { "seen": "Took its sound from a software microphone, made by Existential Audio Inc.", "measure": "42m 40s", "note": "A software microphone is a program that acts as a microphone and can carry any sound. Noise removal, mixers and recording tools are software microphones too. This does not show that the voice was changed." }
         ]
       }
     ],

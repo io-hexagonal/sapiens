@@ -17,7 +17,7 @@ fn on_another_system_the_host_says_it_cannot_see_instead_of_reporting_a_clean_ma
             "Network connections",
             "Keyboard focus",
             "Windows hidden from screen sharing",
-            "Where each app's sound input comes from",
+            "Which microphone each app used",
             "Cameras"
         ]
     );

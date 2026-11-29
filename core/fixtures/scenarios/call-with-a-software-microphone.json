@@ -99,7 +99,7 @@
       "cameraAndMicrophone": {
         "cameras": [
           {
-            "seen": "The built-in camera was in use on this computer",
+            "seen": "The built-in camera was on",
             "measure": "5m 00s"
           }
         ],
@@ -108,9 +108,9 @@
             "app": "Meeting",
             "lines": [
               {
-                "seen": "Took its sound input from a device provided by a program: a device provided by Existential Audio Inc.",
+                "seen": "Took its sound from a software microphone, made by Existential Audio Inc.",
                 "measure": "5m 00s",
-                "note": "this does not show that the voice was changed"
+                "note": "This does not show that the voice was changed"
               }
             ]
           }

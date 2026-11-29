@@ -96,7 +96,7 @@
     ],
     "sessionReport": {
       "notCovered": [
-        "A sound input of an app"
+        "A microphone of an app"
       ],
       "apps": [
         {
@@ -115,7 +115,7 @@
       "cameraAndMicrophone": {
         "cameras": [
           {
-            "seen": "The built-in camera was in use on this computer",
+            "seen": "The built-in camera was on",
             "measure": "5m 00s"
           }
         ],
@@ -124,7 +124,7 @@
             "app": "Meeting",
             "lines": [
               {
-                "seen": "Had the built-in microphone as a sound input",
+                "seen": "Used the built-in microphone",
                 "measure": "5m 00s"
               }
             ]
@@ -133,9 +133,9 @@
             "app": "Recorder",
             "lines": [
               {
-                "seen": "Had a sound input whose kind could not be read",
+                "seen": "Used a microphone that could not be identified",
                 "measure": "5m 00s",
-                "note": "Whether a program provides it is not known."
+                "note": "Whether it is a software microphone is not known."
               }
             ]
           }

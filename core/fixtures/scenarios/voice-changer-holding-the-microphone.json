@@ -64,7 +64,7 @@
   ],
   "expect": {
     "notCovered": [
-      "Where each app's sound input comes from",
+      "Which microphone each app used",
       "Cameras"
     ],
     "apps": [
@@ -83,7 +83,7 @@
     ],
     "sessionReport": {
       "notCovered": [
-        "Where each app's sound input comes from",
+        "Which microphone each app used",
         "Cameras"
       ],
       "apps": [
@@ -108,9 +108,9 @@
             "app": "Voicemod",
             "lines": [
               {
-                "seen": "Used the microphone, and carries the name of a program made to change a face or a voice",
+                "seen": "Used the microphone, and has the name of a known face or voice changer",
                 "measure": "5m 00s",
-                "note": "Matched by name. This does not show that it was applied to the call, or to anything."
+                "note": "Matched by name only. This does not show that it was used on the call, or on anything."
               }
             ]
           }

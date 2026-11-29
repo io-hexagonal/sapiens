@@ -132,16 +132,12 @@ fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
 fn the_report_of_a_session_states_the_camera_and_sound_inputs_as_facts_and_raises_no_finding_from_them() {
     let report = session_of(&invited_under("notAllowed"), 60, &on_a_camera_and_a_microphone_that_programs_provide());
     let stated = report.camera_and_microphone.as_ref().unwrap();
-    assert_eq!(
-        stated.cameras[0].seen,
-        "A camera provided by a program was in use on this computer during the session: a device provided by Example \
-         Cameras. Which app read it is not known."
-    );
+    assert_eq!(stated.cameras[0].seen, "A software camera was on, made by Example Cameras");
     assert_eq!(stated.cameras[0].measure.as_deref(), Some("1m 00s"));
     assert_eq!(stated.sound_inputs[0].app, "Meeting");
     assert_eq!(
         stated.sound_inputs[0].lines[0].seen,
-        "Took its sound input from a device provided by a program: a device provided by Example Audio"
+        "Took its sound from a software microphone, made by Example Audio"
     );
     assert!(report.apps.iter().all(|app| app.finding.is_none()), "{:?}", report.apps);
 }
@@ -177,7 +173,7 @@ fn the_report_of_a_rehearsal_carries_no_camera_or_microphone_line_and_none_of_wh
     assert_eq!(rehearsed.camera_and_microphone, Some(CameraAndMicrophone::default()));
     assert_eq!(rehearsed.not_covered, []);
     let session = session_of(&invited_under("notAllowed"), 60, &on_devices);
-    assert_eq!(what_is_not_covered(&session), ["A camera in use"]);
+    assert_eq!(what_is_not_covered(&session), ["A camera that was on"]);
 }
 
 #[test]
@@ -193,7 +189,7 @@ fn a_host_that_cannot_read_the_devices_has_that_listed_as_not_covered_and_nothin
     assert_eq!(report.camera_and_microphone, Some(CameraAndMicrophone::default()));
     assert_eq!(
         report.not_covered.iter().map(|spot| spot.what.as_str()).collect::<Vec<_>>(),
-        ["Where each app's sound input comes from", "Cameras"]
+        ["Which microphone each app used", "Cameras"]
     );
 }
 
@@ -256,7 +252,7 @@ fn a_rehearsal_under_an_invitation_leaves_out_what_a_session_under_it_would_repo
     assert_eq!(rehearsed.not_covered, []);
     assert_eq!(
         what_is_not_covered(&observed),
-        ["Cameras", "A sound input of an app"],
+        ["Cameras", "A microphone of an app"],
         "what the devices left uncovered is not in a rehearsal"
     );
     serde_json::from_value::<SessionReport>(serde_json::to_value(&rehearsed).unwrap()).unwrap();
@@ -379,7 +375,7 @@ fn windows_said_to_hide_from_capture_are_not_evidence_in_the_seconds_that_could_
     assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::AiUse);
     assert_eq!(
         what_is_not_covered(&report),
-        ["Windows hidden from screen sharing", "Cameras", "A sound input of an app"],
+        ["Windows hidden from screen sharing", "Cameras", "A microphone of an app"],
         "the app that hides also listens, and no sound input was listed for it"
     );
     assert_eq!(

@@ -99,8 +99,8 @@
       "cameraAndMicrophone": {
         "cameras": [
           {
-            "seen": "No camera on this computer was in use at any time in the session",
-            "note": "A call with the camera off reads the same."
+            "seen": "No camera was on at any time in the session",
+            "note": "A call with the camera switched off looks the same."
           }
         ],
         "soundInputs": [
@@ -108,7 +108,7 @@
             "app": "Meeting",
             "lines": [
               {
-                "seen": "Had the built-in microphone as a sound input",
+                "seen": "Used the built-in microphone",
                 "measure": "5m 00s"
               }
             ]

@@ -95,7 +95,7 @@
     ],
     "sessionReport": {
       "notCovered": [
-        "Whether a camera provided by a program was in use"
+        "Whether a software camera was on"
       ],
       "apps": [
         {
@@ -110,7 +110,7 @@
       "cameraAndMicrophone": {
         "cameras": [
           {
-            "seen": "The built-in camera was in use on this computer",
+            "seen": "The built-in camera was on",
             "measure": "5m 00s"
           }
         ],
@@ -119,7 +119,7 @@
             "app": "Meeting",
             "lines": [
               {
-                "seen": "Had the built-in microphone as a sound input",
+                "seen": "Used the built-in microphone",
                 "measure": "5m 00s"
               }
             ]

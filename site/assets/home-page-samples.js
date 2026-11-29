@@ -24,7 +24,7 @@ export const SAMPLES = Object.freeze([
     ]),
   }),
   Object.freeze({
-    title: "Client identity call",
+    title: "Account opening call",
     company: "Meridian Bank",
     colourOfItsLogo: "#5a2333",
     appName: "Video Call",
@@ -34,21 +34,21 @@ export const SAMPLES = Object.freeze([
       lines: Object.freeze([
         Object.freeze({
           of: "Cameras on this computer",
-          seen: "A camera provided by a program was in use on this computer during the session: a device provided by OBS Project. Which app read it is not known.",
+          seen: "A software camera was on, made by OBS Project",
           measure: "24m 31s",
         }),
         Object.freeze({
           of: "Cameras on this computer",
-          seen: "The built-in camera was in use at the same time as a camera provided by a program.",
+          seen: "The built-in camera and a software camera were on at the same time",
           measure: "24m 31s",
         }),
         Object.freeze({
-          of: "Sound inputs of Video Call",
-          seen: "Took its sound input from a device provided by a program: a device provided by Existential Audio Inc.",
+          of: "Microphone of Video Call",
+          seen: "Took its sound from a software microphone, made by Existential Audio Inc.",
           measure: "26m 02s",
         }),
       ]),
-      toWeighItBy: "A device provided by a program is what noise removal, presenter tools and a phone used as a webcam leave too.",
+      toWeighItBy: "Noise removal, presenter tools and a phone used as a webcam are software devices too.",
     }),
     appsWithNothingFound: Object.freeze([
       Object.freeze({ name: "Video Call", use: "In passive use for 26m 02s" }),

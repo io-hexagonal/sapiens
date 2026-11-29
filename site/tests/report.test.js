@@ -83,7 +83,7 @@ test("a report of version 2 states its camera and microphone part, which may hol
 
 test("each field of the camera and microphone part is required and no other is known", () => {
   const withPart = (changes) => sampleReport({ cameraAndMicrophone: { ...sampleReport().cameraAndMicrophone, ...changes } });
-  const line = { seen: "The built-in camera was in use on this computer", measure: "30m 58s", note: null };
+  const line = { seen: "The built-in camera was on", measure: "30m 58s", note: null };
   assert.deepEqual(
     problemsWithReport(withPart({ cameras: [line], soundInputs: [{ app: "Meeting", lines: [line] }], programsByName: [{ app: "Voicemod", lines: [line] }] })),
     [],

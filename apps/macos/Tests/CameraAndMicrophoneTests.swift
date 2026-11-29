@@ -37,15 +37,14 @@ final class CameraAndMicrophoneTests: XCTestCase {
         XCTAssertEqual(report.version, 2)
         let stated = try XCTUnwrap(report.cameraAndMicrophone)
         XCTAssertEqual(stated.cameras.map(\.seen), [
-            "A camera provided by a program was in use on this computer during the session: a device provided by com.example.camera. "
-                + "Which app read it is not known.",
+            "A software camera was on, made by com.example.camera",
         ])
         XCTAssertEqual(stated.cameras.first?.measure, "20s")
         XCTAssertEqual(stated.cameras.first?.note?.hasSuffix("this does not show that the face was changed."), true)
         XCTAssertEqual(stated.soundInputs.map(\.app), ["Meeting"])
         XCTAssertEqual(stated.soundInputs.first?.lines.map(\.seen), [
-            "Had a sound input provided by a program, alongside another sound input: a device provided by Example Audio",
-            "Had the built-in microphone as a sound input",
+            "Had two microphones at once, one of them software, made by Example Audio",
+            "Used the built-in microphone",
         ])
         XCTAssertEqual(stated.soundInputs.first?.lines.map(\.note?.isEmpty), [false, nil])
         XCTAssertTrue(report.apps.allSatisfy { $0.finding == nil }, "a device raises no finding")
@@ -57,7 +56,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
         let meeting = try XCTUnwrap(lastSecond.apps.first { $0.name == "Meeting" })
         XCTAssertNil(meeting.finding)
         let shown = ([meeting.reason] + meeting.flags + meeting.surfaces.map(\.detail)).joined(separator: " ")
-        for word in ["camera", "provided by a program", "Example Audio"] {
+        for word in ["camera", "software microphone", "Example Audio"] {
             XCTAssertFalse(shown.localizedCaseInsensitiveContains(word), "\(word) in: \(shown)")
         }
     }
@@ -67,7 +66,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
                                       isRehearsal: true).concluded
         XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: []))
         let written = String(decoding: rehearsal.reportAsTheCoreWroteIt, as: UTF8.self)
-        XCTAssertFalse(written.contains("provided by a program") || written.contains("Example Audio"), written)
+        XCTAssertFalse(written.contains("software camera") || written.contains("Example Audio"), written)
     }
 
     func testAHostThatCannotReadTheDevicesHasThemListedAsNotCoveredWhileTheSessionRunsAndInItsReport() throws {
@@ -75,10 +74,10 @@ final class CameraAndMicrophoneTests: XCTestCase {
         machine.canReadSoundInputs = false
         machine.canReadCameras = false
         let (lastSecond, concluded) = try concluded(after: 20, of: .quietWithTheNetworkInView(), environment: machine)
-        XCTAssertEqual(lastSecond.notCovered.map(\.what), ["Where each app's sound input comes from", "Cameras"])
-        XCTAssertEqual(concluded.report.notCovered.map(\.what), ["Where each app's sound input comes from", "Cameras"])
+        XCTAssertEqual(lastSecond.notCovered.map(\.what), ["Which microphone each app used", "Cameras"])
+        XCTAssertEqual(concluded.report.notCovered.map(\.what), ["Which microphone each app used", "Cameras"])
         XCTAssertEqual(concluded.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: []))
-        XCTAssertEqual(try machine.notCoveredByTheMachine().map(\.what), ["Where each app's sound input comes from", "Cameras"])
+        XCTAssertEqual(try machine.notCoveredByTheMachine().map(\.what), ["Which microphone each app used", "Cameras"])
     }
 
     func testTheReadingsAreTakenOnlyOnTheMacOSTheyWereSeenWorkingOn() {

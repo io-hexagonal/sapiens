@@ -161,7 +161,7 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertFalse(report.session.isRehearsal)
         XCTAssertEqual(report.session.secondsCovered, 12)
         XCTAssertEqual(report.writtenBy, .example)
-        XCTAssertEqual(report.notCovered.map(\.what), Self.everythingNotCovered + ["Cameras", "A sound input of an app"],
+        XCTAssertEqual(report.notCovered.map(\.what), Self.everythingNotCovered + ["Cameras", "A microphone of an app"],
                        "no camera was listed in any second, and no sound input for the app that listened")
         XCTAssertEqual(report.notCovered[2].detail, "Connected throughout. What it showed is not known.")
         XCTAssertEqual(report.timeline, [FocusStretch(app: "Editor", fromSecond: 0, toSecond: 12)])
@@ -377,7 +377,7 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(concluded.report.session.secondsCovered, 1)
         XCTAssertEqual(concluded.report.notCovered.map(\.detail),
                        ["Restarted after an error, 12s into the session. What was seen before then is not in this report.",
-                        "No camera was listed, so whether one was in use is not known."])
+                        "No camera was found on this computer, so whether one was on is not known."])
     }
 
     func testARequestTheCoreCannotReadComesBackAsAnError() {

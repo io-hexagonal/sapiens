@@ -166,7 +166,7 @@ These state facts and must raise no finding and no flag: a test plays each of th
 | `call-on-the-built-in-camera-and-microphone` | A call on the built-in camera and microphone is stated plainly, with no caution and nothing left uncovered |
 | `call-with-a-software-microphone` | A sound input a program provides is stated with the maker of what provides it and with what else reads the same |
 | `call-app-that-plays-into-a-software-device` | A device a call app plays into, which an app that cancels echo lists among its inputs, is not stated as a sound input of the app |
-| `sound-inputs-of-an-app-unreadable` | An app that listens with no sound input listed has the line of an input whose kind could not be read, and is listed as not covered without being named there |
+| `sound-inputs-of-an-app-unreadable` | An app that listens with no sound input listed has the line of a microphone that could not be identified, and is listed as not covered without being named there |
 | `voice-changer-holding-the-microphone` | A program that uses the microphone under a listed name is stated as a match by name, apart from the sound inputs, on a host that cannot read sound inputs or cameras |
 | `software-camera-behind-the-call` | A camera a program provides, in use with the built-in camera, is stated as fitting both readings, because which app read which is not known. No host produces this yet |
 | `software-camera-whose-use-cannot-be-read` | A camera a program provides whose use the host could not read, as on a Mac today, is stated as nothing: the built-in camera keeps its line, and whether the other was in use is listed as not covered |

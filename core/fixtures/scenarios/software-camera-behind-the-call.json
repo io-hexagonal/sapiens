@@ -108,16 +108,16 @@
       "cameraAndMicrophone": {
         "cameras": [
           {
-            "seen": "A camera provided by a program was in use on this computer during the session: a device provided by OBS Project. Which app read it is not known.",
+            "seen": "A software camera was on, made by OBS Project",
             "measure": "5m 00s",
             "note": "this does not show that the face was changed"
           },
           {
-            "seen": "The built-in camera was in use on this computer",
+            "seen": "The built-in camera was on",
             "measure": "5m 00s"
           },
           {
-            "seen": "The built-in camera was in use at the same time as a camera provided by a program.",
+            "seen": "The built-in camera and a software camera were on at the same time",
             "measure": "5m 00s"
           }
         ],
@@ -126,7 +126,7 @@
             "app": "Meeting",
             "lines": [
               {
-                "seen": "Had the built-in microphone as a sound input",
+                "seen": "Used the built-in microphone",
                 "measure": "5m 00s"
               }
             ]

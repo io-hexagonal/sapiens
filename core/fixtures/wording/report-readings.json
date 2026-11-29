@@ -114,8 +114,8 @@
               "lines": [
                 {
                   "measure": "30s",
-                  "note": "Whether a program provides it is not known.",
-                  "seen": "Had a sound input whose kind could not be read"
+                  "note": "Whether it is a software microphone is not known.",
+                  "seen": "Used a microphone that could not be identified"
                 }
               ]
             },
@@ -124,8 +124,8 @@
               "lines": [
                 {
                   "measure": "30s",
-                  "note": "Whether a program provides it is not known.",
-                  "seen": "Had a sound input whose kind could not be read"
+                  "note": "Whether it is a software microphone is not known.",
+                  "seen": "Used a microphone that could not be identified"
                 }
               ]
             }
@@ -147,12 +147,12 @@
         },
         "notCovered": [
           {
-            "detail": "No camera was listed, so whether one was in use is not known.",
+            "detail": "No camera was found on this computer, so whether one was on is not known.",
             "what": "Cameras"
           },
           {
-            "detail": "What it is could not be read for 30s, so whether a program provides it is not known.",
-            "what": "A sound input of an app"
+            "detail": "What it is could not be read for 30s, so whether it is a software microphone is not known.",
+            "what": "A microphone of an app"
           }
         ],
         "partsOfTheOperatingSystemLeftOut": 0,
@@ -330,7 +330,7 @@
         },
         "notCovered": [
           {
-            "detail": "No camera was listed, so whether one was in use is not known.",
+            "detail": "No camera was found on this computer, so whether one was on is not known.",
             "what": "Cameras"
           }
         ],
@@ -449,8 +449,8 @@
               "lines": [
                 {
                   "measure": "1m 00s",
-                  "note": "Whether a program provides it is not known.",
-                  "seen": "Had a sound input whose kind could not be read"
+                  "note": "Whether it is a software microphone is not known.",
+                  "seen": "Used a microphone that could not be identified"
                 }
               ]
             }
@@ -472,12 +472,12 @@
         },
         "notCovered": [
           {
-            "detail": "No camera was listed, so whether one was in use is not known.",
+            "detail": "No camera was found on this computer, so whether one was on is not known.",
             "what": "Cameras"
           },
           {
-            "detail": "What it is could not be read for 1m 00s, so whether a program provides it is not known.",
-            "what": "A sound input of an app"
+            "detail": "What it is could not be read for 1m 00s, so whether it is a software microphone is not known.",
+            "what": "A microphone of an app"
           }
         ],
         "partsOfTheOperatingSystemLeftOut": 0,
@@ -585,7 +585,7 @@
         },
         "notCovered": [
           {
-            "detail": "No camera was listed, so whether one was in use is not known.",
+            "detail": "No camera was found on this computer, so whether one was on is not known.",
             "what": "Cameras"
           }
         ],
@@ -708,7 +708,7 @@
         },
         "notCovered": [
           {
-            "detail": "No camera was listed, so whether one was in use is not known.",
+            "detail": "No camera was found on this computer, so whether one was on is not known.",
             "what": "Cameras"
           }
         ],
@@ -846,7 +846,7 @@
         },
         "notCovered": [
           {
-            "detail": "No camera was listed, so whether one was in use is not known.",
+            "detail": "No camera was found on this computer, so whether one was on is not known.",
             "what": "Cameras"
           }
         ],
@@ -1069,7 +1069,7 @@
         },
         "notCovered": [
           {
-            "detail": "No camera was listed, so whether one was in use is not known.",
+            "detail": "No camera was found on this computer, so whether one was on is not known.",
             "what": "Cameras"
           }
         ],

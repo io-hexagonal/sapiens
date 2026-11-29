@@ -57,7 +57,7 @@ test("the sample of camera and microphone states them in lines the core writes, 
     assert.ok(reportPage.includes(cameraAndMicrophone.toWeighItBy.replace(/\.$/, "")));
     for (const { of, seen } of cameraAndMicrophone.lines) {
       assert.ok(scenarios.some((scenario) => scenario.includes(JSON.stringify(seen))), seen);
-      assert.ok(["Cameras on this computer", `Sound inputs of ${appName}`].includes(of), of);
+      assert.ok(["Cameras on this computer", `Microphone of ${appName}`].includes(of), of);
     }
   }
 });

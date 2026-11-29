@@ -294,9 +294,9 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
     let report = serde_json::to_value(through_the_c_interface(&scenario).concluded).unwrap();
     assert_eq!(report["version"], 2);
     let a_sound_input_of_an_unread_kind = serde_json::json!({
-        "seen": "Had a sound input whose kind could not be read",
+        "seen": "Used a microphone that could not be identified",
         "measure": "30s",
-        "note": "Whether a program provides it is not known."
+        "note": "Whether it is a software microphone is not known."
     });
     assert_eq!(
         report["cameraAndMicrophone"],
@@ -314,10 +314,10 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
     assert_eq!(
         report["notCovered"],
         serde_json::json!([
-            {"what": "Cameras", "detail": "No camera was listed, so whether one was in use is not known."},
+            {"what": "Cameras", "detail": "No camera was found on this computer, so whether one was on is not known."},
             {
-                "what": "A sound input of an app",
-                "detail": "What it is could not be read for 30s, so whether a program provides it is not known."
+                "what": "A microphone of an app",
+                "detail": "What it is could not be read for 30s, so whether it is a software microphone is not known."
             }
         ])
     );

@@ -25,7 +25,7 @@ fn the_json_call_lists_the_sound_inputs_and_cameras_a_machine_cannot_read() {
     let reply = value(&not_covered_by_the_machine_json(&unreadable));
     let what: Vec<&str> =
         reply["notCovered"].as_array().unwrap().iter().map(|spot| spot["what"].as_str().unwrap()).collect();
-    assert_eq!(what, ["Where each app's sound input comes from", "Cameras", "A second display"]);
+    assert_eq!(what, ["Which microphone each app used", "Cameras", "A second display"]);
 }
 
 #[test]

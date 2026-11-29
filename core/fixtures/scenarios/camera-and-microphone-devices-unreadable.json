@@ -56,7 +56,7 @@
   ],
   "expect": {
     "notCovered": [
-      "Where each app's sound input comes from",
+      "Which microphone each app used",
       "Cameras"
     ],
     "apps": [
@@ -71,7 +71,7 @@
     ],
     "sessionReport": {
       "notCovered": [
-        "Where each app's sound input comes from",
+        "Which microphone each app used",
         "Cameras"
       ],
       "apps": [

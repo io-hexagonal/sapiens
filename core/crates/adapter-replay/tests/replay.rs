@@ -269,8 +269,8 @@ fn a_step_that_does_not_say_otherwise_can_read_sound_inputs_and_cameras() {
 #[test]
 fn check_session_report_passes_camera_and_microphone_lines_that_are_as_expected_in_their_order() {
     let scenario = on_devices_expecting(
-        r#"{"cameras": [{"seen": "a device provided by Example Cameras", "measure": "20s", "note": "the face"}],
-            "soundInputs": [{"app": "Meeting", "lines": [{"seen": "a device provided by Example Audio"}]}],
+        r#"{"cameras": [{"seen": "made by Example Cameras", "measure": "20s", "note": "the face"}],
+            "soundInputs": [{"app": "Meeting", "lines": [{"seen": "made by Example Audio"}]}],
             "programsByName": []}"#,
     );
     assert_eq!(scenario.check_session_report(&report_of(&scenario)), Vec::<String>::new());
@@ -288,8 +288,8 @@ fn check_session_report_reports_camera_and_microphone_lines_that_differ_are_miss
     assert_eq!(nothing_expected[1], "report: expected sound inputs of [], found those of [Meeting]");
 
     let another_measure = failures_expecting(
-        r#"{"cameras": [{"seen": "A camera provided by a program", "measure": "21s"}],
-            "soundInputs": [{"app": "Meeting", "lines": [{"seen": "Took its sound input", "note": "the face"}]}],
+        r#"{"cameras": [{"seen": "A software camera", "measure": "21s"}],
+            "soundInputs": [{"app": "Meeting", "lines": [{"seen": "Took its sound from", "note": "the face"}]}],
             "programsByName": []}"#,
     );
     assert_eq!(another_measure.len(), 2, "{another_measure:?}");
@@ -297,8 +297,8 @@ fn check_session_report_reports_camera_and_microphone_lines_that_differ_are_miss
     assert!(another_measure[1].starts_with("report: Meeting: expected sound inputs [ExpectedDeviceLine"));
 
     let one_line_more = failures_expecting(
-        r#"{"cameras": [{"seen": "A camera provided by a program"}, {"seen": "The built-in camera"}],
-            "soundInputs": [{"app": "Meeting", "lines": [{"seen": "Took its sound input"}]}],
+        r#"{"cameras": [{"seen": "A software camera"}, {"seen": "The built-in camera"}],
+            "soundInputs": [{"app": "Meeting", "lines": [{"seen": "Took its sound from"}]}],
             "programsByName": [{"app": "Voicemod", "lines": []}]}"#,
     );
     assert_eq!(one_line_more.len(), 2, "{one_line_more:?}");

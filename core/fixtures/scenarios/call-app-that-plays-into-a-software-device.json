@@ -109,7 +109,7 @@
       "cameraAndMicrophone": {
         "cameras": [
           {
-            "seen": "The built-in camera was in use on this computer",
+            "seen": "The built-in camera was on",
             "measure": "5m 00s"
           }
         ],
@@ -118,13 +118,13 @@
             "app": "Meeting",
             "lines": [
               {
-                "seen": "Had the built-in microphone as a sound input",
+                "seen": "Used the built-in microphone",
                 "measure": "5m 00s"
               },
               {
-                "seen": "Had a device provided by a program among the devices of its sound input, which was among those of its sound output too: a device provided by Existential Audio Inc.",
+                "seen": "Had a software sound device listed as both a microphone and a speaker, made by Existential Audio Inc.",
                 "measure": "5m 00s",
-                "note": "An app that cancels echo lists its sound output among its sound inputs"
+                "note": "Call apps list their speaker beside their microphone to cancel echo"
               }
             ]
           }
