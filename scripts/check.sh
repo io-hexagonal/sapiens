@@ -6,6 +6,20 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n== %s\n' "$1"; }
 
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    step "Comments: the licence line, what a tool requires, and nothing else"
+    sh scripts/try-the-comment-check.sh "$scratch/comments"
+    git ls-files --cached --others --exclude-standard \
+        | grep -vE '^(\.claude|\.zoner|notes)/|^site/assets/service-marks/' \
+        | while IFS= read -r path; do [ -f "$path" ] && printf '%s\n' "$path"; done \
+        | tr '\n' '\0' | xargs -0 sh scripts/check-comments.sh
+else
+    step "Comments (skipped: this is not a git checkout, so the files to read are not known)"
+fi
+
 step "Core: formatting"
 (cargo fmt --all --check)
 
@@ -142,9 +156,9 @@ if ! awk '/^ {0,5}[^ ]/ { inConfigs = 0; inDebug = 0 } /^      configs:/ { inCon
     exit 1
 fi
 
-log=$(mktemp)
-sealer=$(mktemp -d)
-trap 'rm -rf "$log" "$sealer"' EXIT
+log="$scratch/log"
+sealer="$scratch/sealer"
+mkdir "$sealer"
 
 if command -v node >/dev/null 2>&1; then
     step "App and site: the site opens the report the app seals"

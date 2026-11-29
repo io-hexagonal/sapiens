@@ -70,14 +70,18 @@ The code explains itself through its names and its structure. It is not explaine
 
 Three kinds of comment are allowed. Every other comment is not.
 
-1. **The licence identifier.** Every source file (Rust, Swift, the C header, shell scripts) carries the line `SPDX-License-Identifier: AGPL-3.0-only` in the comment syntax of its language, for example `// SPDX-License-Identifier: AGPL-3.0-only`. It is the first line of the file; in a shell script it is the second, directly after the shebang.
+1. **The licence identifier.** Every source file carries the line `SPDX-License-Identifier: AGPL-3.0-only` in the comment syntax of its language, for example `// SPDX-License-Identifier: AGPL-3.0-only`, and nothing else on that line. The source files are the Rust, Swift and JavaScript files, the C header, the stylesheet, the pages of the site, the shell scripts, and the files that configure a build in YAML or as an `.xcconfig` (`apps/macos/project.yml`, `.github/workflows/pages.yml`, `apps/macos/Config/Signing.xcconfig`). It is the first line of the file; in a shell script it is the second, directly after the shebang, and in a page of the site it is the second, directly after the doctype. What is not a source file carries no licence line: a `Cargo.toml` states the licence in its `license` field, and `.gitignore`, JSON, property lists, entitlements, images and the documents in `docs/` and `notes/` state none.
 2. **Comments about proprietary intellectual property.** Their wording and rules are to be defined by the maintainers.
 3. **What a tool requires in order to work or to pass the checks.** In this repository today, that is exactly:
    - the `# Safety` section the Rust linter requires on every public `unsafe` function, and the `# Errors` section it requires on every public function that returns a `Result`. Each holds what the linter asks for and nothing more;
-   - the shebang line of a shell script (`#!/bin/sh`), and shellcheck directives (`# shellcheck disable=…`);
-   - the preprocessor lines of the C header (`#ifndef`, `#define`, `#include`, `#ifdef`, `#endif`).
+   - the shebang line of a shell script (`#!/bin/sh`), and shellcheck directives (`# shellcheck disable=…`), with no reason written after one;
+   - the preprocessor lines of the C header (`#ifndef`, `#define`, `#include`, `#ifdef`, `#endif`), and the `#include?` line of an `.xcconfig` file. These are directives and not comments; they are listed so that nobody removes one as a comment.
 
-Nothing else: no explanatory comments, no documentation comments (`///`, `//!`, `/** */`), no section dividers (`// MARK:` included), no commented-out code, no TODO or FIXME notes.
+Nothing else: no explanatory comments, no documentation comments (`///`, `//!`, `/** */`), no section dividers (`// MARK:` included), no commented-out code, no TODO or FIXME notes. A `Cargo.toml` and `.gitignore` carry no comment at all.
+
+One kind of file is left as it is: a mark in `site/assets/service-marks/` is kept as its owner publishes it, with whatever comment it came with, because an owner's terms can ask for the file unmodified.
+
+**Enforced by `scripts/check-comments.sh`**, which `scripts/check.sh` runs first, over every file git tracks or would track, outside `.claude/`, `.zoner/`, `notes/` and the marks. It refuses a source file whose licence line is missing, is on another line or has more on it, and every comment that is not one of the kinds above, at the start of a line or after code. It reads the text literals of Rust, Swift and JavaScript, so that `//` inside an address or a regular expression is not taken for a comment, and in Rust it lets through a `# Errors` or `# Safety` heading and the lines directly under it. Before it reads the tree, `scripts/try-the-comment-check.sh` holds it to samples of each kind of file that it must accept and must refuse. Two things are left to review: that a required section says nothing more than the linter asks, and the two pages in `notes/`, which are working documents. When the maintainers define the comments about intellectual property, the script has to learn them.
 
 What a comment would have said goes where it cannot drift from the code:
 
@@ -133,7 +137,6 @@ A wrong accusation is the worst failure. Any change that widens what is flagged 
 
 These conventions describe where the code is going. It is not all there, and it is better to say so than to let the page mislead.
 
-- **Comments.** The Swift code, the Rust code, the C header and the site follow the rule: they carry no comment other than the licence line and, in Rust, the `# Errors` and `# Safety` sections the linter requires. The `Cargo.toml` files carry no comments. The scripts, `project.yml` and the `.xcconfig` files were written before the rule and still carry explanatory comments. They are being removed as those files are made to explain themselves.
 - **Some readings of the Mac live outside `System/`** on macOS. [Architecture](architecture.md#where-the-macos-app-does-not-match-this-yet) lists them.
 - **Some names still cover several things.** "Session" is the session a candidate runs, the object a host holds for it, and the part of the report that says when it ran; "verdict" is used in these pages and in the descriptions of scenarios for what the rules conclude about an app, which in the code, in its tests and in the names of fixtures is evidence and a finding, where evidence is what the rules say about an app in a second and the lines that support a finding, and never that an app did something, which is activity; "host" is the program that links the core. Where a connection goes is a destination, never a host.
 - **What the machine could not read has two names.** The product, the wire and the report say "not covered" (`notCovered`); the type of one entry and the modules that derive them say blind spot (`BlindSpot`, `blind_spot.rs`, `judge/blind_spots.rs`). A search for either finds about half the code.

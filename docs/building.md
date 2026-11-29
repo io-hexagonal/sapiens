@@ -141,7 +141,7 @@ A few settings in `apps/macos/project.yml`, and a few lines of `scripts/build-co
 sh scripts/check.sh
 ```
 
-The core checks, the site's tests, the rules the app's source is held to, then the macOS app's build and tests, which play every [recorded scenario](scenarios.md) through the real library. It ends with the number of tests each of the app's two test bundles ran; the screen bundle skips its tests unless it is asked to draw the screens.
+The [comment rule](conventions.md#comments) over every file, the core checks, the site's tests, the rules the app's source is held to, then the macOS app's build and tests, which play every [recorded scenario](scenarios.md) through the real library. It ends with the number of tests each of the app's two test bundles ran; the screen bundle skips its tests unless it is asked to draw the screens.
 
 ## The Windows host
 
