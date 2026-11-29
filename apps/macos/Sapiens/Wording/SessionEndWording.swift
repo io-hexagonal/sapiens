@@ -9,7 +9,7 @@ struct SessionEndWording: Equatable {
     let end: String
     let keep = "Keep the session"
 
-    init(occasion: SessionEndQuestion.Occasion) {
+    init(occasion: SessionEndAsking.Occasion) {
         switch occasion {
         case .endingNow:
             question = "End the session now?"

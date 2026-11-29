@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard case .inSession = objects.engine.state, !isPoweringOff else { return .terminateNow }
         objects.windowRequests.open()
-        objects.sessionEndQuestion.askToQuit { quits in sender.reply(toApplicationShouldTerminate: quits) }
+        objects.sessionEndAsking.askToQuit { quits in sender.reply(toApplicationShouldTerminate: quits) }
         return .terminateLater
     }
 
@@ -59,11 +59,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func askToEndTheSession() {
         objects.windowRequests.open()
-        objects.sessionEndQuestion.askToEndNow()
+        objects.sessionEndAsking.askToEndNow()
     }
 
     private func endTheSessionBeforeThePowerGoesOff() {
         isPoweringOff = true
-        objects.sessionEndQuestion.endTheSession()
+        objects.sessionEndAsking.endTheSession()
     }
 }

@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct EndSessionConfirmation: View {
-    let occasion: SessionEndQuestion.Occasion
+    let occasion: SessionEndAsking.Occasion
     let endTheSession: () -> Void
     let keepTheSession: () -> Void
 

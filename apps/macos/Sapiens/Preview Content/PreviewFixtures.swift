@@ -78,7 +78,7 @@ extension View {
     func withThePreviewsObjects() -> some View {
         environment(\.glassIsDrawnByTheView, true)
             .environment(PreviewFixtures.engine)
-            .environment(SessionEndQuestion(engine: PreviewFixtures.engine))
+            .environment(SessionEndAsking(engine: PreviewFixtures.engine))
             .environment(Readiness())
             .environment(AppActions(reports: PreviewFixtures.reports))
             .environment(PreviewFixtures.removal)

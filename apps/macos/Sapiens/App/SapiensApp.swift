@@ -21,7 +21,7 @@ struct SapiensApp: App {
             SessionWindow(screen: screen, readiness: objects.readiness.facts, coverage: objects.observation.coverage,
                           moving: objects.move.progress)
                 .environment(objects.engine)
-                .environment(objects.sessionEndQuestion)
+                .environment(objects.sessionEndAsking)
                 .environment(objects.readiness)
                 .environment(objects.actions)
                 .environment(objects.removal)
@@ -51,7 +51,7 @@ struct SapiensApp: App {
 
         MenuBarExtra {
             SessionPanel(screen: screen, coverage: objects.observation.coverage)
-                .environment(objects.sessionEndQuestion)
+                .environment(objects.sessionEndAsking)
                 .environment(objects.actions)
         } label: {
             MenuBarLabel(state: glyph)

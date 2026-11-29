@@ -4,7 +4,7 @@ import Foundation
 final class AppObjects {
     let observation: MacObservation
     let engine: SessionEngine
-    let sessionEndQuestion: SessionEndQuestion
+    let sessionEndAsking: SessionEndAsking
     let readiness = Readiness()
     let windowRequests = WindowRequests()
     let actions: AppActions
@@ -21,7 +21,7 @@ final class AppObjects {
         actions = AppActions(reports: reports)
         engine = SessionEngine(session: session, observation: observation, reports: reports,
                                heldInvitation: HeldInvitation(folder: ApplicationSupportFolder.url))
-        sessionEndQuestion = SessionEndQuestion(engine: engine)
+        sessionEndAsking = SessionEndAsking(engine: engine)
         removal = Removal(applicationSupportFolder: ApplicationSupportFolder.url,
                           networkObserver: { [readiness] in readiness.facts.networkObserver }, mac: MacRemovalSteps())
         move = MoveToApplications(copy: ApplicationsFolderCopy(applicationsFolder: ApplicationsFolderCopy.applicationsFolderOfThisMac),

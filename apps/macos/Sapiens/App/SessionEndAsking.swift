@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 @Observable
-final class SessionEndQuestion {
+final class SessionEndAsking {
     enum Occasion: Identifiable {
         case endingNow, quitting
         var id: Self { self }

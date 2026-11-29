@@ -8,7 +8,7 @@ struct SessionScreen: View {
     let hasALinkSetAside: Bool
     let coverage: LiveCoverage
 
-    @Environment(SessionEndQuestion.self) private var question
+    @Environment(SessionEndAsking.self) private var question
 
     private var wording: SessionWording { SessionWording(invitation: invitation, endsAt: endsAt) }
 
@@ -38,7 +38,7 @@ struct SessionScreen: View {
         .onDisappear(perform: question.withdrawTheQuestion)
     }
 
-    private var occasionOfTheQuestion: Binding<SessionEndQuestion.Occasion?> {
+    private var occasionOfTheQuestion: Binding<SessionEndAsking.Occasion?> {
         Binding(get: { question.occasion }, set: { if $0 == nil { question.withdrawTheQuestion() } })
     }
 }

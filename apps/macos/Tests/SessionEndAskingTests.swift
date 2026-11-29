@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import XCTest
 
-final class SessionEndQuestionTests: XCTestCase {
+final class SessionEndAskingTests: XCTestCase {
     private var directory: URL!
     private var engine: SessionEngine!
-    private var question: SessionEndQuestion!
+    private var question: SessionEndAsking!
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         engine = SessionEngine(session: CoreSession(writtenBy: .example), observation: ObservationThatObservesNothing(), reports: ReportFiles(folder: directory),
                                heldInvitation: HeldInvitation(folder: directory), now: { Date(timeIntervalSince1970: 0) })
-        question = SessionEndQuestion(engine: engine)
+        question = SessionEndAsking(engine: engine)
     }
 
     override func tearDownWithError() throws {

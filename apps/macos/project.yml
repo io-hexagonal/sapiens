@@ -83,7 +83,7 @@ targets:
       - Sapiens/App/SessionEngine.swift
       - Sapiens/App/SessionState.swift
       - Sapiens/App/Screen.swift
-      - Sapiens/App/SessionEndQuestion.swift
+      - Sapiens/App/SessionEndAsking.swift
       - Sapiens/App/ReportPageLink.swift
       - Sapiens/App/SiteLink.swift
       - Sapiens/App/ReportSending.swift

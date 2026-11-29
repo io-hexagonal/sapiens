@@ -5,7 +5,7 @@ struct SessionPanel: View {
     let screen: Screen
     let coverage: LiveCoverage
 
-    @Environment(SessionEndQuestion.self) private var question
+    @Environment(SessionEndAsking.self) private var question
     @Environment(AppActions.self) private var actions
     @Environment(\.openWindow) private var openWindow
     @State private var isConfirmingTheEnd: Bool
