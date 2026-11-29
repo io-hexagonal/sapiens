@@ -16,6 +16,13 @@ step "Core: formatting"
 step "Core: lints"
 (cargo clippy --workspace --all-targets --locked -- -D warnings)
 
+if rustup target list --installed 2>/dev/null | grep -q '^x86_64-pc-windows-msvc$'; then
+    step "Core: lints of the Windows adapters and host, built for Windows"
+    (cargo clippy -p adapter-windows -p sapiens-windows --all-targets --locked --target x86_64-pc-windows-msvc -- -D warnings)
+else
+    step "Core: lints of the Windows adapters and host, built for Windows (skipped: run rustup target add x86_64-pc-windows-msvc)"
+fi
+
 # The app links the optimised build, so the tests run against that one too.
 step "Core: tests"
 (cargo test --workspace --locked --quiet)
@@ -149,6 +156,8 @@ if command -v node >/dev/null 2>&1; then
     (swiftc -o "$sealer/seal" scripts/seal-with-the-app/main.swift apps/macos/Sapiens/Sealing/*.swift \
         apps/macos/Sapiens/Support/Data+Base64url.swift apps/macos/Sapiens/Core/CoreTypes.swift)
     ("$sealer/seal" | node scripts/open-what-the-app-sealed.mjs)
+    step "Windows host and site: the site opens the report the Windows host seals"
+    (cargo run --quiet --locked -p sapiens-windows --example seal_the_example_report | node scripts/open-what-the-app-sealed.mjs)
 else
     step "App and site: the site opens the report the app seals (skipped: node is not installed)"
 fi
