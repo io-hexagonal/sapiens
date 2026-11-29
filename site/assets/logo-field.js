@@ -4,11 +4,13 @@ import { indexedPngOf } from "./indexed-png.js";
 import { pngDataUrlOf, squareInTheMiddle } from "./logo.js";
 import { firstLogoThatFits } from "./logo-ladder.js";
 import { paletteOf } from "./palette.js";
+import { sizeToDrawAnSvgAt } from "./svg-size.js";
 
 const COULD_NOT_BE_READ = "This file could not be opened as an image. Choose a PNG, JPEG, WebP or SVG file.";
 const COULD_NOT_BE_MADE_SMALL_ENOUGH =
   "This image could not be made small enough to travel in the link, so it was left out. A simpler logo, with fewer colours and less detail, will fit.";
 const WEBP_DATA_URL_START = "data:image/webp;";
+const SVG_MEDIA_TYPE = "image/svg+xml";
 
 export function startLogoField(logoField) {
   const { answer, preview, file, remove, refusal } = partsOf(logoField);
@@ -90,7 +92,7 @@ function canvasOfSide(side) {
 }
 
 async function imageFrom(file) {
-  const address = await dataUrlOf(file);
+  const address = file.type === SVG_MEDIA_TYPE ? await svgWithASizeOf(file) : await dataUrlOf(file);
   if (address === null) {
     return null;
   }
@@ -102,6 +104,19 @@ async function imageFrom(file) {
     return null;
   }
   return image.naturalWidth > 0 && image.naturalHeight > 0 ? image : null;
+}
+
+async function svgWithASizeOf(file) {
+  const svg = new DOMParser().parseFromString(await file.text(), SVG_MEDIA_TYPE).documentElement;
+  if (svg.localName !== "svg") {
+    return null;
+  }
+  const size = sizeToDrawAnSvgAt({ width: svg.getAttribute("width"), height: svg.getAttribute("height"), viewBox: svg.getAttribute("viewBox") });
+  if (size !== null) {
+    svg.setAttribute("width", String(size.width));
+    svg.setAttribute("height", String(size.height));
+  }
+  return `data:${SVG_MEDIA_TYPE};charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
 }
 
 function dataUrlOf(file) {
