@@ -16,20 +16,11 @@ const ADDRESSES_WITH_A_HOST_THAT_SCRIPTS_MAY_WRITE = {
   "assets/invitation.js": ["sapiens://invite/"],
 };
 
-const WAYS_TO_SEND_OR_STORE = [
-  "fetch",
-  "XMLHttpRequest",
-  "sendBeacon",
-  "WebSocket",
-  "EventSource",
-  "RTCPeerConnection",
-  "localStorage",
-  "sessionStorage",
-  "indexedDB",
-  "cookie",
-  "caches",
-  "serviceWorker",
-];
+const WAYS_TO_SEND = ["fetch", "XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "RTCPeerConnection", "serviceWorker"];
+const WAY_THE_READING_KEY_IS_KEPT = "localStorage";
+const WAYS_TO_STORE = [WAY_THE_READING_KEY_IS_KEPT, "sessionStorage", "indexedDB", "cookie", "caches"];
+const MODULE_THAT_KEEPS_THE_READING_KEY = "assets/kept-keys.js";
+const NAME_OF_AN_ENTRY_KEPT = /["'`]sapiens\.readingKey\.["'`]/;
 
 function allMatches(text, pattern) {
   return Array.from(text.matchAll(pattern), (match) => match.slice(1).find((group) => group !== undefined));
@@ -79,10 +70,27 @@ test("the only addresses with a host that scripts write are the latest download 
   }
 });
 
-test("no script sends anything or stores anything in the browser", () => {
+test("no script sends anything", () => {
   for (const { path, text } of publishedFilesEndingIn(".js")) {
-    for (const way of WAYS_TO_SEND_OR_STORE) {
+    for (const way of WAYS_TO_SEND) {
       assert.doesNotMatch(text, new RegExp(`\\b${way}\\b`), `${path} uses ${way}`);
     }
   }
+});
+
+test("no script stores anything in the browser, apart from the one module that keeps the reading key in local storage", () => {
+  for (const { path, text } of publishedFilesEndingIn(".js")) {
+    const waysItMayNotUse = path === MODULE_THAT_KEEPS_THE_READING_KEY ? WAYS_TO_STORE.filter((way) => way !== WAY_THE_READING_KEY_IS_KEPT) : WAYS_TO_STORE;
+    for (const way of waysItMayNotUse) {
+      assert.doesNotMatch(text, new RegExp(`\\b${way}\\b`), `${path} uses ${way}`);
+    }
+  }
+});
+
+test("the module that keeps the reading key stores entries of one name and nothing else", () => {
+  const { text } = publishedFilesEndingIn(".js").find(({ path }) => path === MODULE_THAT_KEEPS_THE_READING_KEY);
+  assert.match(text, NAME_OF_AN_ENTRY_KEPT);
+  assert.equal(text.match(/\.setItem\(/g).length, 1);
+  assert.doesNotMatch(text, /\.(?:removeItem|clear|key)\(/);
+  assert.match(text, /\.setItem\(nameOfEntry\(/);
 });
