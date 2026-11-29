@@ -163,7 +163,7 @@ mod tests {
     fn a_snapshot_carries_the_sound_inputs_of_each_listening_app_and_the_cameras() {
         let snapshot: SecondSnapshot = serde_json::from_str(
             r#"{"isNetworkVisible": true,
-                "soundInputs": [{"app": "Meeting", "declaredKind": "software", "name": "Loopback",
+                "soundInputs": [{"app": "Meeting", "declaredKind": "software",
                     "provider": {"identifier": "com.example.audio", "maker": "Example", "isPartOfTheOperatingSystem": false}}],
                 "cameras": [{"declaredKind": "builtIn", "isInUse": true}]}"#,
         )

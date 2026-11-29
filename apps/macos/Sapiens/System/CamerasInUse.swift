@@ -2,7 +2,6 @@
 enum CamerasInUse {
     struct CameraAsListed {
         var transportType: UInt32?
-        var name: String?
         var provider: DeviceProvider?
         var isRunningSomewhere: Bool?
     }
@@ -17,6 +16,6 @@ enum CamerasInUse {
         guard let isRunningSomewhere = camera.isRunningSomewhere, let provider = camera.provider,
               provider.isPartOfTheOperatingSystem else { return nil }
         return Camera(declaredKind: DeviceTransport.declaredKind(ofTransportType: camera.transportType), provider: provider,
-                      name: camera.name, isInUse: isRunningSomewhere)
+                      isInUse: isRunningSomewhere)
     }
 }

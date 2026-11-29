@@ -154,7 +154,7 @@ The rules count the seconds each kind was in use and write the lines of the repo
 
 - **They are never a finding.** Nothing here reaches the three questions of [the AI finding](#the-ai-finding), and a session with these devices gives the same findings and the same flags as the same session without them, which a test holds every scenario to. A camera and a microphone both provided by programs is one honest setup, a streamer's for instance.
 - **Each line that could be misread says what else reads the same.** A sound input provided by a program is what noise removal and mixers use; a camera provided by a program is what presenter tools and a phone used as a webcam provide. When an app had such an input beside another one, the line says "alongside another sound input" and does not call it the app's input.
-- **Only listed names are written.** The name of a device is written when it is the name of a program on the rules' list of programs that pass a camera or a microphone on. Any other device is "a device provided by" its maker, because a device's name can hold a person's name.
+- **No device is named.** A device a program provides is written as "a device provided by" the maker of what provides it, or by its identifier when no maker was read. The name of a device can hold a person's name, so a host does not read it and the rules have no field for it.
 
 That no camera was in use is said only when every second of the session could be read and none had a camera in use. With one unreadable second, or after the rules were restarted, nothing is said.
 
@@ -168,9 +168,9 @@ App names are matched whole. An app called "Realm Studio" is not a local model r
 
 An AI tool known by its name is named with its service, so the report shows whose it is. A listed tool that is open but idle for the whole session is not a finding, because being installed and open is not use. A name is weak evidence either way: a program can be renamed, and an AI service used in a browser tab carries the browser's name, so at the Standard level it is not seen at all.
 
-Two more lists, in the same file, name programs for [the camera and microphone part](#camera-and-microphone-devices), each stated as what it is. A program made to change a face or a voice: Voicemod, and no other until its name has been read from a source. Programs that pass a camera or a microphone on to other apps, which have many ordinary uses: OBS, Streamlabs Desktop, Loopback, Audio Hijack, mmhmm Studio, XSplit VCam and Elgato Camera Hub. Neither list raises a finding. The first states a match by name on the row of an app that used the microphone; both decide which device names may be written.
+One more list names programs for [the camera and microphone part](#camera-and-microphone-devices): programs made to change a face or a voice. It holds Voicemod, and no other until its name has been read from a source. It raises no finding. It states a match by name for an app that used the microphone, and it is matched against the names of apps only, never against the names of devices, which are not read.
 
-The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain/src/listed_ai_tools.rs), and is meant to be kept current by contributors.
+Each list lives in a file of its own in [`listed/`](../core/crates/sapiens-domain/src/listed): [`ai_tools.rs`](../core/crates/sapiens-domain/src/listed/ai_tools.rs) and [`face_and_voice_programs.rs`](../core/crates/sapiens-domain/src/listed/face_and_voice_programs.rs). They are meant to be kept current by contributors.
 
 ## The numbers, in one place
 

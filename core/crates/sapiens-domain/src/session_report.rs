@@ -257,7 +257,7 @@ mod tests {
         assert_eq!(report.apps[0].finding.as_ref().unwrap().evidence[2].measure, None);
         assert_eq!(report.version, ReportVersion::WithCameraAndMicrophone);
         let stated = report.camera_and_microphone.as_ref().unwrap();
-        assert_eq!(stated.cameras[1].note, None);
+        assert_eq!(stated.cameras[0].note, None);
         assert_eq!(stated.sound_inputs[0].app, "Meeting");
         assert_eq!(serde_json::to_value(&report).unwrap(), as_specified());
     }

@@ -10,7 +10,7 @@ final class CamerasInUseTests: XCTestCase {
                                             isPartOfTheOperatingSystem: false)
 
     private func builtInCamera(isRunningSomewhere: Bool? = false) -> CameraAsListed {
-        CameraAsListed(transportType: kAudioDeviceTransportTypeBuiltIn, name: "FaceTime HD Camera", provider: apples,
+        CameraAsListed(transportType: kAudioDeviceTransportTypeBuiltIn, provider: apples,
                        isRunningSomewhere: isRunningSomewhere)
     }
 
@@ -33,14 +33,14 @@ final class CamerasInUseTests: XCTestCase {
 
     func testWhileACameraAProgramProvidesIsThereTheCamerasCannotBeReadBecauseItsUseWasNeverSeenToReadTruthfully() {
         for isRunningSomewhere in [true, false] {
-            let ofAProgram = CameraAsListed(transportType: kAudioDeviceTransportTypeVirtual, name: "Example Camera", provider: ofAProgram,
+            let ofAProgram = CameraAsListed(transportType: kAudioDeviceTransportTypeVirtual, provider: ofAProgram,
                                             isRunningSomewhere: isRunningSomewhere)
             XCTAssertNil(CamerasInUse.stated(from: [builtInCamera(isRunningSomewhere: true), ofAProgram]))
         }
     }
 
     func testACameraWhoseProviderCouldNotBeReadIsNeverSentAsACameraOfEitherKind() {
-        let ofNobodyKnown = CameraAsListed(transportType: kAudioDeviceTransportTypeUSB, name: "Camera", provider: nil, isRunningSomewhere: true)
+        let ofNobodyKnown = CameraAsListed(transportType: kAudioDeviceTransportTypeUSB, provider: nil, isRunningSomewhere: true)
         XCTAssertNil(CamerasInUse.stated(from: [ofNobodyKnown]))
     }
 

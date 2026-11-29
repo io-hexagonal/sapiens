@@ -55,8 +55,7 @@
               "identifier": "com.apple.audio.CoreAudio",
               "maker": "Apple Inc.",
               "isPartOfTheOperatingSystem": true
-            },
-            "name": "MacBook Pro Microphone"
+            }
           }
         ],
         "cameras": [
@@ -67,7 +66,6 @@
               "maker": "Apple Inc.",
               "isPartOfTheOperatingSystem": true
             },
-            "name": "FaceTime HD Camera",
             "isInUse": true
           }
         ]

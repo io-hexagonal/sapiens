@@ -35,14 +35,11 @@ struct SoundInput: Encodable {
     var app: String
     var declaredKind: DeclaredDeviceKind
     var provider: DeviceProvider?
-    var name: String?
-    var isPartOfACombinedDevice = false
 }
 
 struct Camera: Encodable {
     var declaredKind: DeclaredDeviceKind
     var provider: DeviceProvider?
-    var name: String?
     var isInUse: Bool
 }
 

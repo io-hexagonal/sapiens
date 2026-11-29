@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 
 use super::focus;
-use crate::listed_ai_tools::{is_bare_address, service_for_destination};
+use crate::listed::ai_tools::{is_bare_address, service_for_destination};
 use crate::snapshot::{Environment, SecondSnapshot, WindowFact};
 
 const BUSY_FROM_PERCENT_OF_ONE_CORE: f64 = 2.0;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use crate::evidence::{AiFinding, FindingLevel};
 use crate::evidence_line::EvidenceLine;
-use crate::listed_ai_tools::ServiceKind;
+use crate::listed::ai_tools::ServiceKind;
 use crate::origin::{Origin, Signature};
 use crate::wording::short_duration;
 

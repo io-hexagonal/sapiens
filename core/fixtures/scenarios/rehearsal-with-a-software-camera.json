@@ -42,8 +42,7 @@
               "identifier": "audio.existential.BlackHole2ch",
               "maker": "Existential Audio Inc.",
               "isPartOfTheOperatingSystem": false
-            },
-            "name": "BlackHole 2ch"
+            }
           }
         ],
         "cameras": [
@@ -54,7 +53,6 @@
               "maker": "OBS Project",
               "isPartOfTheOperatingSystem": false
             },
-            "name": "OBS Virtual Camera",
             "isInUse": true
           }
         ]

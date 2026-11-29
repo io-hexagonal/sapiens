@@ -28,10 +28,6 @@ pub struct SoundInput {
     pub declared_kind: DeclaredDeviceKind,
     #[serde(default)]
     pub provider: Option<DeviceProvider>,
-    #[serde(default)]
-    pub name: Option<String>,
-    #[serde(default)]
-    pub is_part_of_a_combined_device: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,8 +36,6 @@ pub struct Camera {
     pub declared_kind: DeclaredDeviceKind,
     #[serde(default)]
     pub provider: Option<DeviceProvider>,
-    #[serde(default)]
-    pub name: Option<String>,
     pub is_in_use: bool,
 }
 
@@ -54,13 +48,7 @@ mod tests {
         let device: SoundInput = serde_json::from_str(r#"{"app": "Meeting", "declaredKind": "builtIn"}"#).unwrap();
         assert_eq!(
             device,
-            SoundInput {
-                app: "Meeting".into(),
-                declared_kind: DeclaredDeviceKind::BuiltIn,
-                provider: None,
-                name: None,
-                is_part_of_a_combined_device: false,
-            }
+            SoundInput { app: "Meeting".into(), declared_kind: DeclaredDeviceKind::BuiltIn, provider: None }
         );
         assert!(serde_json::from_str::<SoundInput>(r#"{"app": "Meeting"}"#).is_err());
         assert!(serde_json::from_str::<SoundInput>(r#"{"declaredKind": "builtIn"}"#).is_err());
@@ -69,7 +57,7 @@ mod tests {
     #[test]
     fn a_camera_must_say_whether_it_is_in_use() {
         let camera: Camera = serde_json::from_str(r#"{"declaredKind": "external", "isInUse": true}"#).unwrap();
-        assert!(camera.is_in_use && camera.provider.is_none() && camera.name.is_none());
+        assert!(camera.is_in_use && camera.provider.is_none());
         let refusal = serde_json::from_str::<Camera>(r#"{"declaredKind": "external"}"#).unwrap_err();
         assert!(refusal.to_string().contains("isInUse"), "{refusal}");
     }
@@ -93,5 +81,13 @@ mod tests {
         assert!(
             serde_json::from_str::<Camera>(r#"{"declaredKind": "external", "isInUse": true, "frames": 3}"#).is_err()
         );
+    }
+
+    #[test]
+    fn the_name_of_a_device_is_not_a_fact_the_rules_take_because_it_can_hold_the_name_of_a_person() {
+        let camera = r#"{"declaredKind": "phone", "isInUse": true, "name": "Dana's iPhone Camera"}"#;
+        assert!(serde_json::from_str::<Camera>(camera).unwrap_err().to_string().contains("name"));
+        let sound_input = r#"{"app": "Meeting", "declaredKind": "external", "name": "Dana's AirPods"}"#;
+        assert!(serde_json::from_str::<SoundInput>(sound_input).unwrap_err().to_string().contains("name"));
     }
 }

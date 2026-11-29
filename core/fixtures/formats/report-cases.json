@@ -390,7 +390,7 @@
   {
     "case": "a camera line whose note is left out",
     "remove": [
-      "/cameraAndMicrophone/cameras/1/note"
+      "/cameraAndMicrophone/cameras/0/note"
     ],
     "isAccepted": false
   },

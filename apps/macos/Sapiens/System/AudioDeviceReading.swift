@@ -21,8 +21,6 @@ enum AudioDeviceReading {
                            isPartOfTheOperatingSystem: DeviceProviderProgram.isPartOfTheOperatingSystem(soundDriver: driver))
         }
         return SoundInputsOfAnApp.DeviceAsRead(transportType: AudioObjectProperties.number(of: device, kAudioDevicePropertyTransportType),
-                                                     hasInputStreams: inputStreams.map { !$0.isEmpty },
-                                                     name: AudioObjectProperties.text(of: device, kAudioObjectPropertyName),
-                                                     provider: provider)
+                                                     hasInputStreams: inputStreams.map { !$0.isEmpty }, provider: provider)
     }
 }

@@ -113,13 +113,10 @@ fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
             app: "Meeting".into(),
             declared_kind: DeclaredDeviceKind::Software,
             provider: provider("com.example.audio", "Example Audio"),
-            name: Some("Loopback".into()),
-            is_part_of_a_combined_device: false,
         }],
         cameras: vec![Camera {
             declared_kind: DeclaredDeviceKind::Software,
             provider: provider("com.example.camera", "Example Cameras"),
-            name: Some("Robin's iPhone Camera".into()),
             is_in_use: true,
         }],
         ..typing_in("Editor")
@@ -139,10 +136,9 @@ fn the_report_of_a_session_states_the_camera_and_sound_inputs_as_facts_and_raise
     assert_eq!(stated.sound_inputs[0].app, "Meeting");
     assert_eq!(
         stated.sound_inputs[0].lines[0].seen,
-        "Took its sound input from a device provided by a program: Loopback (Example Audio)"
+        "Took its sound input from a device provided by a program: a device provided by Example Audio"
     );
     assert!(report.apps.iter().all(|app| app.finding.is_none()), "{:?}", report.apps);
-    assert!(!serde_json::to_string(&report).unwrap().contains("Robin"), "a name that is not listed is never written");
 }
 
 #[test]
@@ -158,7 +154,7 @@ fn the_evidence_of_each_second_carries_no_camera_or_sound_input() {
         judge.learn([("Editor".to_string(), installed()), ("Meeting".to_string(), installed())]);
     }
     let said = serde_json::to_string(&last_second.unwrap()).unwrap();
-    for word in ["camera", "Camera", "provided by a program", "Loopback", "Example"] {
+    for word in ["camera", "Camera", "provided by a program", "Example"] {
         assert!(!said.contains(word), "\"{word}\" in what the person running Sapiens is shown: {said}");
     }
 }
@@ -167,12 +163,7 @@ fn the_evidence_of_each_second_carries_no_camera_or_sound_input() {
 fn the_report_of_a_rehearsal_carries_no_camera_or_microphone_line_and_none_of_what_they_left_uncovered() {
     let rehearsal = SessionOpening::rehearsal(None, at("2026-12-03T18:00:00Z"));
     let mut on_devices = on_a_camera_and_a_microphone_that_programs_provide();
-    on_devices.cameras.push(Camera {
-        declared_kind: DeclaredDeviceKind::External,
-        provider: None,
-        name: None,
-        is_in_use: true,
-    });
+    on_devices.cameras.push(Camera { declared_kind: DeclaredDeviceKind::External, provider: None, is_in_use: true });
     let rehearsed = session_of(&rehearsal, 60, &on_devices);
     assert_eq!(rehearsed.camera_and_microphone, Some(CameraAndMicrophone::default()));
     assert_eq!(rehearsed.not_covered, []);

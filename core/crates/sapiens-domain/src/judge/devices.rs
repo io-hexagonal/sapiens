@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::blind_spot::BlindSpot;
 use crate::camera_and_microphone::{CameraAndMicrophone, DeviceLine, LinesOfAnApp};
 use crate::device_facts::{Camera, DeclaredDeviceKind, DeviceProvider, SoundInput};
-use crate::listed_ai_tools::{device_program_named, DeviceProgramPurpose};
+use crate::listed::face_and_voice_programs::is_named_as_a_program_made_to_change_a_face_or_a_voice;
 use crate::session_evidence::DevicesOverTheSession;
 use crate::snapshot::{Environment, SecondSnapshot};
 use crate::wording::short_duration;
@@ -23,7 +23,7 @@ const WHAT_A_MATCHED_NAME_DOES_NOT_SHOW: &str =
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum DeviceKind {
-    ProvidedByAProgram { named: String },
+    ProvidedByAProgram { by: String },
     BuiltIn,
     External,
     Phone,
@@ -39,7 +39,7 @@ impl DeviceKind {
 fn kind_of_camera(camera: &Camera) -> DeviceKind {
     let Some(provider) = &camera.provider else { return DeviceKind::Unknown };
     if !provider.is_part_of_the_operating_system {
-        return DeviceKind::ProvidedByAProgram { named: name_to_state(camera.name.as_deref(), Some(provider)) };
+        return DeviceKind::ProvidedByAProgram { by: provider_to_state(Some(provider)) };
     }
     match camera.declared_kind {
         DeclaredDeviceKind::BuiltIn => DeviceKind::BuiltIn,
@@ -51,12 +51,12 @@ fn kind_of_camera(camera: &Camera) -> DeviceKind {
     }
 }
 
-fn kind_of_microphone(device: &SoundInput) -> DeviceKind {
+fn kind_of_sound_input(device: &SoundInput) -> DeviceKind {
     let is_provided_by_the_operating_system =
         device.provider.as_ref().is_some_and(|provider| provider.is_part_of_the_operating_system);
     match device.declared_kind {
         DeclaredDeviceKind::Software => {
-            DeviceKind::ProvidedByAProgram { named: name_to_state(device.name.as_deref(), device.provider.as_ref()) }
+            DeviceKind::ProvidedByAProgram { by: provider_to_state(device.provider.as_ref()) }
         }
         DeclaredDeviceKind::BuiltIn if is_provided_by_the_operating_system => DeviceKind::BuiltIn,
         DeclaredDeviceKind::External => DeviceKind::External,
@@ -65,28 +65,19 @@ fn kind_of_microphone(device: &SoundInput) -> DeviceKind {
     }
 }
 
-fn name_to_state(name: Option<&str>, provider: Option<&DeviceProvider>) -> String {
-    let listed = name.and_then(device_program_named).map(|program| program.name);
+fn provider_to_state(provider: Option<&DeviceProvider>) -> String {
     let maker = provider.and_then(|provider| provider.maker.as_deref()).filter(|maker| !maker.trim().is_empty());
     let identifier = provider.map(|provider| provider.identifier.as_str());
-    match (listed, maker, maker.or(identifier)) {
-        (Some(listed), Some(maker), _) => format!("{listed} ({maker})"),
-        (Some(listed), None, _) => listed.to_string(),
-        (None, _, Some(provider)) => format!("a device provided by {provider}"),
-        (None, _, None) => "a device whose provider could not be read".to_string(),
+    match maker.or(identifier) {
+        Some(provider) => format!("a device provided by {provider}"),
+        None => "a device whose provider could not be read".to_string(),
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct SoundInputSeenAs {
-    kind: DeviceKind,
-    is_part_of_a_combined_device: bool,
 }
 
 #[derive(Debug, Default)]
 struct SoundInputsSeen {
-    seconds_by_input: BTreeMap<SoundInputSeenAs, u32>,
-    inputs_seen_beside_another: BTreeSet<SoundInputSeenAs>,
+    seconds_by_input: BTreeMap<DeviceKind, u32>,
+    inputs_seen_beside_another: BTreeSet<DeviceKind>,
     seconds_listening_under_a_name_made_to_change_a_face_or_a_voice: u32,
 }
 
@@ -108,9 +99,7 @@ impl DevicesSeen {
             self.record_sound_inputs(&snapshot.sound_inputs);
         }
         for app in &snapshot.microphone_apps {
-            let is_named_to_change_a_face_or_a_voice = device_program_named(app)
-                .is_some_and(|program| program.purpose == DeviceProgramPurpose::ChangesAFaceOrAVoice);
-            if is_named_to_change_a_face_or_a_voice {
+            if is_named_as_a_program_made_to_change_a_face_or_a_voice(app) {
                 add_one(
                     &mut self
                         .sound_inputs_by_app
@@ -140,12 +129,9 @@ impl DevicesSeen {
     }
 
     fn record_sound_inputs(&mut self, devices: &[SoundInput]) {
-        let mut inputs_by_app: BTreeMap<&str, BTreeSet<SoundInputSeenAs>> = BTreeMap::new();
+        let mut inputs_by_app: BTreeMap<&str, BTreeSet<DeviceKind>> = BTreeMap::new();
         for device in devices.iter().filter(|device| !device.app.is_empty()) {
-            inputs_by_app.entry(device.app.as_str()).or_default().insert(SoundInputSeenAs {
-                kind: kind_of_microphone(device),
-                is_part_of_a_combined_device: device.is_part_of_a_combined_device,
-            });
+            inputs_by_app.entry(device.app.as_str()).or_default().insert(kind_of_sound_input(device));
         }
         for (app, inputs) in inputs_by_app {
             let seen = self.sound_inputs_by_app.entry(app.to_string()).or_default();
@@ -219,7 +205,7 @@ impl DevicesSeen {
             .sound_inputs_by_app
             .values()
             .flat_map(|seen| stated(&seen.seconds_by_input))
-            .filter(|(input, _)| input.kind == DeviceKind::Unknown)
+            .filter(|(input, _)| **input == DeviceKind::Unknown)
             .map(|(_, seconds)| seconds)
             .max();
         if let Some(seconds) = longest_an_app_had_an_input_that_is_not_known {
@@ -231,11 +217,11 @@ impl DevicesSeen {
                 ),
             });
         }
-        let states_what_a_device_declares = stated(&self.seconds_by_camera_in_use)
-            .any(|(kind, _)| kind.is_declared_by_the_device_alone())
-            || self.sound_inputs_by_app.values().any(|seen| {
-                stated(&seen.seconds_by_input).any(|(input, _)| input.kind.is_declared_by_the_device_alone())
-            });
+        let states_what_a_device_declares =
+            stated(&self.seconds_by_camera_in_use).any(|(kind, _)| kind.is_declared_by_the_device_alone())
+                || self.sound_inputs_by_app.values().any(|seen| {
+                    stated(&seen.seconds_by_input).any(|(input, _)| input.is_declared_by_the_device_alone())
+                });
         if states_what_a_device_declares {
             not_covered.push(BlindSpot {
                 what: "Whether a device that declares itself hardware is hardware".to_string(),
@@ -264,9 +250,9 @@ impl SoundInputsSeen {
 
 fn camera_line(kind: &DeviceKind) -> Option<DeviceLine> {
     match kind {
-        DeviceKind::ProvidedByAProgram { named } => Some(
+        DeviceKind::ProvidedByAProgram { by } => Some(
             DeviceLine::stating(format!(
-                "A camera provided by a program was in use on this computer during the session: {named}. Which app \
+                "A camera provided by a program was in use on this computer during the session: {by}. Which app \
                  read it is not known."
             ))
             .noting(WHAT_PROVIDES_SUCH_A_CAMERA_TOO),
@@ -284,25 +270,24 @@ fn camera_line(kind: &DeviceKind) -> Option<DeviceLine> {
     }
 }
 
-fn sound_input_line(input: &SoundInputSeenAs, is_beside_another: bool) -> DeviceLine {
-    let through = if input.is_part_of_a_combined_device { ", through a combined device" } else { "" };
-    match &input.kind {
-        DeviceKind::ProvidedByAProgram { named } if is_beside_another => DeviceLine::stating(format!(
-            "Had a sound input provided by a program, alongside another sound input{through}: {named}"
-        ))
-        .noting(WHAT_USES_SUCH_A_SOUND_INPUT_TOO),
-        DeviceKind::ProvidedByAProgram { named } => {
-            DeviceLine::stating(format!("Took its sound input from a device provided by a program{through}: {named}"))
+fn sound_input_line(input: &DeviceKind, is_beside_another: bool) -> DeviceLine {
+    match input {
+        DeviceKind::ProvidedByAProgram { by } if is_beside_another => {
+            DeviceLine::stating(format!("Had a sound input provided by a program, alongside another sound input: {by}"))
                 .noting(WHAT_USES_SUCH_A_SOUND_INPUT_TOO)
         }
-        DeviceKind::BuiltIn => DeviceLine::stating(format!("Had the built-in microphone as a sound input{through}")),
-        DeviceKind::External => {
-            DeviceLine::stating(format!("Had a sound input that declares itself external{through}"))
-                .noting(WHAT_THE_DEVICE_DECLARES)
+        DeviceKind::ProvidedByAProgram { by } => {
+            DeviceLine::stating(format!("Took its sound input from a device provided by a program: {by}"))
+                .noting(WHAT_USES_SUCH_A_SOUND_INPUT_TOO)
         }
-        DeviceKind::Phone => DeviceLine::stating(format!("Had a sound input that declares itself a phone{through}"))
-            .noting(WHAT_THE_DEVICE_DECLARES),
-        DeviceKind::Unknown => DeviceLine::stating(format!("Had a sound input whose kind could not be read{through}"))
+        DeviceKind::BuiltIn => DeviceLine::stating("Had the built-in microphone as a sound input"),
+        DeviceKind::External => {
+            DeviceLine::stating("Had a sound input that declares itself external").noting(WHAT_THE_DEVICE_DECLARES)
+        }
+        DeviceKind::Phone => {
+            DeviceLine::stating("Had a sound input that declares itself a phone").noting(WHAT_THE_DEVICE_DECLARES)
+        }
+        DeviceKind::Unknown => DeviceLine::stating("Had a sound input whose kind could not be read")
             .noting(WHETHER_A_PROGRAM_PROVIDES_IT_IS_NOT_KNOWN),
     }
 }
@@ -343,7 +328,7 @@ mod tests {
     }
 
     fn camera(declared_kind: DeclaredDeviceKind, provider: impl Into<Option<DeviceProvider>>) -> Camera {
-        Camera { declared_kind, provider: provider.into(), name: None, is_in_use: true }
+        Camera { declared_kind, provider: provider.into(), is_in_use: true }
     }
 
     fn built_in_camera() -> Camera {
@@ -351,20 +336,11 @@ mod tests {
     }
 
     fn camera_of_a_program() -> Camera {
-        Camera {
-            name: Some("OBS".into()),
-            ..camera(DeclaredDeviceKind::Software, third_party("com.obsproject.camera", Some("OBS Project")))
-        }
+        camera(DeclaredDeviceKind::Software, third_party("com.obsproject.camera", Some("OBS Project")))
     }
 
     fn input(app: &str, declared_kind: DeclaredDeviceKind, provider: impl Into<Option<DeviceProvider>>) -> SoundInput {
-        SoundInput {
-            app: app.into(),
-            declared_kind,
-            provider: provider.into(),
-            name: None,
-            is_part_of_a_combined_device: false,
-        }
+        SoundInput { app: app.into(), declared_kind, provider: provider.into() }
     }
 
     fn built_in_microphone(app: &str) -> SoundInput {
@@ -424,8 +400,8 @@ mod tests {
         let line = &devices.camera_and_microphone.cameras[0];
         assert_eq!(
             line.seen,
-            "A camera provided by a program was in use on this computer during the session: OBS (OBS Project). Which \
-             app read it is not known."
+            "A camera provided by a program was in use on this computer during the session: a device provided by OBS Project. \
+             Which app read it is not known."
         );
         assert_eq!(line.measure.as_deref(), Some("31m 02s"));
         assert_eq!(line.note.as_deref(), Some(WHAT_PROVIDES_SUCH_A_CAMERA_TOO));
@@ -446,15 +422,14 @@ mod tests {
     }
 
     #[test]
-    fn the_name_of_a_device_is_written_only_when_the_rules_list_it_and_then_as_the_list_spells_it() {
+    fn a_device_a_program_provides_is_stated_by_the_maker_of_its_provider_or_else_by_the_identifier() {
         let provider = third_party("com.example.camera", Some("Example Ltd"));
-        assert_eq!(name_to_state(Some("elgato camera hub"), Some(&provider)), "Elgato Camera Hub (Example Ltd)");
-        assert_eq!(name_to_state(Some("Dana's iPhone Camera"), Some(&provider)), "a device provided by Example Ltd");
-        assert_eq!(name_to_state(None, Some(&provider)), "a device provided by Example Ltd");
+        assert_eq!(provider_to_state(Some(&provider)), "a device provided by Example Ltd");
         let without_a_maker = third_party("com.example.camera", None);
-        assert_eq!(name_to_state(None, Some(&without_a_maker)), "a device provided by com.example.camera");
-        assert_eq!(name_to_state(Some("OBS"), Some(&without_a_maker)), "OBS");
-        assert_eq!(name_to_state(Some("Dana's Microphone"), None), "a device whose provider could not be read");
+        assert_eq!(provider_to_state(Some(&without_a_maker)), "a device provided by com.example.camera");
+        let with_a_blank_maker = third_party("com.example.camera", Some(" "));
+        assert_eq!(provider_to_state(Some(&with_a_blank_maker)), "a device provided by com.example.camera");
+        assert_eq!(provider_to_state(None), "a device whose provider could not be read");
     }
 
     #[test]
@@ -612,20 +587,6 @@ mod tests {
                 ("Had the built-in microphone as a sound input", Some("30s")),
             ]
         );
-    }
-
-    #[test]
-    fn the_parts_of_a_combined_device_are_stated_as_reached_through_one() {
-        let part = |device: SoundInput| SoundInput { is_part_of_a_combined_device: true, ..device };
-        let combined = second(vec![], vec![part(software_microphone("Meeting")), part(built_in_microphone("Meeting"))]);
-        let devices = over(&after(30, &combined), 30);
-        let lines = seen_and_measured(&devices.camera_and_microphone.sound_inputs[0].lines);
-        assert_eq!(
-            lines[0].0,
-            "Had a sound input provided by a program, alongside another sound input, through a combined device: a \
-             device provided by Existential Audio Inc."
-        );
-        assert_eq!(lines[1].0, "Had the built-in microphone as a sound input, through a combined device");
     }
 
     #[test]

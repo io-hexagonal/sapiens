@@ -270,7 +270,7 @@ test("the camera and microphone part is shown as the cameras of the computer, th
   );
   assert.deepEqual(groups[0].lines, report.cameraAndMicrophone.cameras);
   assert.deepEqual(groups[1].lines, report.cameraAndMicrophone.soundInputs[0].lines);
-  assert.match(groups[0].lines[0].note, /this does not show that the face was changed/);
+  assert.match(groups[1].lines[0].note, /this does not show that the voice was changed/);
 });
 
 test("a report with no camera line has no group of cameras, and one that states nothing has no group at all", () => {

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+use super::normalized;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ServiceKind {
     Model,
@@ -101,33 +103,6 @@ const NORMALIZED_NAMES_OF_AI_TOOLS_AND_THE_SERVICE_OF_EACH: &[(&str, &str)] = &[
     ("windsurf", "Codeium"),
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DeviceProgramPurpose {
-    ChangesAFaceOrAVoice,
-    PassesACameraOrMicrophoneOn,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct DeviceProgram {
-    pub name: &'static str,
-    pub purpose: DeviceProgramPurpose,
-}
-
-const PROGRAMS_MADE_TO_CHANGE_A_FACE_OR_A_VOICE: &[&str] = &["Voicemod"];
-
-const PROGRAMS_THAT_PASS_A_CAMERA_OR_MICROPHONE_ON: &[&str] =
-    &["OBS", "Streamlabs Desktop", "Loopback", "Audio Hijack", "mmhmm Studio", "XSplit VCam", "Elgato Camera Hub"];
-
-pub(crate) fn device_program_named(name: &str) -> Option<DeviceProgram> {
-    let wanted = normalized(name);
-    let listed_for = |purpose: DeviceProgramPurpose, names: &'static [&'static str]| {
-        names.iter().find(|listed| normalized(listed) == wanted).map(|listed| DeviceProgram { name: listed, purpose })
-    };
-    listed_for(DeviceProgramPurpose::ChangesAFaceOrAVoice, PROGRAMS_MADE_TO_CHANGE_A_FACE_OR_A_VOICE).or_else(|| {
-        listed_for(DeviceProgramPurpose::PassesACameraOrMicrophoneOn, PROGRAMS_THAT_PASS_A_CAMERA_OR_MICROPHONE_ON)
-    })
-}
-
 pub(crate) fn service_for_destination(destination: &str) -> Option<Service> {
     let destination = destination.to_lowercase();
     let destination = destination.strip_suffix('.').unwrap_or(&destination);
@@ -179,13 +154,6 @@ fn is_ipv6_address(destination: &str) -> bool {
     let without_zone = destination.split('%').next().unwrap_or(destination);
     without_zone.contains(':')
         && without_zone.chars().all(|character| character.is_ascii_hexdigit() || matches!(character, ':' | '.'))
-}
-
-fn normalized(name: &str) -> String {
-    name.to_lowercase()
-        .chars()
-        .filter(|character| !character.is_whitespace() && !matches!(character, '-' | '_' | '.'))
-        .collect()
 }
 
 #[cfg(test)]
@@ -247,7 +215,7 @@ mod tests {
     #[test]
     fn the_shared_list_of_service_names_is_every_listed_service_once_in_the_order_listed() {
         let shared: Vec<String> =
-            serde_json::from_str(include_str!("../../../fixtures/formats/listed-ai-services.json")).unwrap();
+            serde_json::from_str(include_str!("../../../../fixtures/formats/listed-ai-services.json")).unwrap();
         let mut listed: Vec<&str> = Vec::new();
         for listing in LISTINGS {
             if !listed.contains(&listing.service.name) {
@@ -292,39 +260,6 @@ mod tests {
             assert_eq!(*tool, normalized(tool), "{tool} is written as it is compared");
             assert!(LISTINGS.iter().any(|listing| listing.service.name == *service), "{service} is not listed");
         }
-    }
-
-    #[test]
-    fn a_program_made_to_change_a_face_or_a_voice_is_recognised_by_its_whole_name_and_stated_as_that() {
-        let voicemod = device_program_named("voicemod").unwrap();
-        assert_eq!((voicemod.name, voicemod.purpose), ("Voicemod", DeviceProgramPurpose::ChangesAFaceOrAVoice));
-        assert_eq!(device_program_named("Voicemod Helper"), None);
-        assert_eq!(device_program_named("Voice Memos"), None);
-    }
-
-    #[test]
-    fn a_program_that_passes_a_camera_or_microphone_on_is_stated_as_that_and_never_as_one_that_changes_a_face() {
-        for name in PROGRAMS_THAT_PASS_A_CAMERA_OR_MICROPHONE_ON {
-            let program = device_program_named(name).unwrap();
-            assert_eq!((program.name, program.purpose), (*name, DeviceProgramPurpose::PassesACameraOrMicrophoneOn));
-        }
-        assert_eq!(device_program_named("obs").map(|program| program.name), Some("OBS"));
-        assert_eq!(device_program_named("audio-hijack").map(|program| program.name), Some("Audio Hijack"));
-        assert_eq!(device_program_named("OBS Virtual Camera"), None);
-        assert_eq!(device_program_named("Jobs"), None);
-    }
-
-    #[test]
-    fn no_program_is_on_both_lists_of_device_programs_and_none_is_listed_twice() {
-        let every: Vec<String> = PROGRAMS_MADE_TO_CHANGE_A_FACE_OR_A_VOICE
-            .iter()
-            .chain(PROGRAMS_THAT_PASS_A_CAMERA_OR_MICROPHONE_ON)
-            .map(|name| normalized(name))
-            .collect();
-        for (place, name) in every.iter().enumerate() {
-            assert!(!every[..place].contains(name), "{name} is listed twice");
-        }
-        assert_eq!(PROGRAMS_MADE_TO_CHANGE_A_FACE_OR_A_VOICE, ["Voicemod"]);
     }
 
     #[test]

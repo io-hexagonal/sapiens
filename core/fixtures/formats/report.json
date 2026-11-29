@@ -34,14 +34,13 @@
   ],
   "cameraAndMicrophone": {
     "cameras": [
-      { "seen": "A camera provided by a program was in use on this computer during the session: OBS (OBS Project). Which app read it is not known.", "measure": "31m 02s", "note": "Phone-as-webcam apps, camera makers' own software, presenter and background tools provide such a camera too; this does not show that the face was changed." },
       { "seen": "The built-in camera was in use on this computer", "measure": "30m 58s", "note": null }
     ],
     "soundInputs": [
       {
         "app": "Meeting",
         "lines": [
-          { "seen": "Had the built-in microphone as a sound input", "measure": "42m 40s", "note": null }
+          { "seen": "Took its sound input from a device provided by a program: a device provided by Existential Audio Inc.", "measure": "42m 40s", "note": "Noise removal, mixers, audio-interface software and recording tools use such a device too; this does not show that the voice was changed." }
         ]
       }
     ]

@@ -172,14 +172,13 @@ A report is what a session produced. The core assembles it and writes it; the ap
   ],
   "cameraAndMicrophone": {
     "cameras": [
-      { "seen": "A camera provided by a program was in use on this computer during the session: OBS (OBS Project). Which app read it is not known.", "measure": "31m 02s", "note": "Phone-as-webcam apps, camera makers' own software, presenter and background tools provide such a camera too; this does not show that the face was changed." },
       { "seen": "The built-in camera was in use on this computer", "measure": "30m 58s", "note": null }
     ],
     "soundInputs": [
       {
         "app": "Meeting",
         "lines": [
-          { "seen": "Had the built-in microphone as a sound input", "measure": "42m 40s", "note": null }
+          { "seen": "Took its sound input from a device provided by a program: a device provided by Existential Audio Inc.", "measure": "42m 40s", "note": "Noise removal, mixers, audio-interface software and recording tools use such a device too; this does not show that the voice was changed." }
         ]
       }
     ]
@@ -243,7 +242,7 @@ These are facts and not findings. A camera or a sound input provided by a progra
 | `measure` | How long it lasted, or `null`. |
 | `note` | What else reads the same, or what the line does not show, in one sentence; `null` when the line needs none. A reader shows it directly under the line. |
 
-A device is named only when its name is on the rules' own list of programs that pass a camera or a microphone on, and then as the list spells it. Any other device a program provides is written as "a device provided by" its maker, because the name of a device can hold a person's name. A device no program provides is written by its kind alone.
+No device is named, because the name of a device can hold a person's name and no host reads it. A device a program provides is written as "a device provided by" the maker of what provides it, or by its identifier when no maker was read. A device no program provides is written by its kind alone.
 
 The report of a rehearsal has both lists empty, whatever was in use: a rehearsal is a file the candidate can read.
 

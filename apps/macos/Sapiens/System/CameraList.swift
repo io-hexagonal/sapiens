@@ -8,7 +8,6 @@ enum CameraList {
 
     private static func camera(_ device: CMIOObjectID) -> CamerasInUse.CameraAsListed {
         CamerasInUse.CameraAsListed(transportType: number(of: device, kCMIODevicePropertyTransportType),
-                                    name: text(of: device, kCMIOObjectPropertyName),
                                     provider: number(of: device, kCMIODevicePropertyPlugIn).flatMap(provider),
                                     isRunningSomewhere: number(of: device, kCMIODevicePropertyDeviceIsRunningSomewhere).map { $0 != 0 })
     }

@@ -16,7 +16,7 @@ mod icon;
 mod invitation;
 pub mod invitation_link;
 mod judge;
-mod listed_ai_tools;
+mod listed;
 mod logo;
 mod observation_level;
 mod origin;

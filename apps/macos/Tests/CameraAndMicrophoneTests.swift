@@ -7,17 +7,15 @@ final class CameraAndMicrophoneTests: XCTestCase {
         snapshot.microphoneApps = ["Meeting"]
         snapshot.soundInputs = [
             SoundInput(app: "Meeting", declaredKind: .software,
-                             provider: DeviceProvider(identifier: "com.example.audio", maker: "Example Audio", isPartOfTheOperatingSystem: false),
-                             name: "Loopback", isPartOfACombinedDevice: true),
+                       provider: DeviceProvider(identifier: "com.example.audio", maker: "Example Audio", isPartOfTheOperatingSystem: false)),
             SoundInput(app: "Meeting", declaredKind: .builtIn,
-                             provider: DeviceProvider(identifier: "com.apple.audio", maker: "Apple Inc.", isPartOfTheOperatingSystem: true),
-                             name: "Robin's Microphone", isPartOfACombinedDevice: true),
+                       provider: DeviceProvider(identifier: "com.apple.audio", maker: "Apple Inc.", isPartOfTheOperatingSystem: true)),
         ]
         snapshot.cameras = [
             Camera(declaredKind: .software,
                    provider: DeviceProvider(identifier: "com.example.camera", maker: nil, isPartOfTheOperatingSystem: false),
-                   name: "Robin's Camera", isInUse: true),
-            Camera(declaredKind: .external, provider: nil, name: nil, isInUse: false),
+                   isInUse: true),
+            Camera(declaredKind: .external, provider: nil, isInUse: false),
         ]
         return snapshot
     }
@@ -36,8 +34,6 @@ final class CameraAndMicrophoneTests: XCTestCase {
     func testEveryFieldOfASoundInputAndACameraIsUnderstoodAndStatedInTheReportAsAFact() throws {
         let concluded = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView()).concluded
         let report = concluded.report
-        XCTAssertFalse(String(decoding: concluded.reportAsTheCoreWroteIt, as: UTF8.self).contains("Robin"),
-                       "the name of a device is written only when the rules list it")
         XCTAssertEqual(report.version, 2)
         let stated = try XCTUnwrap(report.cameraAndMicrophone)
         XCTAssertEqual(stated.cameras.map(\.seen), [
@@ -48,8 +44,8 @@ final class CameraAndMicrophoneTests: XCTestCase {
         XCTAssertEqual(stated.cameras.first?.note?.hasSuffix("this does not show that the face was changed."), true)
         XCTAssertEqual(stated.soundInputs.map(\.app), ["Meeting"])
         XCTAssertEqual(stated.soundInputs.first?.lines.map(\.seen), [
-            "Had a sound input provided by a program, alongside another sound input, through a combined device: Loopback (Example Audio)",
-            "Had the built-in microphone as a sound input, through a combined device",
+            "Had a sound input provided by a program, alongside another sound input: a device provided by Example Audio",
+            "Had the built-in microphone as a sound input",
         ])
         XCTAssertEqual(stated.soundInputs.first?.lines.map(\.note?.isEmpty), [false, nil])
         XCTAssertTrue(report.apps.allSatisfy { $0.finding == nil }, "a device raises no finding")
@@ -61,7 +57,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
         let meeting = try XCTUnwrap(lastSecond.apps.first { $0.name == "Meeting" })
         XCTAssertNil(meeting.finding)
         let shown = ([meeting.reason] + meeting.flags + meeting.surfaces.map(\.detail)).joined(separator: " ")
-        for word in ["camera", "provided by a program", "Loopback", "Example Audio"] {
+        for word in ["camera", "provided by a program", "Example Audio"] {
             XCTAssertFalse(shown.localizedCaseInsensitiveContains(word), "\(word) in: \(shown)")
         }
     }
@@ -71,7 +67,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
                                       isRehearsal: true).concluded
         XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: []))
         let written = String(decoding: rehearsal.reportAsTheCoreWroteIt, as: UTF8.self)
-        XCTAssertFalse(written.contains("provided by a program") || written.contains("Loopback"), written)
+        XCTAssertFalse(written.contains("provided by a program") || written.contains("Example Audio"), written)
     }
 
     func testAHostThatCannotReadTheDevicesHasThemListedAsNotCoveredWhileTheSessionRunsAndInItsReport() throws {
