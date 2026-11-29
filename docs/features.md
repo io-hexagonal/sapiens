@@ -42,7 +42,7 @@ Next to the evidence, the report lists what Sapiens could not see, because "noth
 
 The macOS app is one window whose content follows the session, and a mark in the menu bar. It keeps no record beside the report.
 
-The candidate is never shown what Sapiens finds. Showing someone live which apps look like hidden assistants, and which behaviour counts, would teach them how to avoid it. So during a session, in a rehearsal and on the report screen, the app shows the session's state and what is not covered, and nothing about apps or findings. The interviewer reads the findings, in the report the candidate sends.
+The candidate is never shown what Sapiens finds. Showing someone live which apps look like hidden assistants, and which behaviour counts, would teach them how to avoid it. So during a session, in a rehearsal and on the report screen, the app shows the session's state and what is not covered, and nothing about apps or findings. The report of a session is sealed, so the candidate cannot read the file they send, and the report of a rehearsal, which is a file they can read, carries no finding. The interviewer reads the findings, in the report the candidate sends. [Limitations](limitations.md#what-the-seal-shows-and-what-it-does-not) says where this stops.
 
 | Screen | Shows |
 |---|---|
@@ -52,7 +52,7 @@ The candidate is never shown what Sapiens finds. Showing someone live which apps
 | Link refused | Why a link could not be opened, and what to ask for. |
 | Rehearsal | A check that Sapiens works on this Mac before the interview: that the rehearsal started, that Sapiens observes, and what would be noted as not covered. Nothing is sent. |
 | Session | That the session is running, who it is for, when it ends, and what is not covered right now, so the candidate can fix their setup. Ending it asks first. |
-| Report | When the session ran and how it ended, what was not covered, the file it is saved in, sending it, and that the interviewer reads it. After a rehearsal: that Sapiens works on this Mac, how long it observed and what it did not cover. |
+| Report | When the session ran and how it ended, what was not covered, the file it is saved in, sending it, whether the email draft has opened, how to send the file by hand, and that the interviewer reads it. After a rehearsal: that Sapiens works on this Mac, how long it observed and what it did not cover. |
 | Remove | What removing Sapiens takes away, with a copy of the reports offered first. |
 
 The menu bar panel says the same in a few lines: who the session is for, when it ends, and what is not covered. Its mark turns orange when something stops being covered after the session's first second.

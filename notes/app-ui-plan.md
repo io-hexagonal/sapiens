@@ -2,6 +2,8 @@
 
 The one plan the team follows to replace the old time-tracker dashboard with the screens the candidate needs. It starts from the experience-first plan, takes in what the foundation-first plan and the two critiques got right, and resolves every point they raised (Appendix A). It was checked against the tree at `e1090e7`. That commit includes the other agent's work: `UI/CompanyLogo.swift`, `UI/ServiceMark.swift`, `UI/ServiceMarkRow.swift`, `Core/Invitation+Logo.swift`, `Assets.xcassets/ServiceMarks/` (7 marks), `Invitation.logo` and `EvidenceLine.services`. Paths under `Sapiens/` are relative to `apps/macos/Sapiens/`. **New** marks anything that does not exist yet.
 
+**How the report travels has changed since this plan was written.** The report of a session is now sealed to a key in the invitation, saved as `<title> <date>.sapiens`, and sent as the attached file from a mail draft addressed to the interviewer's email, which the invitation requires; the candidate cannot read it, and a rehearsal's report carries no finding. `docs/formats.md`, `docs/privacy.md` and `docs/limitations.md` are the contract. S7 and decision 2 below are corrected for it; anything else here that speaks of a readable report file or of `ShareLink` is superseded by those pages.
+
 **The candidate is not shown the findings (D10, reversed).** The owner decided that the interviewee must not be shown what Sapiens is capturing or finding: showing a candidate live which apps look like hidden assistants, and which behaviour counts, teaches them how to avoid it. The candidate sees a simplified view, and the interviewer reads the findings on the site. Session (S6), rehearsal (S5), the rehearsal report (S7r), the report (S7) and the menu bar panel (M1) were changed for it, and what only they used was deleted (§8). Where this plan still describes live evidence or the report body on the candidate's screens, the sections below say what replaced it.
 
 ---
@@ -12,7 +14,7 @@ The one plan the team follows to replace the old time-tracker dashboard with the
 
 **Principles**
 1. **Only the candidate uses the app.** The interviewer and the hiring lead decide what the candidate sees (policy, level, logo, minutes) but never see the app themselves.
-2. **The product as built beats the design notes where they disagree.** The report is a file the candidate reads and then sends. Nothing is sent while a session runs. Every designed sentence about "sending", "connected" or "Dana will see" is rewritten.
+2. **The product as built beats the design notes where they disagree.** The report is a sealed file the candidate sends and cannot read. Nothing is sent while a session runs. Every designed sentence about "sending", "connected" or "Dana will see" is rewritten.
 3. **Views show what they are given.** Screens lay out plain values and call engine or readiness actions. They never read the Mac, never write files, and never derive policy.
 4. **Each fact is worded once.** The core words findings and blind spots. Words the site also shows are pinned to it by shared golden fixtures. Words that only one screen says stay in that screen.
 5. **A native Mac app first, with the guideline's look on top.** Use system controls, the system's window chrome and system materials. Do not carry over the web's tricks: no painted sheen, no bevelled gradient buttons, no pulsing dot.
@@ -213,11 +215,11 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
 - Display: "The session has ended". Sub: "From 10:02 to 10:45 (CET). 42m 49s observed. It ended on schedule." (or "You ended it."), from `CoverageWording`.
 - What was not covered: `NotCoveredList` headed "Not covered", in the core's report wording ("Connected for 12m 00s. What it showed is not known."); or "Everything was covered."
 - `StatementPanel`: "Dana Okafor reads the report once you send it."
-- File line: "Saved as Senior engineer interview 2026-12-04.sapiens.json", with a text action "Show in Finder" (`AppActions.showInFinder`).
+- File line: "Saved as Senior engineer interview 2026-12-04.sapiens". Under it, what "Send the report" does, replaced by "An email to … was opened with the report attached. It is sent when you press Send there." once the draft has opened, and a quiet line "Or attach the saved file to an email to that address yourself." with a text action "Show in Finder" (`AppActions.showInFinder`).
 - **Never shown here:** findings, the app list, the focus lanes, the evidence ledger, the interviewer-only note, any within/outside placement.
 - Set-aside link: "Another invitation was opened. It opens when you leave this report."
-- **Debug builds only** (here and on S7r, once the file is saved): a quiet line, a dashed "Development build" label and the text action "Read it as the interviewer", which opens the site's report page with the saved file in the address's fragment. A Release build does not contain it (`#if DEBUG`, held by `scripts/check.sh`); see `docs/building.md`.
-- Actions: text "Remove Sapiens from this Mac…" → S8; quiet "Done" → `engine.leaveReport()`; primary **"Send the report…"** → `ShareLink(item: reportFile)` (Mail, Messages, AirDrop; the invitation holds no address).
+- **Debug builds only** (here and on S7r, once the file is saved): a quiet line, a dashed "Development build" label and the text action "Read it as the interviewer", which opens the site's report page with the report as the core wrote it, not the sealed file, in the address's fragment. A Release build does not contain it (`#if DEBUG`, held by `scripts/check.sh`); see `docs/building.md`.
+- Actions: text "Remove Sapiens from this Mac…" → S8; quiet "Done" → `engine.leaveReport()`; primary **"Send the report…"** → a mail draft addressed to the invitation's `interviewerEmail` with the sealed file attached (`AppActions.openAnEmailDraft`, `System/MailDraft.swift`).
 - **`.reportNotSaved`:** the file line reads "The report could not be saved on this Mac." with Details. Actions:
   - quiet "Try again" → `engine.saveReportAgain()`;
   - primary "Save it elsewhere…" → `AppActions.askWhereToSave(suggestedName:)`, then `engine.saveReport(to:)`.

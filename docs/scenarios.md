@@ -46,7 +46,7 @@ This is `video-call-with-hidden-toolbar`, shortened a little.
 | `steps` | The session, in order. Each step is one `snapshot`, played `repeat` times (default 1), with an optional `environment`. |
 | `loops` | Plays the whole list of steps this many times, for sessions with a rhythm (default 1). |
 | `origins` | Where named apps come from. An app not listed is an ordinary one: signed by a developer, installed normally, started by nothing in particular, and not a part of the operating system. |
-| `session.begin` | How the session begins, exactly as a host says it: `invitation` (an [invitation](formats.md#the-invitation) or `null`), `startedAt` and `isRehearsal`. Left out, the scenario runs as a rehearsal with no invitation. |
+| `session.begin` | How the session begins, exactly as a host says it: `invitation` (an [invitation](formats.md#the-invitation) or `null`), `startedAt` and `isRehearsal`. Left out, the scenario runs as a rehearsal with no invitation, whose report carries no finding: a scenario that expects a finding in the report states a session under an invitation. |
 | `session.conclude` | How the session is concluded: `endedAt` and `endedBy`. Left out, it ends on schedule. |
 | `expect.apps` | What the evidence of the last second must say about each named app. |
 | `expect.notCovered` | What the last second must list as not covered: the `what` of each blind spot, in order. |
@@ -80,11 +80,12 @@ What can be expected of the report, under `expect.sessionReport`:
 | `timeline` | The stretches of focus, exactly: `app`, `fromSecond`, `toSecond` |
 | `partsOfTheOperatingSystemLeftOut` | How many parts of the operating system the report left out |
 | `apps[].isAbsent` | The named app is not in the report's apps |
+| `apps[].hasFinding` | Whether the named app has a finding in the report. In a rehearsal it never has |
 | `apps[].isWithinPolicy` | Whether the named app's finding is within the invitation's policy. Fails when the app has no finding |
 | `apps[].microphoneSeconds` | Seconds the named app used the microphone |
 | `apps[].hasIcon` | Whether the named app carries an icon in the report |
 
-Whatever a scenario expects, every scenario is begun and concluded, and the finding and evidence of each app in the report must be those of the last second.
+Whatever a scenario expects, every scenario is begun and concluded. In a scenario that is a session, the finding and evidence of each app in the report must be those of the last second; in one that is a rehearsal, no app in the report may have a finding or an icon.
 
 A misspelt field anywhere is an error. A typo cannot quietly weaken a scenario.
 
@@ -148,7 +149,7 @@ sh scripts/check.sh                           # all three
 | `policy-ai-allowed-if-disclosed` | The same session is within a policy that allows disclosed AI |
 | `policy-ai-allowed` | The same session is within a policy that allows AI |
 | `policy-ai-allowed-hidden-assistant` | A tool kept out of sight is never within policy |
-| `rehearsal-with-no-invitation` | A rehearsal alone is reported as one, with no invitation and nothing within policy |
+| `rehearsal-with-no-invitation` | A rehearsal alone is reported as one, with no invitation, and its report leaves out the finding the rules made |
 | `session-ended-by-the-candidate` | The report says who ended the session |
 | `timeline-merges-consecutive-seconds` | The timeline has one stretch per run of seconds in the same app |
 | `icons-only-beside-findings` | The report carries an app's icon only beside a finding, and only one the host read |

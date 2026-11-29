@@ -1,6 +1,6 @@
 # Sapiens as a product
 
-Working notes on how Sapiens becomes something a company can use, written before any of it is built. They answer three questions first (what happens when a company gets Sapiens, what happens when it invites a candidate, what happens when the candidate arrives), then cover integrations, the trust problem, what to change in the macOS app, and what is still open.
+Working notes on how Sapiens becomes something a company can use, written before any of it is built. **What was built differs where the report is concerned:** there is no live connection and no signed report. The report of a session is sealed to a key the interviewer's browser makes with the invitation, the candidate cannot read it and sends it as a file from a mail draft, and a rehearsal's report carries no finding. Where these notes say otherwise, including "Nothing is hidden from the candidate", `docs/formats.md`, `docs/privacy.md` and `docs/limitations.md` are right and these notes are history. They answer three questions first (what happens when a company gets Sapiens, what happens when it invites a candidate, what happens when the candidate arrives), then cover integrations, the trust problem, what to change in the macOS app, and what is still open.
 
 The constraints these notes are written under:
 

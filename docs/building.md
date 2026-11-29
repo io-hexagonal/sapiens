@@ -74,14 +74,14 @@ Sapiens cannot tell through a public interface whether another app's content fil
 
 ### The site's address
 
-The app links to the site, for instance "Read how it works" on the invitation. It reads the address from the `SapiensSiteAddress` key of its `Info.plist`, which is set from the `SAPIENS_SITE_ADDRESS` build setting in `apps/macos/project.yml`. It is `http://127.0.0.1:8765` by default, for a site served on your own Mac:
+The app links to the site, for instance "Read how it works" on the invitation. It reads the address from the `SapiensSiteAddress` key of its `Info.plist`, which is set from the `SAPIENS_SITE_ADDRESS` build setting in `apps/macos/project.yml`. In a Debug build it is `http://127.0.0.1:8765`, for a site served on your own Mac:
 
 ```sh
 cd site
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-A release build sets `SAPIENS_SITE_ADDRESS` to the address where the site is published, for example `xcodebuild … SAPIENS_SITE_ADDRESS=https://example.github.io/sapiens`.
+A Release build has no default, because the address goes into the mail that carries a report: the page the interviewer is told to open. It sets `SAPIENS_SITE_ADDRESS` to the address where the site is published, for example `xcodebuild … -configuration Release SAPIENS_SITE_ADDRESS=https://sapiens.example`. `scripts/check-site-address.sh` runs as the first phase of the build and stops a Release build whose address is not set, is not `https`, or is the Mac's own (`localhost`, `127.…`, `[::1]`); `scripts/check.sh` tries it on each of those. The address should be a domain of the site's own and not a GitHub Pages project address, for the reason [The site](site.md#publishing) gives.
 
 ### Reading a report as the interviewer
 
@@ -89,13 +89,16 @@ A Debug build, which is what Xcode and the commands above build, adds one quiet 
 
 The saved file of a session is sealed, and the browser that opens the page need not hold its reading key, so the action does not pass the saved file. It passes the report as the core wrote it, which the app still holds while the report screen is shown; nothing unsealed is written to disk for it. The page reads a plain report as [not sealed](formats.md#opening) and says so above it. To read the sealed file as an interviewer does, make the invitation on the site in the same browser and drop the `.sapiens` file onto the report page.
 
-The report travels in the address after the `#`, as base64url (the URL alphabet, no padding) of the exact bytes the core wrote, the same way an invitation travels to the join page. A browser never sends that part of an address to a server, and the page takes it out of the address once it has read it. The report is not compressed: base64url makes it a third longer, so the report in [Formats](formats.md#the-report) (1,473 bytes) makes a link of 1,994 characters on `http://127.0.0.1:8765`, and a report of tens of kilobytes a link of tens of thousands, which browsers open without trouble.
+The report travels in the address after the `#`, as base64url (the URL alphabet, no padding) of the exact bytes the core wrote, the same way an invitation travels to the join page. A browser never sends that part of an address to a server, and the page takes it out of the address bar once it has read it; the browser's history keeps the address it was opened with, so the report of a development build stays readable there until that history is cleared. The report is not compressed: base64url makes it a third longer, so the report in [Formats](formats.md#the-report), which is 1,533 bytes written without spaces, makes a link of 2,074 characters on `http://127.0.0.1:8765`, and a report of tens of kilobytes a link of tens of thousands, which browsers open without trouble.
 
 **A Release build does not contain this action.** Its code and its words are inside `#if DEBUG`, which only the Debug configuration sets, and `scripts/check.sh` fails when any of them appears outside it. Build what candidates get with the Release configuration:
 
 ```sh
-xcodebuild -project Sapiens.xcodeproj -scheme Sapiens -configuration Release -derivedDataPath build build
+xcodebuild -project Sapiens.xcodeproj -scheme Sapiens -configuration Release -derivedDataPath build \
+    SAPIENS_SITE_ADDRESS=https://sapiens.example build
 ```
+
+Without `SAPIENS_SITE_ADDRESS` that build stops at its first phase and says why ([The site's address](#the-sites-address)).
 
 ### Looking at every screen
 
@@ -134,7 +137,7 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 sh scripts/check.sh
 ```
 
-The core checks, then the macOS app's build and tests, which play every [recorded scenario](scenarios.md) through the real library.
+The core checks, the site's tests, the rules the app's source is held to, then the macOS app's build and tests, which play every [recorded scenario](scenarios.md) through the real library. It ends with the number of tests each of the app's two test bundles ran; the screen bundle skips its tests unless it is asked to draw the screens.
 
 ## The Windows host
 
@@ -152,5 +155,5 @@ It builds and runs on any system today, because its adapters do not read Windows
 | `target/apple/libsapiens_core.a` | The core, as the macOS app links it |
 | `apps/macos/build/` | Xcode build output |
 | `~/Library/Application Support/Sapiens/Reports/` | The report of each session run under an invitation, sealed, one `.sapiens` file each |
-| `~/Library/Application Support/Sapiens/Rehearsals/` | The report of each rehearsal, one `.sapiens.json` file each, not sealed |
+| `~/Library/Application Support/Sapiens/Rehearsals/` | The report of each rehearsal, one `.sapiens.json` file each, not sealed and with no finding in it |
 | `~/Library/Application Support/Sapiens/Held invitation.json` | The invitation the candidate agreed to, until its session ends or it is declined |
