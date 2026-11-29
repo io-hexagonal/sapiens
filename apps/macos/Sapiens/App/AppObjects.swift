@@ -9,6 +9,9 @@ final class AppObjects {
     let windowRequests = WindowRequests()
     let actions: AppActions
     let removal: Removal
+    let move: MoveToApplications
+
+    private static let nameOfTheApp = "Sapiens"
 
     init() {
         RecordFromEarlierVersions(folder: ApplicationFolder.url).delete()
@@ -21,6 +24,9 @@ final class AppObjects {
         sessionEndQuestion = SessionEndQuestion(engine: engine)
         removal = Removal(reports: reports, applicationFolder: reports.directory,
                           networkObserver: { [readiness] in readiness.facts.networkObserver }, mac: RemovalFromThisMac())
+        move = MoveToApplications(copy: ApplicationsFolderCopy(applicationsFolder: ApplicationsFolderCopy.applicationsFolderOfThisMac),
+                                  app: Bundle.main.bundleURL, name: Self.nameOfTheApp, reopen: AppReopening.openOnceThisCopyHasQuit,
+                                  quit: actions.quit)
         engine.whenASessionEndsOnSchedule = windowRequests.bringForwardWithoutTakingFocus
     }
 }

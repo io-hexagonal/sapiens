@@ -82,6 +82,7 @@ targets:
       - Sapiens/System/ProgramName.swift
       - Sapiens/System/OperatingSystemPart.swift
       - Sapiens/System/NetworkExtensionFacts.swift
+      - Sapiens/System/ApplicationsFolderCopy.swift
       - Sapiens/App/SessionEngine.swift
       - Sapiens/App/SessionState.swift
       - Sapiens/App/Screen.swift
@@ -89,6 +90,7 @@ targets:
       - Sapiens/App/ReportPageLink.swift
       - Sapiens/App/Removal.swift
       - Sapiens/App/RemovingFromTheMac.swift
+      - Sapiens/App/MoveToApplications.swift
       - Sapiens/Observing/SessionObservation.swift
       - Sapiens/Observing/LiveCoverage.swift
       - Sapiens/Observing/ReadinessFacts.swift

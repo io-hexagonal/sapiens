@@ -7,13 +7,22 @@ struct SessionWindow: View {
     let screen: Screen
     let readiness: ReadinessFacts
     let coverage: LiveCoverage
+    var moving = MoveToApplications.Progress.notStarted
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(Removal.self) private var removal
+    @Environment(MoveToApplications.self) private var move
 
     var body: some View {
         @Bindable var removal = removal
+        @Bindable var move = move
         content
+            .sheet(isPresented: $move.isConfirmingReplacement) {
+                if case .confirmingReplacement(let plan) = move.progress {
+                    ReplaceInApplicationsConfirmation(whatIsReplaced: MoveToApplicationsWording.whatIsReplaced(by: plan),
+                                                      replace: move.replaceTheOtherCopy, keep: move.keepTheOtherCopy)
+                }
+            }
             .preferredColorScheme(.dark)
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .animation(reducesMotion ? nil : .easeInOut(duration: Self.secondsOfTheCrossFade), value: screen)
@@ -25,7 +34,7 @@ struct SessionWindow: View {
     @ViewBuilder private var content: some View {
         switch screen {
         case .noInvitation(let failure):
-            NoInvitationScreen(failure: failure, isInTheApplicationsFolder: readiness.isWhereMacOSRunsItsExtensions)
+            NoInvitationScreen(failure: failure, readiness: readiness, moving: moving)
         case .invited(let invitation):
             InvitedScreen(invitation: invitation)
         case .gettingReady(let invitation, let failure):

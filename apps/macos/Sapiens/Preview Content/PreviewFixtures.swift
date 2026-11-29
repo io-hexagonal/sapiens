@@ -70,6 +70,10 @@ enum PreviewFixtures {
                                  networkObserver: { .on },
                                  mac: RemovalThatRemovesNothing())
 
+    static let move = MoveToApplications(copy: ApplicationsFolderCopy(applicationsFolder: FileManager.default.temporaryDirectory),
+                                         app: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens moved in a preview.app"),
+                                         name: "Sapiens moved in a preview", reopen: { _ in false }, quit: {})
+
     static let engine = SessionEngine(session: CoreSession(), observation: ObservationThatObservesNothing(),
                                       networkCollection: CollectorThatCollectsNothing(), reports: reports,
                                       heldInvitation: HeldInvitation(folder: reports.directory))
@@ -91,6 +95,7 @@ extension View {
             .environment(Readiness())
             .environment(AppActions(reports: PreviewFixtures.reports))
             .environment(PreviewFixtures.removal)
+            .environment(PreviewFixtures.move)
             .preferredColorScheme(.dark)
     }
 }

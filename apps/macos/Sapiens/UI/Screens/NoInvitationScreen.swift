@@ -3,15 +3,29 @@ import SwiftUI
 
 struct NoInvitationScreen: View {
     let failure: SessionEngine.Failure?
-    let isInTheApplicationsFolder: Bool
+    let readiness: ReadinessFacts
+    let moving: MoveToApplications.Progress
 
     @Environment(SessionEngine.self) private var engine
     @Environment(AppActions.self) private var actions
+    @Environment(MoveToApplications.self) private var move
+
+    private var moveWording: MoveToApplicationsWording? {
+        readiness.isWhereMacOSRunsItsExtensions ? nil
+            : MoveToApplicationsWording(progress: moving, isInAReadOnlyPlace: readiness.isInAReadOnlyPlace)
+    }
+
+    private var actionBar: ActionBar {
+        let quit = ScreenAction("Quit Sapiens", perform: actions.quit)
+        let rehearse = ScreenAction("Rehearse alone", perform: engine.beginRehearsal)
+        if moveWording?.state == .offer(MoveToApplicationsWording.move, .move) || moving == .moving {
+            return ActionBar(text: quit, quiet: rehearse, primary: ScreenAction(MoveToApplicationsWording.move, perform: move.start))
+        }
+        return ActionBar(text: quit, primary: rehearse)
+    }
 
     var body: some View {
-        ScreenFrame(width: Width.standingAlone, depth: .glass,
-                    actions: ActionBar(text: ScreenAction("Quit Sapiens", perform: actions.quit),
-                                       primary: ScreenAction("Rehearse alone", perform: engine.beginRehearsal))) {
+        ScreenFrame(width: Width.standingAlone, depth: .glass, actions: actionBar) {
             AssetCatalog.image("Mark")
                 .renderingMode(.template)
                 .resizable()
@@ -21,15 +35,15 @@ struct NoInvitationScreen: View {
                 .padding(.bottom, Spacing.underTheSub)
                 .accessibilityLabel("Sapiens")
             ScreenHeading(display: "Open your invitation link to begin")
-            if !isInTheApplicationsFolder {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.betweenActions) {
-                    Text("Sapiens is not in your Applications folder. Move it there, then open it again.")
-                        .textStyle(.reason)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button("Show in Finder", action: actions.showAppInFinder)
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Palette.onGlass)
-                        .textStyle(.reason)
+            if let moveWording {
+                VStack(alignment: .leading, spacing: Spacing.unit * 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.betweenActions) {
+                        Text(verbatim: moveWording.sentence)
+                            .textStyle(.reason)
+                            .fixedSize(horizontal: false, vertical: true)
+                        stateOfTheMove(moveWording.state)
+                    }
+                    if !moveWording.details.isEmpty { DetailsDisclosure(details: moveWording.details) }
                 }
                 .padding(.bottom, Spacing.underTheSub)
             }
@@ -38,11 +52,34 @@ struct NoInvitationScreen: View {
             }
         }
     }
+
+    @ViewBuilder private func stateOfTheMove(_ state: MoveToApplicationsWording.State) -> some View {
+        switch state {
+        case .said(let words):
+            Text(verbatim: words).textStyle(.small)
+        case .offer(_, .move):
+            EmptyView()
+        case .offer(let title, let offer):
+            Button(title, action: perform(offer))
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.ember)
+                .textStyle(.reason)
+        }
+    }
+
+    private func perform(_ offer: MoveToApplicationsWording.Offer) -> () -> Void {
+        switch offer {
+        case .move: move.start
+        case .showInFinder: actions.showAppInFinder
+        case .quit: actions.quit
+        }
+    }
 }
 
 #if DEBUG
 #Preview {
-    NoInvitationScreen(failure: PreviewFixtures.rehearsalEndedWithoutReport, isInTheApplicationsFolder: false)
+    NoInvitationScreen(failure: PreviewFixtures.rehearsalEndedWithoutReport, readiness: ReadinessFacts(isInTheApplicationsFolder: false),
+                       moving: .notStarted)
         .withThePreviewsObjects()
 }
 #endif

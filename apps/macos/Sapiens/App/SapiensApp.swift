@@ -18,12 +18,14 @@ struct SapiensApp: App {
 
     var body: some Scene {
         Window("Sapiens", id: WindowRequests.idOfTheSessionWindow) {
-            SessionWindow(screen: screen, readiness: objects.readiness.facts, coverage: objects.observation.evidence.coverage)
+            SessionWindow(screen: screen, readiness: objects.readiness.facts, coverage: objects.observation.evidence.coverage,
+                          moving: objects.move.progress)
                 .environment(objects.engine)
                 .environment(objects.sessionEndQuestion)
                 .environment(objects.readiness)
                 .environment(objects.actions)
                 .environment(objects.removal)
+                .environment(objects.move)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
