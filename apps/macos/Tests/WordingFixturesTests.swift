@@ -15,6 +15,34 @@ final class WordingFixturesTests: XCTestCase {
         let linkRefusals: [String: RefusalInWords]
     }
 
+    private struct ReportSendingWords: Decodable {
+        struct Mail: Decodable {
+            let subject: String
+            let body: String
+        }
+
+        struct TitleOnOneLine: Decodable {
+            let title: String
+            let subject: String
+        }
+
+        let forTheInvitationIn: String
+        let startedAt: String
+        let savedAs: String
+        let reportPage: String
+        let howItEnded: [String: String]
+        let whoCanOpenIt: String
+        let howToSendItByHand: String
+        let mail: Mail
+        let aTitleIsPutOnOneLine: TitleOnOneLine
+    }
+
+    private static let charactersOfADate = 10
+
+    private func wordsOfSendingTheReport() throws -> ReportSendingWords {
+        try JSONDecoder().decode(ReportSendingWords.self, from: SharedFixtures.wording("report-sending.json"))
+    }
+
     private func words() throws -> InvitationWords {
         try JSONDecoder().decode(InvitationWords.self, from: SharedFixtures.wording("invitation.json"))
     }
@@ -45,5 +73,26 @@ final class WordingFixturesTests: XCTestCase {
             XCTAssertEqual(app.whatToDo, site.whatToDo, reason.rawValue)
             if reason != .missing { XCTAssertEqual(app.whatIsWrong, site.whatIsWrong, reason.rawValue) }
         }
+    }
+
+    func testWhatTheCandidateIsToldAboutTheEndedSessionAndItsReportIsWhatTheWindowsHostSays() throws {
+        let words = try wordsOfSendingTheReport()
+        let wording = SealedReportWording(invitation: try invitation())
+        XCTAssertEqual(words.forTheInvitationIn, "core/fixtures/formats/invitation.json")
+        XCTAssertEqual(words.howItEnded, [EndedBy.schedule.rawValue: CoverageWording.howItEnded(.schedule),
+                                          EndedBy.candidate.rawValue: CoverageWording.howItEnded(.candidate)])
+        XCTAssertEqual(wording.whoCanOpenIt, words.whoCanOpenIt)
+        XCTAssertEqual(wording.howToSendItByHand(.noDraftOnThisMac), words.howToSendItByHand)
+        XCTAssertEqual(ReportFiles.fileName(title: try invitation().title, date: String(words.startedAt.prefix(Self.charactersOfADate)),
+                                            isRehearsal: false), words.savedAs)
+    }
+
+    func testTheMailThatCarriesTheReportIsWordedAsTheWindowsHostWordsIt() throws {
+        let words = try wordsOfSendingTheReport()
+        let mail = ReportMailWording(invitation: try invitation())
+        XCTAssertEqual(mail.subject, words.mail.subject)
+        XCTAssertEqual(mail.body(attaching: words.savedAs, openedOn: try XCTUnwrap(URL(string: words.reportPage))), words.mail.body)
+        XCTAssertEqual(ReportMailWording(invitation: .example(title: words.aTitleIsPutOnOneLine.title)).subject,
+                       words.aTitleIsPutOnOneLine.subject)
     }
 }

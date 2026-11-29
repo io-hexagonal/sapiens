@@ -11,6 +11,7 @@ pub mod consent;
 pub mod open_on_this_computer;
 pub mod report_file;
 pub mod report_mail;
+pub mod report_wording;
 pub mod sealed_report;
 pub mod session;
 pub mod utc;

@@ -5,7 +5,7 @@ struct CoverageWording {
     let report: SessionReport
 
     func inWords(locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        let observed = "\(DurationInWords.of(seconds: report.session.secondsCovered)) observed. \(howItEnded)"
+        let observed = "\(DurationInWords.of(seconds: report.session.secondsCovered)) observed. \(Self.howItEnded(report.session.endedBy))"
         guard let start = report.session.startedAtDate, let end = report.session.endedAtDate else { return observed }
         let timeOfDay = formatter(locale, timeZone)
         timeOfDay.timeStyle = .short
@@ -14,8 +14,8 @@ struct CoverageWording {
         return "From \(timeOfDay.string(from: start)) to \(timeOfDay.string(from: end)) (\(zone.string(from: start))). \(observed)"
     }
 
-    private var howItEnded: String {
-        switch report.session.endedBy {
+    static func howItEnded(_ endedBy: EndedBy) -> String {
+        switch endedBy {
         case .schedule: "It ended on schedule."
         case .candidate: "You ended it."
         }

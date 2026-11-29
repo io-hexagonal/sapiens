@@ -8,10 +8,10 @@ use std::sync::Arc;
 use std::thread::sleep;
 use std::time::Duration;
 
-use sapiens_domain::{BlindSpot, EndedBy, Invitation};
+use sapiens_domain::{BlindSpot, Invitation};
 use sapiens_ffi::invitation_from_link;
 use sapiens_windows::session::{ends_at, run, Clock};
-use sapiens_windows::{consent, open_on_this_computer, report_file, report_mail, sealed_report, utc};
+use sapiens_windows::{consent, open_on_this_computer, report_file, report_mail, report_wording, sealed_report, utc};
 
 const WORD_THAT_AGREES: &str = "yes";
 const WORD_THAT_ENDS_THE_SESSION: &str = "end";
@@ -79,21 +79,12 @@ fn run_and_save(invitation: &Invitation) -> Result<(), Box<dyn std::error::Error
         &|| was_ended_by_the_candidate.load(Ordering::Relaxed),
         &mut say_what_is_not_covered,
     )?;
-    println!(
-        "The session has ended. {}",
-        match concluded.ended_by {
-            EndedBy::Schedule => "It ended on schedule.",
-            EndedBy::Candidate => "You ended it.",
-        }
-    );
+    println!("The session has ended. {}", report_wording::how_it_ended(concluded.ended_by));
 
     let sealed = sealed_report::seal(&concluded.report_as_the_core_wrote_it, invitation)?;
     let name = report_file::name(invitation.title(), &concluded.started_at);
     let file = report_file::save(&sealed, &report_file::folder(), &name)?;
-    println!(
-        "The report is sealed so that only {} can open it. You cannot read it, and a changed file does not open.",
-        invitation.interviewer()
-    );
+    println!("{}", report_wording::who_can_open_it(invitation));
     println!("Saved as {}", file.display());
 
     let email = invitation.interviewer_email().as_str();
@@ -103,7 +94,7 @@ fn run_and_save(invitation: &Invitation) -> Result<(), Box<dyn std::error::Error
     if has_opened_a_draft {
         println!("An email to {email} was opened. Attach the saved file to it, then press Send there.");
     } else {
-        println!("Attach the saved file to an email to {email} yourself.");
+        println!("{}", report_wording::how_to_send_it_by_hand(invitation));
     }
     Ok(())
 }
