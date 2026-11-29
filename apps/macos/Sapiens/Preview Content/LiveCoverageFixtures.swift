@@ -51,8 +51,7 @@ extension PreviewFixtures {
                 let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: environment)) { _ in
                     Origin(signature: .developer)
                 }
-                coverage.notCovered = evidence.notCovered
-                if coverage.notCoveredInTheFirstSecond == nil { coverage.notCoveredInTheFirstSecond = evidence.notCovered }
+                coverage.record(notCoveredThisSecond: evidence.notCovered)
             }
         } catch {
             fatalError("The coverage could not be played through the core: \(error)")

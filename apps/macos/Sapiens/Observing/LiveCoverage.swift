@@ -2,8 +2,21 @@
 import Foundation
 
 struct LiveCoverage: Equatable {
-    var notCovered: [BlindSpot] = []
-    var notCoveredInTheFirstSecond: [BlindSpot]?
+    private(set) var notCovered: [BlindSpot] = []
+    private(set) var notCoveredInTheFirstSecond: [BlindSpot]?
+
+    mutating func forgetTheFirstSecond() {
+        notCoveredInTheFirstSecond = nil
+    }
+
+    mutating func record(notCoveredThisSecond: [BlindSpot]) {
+        notCovered = notCoveredThisSecond
+        if notCoveredInTheFirstSecond == nil { notCoveredInTheFirstSecond = notCoveredThisSecond }
+    }
+
+    mutating func forgetWhatIsNotCoveredNow() {
+        notCovered = []
+    }
 
     var hasObservedItsFirstSecond: Bool {
         notCoveredInTheFirstSecond != nil

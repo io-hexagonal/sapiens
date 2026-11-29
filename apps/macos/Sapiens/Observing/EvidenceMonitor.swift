@@ -4,12 +4,7 @@ import Observation
 
 @Observable
 final class EvidenceMonitor: Collector {
-    private(set) var notCovered: [BlindSpot] = []
-    private(set) var notCoveredInTheFirstSecond: [BlindSpot]?
-
-    var coverage: LiveCoverage {
-        LiveCoverage(notCovered: notCovered, notCoveredInTheFirstSecond: notCoveredInTheFirstSecond)
-    }
+    private(set) var coverage = LiveCoverage()
 
     @ObservationIgnored private let focus: FocusCollector
     @ObservationIgnored private let network: NetworkCollector
@@ -25,7 +20,7 @@ final class EvidenceMonitor: Collector {
     }
 
     func start() {
-        notCoveredInTheFirstSecond = nil
+        coverage.forgetTheFirstSecond()
         processes.reset()
         lastCounters = InputCounters.read()
         timer = Timer.repeating(every: 1) { [weak self] in self?.observeOneSecond() }
@@ -34,7 +29,7 @@ final class EvidenceMonitor: Collector {
     func stop() {
         timer?.invalidate()
         timer = nil
-        notCovered = []
+        coverage.forgetWhatIsNotCoveredNow()
     }
 
     private func observeOneSecond() {
@@ -42,8 +37,7 @@ final class EvidenceMonitor: Collector {
         do {
             let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read()),
                                                     from: processes.origin(of:))
-            notCovered = evidence.notCovered
-            if notCoveredInTheFirstSecond == nil { notCoveredInTheFirstSecond = evidence.notCovered }
+            coverage.record(notCoveredThisSecond: evidence.notCovered)
         } catch {
             NSLog("Sapiens: the evidence rules failed and were restarted: \(error)")
             session.restartRules()
