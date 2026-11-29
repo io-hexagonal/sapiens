@@ -16,6 +16,7 @@ Sapiens says so in the report whenever it knows its view was limited. These are 
 - **Another display.** Sapiens reports how many displays are connected; it cannot know what a display that is not being shared was showing to the person.
 - **The host of a virtual machine.** Inside a virtual machine, Sapiens sees only the guest, and says that it is in one.
 - **Connections it was not allowed to observe.** Without the network observer, AI services cannot be seen at all, and the report says so.
+- **Windows hidden from screen sharing, when it may not ask.** Whether a window excludes itself from screen sharing can only be read with the system's permission (on macOS, Screen Recording). Without it, no window is taken to be hidden, so an app that hides one is not seen hiding it, and the report says so, with how long.
 - **Services not on the list, and models that run on the computer itself.** The list is finite. The behaviour rules exist for this reason, and they report less confidently than a named service would.
 - **Processes it cannot read.** The macOS app reads the current user's processes.
 

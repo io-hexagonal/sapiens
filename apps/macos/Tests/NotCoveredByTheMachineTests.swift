@@ -2,8 +2,8 @@
 import XCTest
 
 final class NotCoveredByTheMachineTests: XCTestCase {
-    private let everythingInView = MachineEnvironment(canReadKeyboardFocus: true, displayCount: 1, isMirrored: false,
-                                                      isVirtualMachine: false)
+    private let everythingInView = MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true,
+                                                      displayCount: 1, isMirrored: false, isVirtualMachine: false)
 
     func testAMachineWithEverythingInViewLeavesNothingUncovered() throws {
         XCTAssertEqual(try everythingInView.notCoveredByTheMachine(), [])
@@ -22,6 +22,12 @@ final class NotCoveredByTheMachineTests: XCTestCase {
     func testKeyboardFocusIsLeftToItsOwnRow() throws {
         var machine = everythingInView
         machine.canReadKeyboardFocus = false
+        XCTAssertEqual(try machine.notCoveredByTheMachine(), [])
+    }
+
+    func testWhetherWindowsHideFromCaptureIsLeftToItsOwnRow() throws {
+        var machine = everythingInView
+        machine.canReadWhetherWindowsHideFromCapture = false
         XCTAssertEqual(try machine.notCoveredByTheMachine(), [])
     }
 }

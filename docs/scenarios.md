@@ -56,7 +56,7 @@ A `snapshot` is one second: the fields of [`SecondSnapshot`](../core/crates/sapi
 
 An `environment` is the reading of the machine that goes with the snapshot: the fields of `Environment`, in the same file.
 
-The coverage facts are the one place where a scenario is shorter than what a host sends. A host must state `isNetworkVisible` and all four fields of the environment with every second, and the core refuses a request without them. A scenario states only the ones that differ from a machine with everything in view: connections observable, keyboard focus readable, one display, no mirroring, no virtual machine. The players fill in the rest before the core sees the step: `adapter-replay` for the two Rust ways, and the Swift scenario test for the third.
+The coverage facts are the one place where a scenario is shorter than what a host sends. A host must state `isNetworkVisible` and all five fields of the environment with every second, and the core refuses a request without them. A scenario states only the ones that differ from a machine with everything in view: connections observable, keyboard focus readable, which windows hide from capture readable, one display, no mirroring, no virtual machine. The players fill in the rest before the core sees the step: `adapter-replay` for the two Rust ways, and the Swift scenario test for the third.
 
 An expectation checks only what it names:
 
@@ -113,6 +113,7 @@ sh scripts/check.sh                           # all three
 | `ai-vendor-documentation` | Counting a vendor's website as use of its service |
 | `one-second-hidden-window` | Letting one odd second decide a verdict |
 | `unknown-keyboard-focus` | Calling an app "reactive" when nobody knows where the input went |
+| `capture-exclusion-unreadable` | Taking windows that macOS says hide from capture as evidence when whether they hide could not be read |
 
 **AI in plain view**
 

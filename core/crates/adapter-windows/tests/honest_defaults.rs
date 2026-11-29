@@ -17,9 +17,10 @@ fn until_its_reading_is_written_the_network_feed_says_it_is_not_receiving() {
 }
 
 #[test]
-fn until_its_reading_is_written_the_environment_says_keyboard_focus_cannot_be_read() {
+fn until_its_reading_is_written_the_environment_says_keyboard_focus_and_capture_exclusion_cannot_be_read() {
     let facts = WindowsEnvironmentSource::new().facts();
     assert!(!facts.can_read_keyboard_focus);
+    assert!(!facts.can_read_whether_windows_hide_from_capture);
     assert_eq!(facts.display_count, 1);
     assert!(!facts.is_mirrored && !facts.is_virtual_machine);
 }

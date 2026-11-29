@@ -13,6 +13,7 @@ const THE_RULES: &str = "The evidence rules";
 enum Kind {
     Network,
     KeyboardFocus,
+    WindowsHiddenFromCapture,
     MoreDisplays,
     Mirroring,
     VirtualMachine,
@@ -40,6 +41,7 @@ impl BlindSpots {
         let applies = [
             (Kind::Network, !is_network_visible),
             (Kind::KeyboardFocus, !environment.can_read_keyboard_focus),
+            (Kind::WindowsHiddenFromCapture, !environment.can_read_whether_windows_hide_from_capture),
             (Kind::MoreDisplays, environment.display_count > 1),
             (Kind::Mirroring, environment.is_mirrored),
             (Kind::VirtualMachine, environment.is_virtual_machine),
@@ -82,6 +84,9 @@ impl BlindSpots {
                 "Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."
                     .to_string()
             }
+            Kind::WindowsHiddenFromCapture => {
+                "Permission was not given, so whether a window hides from screen sharing cannot be read.".to_string()
+            }
             Kind::MoreDisplays if is_one_more(displays) => "Connected. What it shows cannot be known.".to_string(),
             Kind::MoreDisplays => "Connected. What they show cannot be known.".to_string(),
             Kind::Mirroring => "The main display is being mirrored to another screen or device.".to_string(),
@@ -103,6 +108,9 @@ impl BlindSpots {
                 "Keyboard focus could not be read {how_long}, so focus moving to a panel or overlay in that time \
                  went unseen."
             ),
+            Kind::WindowsHiddenFromCapture => format!(
+                "Permission was not given, so whether a window hid from screen sharing could not be read {how_long}."
+            ),
             Kind::MoreDisplays if is_one_more(displays) => {
                 format!("Connected {how_long}. What it showed is not known.")
             }
@@ -117,10 +125,14 @@ impl BlindSpots {
 }
 
 pub fn not_covered_by_the_machine(environment: &Environment) -> Vec<BlindSpot> {
-    let with_keyboard_focus_readable = Environment { can_read_keyboard_focus: true, ..environment.clone() };
+    let with_permissions_given = Environment {
+        can_read_keyboard_focus: true,
+        can_read_whether_windows_hide_from_capture: true,
+        ..environment.clone()
+    };
     let is_network_visible = true;
     let mut blind_spots = BlindSpots::default();
-    blind_spots.record(&with_keyboard_focus_readable, is_network_visible);
+    blind_spots.record(&with_permissions_given, is_network_visible);
     blind_spots.right_now()
 }
 
@@ -159,6 +171,7 @@ fn name_of(kind: Kind, display_count: u32) -> String {
     match kind {
         Kind::Network => "Network connections".to_string(),
         Kind::KeyboardFocus => "Keyboard focus".to_string(),
+        Kind::WindowsHiddenFromCapture => "Windows hidden from screen sharing".to_string(),
         Kind::MoreDisplays if is_one_more(display_count) => "A second display".to_string(),
         Kind::MoreDisplays => format!("{} more displays", display_count.saturating_sub(1)),
         Kind::Mirroring => "Display mirroring".to_string(),
@@ -214,6 +227,13 @@ mod tests {
                 "Keyboard focus".into(),
                 "Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."
                     .into()
+            )
+        );
+        assert_eq!(
+            now(Environment { can_read_whether_windows_hide_from_capture: false, ..base() }, true),
+            (
+                "Windows hidden from screen sharing".into(),
+                "Permission was not given, so whether a window hides from screen sharing cannot be read.".into()
             )
         );
         assert_eq!(
@@ -286,6 +306,7 @@ mod tests {
     fn over_the_session_each_blind_spot_is_told_in_the_past() {
         let everything_out_of_view = Environment {
             can_read_keyboard_focus: false,
+            can_read_whether_windows_hide_from_capture: false,
             display_count: 2,
             is_mirrored: true,
             is_virtual_machine: true,
@@ -302,6 +323,8 @@ mod tests {
                  that time was not seen.",
                 "Keyboard focus: Keyboard focus could not be read throughout, so focus moving to a panel or overlay \
                  in that time went unseen.",
+                "Windows hidden from screen sharing: Permission was not given, so whether a window hid from screen \
+                 sharing could not be read throughout.",
                 "A second display: Connected throughout. What it showed is not known.",
                 "Display mirroring: The main display was mirrored to another screen or device throughout.",
                 "A virtual machine: Sapiens ran inside one throughout, so programs on the host computer were out of \
@@ -314,6 +337,7 @@ mod tests {
     fn the_machine_leaves_uncovered_its_displays_mirroring_and_a_virtual_machine_in_their_live_words() {
         let everything_out_of_view = Environment {
             can_read_keyboard_focus: false,
+            can_read_whether_windows_hide_from_capture: false,
             display_count: 3,
             is_mirrored: true,
             is_virtual_machine: true,
@@ -386,10 +410,29 @@ mod tests {
     }
 
     #[test]
-    fn the_machine_leaves_nothing_uncovered_when_keyboard_focus_alone_cannot_be_read() {
+    fn the_machine_leaves_nothing_uncovered_when_only_permissions_are_missing() {
         let without_focus = Environment { can_read_keyboard_focus: false, ..everything_in_view() };
+        let without_capture_exclusion =
+            Environment { can_read_whether_windows_hide_from_capture: false, ..everything_in_view() };
         assert_eq!(not_covered_by_the_machine(&without_focus), []);
+        assert_eq!(not_covered_by_the_machine(&without_capture_exclusion), []);
         assert_eq!(not_covered_by_the_machine(&everything_in_view()), []);
+    }
+
+    #[test]
+    fn capture_exclusion_that_could_not_be_read_for_part_of_the_session_says_for_how_long() {
+        let unreadable = Environment { can_read_whether_windows_hide_from_capture: false, ..everything_in_view() };
+        let mut blind_spots = after(75, &unreadable, true);
+        for _ in 0..45 {
+            blind_spots.record(&everything_in_view(), true);
+        }
+        assert_eq!(blind_spots.right_now(), []);
+        let spot = the_only(blind_spots.over_the_session(120));
+        assert_eq!(spot.what, "Windows hidden from screen sharing");
+        assert_eq!(
+            spot.detail,
+            "Permission was not given, so whether a window hid from screen sharing could not be read for 1m 15s."
+        );
     }
 
     #[test]

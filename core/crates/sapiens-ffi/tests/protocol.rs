@@ -72,7 +72,8 @@ const REPORT_OF_AN_EMPTY_REHEARSAL: &str = r#"{"version": 1, "invitation": null,
     "notCovered": [], "apps": [], "timeline": []}"#;
 
 const A_QUIET_SECOND: &str = r#"{"snapshot": {"isNetworkVisible": true},
-    "environment": {"canReadKeyboardFocus": true, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false}}"#;
+    "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "displayCount": 1,
+                    "isMirrored": false, "isVirtualMachine": false}}"#;
 
 const CONCLUDE: &str = r#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "schedule"}"#;
 
@@ -86,14 +87,15 @@ fn observe_decodes_the_snapshot_and_wraps_the_evidence_of_this_second() {
     let reply = observe_json(
         &mut session,
         r#"{"snapshot": {"focusedApp": "Editor", "input": {"keys": 4}, "isNetworkVisible": false},
-            "environment": {"canReadKeyboardFocus": true, "displayCount": 2, "isMirrored": false,
-                            "isVirtualMachine": false}}"#,
+            "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false,
+                            "displayCount": 2, "isMirrored": false, "isVirtualMachine": false}}"#,
     );
     assert_eq!(value(&reply)["evidenceThisSecond"]["notCovered"][0]["what"], "seen 1");
     assert!(!session.observed[0].0.is_network_visible);
     assert_eq!(session.observed[0].0.focused_app.as_deref(), Some("Editor"));
     assert_eq!(session.observed[0].0.input.keys, 4);
     assert_eq!(session.observed[0].1.display_count, 2);
+    assert!(!session.observed[0].1.can_read_whether_windows_hide_from_capture);
 }
 
 #[test]
@@ -104,6 +106,7 @@ fn observe_refuses_a_request_that_leaves_out_a_coverage_fact_and_observes_nothin
         "/snapshot/isNetworkVisible",
         "/environment",
         "/environment/canReadKeyboardFocus",
+        "/environment/canReadWhetherWindowsHideFromCapture",
         "/environment/displayCount",
         "/environment/isMirrored",
         "/environment/isVirtualMachine",

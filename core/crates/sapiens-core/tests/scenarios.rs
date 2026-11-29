@@ -356,7 +356,8 @@ fn an_invitation_is_read_from_its_link_through_the_c_interface() {
 #[test]
 fn what_the_machine_leaves_uncovered_is_read_through_the_c_interface() {
     let environment = serde_json::json!({
-        "canReadKeyboardFocus": true, "displayCount": 1, "isMirrored": true, "isVirtualMachine": false
+        "canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false, "displayCount": 1,
+        "isMirrored": true, "isVirtualMachine": false
     });
     let bytes = serde_json::to_vec(&serde_json::json!({"environment": environment})).unwrap();
     let reply = unsafe { take(sapiens_not_covered_by_the_machine(bytes.as_ptr(), bytes.len())) };

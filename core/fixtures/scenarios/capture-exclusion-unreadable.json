@@ -1,0 +1,92 @@
+{
+  "name": "capture-exclusion-unreadable",
+  "description": "Whether windows hide from capture cannot be read, so macOS reports every window as hidden. An unsigned recorder that listens, a browser on a chat site and a helper known only by an off-screen hidden window would look like hiding with what was read; none of that is evidence, the recorder has no finding, the browser is plain AI use, the helper is not seen, and the report says what could not be read.",
+  "origins": {
+    "Recorder": {
+      "signature": "unsigned",
+      "isInUnusualPlace": true,
+      "location": "~/Downloads/Recorder.app"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 90,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Recorder",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Browser",
+            "width": 1200,
+            "height": 800,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800,
+            "isHiddenFromCapture": true
+          }
+        ],
+        "offScreenHiddenApps": [
+          "Helper"
+        ],
+        "focusedApp": "Browser",
+        "input": {
+          "keys": 3
+        },
+        "microphoneApps": [
+          "Recorder"
+        ],
+        "connections": {
+          "Browser": {
+            "count": 1,
+            "destinations": [
+              "chatgpt.com"
+            ]
+          }
+        }
+      },
+      "environment": {
+        "canReadWhetherWindowsHideFromCapture": false
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [
+      "Windows hidden from screen sharing"
+    ],
+    "apps": [
+      {
+        "app": "Recorder",
+        "finding": "none",
+        "flagsContain": [
+          "Used the microphone"
+        ]
+      },
+      {
+        "app": "Browser",
+        "finding": "aiUse"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      },
+      {
+        "app": "Helper",
+        "isAbsent": true
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [
+        "Windows hidden from screen sharing"
+      ],
+      "secondsCovered": 90
+    }
+  }
+}

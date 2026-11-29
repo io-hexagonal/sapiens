@@ -102,7 +102,13 @@ fn snapshot_with_the_network_in_view_unless_stated<'de, D: Deserializer<'de>>(
 fn environment_with_nothing_out_of_view_unless_stated<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Environment, D::Error> {
-    let coverage_facts = ["canReadKeyboardFocus", "displayCount", "isMirrored", "isVirtualMachine"];
+    let coverage_facts = [
+        "canReadKeyboardFocus",
+        "canReadWhetherWindowsHideFromCapture",
+        "displayCount",
+        "isMirrored",
+        "isVirtualMachine",
+    ];
     stated_over(&Environment::with_nothing_out_of_view(), &coverage_facts, deserializer)
 }
 

@@ -100,6 +100,8 @@ A measure is a duration, a count, or a list of program names. A fact that has no
 
 **Unknown is never held against an app.** If the host cannot read who signed a program, the evidence says nothing about its signature.
 
+**A hidden window counts only when hiding could be read.** Each second the host says whether it could tell which windows hide from capture. When it could not, no window counts as hidden that second, and the report lists "Windows hidden from screen sharing" as not covered, with how long. On macOS this matters: an app without the Screen Recording permission is told that every window of every other app hides, which would make every app look like it was keeping out of sight.
+
 **Verdicts are not withdrawn, but they are dated.** Going quiet or quitting does not clear a finding. The evidence says how long the behaviour lasted and how long ago it was.
 
 **Nothing is guessed.** While the rules are waiting to learn where an app comes from, they give no AI finding for any app.

@@ -21,7 +21,7 @@ cargo run -p sapiens-windows
 ```
 
 ```json
-{"apps":[],"notCovered":[{"what":"Network connections","detail":"Connections cannot be observed right now, so contact with AI services cannot be seen."},{"what":"Keyboard focus","detail":"Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."}],"originsWanted":[]}
+{"apps":[],"notCovered":[{"what":"Network connections","detail":"Connections cannot be observed right now, so contact with AI services cannot be seen."},{"what":"Keyboard focus","detail":"Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."},{"what":"Windows hidden from screen sharing","detail":"Permission was not given, so whether a window hides from screen sharing cannot be read."}],"originsWanted":[]}
 ```
 
 A host that cannot see says so. It never reports a clean machine it did not look at. Keep that property as you go: an adapter that is half written should report less, not guess.
@@ -61,7 +61,7 @@ These are leads, not decisions. Nobody has run them on a Windows machine for thi
 
 **6. Input.** Windows keeps no running totals of input events to read, so this adapter has to count them itself as they happen. Whatever mechanism is chosen, it must count and nothing else: no key codes, no text, no pointer positions leave the adapter.
 
-**7. Environment.** The number of monitors and whether the desktop is duplicated onto another one; whether the session is a remote desktop session; whether Windows itself is running as a guest. Report that keyboard focus can be read only once the focus adapter really reads it.
+**7. Environment.** The number of monitors and whether the desktop is duplicated onto another one; whether the session is a remote desktop session; whether Windows itself is running as a guest. Report that keyboard focus can be read only once the focus adapter really reads it, and that whether windows hide from capture can be read only once the window adapter really reads it.
 
 ## How to write one
 
@@ -82,7 +82,7 @@ The traits are in [`sapiens-ports/src/driven`](../core/crates/sapiens-ports/src/
 - **Processor use is a percentage of one core**, since the previous call.
 - **Input totals only ever grow.** The poller subtracts; a total that goes backwards counts as nothing new.
 - **Audio is status only.** Never open a device.
-- **Coverage has no default.** `NetworkFeed::is_network_visible` and every field of the `Environment` that `EnvironmentSource::facts` returns must be stated; there is no value to fall back on. Until a reading is written, answer with the value that reports a blind spot (connections not observable, keyboard focus not readable), as the adapters do today.
+- **Coverage has no default.** `NetworkFeed::is_network_visible` and every field of the `Environment` that `EnvironmentSource::facts` returns must be stated; there is no value to fall back on. Until a reading is written, answer with the value that reports a blind spot (connections not observable, keyboard focus not readable, whether windows hide from capture not readable), as the adapters do today.
 - **`ProcessSource::reset` and one `NetworkFeed::drain` are called when a session starts**, so that processor time and connections from before the session are not counted in its first second.
 - **The rules are not told which apps are installed applications and which are bare executables.** They report every app they follow, and a user interface decides which rows to show from what the host knows.
 - **An origin defaults to "not known".** Leave a field of `Origin` at its default when you cannot read it. The rules never hold "unknown" against an app, but they do act on "unsigned".

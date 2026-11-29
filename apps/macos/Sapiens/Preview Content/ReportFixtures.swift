@@ -61,8 +61,8 @@ extension PreviewFixtures {
     }
 
     private static func machine(at second: Int) -> MachineEnvironment {
-        MachineEnvironment(canReadKeyboardFocus: true, displayCount: secondsTheSecondDisplayIsConnected.contains(second) ? 2 : 1,
-                           isMirrored: false, isVirtualMachine: false)
+        MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true,
+                           displayCount: secondsTheSecondDisplayIsConnected.contains(second) ? 2 : 1, isMirrored: false, isVirtualMachine: false)
     }
 
     private static func reportPlayed(under invitation: Invitation?, isRehearsal: Bool, seconds: Int,

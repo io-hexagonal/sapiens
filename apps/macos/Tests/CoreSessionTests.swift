@@ -20,7 +20,8 @@ final class CoreSessionTests: XCTestCase {
     }
 
     private func environmentWithEveryFieldSet() -> MachineEnvironment {
-        MachineEnvironment(canReadKeyboardFocus: false, displayCount: 2, isMirrored: true, isVirtualMachine: true)
+        MachineEnvironment(canReadKeyboardFocus: false, canReadWhetherWindowsHideFromCapture: true, displayCount: 2, isMirrored: true,
+                           isVirtualMachine: true)
     }
 
     private func originWithEveryFieldSet(_ signature: Signature = .selfSigned) -> Origin {
@@ -120,6 +121,24 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertTrue(helper.flags.contains { $0.contains("hidden from screen capture") })
     }
 
+    func testWindowsSaidToHideAreNotEvidenceWhenWhetherTheyHideCannotBeRead() throws {
+        let session = CoreSession()
+        var environment = MachineEnvironment.withNothingOutOfView()
+        environment.canReadWhetherWindowsHideFromCapture = false
+        var evidence = EvidenceThisSecond(apps: [], notCovered: [], originsWanted: [])
+        for _ in 0..<12 {
+            evidence = try session.observe(snapshotWithEveryFieldSet(), environment: environment)
+            if !evidence.originsWanted.isEmpty {
+                let origins = evidence.originsWanted.map { ($0, originWithEveryFieldSet()) }
+                evidence = try session.learn(Dictionary(uniqueKeysWithValues: origins))
+            }
+        }
+        XCTAssertEqual(evidence.notCovered.map(\.what), ["Network connections", "Windows hidden from screen sharing"])
+        let helper = try XCTUnwrap(evidence.apps.first { $0.name == "Helper" })
+        XCTAssertEqual(helper.finding?.level, .aiUse)
+        XCTAssertFalse(helper.flags.contains { $0.contains("hidden from screen capture") }, "\(helper.flags)")
+    }
+
     func testEveryFieldOfASessionAndItsReportIsSentAndRead() throws {
         let session = CoreSession()
         let sent = Invitation.example(policy: .allowedIfDisclosed, level: .full)
@@ -181,7 +200,8 @@ final class CoreSessionTests: XCTestCase {
         let observe = Data(#"""
             {"snapshot": {"windows": [{"app": "Browser", "width": 1200, "height": 800}], "focusedApp": "Browser",
                           "connections": {"Browser": {"count": 1, "destinations": ["chatgpt.com"]}}, "isNetworkVisible": true},
-             "environment": {"canReadKeyboardFocus": true, "displayCount": 2, "isMirrored": false, "isVirtualMachine": false}}
+             "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "displayCount": 2,
+                             "isMirrored": false, "isVirtualMachine": false}}
             """#.utf8)
         let learn = Data(#"{"origins": {"Browser": {"signature": "developer"}}}"#.utf8)
         let conclude = Data(#"{"endedAt": "2026-12-04T10:45:00Z", "endedBy": "candidate"}"#.utf8)

@@ -13,6 +13,10 @@ impl WindowsEnvironmentSource {
 
 impl EnvironmentSource for WindowsEnvironmentSource {
     fn facts(&mut self) -> Environment {
-        Environment { can_read_keyboard_focus: false, ..Environment::with_nothing_out_of_view() }
+        Environment {
+            can_read_keyboard_focus: false,
+            can_read_whether_windows_hide_from_capture: false,
+            ..Environment::with_nothing_out_of_view()
+        }
     }
 }

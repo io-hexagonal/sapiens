@@ -45,7 +45,8 @@ final class ScenarioTests: XCTestCase {
 
     private static let networkInViewUnlessStated: [String: Any] = ["isNetworkVisible": true]
     private static let nothingOutOfViewUnlessStated: [String: Any] =
-        ["canReadKeyboardFocus": true, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false]
+        ["canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "displayCount": 1, "isMirrored": false,
+         "isVirtualMachine": false]
     private static let originWhenTheScenarioGivesNone: [String: Any] = ["signature": "developer"]
     private static let rehearsalWithNoInvitation: [String: Any] =
         ["invitation": NSNull(), "startedAt": "2026-12-04T10:00:00Z", "isRehearsal": true]

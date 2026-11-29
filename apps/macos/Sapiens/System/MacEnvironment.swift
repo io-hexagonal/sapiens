@@ -11,6 +11,7 @@ enum MacEnvironment {
 
     static func read() -> MachineEnvironment {
         MachineEnvironment(canReadKeyboardFocus: AXIsProcessTrusted(),
+                           canReadWhetherWindowsHideFromCapture: CGPreflightScreenCaptureAccess(),
                            displayCount: UInt32(NSScreen.screens.count),
                            isMirrored: CGDisplayIsInMirrorSet(CGMainDisplayID()) != 0,
                            isVirtualMachine: isVirtualMachine)

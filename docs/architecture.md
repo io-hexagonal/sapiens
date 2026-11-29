@@ -102,7 +102,7 @@ What the rules need from a machine. Each is a small trait in [`sapiens-ports/src
 | `AudioSource` | Which apps are using the microphone and which are playing audio. On or off only: an adapter must not open the devices |
 | `FocusSource` | The process the user is really interacting with, or nothing while the user is idle |
 | `NetworkFeed` | New connections by app since the last time it was asked, and whether connections can be observed at all. It is drained once when a session starts, so that connections opened before the session are not counted in it |
-| `EnvironmentSource` | Displays, mirroring, virtual machine, whether keyboard focus can be read |
+| `EnvironmentSource` | Displays, mirroring, virtual machine, whether keyboard focus can be read, whether it can be read which windows hide from capture |
 
 One rule binds them together: **an app has one name, and every adapter uses it.** Windows, connections, audio and processor use only add up if they land on the same app.
 
@@ -142,7 +142,7 @@ sequenceDiagram
 | `sapiens_session_learn` | `{"origins": {"App name": Origin}}` | `{"evidenceThisSecond": EvidenceThisSecond}` |
 | `sapiens_session_conclude` | `{"endedAt": time, "endedBy": "schedule" or "candidate"}` | [The report](formats.md#the-report) itself, with nothing around it: the reply is the document a host saves |
 | `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}`, or `{"refusal": {"reason": …, "problems": […]}}` when the link carries no invitation it can read, for [the reasons the site gives](formats.md#as-a-link) |
-| `sapiens_not_covered_by_the_machine` | `{"environment": Environment}` | `{"notCovered": [BlindSpot]}`: what the machine itself will leave out of view in a session (more displays, mirroring, a virtual machine), in the words a session uses for them while they last. Keyboard focus and the network are left out, because a host asks for them separately before a session |
+| `sapiens_not_covered_by_the_machine` | `{"environment": Environment}` | `{"notCovered": [BlindSpot]}`: what the machine itself will leave out of view in a session (more displays, mirroring, a virtual machine), in the words a session uses for them while they last. Keyboard focus, whether windows hide from capture, and the network are left out, because a host asks for them separately before a session |
 | any of the six that take a request, on failure | | `{"error": "what went wrong"}` |
 | `sapiens_session_reset` | a session | None. The session forgets its history and its opening |
 | `sapiens_session_restart_rules` | a session | None. The session keeps the opening it began with and starts its rules afresh; the report then says how far into the session they restarted, and covers only the seconds after |
@@ -155,7 +155,7 @@ A request is passed as two arguments, `request_utf8_json` and `request_byte_coun
 Properties of the protocol worth knowing:
 
 - **Unknown fields are refused.** A misspelt field name is an error, not a silent "nothing seen".
-- **What was in view is always stated.** `observe` refuses a request that leaves out `environment`, any of its four fields, or the snapshot's `isNetworkVisible`. The other fields of a snapshot may be left out and then mean "nothing seen"; a coverage fact left out would mean "everything was in view", and the core does not assume that for a host.
+- **What was in view is always stated.** `observe` refuses a request that leaves out `environment`, any of its five fields, or the snapshot's `isNetworkVisible`. The other fields of a snapshot may be left out and then mean "nothing seen"; a coverage fact left out would mean "everything was in view", and the core does not assume that for a host.
 - **The reply to `conclude` is the report, byte for byte.** A host saves the reply as it arrived and does not write the report again, so the file is what the core wrote. A refusal is still `{"error": …}`: a report has no field named `error`, and a reader of reports refuses a document with one.
 - **`learn` does not move time.** Only `observe` adds a second, so asking again never counts anything twice.
 - **The core does not read a clock.** The host says when the session started and ended; the core counts the seconds it was shown.
@@ -191,7 +191,8 @@ In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)
 
 In an environment ([`Environment`](../core/crates/sapiens-domain/src/snapshot.rs)), which is a reading of the machine sent with every `observe`, not a fact about the session:
 
-- **All four fields are required**: `canReadKeyboardFocus`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as the Windows adapter does for keyboard focus.
+- **All five fields are required**: `canReadKeyboardFocus`, `canReadWhetherWindowsHideFromCapture`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as the Windows adapter does for keyboard focus and for capture exclusion.
+- **`canReadWhetherWindowsHideFromCapture` is whether the host could tell, this second, which windows hide from capture.** When it is `false`, the rules ignore every window's `isHiddenFromCapture` and every entry of `offScreenHiddenApps` that second, so a window said to hide is counted as an ordinary window and is never evidence, and the report lists "Windows hidden from screen sharing" as not covered, with how long. A host sends `false` whenever the system may answer for windows it cannot read: macOS says every window of another app hides from capture to a process without the Screen Recording permission.
 
 In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
 

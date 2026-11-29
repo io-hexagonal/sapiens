@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 
 use crate::listed_ai_tools::{is_bare_address, service_for_destination};
-use crate::snapshot::{SecondSnapshot, WindowFact};
+use crate::snapshot::{Environment, SecondSnapshot, WindowFact};
 
 const BUSY_FROM_PERCENT_OF_ONE_CORE: f64 = 2.0;
 const MINIMUM_USABLE_SIDE_POINTS: f64 = 40.0;
@@ -47,9 +47,9 @@ impl Sample {
             || self.is_using_microphone
     }
 
-    fn count_window(&mut self, window: &WindowFact, is_in_front_of_every_other: bool) {
+    fn count_window(&mut self, window: &WindowFact, is_in_front_of_every_other: bool, is_hidden_from_capture: bool) {
         let is_transparent = window.alpha <= 0.0;
-        if window.is_hidden_from_capture {
+        if is_hidden_from_capture {
             self.hidden_on_screen_windows += 1;
         } else if !is_transparent {
             self.shown_windows += 1;
@@ -66,8 +66,9 @@ impl Sample {
     }
 }
 
-pub(super) fn per_app(snapshot: &SecondSnapshot) -> BTreeMap<String, Sample> {
-    let mut samples = Samples::default();
+pub(super) fn per_app(snapshot: &SecondSnapshot, environment: &Environment) -> BTreeMap<String, Sample> {
+    let can_read_whether_windows_hide_from_capture = environment.can_read_whether_windows_hide_from_capture;
+    let mut samples = Samples::new(can_read_whether_windows_hide_from_capture);
 
     for (app, percent) in snapshot.cpu_by_app.iter().filter(|(_, percent)| **percent > 0.0) {
         samples.update(app, |sample| sample.cpu = *percent);
@@ -75,8 +76,10 @@ pub(super) fn per_app(snapshot: &SecondSnapshot) -> BTreeMap<String, Sample> {
     for window in &snapshot.windows {
         samples.count_window(window);
     }
-    for app in &snapshot.off_screen_hidden_apps {
-        samples.update(app, |sample| sample.hidden_off_screen_windows += 1);
+    if can_read_whether_windows_hide_from_capture {
+        for app in &snapshot.off_screen_hidden_apps {
+            samples.update(app, |sample| sample.hidden_off_screen_windows += 1);
+        }
     }
     if let Some(focused) = &snapshot.focused_app {
         samples.update(focused, |sample| {
@@ -111,20 +114,27 @@ fn is_usable(window: &WindowFact) -> bool {
     window.alpha > 0.0 && window.width >= MINIMUM_USABLE_SIDE_POINTS && window.height >= MINIMUM_USABLE_SIDE_POINTS
 }
 
-#[derive(Default)]
 struct Samples {
     by_app: BTreeMap<String, Sample>,
     is_front_window_found: bool,
+    can_read_whether_windows_hide_from_capture: bool,
 }
 
 impl Samples {
+    fn new(can_read_whether_windows_hide_from_capture: bool) -> Self {
+        Samples { by_app: BTreeMap::new(), is_front_window_found: false, can_read_whether_windows_hide_from_capture }
+    }
+
     fn count_window(&mut self, window: &WindowFact) {
         if window.app.is_empty() {
             return;
         }
         let is_in_front_of_every_other = !self.is_front_window_found && window.is_normal_level && is_usable(window);
         self.is_front_window_found |= is_in_front_of_every_other;
-        self.update(&window.app, |sample| sample.count_window(window, is_in_front_of_every_other));
+        let is_hidden_from_capture = self.can_read_whether_windows_hide_from_capture && window.is_hidden_from_capture;
+        self.update(&window.app, |sample| {
+            sample.count_window(window, is_in_front_of_every_other, is_hidden_from_capture);
+        });
     }
 
     fn update(&mut self, app: &str, change: impl FnOnce(&mut Sample)) {
@@ -148,11 +158,41 @@ mod tests {
     }
 
     fn counted(windows: &[WindowFact]) -> Sample {
-        let mut samples = Samples::default();
+        let mut samples = Samples::new(true);
         for window in windows {
             samples.count_window(window);
         }
         samples.by_app.remove("App").unwrap_or_default()
+    }
+
+    fn per_app_with_everything_in_view(snapshot: &SecondSnapshot) -> BTreeMap<String, Sample> {
+        per_app(snapshot, &Environment::with_nothing_out_of_view())
+    }
+
+    #[test]
+    fn windows_reported_hidden_from_capture_count_as_shown_when_capture_exclusion_cannot_be_read() {
+        let snapshot = SecondSnapshot {
+            windows: vec![
+                WindowFact { is_hidden_from_capture: true, is_normal_level: false, ..window(480.0, 320.0) },
+                WindowFact { is_hidden_from_capture: true, alpha: 0.0, ..window(5.0, 5.0) },
+            ],
+            off_screen_hidden_apps: vec!["App".into(), "Helper".into()],
+            ..SecondSnapshot::quiet_with_the_network_in_view()
+        };
+        let unreadable = Environment {
+            can_read_whether_windows_hide_from_capture: false,
+            ..Environment::with_nothing_out_of_view()
+        };
+        let samples = per_app(&snapshot, &unreadable);
+        let app = &samples["App"];
+        assert_eq!((app.hidden_on_screen_windows, app.hidden_off_screen_windows), (0, 0));
+        assert_eq!((app.shown_windows, app.usable_windows), (1, 1));
+        assert!(app.is_floating);
+        assert!(!samples.contains_key("Helper"), "a window known only by its hiding is not known at all");
+
+        let readable = per_app_with_everything_in_view(&snapshot);
+        assert_eq!((readable["App"].hidden_on_screen_windows, readable["App"].hidden_off_screen_windows), (2, 1));
+        assert_eq!(readable["Helper"].hidden_off_screen_windows, 1);
     }
 
     #[test]
@@ -209,7 +249,7 @@ mod tests {
 
     #[test]
     fn only_the_first_normal_window_is_in_front() {
-        let mut samples = Samples::default();
+        let mut samples = Samples::new(true);
         for app in ["First", "Second"] {
             samples.count_window(&WindowFact { app: app.into(), ..window(800.0, 600.0) });
         }
@@ -227,7 +267,7 @@ mod tests {
 
     #[test]
     fn input_goes_to_the_focused_app_only() {
-        let samples = per_app(&SecondSnapshot {
+        let samples = per_app_with_everything_in_view(&SecondSnapshot {
             windows: vec![WindowFact { app: "Notes".into(), ..window(800.0, 600.0) }],
             focused_app: Some("Editor".into()),
             input: InputCounts { keys: 4, clicks: 2, scrolls: 1 },
@@ -241,7 +281,7 @@ mod tests {
 
     #[test]
     fn entries_without_an_app_name_and_idle_processors_are_dropped() {
-        let samples = per_app(&SecondSnapshot {
+        let samples = per_app_with_everything_in_view(&SecondSnapshot {
             cpu_by_app: [(String::new(), 50.0), ("Idle".to_string(), 0.0), ("Busy".to_string(), 3.0)].into(),
             windows: vec![WindowFact { app: String::new(), ..window(800.0, 600.0) }],
             off_screen_hidden_apps: vec![String::new()],
@@ -256,7 +296,7 @@ mod tests {
     #[test]
     fn connections_are_sorted_into_listed_services_and_bare_addresses() {
         let destinations = ["api.openai.com", "203.0.113.9", "example.org"].map(String::from).to_vec();
-        let samples = per_app(&SecondSnapshot {
+        let samples = per_app_with_everything_in_view(&SecondSnapshot {
             connections: [("App".to_string(), ConnectionBurst { count: 5, destinations })].into(),
             ..SecondSnapshot::quiet_with_the_network_in_view()
         });
@@ -266,7 +306,7 @@ mod tests {
 
     #[test]
     fn a_burst_is_at_least_as_large_as_its_named_destinations_and_an_empty_one_is_nothing() {
-        let samples = per_app(&SecondSnapshot {
+        let samples = per_app_with_everything_in_view(&SecondSnapshot {
             connections: [
                 ("Named".to_string(), ConnectionBurst { count: 0, destinations: vec!["api.openai.com".into()] }),
                 ("Ghost".to_string(), ConnectionBurst::default()),
@@ -280,7 +320,7 @@ mod tests {
 
     #[test]
     fn audio_and_off_screen_hidden_windows_are_recorded() {
-        let samples = per_app(&SecondSnapshot {
+        let samples = per_app_with_everything_in_view(&SecondSnapshot {
             off_screen_hidden_apps: vec!["Helper".into(), "Helper".into()],
             playing_apps: vec!["Player".into()],
             microphone_apps: vec!["Call".into()],

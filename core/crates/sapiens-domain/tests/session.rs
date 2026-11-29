@@ -255,6 +255,30 @@ fn what_was_not_covered_at_any_time_is_in_the_report_with_how_long_it_lasted() {
 }
 
 #[test]
+fn windows_said_to_hide_from_capture_are_not_evidence_in_the_seconds_that_could_not_be_read() {
+    let unreadable =
+        Environment { can_read_whether_windows_hide_from_capture: false, ..Environment::with_nothing_out_of_view() };
+    let mut judge = EvidenceJudge::new();
+    observe(&mut judge, 120, &hiding_an_assistant("Helper"), &unreadable);
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::AiUse);
+    assert_eq!(report.not_covered.len(), 1);
+    assert_eq!(report.not_covered[0].what, "Windows hidden from screen sharing");
+    assert_eq!(
+        report.not_covered[0].detail,
+        "Permission was not given, so whether a window hid from screen sharing could not be read throughout."
+    );
+
+    observe(&mut judge, 10, &hiding_an_assistant("Helper"), &Environment::with_nothing_out_of_view());
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
+    assert_eq!(
+        report.not_covered[0].detail,
+        "Permission was not given, so whether a window hid from screen sharing could not be read for 2m 00s."
+    );
+}
+
+#[test]
 fn evidence_is_withheld_while_an_origin_is_wanted_so_no_finding_is_left_out() {
     let mut judge = EvidenceJudge::new();
     for _ in 0..30 {

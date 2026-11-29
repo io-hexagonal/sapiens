@@ -32,6 +32,7 @@ Next to the evidence, Sapiens lists what it could not see, because "nothing foun
 
 - connections cannot be seen, because the invitation is at the Standard level, where they are not observed, or because the network observer is not running;
 - permission to read keyboard focus is missing;
+- permission to read whether windows hide from screen sharing is missing;
 - more than one display is connected;
 - the main display is being mirrored;
 - the system is running inside a virtual machine;

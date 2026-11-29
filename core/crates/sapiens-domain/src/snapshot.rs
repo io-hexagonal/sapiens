@@ -84,6 +84,7 @@ impl SecondSnapshot {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Environment {
     pub can_read_keyboard_focus: bool,
+    pub can_read_whether_windows_hide_from_capture: bool,
     pub display_count: u32,
     pub is_mirrored: bool,
     pub is_virtual_machine: bool,
@@ -91,7 +92,13 @@ pub struct Environment {
 
 impl Environment {
     pub fn with_nothing_out_of_view() -> Self {
-        Environment { can_read_keyboard_focus: true, display_count: 1, is_mirrored: false, is_virtual_machine: false }
+        Environment {
+            can_read_keyboard_focus: true,
+            can_read_whether_windows_hide_from_capture: true,
+            display_count: 1,
+            is_mirrored: false,
+            is_virtual_machine: false,
+        }
     }
 }
 
@@ -99,8 +106,8 @@ impl Environment {
 mod tests {
     use super::*;
 
-    const NOTHING_OUT_OF_VIEW: &str =
-        r#"{"canReadKeyboardFocus": true, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false}"#;
+    const NOTHING_OUT_OF_VIEW: &str = r#"{"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true,
+        "displayCount": 1, "isMirrored": false, "isVirtualMachine": false}"#;
 
     #[test]
     fn a_snapshot_that_states_only_its_coverage_is_a_quiet_second() {
@@ -121,7 +128,13 @@ mod tests {
             serde_json::from_value::<Environment>(stated.clone()).unwrap(),
             Environment::with_nothing_out_of_view()
         );
-        for fact in ["canReadKeyboardFocus", "displayCount", "isMirrored", "isVirtualMachine"] {
+        for fact in [
+            "canReadKeyboardFocus",
+            "canReadWhetherWindowsHideFromCapture",
+            "displayCount",
+            "isMirrored",
+            "isVirtualMachine",
+        ] {
             let mut without_it = stated.clone();
             without_it.as_object_mut().unwrap().remove(fact);
             let refusal = serde_json::from_value::<Environment>(without_it).unwrap_err();

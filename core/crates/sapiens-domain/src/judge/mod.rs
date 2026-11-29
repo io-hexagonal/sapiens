@@ -62,7 +62,7 @@ impl EvidenceJudge {
         self.blind_spots.record(environment, snapshot.is_network_visible);
         self.timeline.record(snapshot.focused_app.as_deref(), self.seconds_since_the_session_began());
         self.seconds_observed = self.seconds_observed.saturating_add(1);
-        self.record(snapshot);
+        self.record(snapshot, environment);
         self.evidence_this_second()
     }
 
@@ -77,11 +77,11 @@ impl EvidenceJudge {
         self.seconds_before_the_rules_restarted.unwrap_or(0).saturating_add(self.seconds_observed)
     }
 
-    fn record(&mut self, snapshot: &SecondSnapshot) {
+    fn record(&mut self, snapshot: &SecondSnapshot, environment: &Environment) {
         self.recent_input.push(InputSecond::of(snapshot));
         keep_newest(&mut self.recent_input, HISTORY_SECONDS);
 
-        let samples = sample::per_app(snapshot);
+        let samples = sample::per_app(snapshot, environment);
         for (app, sample) in &samples {
             let is_already_followed = self.history.contains_key(app);
             if is_already_followed || sample.has_evidence() {

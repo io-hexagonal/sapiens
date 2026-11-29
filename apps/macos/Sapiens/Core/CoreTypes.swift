@@ -35,6 +35,7 @@ struct SecondSnapshot: Encodable {
 
 struct MachineEnvironment: Encodable {
     var canReadKeyboardFocus: Bool
+    var canReadWhetherWindowsHideFromCapture: Bool
     var displayCount: UInt32
     var isMirrored: Bool
     var isVirtualMachine: Bool
