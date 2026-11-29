@@ -17,7 +17,7 @@ struct GettingReadyScreen: View {
 
     var body: some View {
         ScreenFrame(width: Width.invitationFlow, depth: .glass,
-                    actions: ActionBar(text: ScreenAction("Back", perform: engine.backToInvitation),
+                    actions: ActionBar(text: ScreenAction("Back", shortcut: .cancel, perform: engine.backToInvitation),
                                        quiet: ScreenAction("Rehearse alone", perform: engine.beginRehearsal),
                                        primary: ScreenAction("Start session", perform: startSession))) {
             AskerLine(logo: invitation.logoImageData, words: InvitationWording(invitation: invitation).whoIsAsking)
