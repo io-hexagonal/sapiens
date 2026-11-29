@@ -30,19 +30,20 @@ enum WindowList {
     }
 
     private static func list(_ options: CGWindowListOption) -> [Window] {
+        let canReadSharingState = CGPreflightScreenCaptureAccess()
         guard let raw = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else { return [] }
         return raw.compactMap { info in
             guard let id = info[kCGWindowNumber as String] as? CGWindowID,
                   let pid = info[kCGWindowOwnerPID as String] as? pid_t,
                   let boundsInfo = info[kCGWindowBounds as String] as? [String: Any],
                   let bounds = CGRect(dictionaryRepresentation: boundsInfo as CFDictionary) else { return nil }
-            let sharingState = info[kCGWindowSharingState as String] as? Int
+            let sharing = WindowSharingState(reported: info[kCGWindowSharingState as String] as? Int, canBeRead: canReadSharingState)
             return Window(id: id, pid: pid,
                           ownerName: info[kCGWindowOwnerName as String] as? String ?? "",
                           layer: info[kCGWindowLayer as String] as? Int ?? 0,
                           bounds: bounds,
                           alpha: info[kCGWindowAlpha as String] as? Double ?? 1,
-                          isHiddenFromCapture: sharingState == Int(CGWindowSharingType.none.rawValue))
+                          isHiddenFromCapture: sharing.isHiddenFromCapture)
         }
     }
 }

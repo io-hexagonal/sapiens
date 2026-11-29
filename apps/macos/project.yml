@@ -78,6 +78,7 @@ targets:
       - Sapiens/Core
       - Sapiens/Wording
       - Sapiens/System/InputCounters.swift
+      - Sapiens/System/WindowSharingState.swift
       - Sapiens/System/NetworkExtensionFacts.swift
       - Sapiens/App/SessionEngine.swift
       - Sapiens/App/SessionState.swift

@@ -251,13 +251,15 @@ The intended direction of use between these folders:
 
 ### How the Mac is read
 
-Three readings in `System/` rest on decisions that are worth knowing before changing them.
+Four readings in `System/` rest on decisions that are worth knowing before changing them.
 
 **Which app the user is in.** Asking macOS for the frontmost application is not enough: menu bar apps, floating panels, launchers and overlays take clicks and typing without ever becoming frontmost. So `FocusResolver` watches three signals, and the most recent one wins: the frontmost app changed, a mouse click landed on a window (whoever owns it), or keyboard focus moved to another process (which needs the Accessibility permission). A signal is dropped once it stops being true; a click counts for as long as the clicked window stays on screen. Only the app is identified, by name: no window title is read. Clicks on the menu bar and the Dock are ignored, because clicking them is not using the process that draws them.
 
 **One name per app.** Windows, connections, audio and processor time are read through different system interfaces, and they must land on the same row. `AppIdentity` is the one rule every reading uses: a process is named after the outermost `.app` in its path, so a helper process counts as its parent app, and a program outside any app bundle is named after its executable. There are two special cases. The WebKit helper processes are shared by Safari and every other WebKit app, so they are grouped under one name of their own ([Limitations](limitations.md#how-the-macos-app-reads-things)). And because a file name can spell the same letters in two Unicode forms, composed or not, every name is put into the composed form, so that a name is the same text everywhere it is compared.
 
 **Who owns a connection.** The network extension is sandboxed and cannot read programs installed outside `/Applications` and the system folders, so the signing identifier and location it reports can be empty. It always reports the process id, and the app, which is not sandboxed, looks the location up from that. The extension reports only to the app that has registered with it. The app registers when a session or a rehearsal starts under an invitation at the `full` level, and not at all at the `standard` level or in a rehearsal with no invitation; it disconnects when the session ends; connections seen while no app is registered are dropped, not stored. It accepts a connection only from the Sapiens app signed by the same team as the extension itself.
+
+**Which windows hide from capture.** macOS says which windows exclude themselves from screen capture in each window's sharing state, but only to a process that has the Screen Recording permission: without it, every window of every other app is reported as sharing nothing, as if each one hid. So `WindowList` takes a window to hide only while `CGPreflightScreenCaptureAccess()` says the permission is given (`WindowSharingState` is that rule, with tests), and `MacEnvironment` sends the same reading to the core as `canReadWhetherWindowsHideFromCapture`, so the core ignores hidden windows in any second the permission is missing and reports it as not covered. The permission is used for nothing else: the app never captures the screen.
 
 ### Where the macOS app does not match this yet
 
