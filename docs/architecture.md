@@ -286,7 +286,7 @@ An app is a part of macOS only when every program the host has seen under its na
 
 `scripts/check.sh` holds the views and the wording to the table above. The rest of the Swift side is held to it by review only. The known gaps, so nobody is surprised by them:
 
-- **Connections are received outside `System/`.** `Observing/Collectors/NetworkCollector.swift` speaks to the network extension over XPC itself and names each connection's app through `System/AppIdentity`.
+- **Connections are received outside `System/`.** `Observing/Collectors/NetworkObserverRegistration.swift` speaks to the network extension over XPC itself, and `NetworkCollector.swift` beside it names each connection's app through `System/AppIdentity`.
 - **The macOS app assembles the snapshot itself**, in Swift, parallel to what the Rust poller does for a Rust host.
 - **The wire format is fixed on the domain's own types.** The domain uses no JSON library, but the attributes that set the field names and refuse unknown fields sit on its types.
 
