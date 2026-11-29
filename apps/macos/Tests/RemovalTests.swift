@@ -102,7 +102,8 @@ final class RemovalTests: XCTestCase {
         removal.removeEverything()
         XCTAssertEqual(removal.progress.whatStayed, [.networkObserver(reason: "refused"), .app(reason: "in use")])
         XCTAssertFalse(mac.whatWasAsked.contains("quit"))
-        XCTAssertEqual(RemovalChecklist.rows(of: removal.progress).map(\.subject), ["Network observer", "Sapiens", "Accessibility"])
+        XCTAssertEqual(RemovalChecklist.rows(of: removal.progress).map(\.subject),
+                       ["Network observer", "Sapiens", "Accessibility", "Screen & System Audio Recording"])
         XCTAssertEqual(RemovalChecklist.details(of: removal.progress), ["refused", "in use"])
     }
 }

@@ -40,7 +40,16 @@ The report files and the held invitation above are everything the macOS app writ
 
 Versions before this one kept such a record in `~/Library/Application Support/Sapiens/store.json`. The app deletes that file when it opens.
 
-The macOS app asks for one permission, Accessibility, and uses it for one thing: to know which app has keyboard focus. It does not ask for the Screen Recording permission and does not ask any browser for its pages.
+The macOS app asks for two permissions, on the getting ready screen and only when you press its button, and uses each for one thing:
+
+| Permission | Used for | Never used for |
+|---|---|---|
+| Accessibility | Knowing which app has keyboard focus | Reading what is in an app |
+| Screen & System Audio Recording | Reading whether windows hide from screen sharing | Capturing or reading anything on the screen |
+
+The second needs saying plainly, because of its name. Sapiens asks for it only to read whether windows hide from screen sharing: macOS tells an app without it that every window of every other app hides, so without it that answer is not true. Nothing on the screen is captured or read. Sapiens takes no screenshot, makes no recording and records no system audio; with the permission or without it, all it reads about a window is its size, opacity, level and whether it hides from capture. If you do not give it, the session still runs, no window is taken to be hidden, and the report lists "Windows hidden from screen sharing" as not covered.
+
+Sapiens does not ask any browser for its pages.
 
 ## The network extension
 
@@ -48,11 +57,11 @@ To see which app opened which connection, macOS requires a system extension, whi
 
 ## Removing Sapiens
 
-*Remove Sapiens from this Mac…*, in the app menu and on the report, takes away what Sapiens put on the computer. It first offers to keep a copy of your reports and rehearsals in a folder you choose, because they are deleted with the rest. Then it removes the network extension and its filter (macOS may ask for your password), deletes `~/Library/Application Support/Sapiens` with everything in it, and moves the app to the Bin. If one of these cannot be done, it says which and how to do it yourself, and does not quit. One thing it cannot do: macOS keeps Sapiens in the Accessibility list, and you remove it there, in System Settings › Privacy & Security › Accessibility.
+*Remove Sapiens from this Mac…*, in the app menu and on the report, takes away what Sapiens put on the computer. It first offers to keep a copy of your reports and rehearsals in a folder you choose, because they are deleted with the rest. Then it removes the network extension and its filter (macOS may ask for your password), deletes `~/Library/Application Support/Sapiens` with everything in it, and moves the app to the Bin. If one of these cannot be done, it says which and how to do it yourself, and does not quit. One thing it cannot do: macOS keeps Sapiens in the lists of the two permissions, and you remove it there, in System Settings › Privacy & Security › Accessibility and in System Settings › Privacy & Security › Screen & System Audio Recording.
 
 ## Windows hidden from capture
 
-Sapiens notices windows that exclude themselves from screenshots and screen sharing by asking the system which windows carry that setting. It does not capture them or try to see inside them.
+Sapiens notices windows that exclude themselves from screenshots and screen sharing by asking the system which windows carry that setting. It does not capture them or try to see inside them. macOS answers that question truthfully only to an app with the Screen & System Audio Recording permission, which is the one reason Sapiens asks for it; without it, Sapiens takes no window to be hidden and says that it could not tell.
 
 ## If you are asked to run Sapiens
 

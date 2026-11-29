@@ -3,9 +3,9 @@ import XCTest
 
 final class RemovalChecklistTests: XCTestCase {
     func testARowIsShownOnlyForWhatIsThere() {
-        XCTAssertEqual(RemovalChecklist.rows(of: Removal.Progress()).map(\.subject), ["Accessibility"])
+        XCTAssertEqual(RemovalChecklist.rows(of: Removal.Progress()).map(\.subject), ["Accessibility", "Screen & System Audio Recording"])
         XCTAssertEqual(RemovalChecklist.rows(of: Removal.Progress(hasReports: true, hasTheNetworkObserver: true)).map(\.subject),
-                       ["Your reports", "Network observer", "Reports and rehearsals", "Accessibility"])
+                       ["Your reports", "Network observer", "Reports and rehearsals", "Accessibility", "Screen & System Audio Recording"])
     }
 
     func testTheReportsOfferACopyUntilOneIsKept() {
@@ -29,8 +29,12 @@ final class RemovalChecklistTests: XCTestCase {
                                                         state: .action("Show in Finder", .showAppInFinder)))
     }
 
-    func testAccessibilityIsAlwaysTheCandidatesToRemove() {
-        XCTAssertEqual(RemovalChecklist.rows(of: Removal.Progress()).last?.state, .said("Yours to remove"))
-        XCTAssertEqual(RemovalChecklist.rows(of: Removal.Progress(whatStayed: [.app(reason: "in use")])).last?.subject, "Accessibility")
+    func testThePermissionsAreAlwaysTheCandidatesToRemove() {
+        let permissions = ["Accessibility", "Screen & System Audio Recording"]
+        for progress in [Removal.Progress(), Removal.Progress(whatStayed: [.app(reason: "in use")])] {
+            let rows = RemovalChecklist.rows(of: progress).suffix(2)
+            XCTAssertEqual(rows.map(\.subject), permissions)
+            XCTAssertEqual(rows.map(\.state), [.said("Yours to remove"), .said("Yours to remove")])
+        }
     }
 }

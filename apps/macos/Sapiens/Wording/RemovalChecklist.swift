@@ -24,13 +24,15 @@ enum RemovalChecklist {
     private static let whyTheCopyWasNotMade = "The copy could not be made. Try another place."
     private static let stillHere = State.said("Still here")
 
-    private static let accessibility = Row(
-        mark: .toDo, subject: "Accessibility",
-        reason: "macOS keeps Sapiens in this list. Remove it in \(SystemSettingsPath.accessibility).",
-        state: .said("Yours to remove"))
+    private static let listsMacOSKeepsSapiensIn = [
+        Row(mark: .toDo, subject: "Accessibility",
+            reason: "macOS keeps Sapiens in this list. Remove it in \(SystemSettingsPath.accessibility).", state: .said("Yours to remove")),
+        Row(mark: .toDo, subject: "Screen & System Audio Recording",
+            reason: "macOS keeps Sapiens in this list. Remove it in \(SystemSettingsPath.screenRecording).", state: .said("Yours to remove")),
+    ]
 
     static func rows(of progress: Removal.Progress) -> [Row] {
-        progress.whatStayed.isEmpty ? rowsBeforeRemoving(progress) : progress.whatStayed.map(row(of:)) + [accessibility]
+        progress.whatStayed.isEmpty ? rowsBeforeRemoving(progress) : progress.whatStayed.map(row(of:)) + listsMacOSKeepsSapiensIn
     }
 
     static func details(of progress: Removal.Progress) -> [String] {
@@ -50,7 +52,7 @@ enum RemovalChecklist {
             rows.append(Row(mark: .toDo, subject: "Reports and rehearsals", reason: "With everything else Sapiens kept on this Mac.",
                             state: .said("Will be deleted")))
         }
-        return rows + [accessibility]
+        return rows + listsMacOSKeepsSapiensIn
     }
 
     private static func yourReports(_ copy: Removal.Copy) -> Row {
