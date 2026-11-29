@@ -22,7 +22,7 @@ final class NetworkExtensionSetup: NSObject {
     }
 
     func read() {
-        guard !isReading, activation == nil else { return }
+        guard facts.isCarriedByThisBuild, !isReading, activation == nil else { return }
         isReading = true
         readTheFilter { [weak self] in
             guard let self else { return }

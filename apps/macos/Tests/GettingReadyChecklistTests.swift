@@ -22,6 +22,15 @@ final class GettingReadyChecklistTests: XCTestCase {
         try XCTUnwrap(Checklist.rows(at: .full, from: facts { $0.networkObserver = state }).first { $0.subject == "Network observer" })
     }
 
+    func testABuildThatCarriesNoNetworkObserverSaysTheReportWillNoteIt() throws {
+        let row = try networkRow(.cannotBeSetUp(.notInThisBuild))
+        XCTAssertEqual(row.mark, .notCovered)
+        XCTAssertEqual(row.state, .said("Will be noted"))
+        XCTAssertEqual(row.guidance,
+                       "This version of Sapiens does not observe connections, so which services apps contact will not be seen. The report says so.")
+        XCTAssertEqual(row.steps, [])
+    }
+
     func testOnceTheNetworkObserverHasSeenAConnectionTheRowSaysItIsWorking() throws {
         let row = try XCTUnwrap(Checklist.rows(at: .full, from: facts {
             $0.networkObserver = .on

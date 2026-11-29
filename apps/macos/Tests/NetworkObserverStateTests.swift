@@ -43,10 +43,17 @@ final class NetworkObserverStateTests: XCTestCase {
         XCTAssertEqual(state(read { $0.isActivating = true }), .checking)
     }
 
+    func testABuildThatCarriesNoNetworkObserverSaysSoWhereverItIsAndWhateverTheSystemSaid() {
+        XCTAssertEqual(state(Facts()), .cannotBeSetUp(.notInThisBuild))
+        XCTAssertEqual(state(Facts(hasBeenRead: true), isInTheApplicationsFolder: false, isInAReadOnlyPlace: true),
+                       .cannotBeSetUp(.notInThisBuild))
+        XCTAssertFalse(NetworkObserverState.cannotBeSetUp(.notInThisBuild).waitsForTheCandidate)
+    }
+
     func testAnAppOutsideTheApplicationsFolderCannotSetItUpWhateverTheSystemSaid() {
         XCTAssertEqual(state(on(), isInTheApplicationsFolder: false), .cannotBeSetUp(.notInApplications))
         XCTAssertEqual(state(on(), isInTheApplicationsFolder: false, isInAReadOnlyPlace: true), .cannotBeSetUp(.inAReadOnlyPlace))
-        XCTAssertEqual(state(Facts(), isInAReadOnlyPlace: true), .cannotBeSetUp(.inAReadOnlyPlace))
+        XCTAssertEqual(state(Facts(bundledVersion: "5"), isInAReadOnlyPlace: true), .cannotBeSetUp(.inAReadOnlyPlace))
     }
 
     func testAMacWithNoExtensionAndNoFilterIsNotSetUp() {

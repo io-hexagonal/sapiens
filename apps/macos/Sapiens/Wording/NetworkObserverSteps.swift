@@ -24,11 +24,13 @@ enum NetworkObserverSteps {
     private static let waitingToSeeItWork = "Waiting to see a first connection, which shows that it works."
     private static let seenAtWork = "It has just seen a connection, so it is working."
     private static let itCannotBeSetUp = "It cannot be set up on this Mac, so which services apps contact will not be observed."
+    private static let thisVersionCarriesNone =
+        "This version of Sapiens does not observe connections, so which services apps contact will not be seen. The report says so."
     private static let whereOtherFiltersAreListed = "Content filters of other apps, such as VPN and security apps, are listed in System Settings › Network."
 
     static let everyGuidance = MoveToApplicationsWording.everySentence + [
         whatSettingUpLeadsTo, waitingForApproval, extensionSwitchedOff, restartFinishesIt, waitingForFilterConsent, filteringWasNotAllowed,
-        filterSwitchedOff, waitingToSeeItWork, seenAtWork, itCannotBeSetUp,
+        filterSwitchedOff, waitingToSeeItWork, seenAtWork, itCannotBeSetUp, thisVersionCarriesNone,
     ]
 
     private static let checkAgain = GettingReadyChecklist.QuietAction(title: "Check again", action: .checkAgain)
@@ -64,6 +66,8 @@ enum NetworkObserverSteps {
             return row(.action("Turn on again", .allowFiltering), steps: steps(done: 2, current: 2), filterSwitchedOff, checksAgain: true)
         case .on:
             return row(.said("Ready"), mark: .done, steps: steps(done: everyStep.count), hasBeenSeenAtWork ? seenAtWork : waitingToSeeItWork)
+        case .cannotBeSetUp(.notInThisBuild):
+            return row(.said("Will be noted"), mark: .notCovered, steps: [], thisVersionCarriesNone)
         case .cannotBeSetUp(.notPermittedOnThisMac(let domain, let code)):
             return row(.said("Will be noted"), mark: .notCovered, steps: [], itCannotBeSetUp, details: ["\(domain) \(code)"])
         case .cannotBeSetUp(.unexpected(let domain, let code)):

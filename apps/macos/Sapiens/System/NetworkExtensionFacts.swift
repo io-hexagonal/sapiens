@@ -41,6 +41,10 @@ struct NetworkExtensionFacts: Equatable {
     var isAskingForFilterConsent = false
     var filterFailure: FilterFailure?
 
+    var isCarriedByThisBuild: Bool {
+        bundledVersion != nil
+    }
+
     var isThisBuildsExtensionActivated: Bool {
         activatedVersion != nil && activatedVersion == bundledVersion
     }

@@ -2,6 +2,7 @@
 import Foundation
 
 enum NetworkObserverObstacle: Equatable {
+    case notInThisBuild
     case notInApplications, inAReadOnlyPlace
     case notPermittedOnThisMac(domain: String, code: Int)
     case unexpected(domain: String, code: Int)
@@ -12,7 +13,9 @@ enum NetworkObserverState: Equatable {
     case cannotBeSetUp(NetworkObserverObstacle)
 
     init(facts: NetworkExtensionFacts, isInTheApplicationsFolder: Bool, isInAReadOnlyPlace: Bool) {
-        if isInAReadOnlyPlace {
+        if !facts.isCarriedByThisBuild {
+            self = .cannotBeSetUp(.notInThisBuild)
+        } else if isInAReadOnlyPlace {
             self = .cannotBeSetUp(.inAReadOnlyPlace)
         } else if !isInTheApplicationsFolder {
             self = .cannotBeSetUp(.notInApplications)
@@ -38,7 +41,7 @@ enum NetworkObserverState: Equatable {
         case .notSetUp, .awaitingApproval, .awaitingFilterConsent, .extensionSwitchedOff, .filterSwitchedOff, .refused, .awaitingRestart,
              .cannotBeSetUp(.notInApplications), .cannotBeSetUp(.inAReadOnlyPlace):
             true
-        case .checking, .on, .cannotBeSetUp(.notPermittedOnThisMac), .cannotBeSetUp(.unexpected):
+        case .checking, .on, .cannotBeSetUp(.notInThisBuild), .cannotBeSetUp(.notPermittedOnThisMac), .cannotBeSetUp(.unexpected):
             false
         }
     }
