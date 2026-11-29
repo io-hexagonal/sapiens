@@ -15,7 +15,10 @@ function kind_of(path) {
     if (path ~ /\.html$/) return "html"
     if (path ~ /\.sh$/) return "shell"
     if (path ~ /\.(yml|yaml)$/) return "yaml"
-    if (path ~ /(\.toml|\.gitignore)$/) return "configuration"
+    if (path ~ /\.toml$/) return "toml"
+    if (path ~ /\.gitignore$/) return "gitignore"
+    if (path ~ /\.(plist|entitlements)$/) return "xml"
+    if (path ~ /\.(json|md|png|jpg|webp|lock)$/ || path ~ /(^|\/)LICENSE$/) return "not read"
     return ""
 }
 
@@ -23,7 +26,7 @@ function licence_line_of(kind) {
     if (kind == "css") return "/* SPDX-License-Identifier: AGPL-3.0-only */"
     if (kind == "html") return "<!-- SPDX-License-Identifier: AGPL-3.0-only -->"
     if (kind == "shell" || kind == "yaml") return "# SPDX-License-Identifier: AGPL-3.0-only"
-    if (kind == "configuration") return ""
+    if (kind == "toml" || kind == "gitignore" || kind == "xml" || kind == "not read") return ""
     return "// SPDX-License-Identifier: AGPL-3.0-only"
 }
 
@@ -126,12 +129,18 @@ FNR == 1 {
     last_character = ""
     is_in_a_required_section = 0
     is_in_a_reason_for_unsafe = 0
+    is_in_a_script = 0
     may_hold_unsafe = (FILENAME ~ /(^|\/)adapter-windows\/src\/win32\/[^\/]+\.rs$/)
 }
 
 { lines_read = FNR }
 
-kind == "" { next }
+kind == "" {
+    if (FNR == 1) refuse("a file of a kind this check does not know: say in scripts/check-comments.sh which comments it may carry")
+    next
+}
+
+kind == "not read" { next }
 
 licence != "" && FNR == licence_line_number {
     if ($0 != licence) refuse("this line must be the licence line and nothing else: " licence)
@@ -145,7 +154,7 @@ kind == "shell" && FNR == 1 {
 
 kind == "html" && FNR == 1 { next }
 
-kind == "shell" || kind == "yaml" || kind == "configuration" {
+kind == "shell" || kind == "yaml" || kind == "toml" || kind == "gitignore" {
     if ($0 ~ /^[ \t]*#/ && !(kind == "shell" && $0 ~ /^[ \t]*# shellcheck [a-z-]+=[^#]*$/)) {
         refuse("a comment that is not the licence line or what a tool requires")
         next
@@ -153,9 +162,15 @@ kind == "shell" || kind == "yaml" || kind == "configuration" {
     stripped = $0
     gsub(/"([^"\\]|\\.)*"/, "", stripped)
     gsub(/\047[^\047]*\047/, "", stripped)
-    if (kind != "configuration" && stripped ~ /[ \t]#[ \t]/ && stripped !~ /^[^\047]*\047[^\047]*$/) {
+    if (kind == "gitignore") next
+    if (stripped ~ (kind == "toml" ? "#" : "[ \t]#") && stripped !~ /^[^\047]*\047[^\047]*$/) {
         refuse("a comment at the end of a line")
     }
+    next
+}
+
+kind == "xml" {
+    if ($0 ~ /<!--/) refuse("a comment")
     next
 }
 
@@ -167,6 +182,12 @@ kind == "css" || kind == "html" {
     stripped = $0
     gsub(/"[^"]*"/, "", stripped)
     if (stripped ~ /\/\*/) refuse("a comment that is not the licence line")
+    if (kind == "html") {
+        if (stripped ~ /<script/) is_in_a_script = 1
+        gsub(/\047[^\047]*\047/, "", stripped)
+        if (is_in_a_script && stripped ~ /\/\//) refuse("a comment in a script of the page")
+        if (stripped ~ /<\/script>/) is_in_a_script = 0
+    }
     next
 }
 
