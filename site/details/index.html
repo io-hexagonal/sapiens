@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>What Sapiens sees, in full. Sapiens</title>
-<meta name="description" content="Everything Sapiens observes during an interview, what it never reads, what it cannot see, and what a finding means.">
+<meta name="description" content="Everything Sapiens observes during an interview, what it never reads, what it cannot see, what a finding means, and what it says of cameras and microphones.">
 <link rel="icon" href="../assets/mark.png">
 <link rel="stylesheet" href="../assets/sapiens.css">
 </head>
@@ -23,7 +23,7 @@
   </header>
   <main class="wrap reading">
     <h1>What Sapiens sees, in full</h1>
-    <p class="lede">What it observes and what it never reads, what it cannot see, and what a finding means.</p>
+    <p class="lede">What it observes and what it never reads, what it cannot see, what a finding means, and what it says of cameras and microphones.</p>
 
     <section class="section">
       <h2>Observed, and never read</h2>
@@ -38,6 +38,7 @@
           <tr><td>How many keys, clicks and scrolls happened</td><td>Which keys were pressed, any text, or where the pointer was</td></tr>
           <tr><td>That an app opened a connection, and the host it asked for</td><td>Anything sent or received, or the path of a web address</td></tr>
           <tr><td>That an app is playing audio or using the microphone</td><td>The audio. The devices are never opened</td></tr>
+          <tr><td>Which cameras and microphones were on, what kind each one reports itself to be, and who makes it</td><td>The picture and the sound. The devices are never opened</td></tr>
           <tr><td>Who made each app, where it runs from, and which app started it</td><td>An app's files</td></tr>
         </tbody>
       </table>
@@ -66,6 +67,42 @@
         <li>It does not judge a person's answers, speech or skill.</li>
         <li>It does not identify who is at the keyboard.</li>
       </ul>
+    </section>
+
+    <section class="section" id="camera-and-microphone">
+      <h2>Camera and microphone</h2>
+      <p>Beside the findings of the apps, the report says which cameras and microphones were on during the session. Sapiens reads what each device reports about itself and who makes it. It never opens a camera or a microphone, so no picture and no sound is read.</p>
+      <ul class="plain-list">
+        <li><b>Which ones were on, and for how long.</b> The cameras of the computer, and the microphone each app took its sound from. A device is stated once it was on for 10 seconds.</li>
+        <li><b>What kind each one reports itself to be.</b> Built in, external, a phone, or software. A software camera or microphone is a program that acts as one, so it can carry any picture or sound. Presenter tools, background tools and a phone used as a webcam are software cameras too. Noise removal, mixers and recording tools are software microphones too.</li>
+        <li><b>Who makes it.</b> Whether the operating system itself provides the device or a program does, and the maker of that program.</li>
+      </ul>
+      <p>When these facts reach a level, the report shows it in a chip, the way it shows the finding of an app. There are three chips.</p>
+      <table class="pairs chips">
+        <thead>
+          <tr><th scope="col">The chip</th><th scope="col">What raises it</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="pill use">Software device in use</span></td><td>One kind of software device was on: a software camera, or a software microphone.</td></tr>
+          <tr><td><span class="pill look">Worth a closer look</span></td><td>A software camera and a software microphone in the same session, or a software camera on at the same time as the built-in one.</td></tr>
+          <tr><td><span class="pill likely">Likely altered camera or voice</span></td><td>Either of those, and an app that used the microphone under the name of a known program made to change a face or a voice.</td></tr>
+        </tbody>
+      </table>
+      <p>Under the chip, the report page suggests a question to ask. At the first chip, it asks what the software device is and what it was for. At the other two, it says: "Ask them to switch to the built-in camera and microphone, and see whether the picture and the voice stay the same."</p>
+      <h3>What never raises a chip</h3>
+      <ul class="plain-list">
+        <li>The built-in camera and microphone, and a device that reports itself as external or as a phone.</li>
+        <li>A device whose kind or maker could not be read. The report lists it under what was not covered.</li>
+        <li>A device listed as both a microphone and a speaker beside another microphone. Call apps list their speaker that way to cancel echo.</li>
+        <li>A program matched by its name, with no software device on.</li>
+        <li>A device that was on for less than 10 seconds.</li>
+      </ul>
+      <h3>Where the chips can be wrong</h3>
+      <ul class="plain-list">
+        <li><b>"Likely altered camera or voice" leans on a name match.</b> What lifts a chip to this level is the name of an app, found on a short list of programs made to change a face or a voice. A name is weak evidence: a program on the list can run for another purpose, and one that was renamed is missed.</li>
+        <li><b>"Worth a closer look" also fits streamers and audio software.</b> A software camera beside a software microphone is what a streamer, a podcaster, or anyone with noise removal and a presenter tool runs. A software camera on with the built-in one is what a background tool that reads the real camera looks like. This chip says that the setup is worth asking about. It says nothing about the person.</li>
+      </ul>
+      <p>Only the interviewer sees this part and its chip, on the report page. The app does not show either to the candidate.</p>
     </section>
 
     <section class="section">

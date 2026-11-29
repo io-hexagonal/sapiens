@@ -834,6 +834,45 @@ button.link {
   border-bottom: 1px solid var(--hairline);
 }
 
+.pairs + p,
+.section > .plain-list + p {
+  margin-top: 1.5rem;
+}
+
+.section > h3 {
+  margin-top: 2.5rem;
+}
+
+.section > h3 + .plain-list {
+  margin-top: 1rem;
+}
+
+.chips th:first-child,
+.chips td:first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.chips td:last-child {
+  color: var(--text);
+}
+
+.chips .pill.use {
+  color: var(--text);
+  border-color: var(--field-edge);
+}
+
+.chips .pill.look {
+  color: var(--orange);
+  border-color: rgba(173, 49, 0, 0.5);
+}
+
+.chips .pill.likely {
+  color: var(--ink-on-marble-button);
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
 .numbered {
   max-width: 62ch;
   margin: 1.5rem 0 0;
@@ -2115,6 +2154,37 @@ output.link-line {
   .lanes .track {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+}
+
+@media (max-width: 36rem) {
+  .chips thead {
+    display: none;
+  }
+
+  .chips,
+  .chips tbody,
+  .chips tr,
+  .chips td {
+    display: block;
+  }
+
+  .chips td,
+  .chips td:first-child {
+    width: auto;
+  }
+
+  .chips td:first-child {
+    padding-bottom: 0.4rem;
+  }
+
+  .chips td:last-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .chips tbody tr:last-child td:first-child {
+    border-bottom: 0;
   }
 }
 
