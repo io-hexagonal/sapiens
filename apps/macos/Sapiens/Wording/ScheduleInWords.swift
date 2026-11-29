@@ -8,22 +8,14 @@ struct ScheduleInWords {
     let timeZone: TimeZone
 
     func day(of moment: Date) -> String {
-        let day = formatter()
+        let day = DateFormatter()
+        day.locale = locale
+        day.timeZone = timeZone
         day.setLocalizedDateFormatFromTemplate(Self.templateOfADay)
         return day.string(from: moment)
     }
 
     func time(of moment: Date) -> String {
-        let time = formatter()
-        time.dateStyle = .none
-        time.timeStyle = .short
-        return time.string(from: moment)
-    }
-
-    private func formatter() -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.timeZone = timeZone
-        return formatter
+        TimeOfDay.inWords(moment, locale: locale, timeZone: timeZone)
     }
 }
