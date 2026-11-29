@@ -11,6 +11,8 @@ const WORDS_WHILE_A_FILE_IS_HELD_OVER = {
   alternative: "Its name should end in .sapiens.json.",
 };
 
+export const READ_FROM_THE_ADDRESS = "Read from the address this page was opened with.";
+
 export function carriesFiles(kindsOfThingsDragged) {
   return Array.from(kindsOfThingsDragged).includes(KIND_OF_DRAG_THAT_CARRIES_FILES);
 }

@@ -82,6 +82,8 @@ export function problemsWithReport(value) {
   ];
 }
 
+export const REFUSAL_OF_AN_UNREADABLE_REPORT = Object.freeze(refused("unreadable"));
+
 export function readReport(fileText) {
   const { value, problems: problemsWithHowItIsWritten } = readStrictJson(fileText);
   if (value === undefined) {
