@@ -8,7 +8,7 @@ Nothing is read or recorded until the person at the computer **starts a session*
 
 ## App evidence
 
-The heart of Sapiens. While a session is on, every running app is listed with:
+The heart of Sapiens. While a session is on, the rules follow every running app, and the report gives each one with:
 
 - **How it is being used**, judged over the last minute:
 
@@ -24,11 +24,11 @@ The heart of Sapiens. While a session is on, every running app is listed with:
 - **An AI finding**, only when the evidence supports one, with the evidence written out. See [How it works](how-it-works.md).
 - **Time in each kind of use** since the app was first seen in the session.
 
-Apps with a finding are listed first, most serious first.
+Apps with a finding are listed first, most serious first. The interviewer reads this on the site's report page; the app does not show it to the candidate, during the session or after it (see [the window](#the-window)).
 
 ## Blind spots
 
-Next to the evidence, Sapiens lists what it could not see, because "nothing found" means little when the view was blocked:
+Next to the evidence, the report lists what Sapiens could not see, because "nothing found" means little when the view was blocked:
 
 - connections cannot be seen, because the invitation is at the Standard level, where they are not observed, or because the network observer is not running;
 - permission to read keyboard focus is missing;
@@ -39,7 +39,9 @@ Next to the evidence, Sapiens lists what it could not see, because "nothing foun
 
 ## The window
 
-The macOS app is one window whose content follows the session, and a mark in the menu bar. It keeps no record beside the report: what it shows is what the rules see now, and then the report.
+The macOS app is one window whose content follows the session, and a mark in the menu bar. It keeps no record beside the report.
+
+The candidate is never shown what Sapiens finds. Showing someone live which apps look like hidden assistants, and which behaviour counts, would teach them how to avoid it. So during a session, in a rehearsal and on the report screen, the app shows the session's state and what is not covered, and nothing about apps or findings. The interviewer reads the findings, in the report the candidate sends.
 
 | Screen | Shows |
 |---|---|
@@ -47,16 +49,16 @@ The macOS app is one window whose content follows the session, and a mark in the
 | Invited | Who is asking and when, what Sapiens observes and what it never reads at the invitation's level, and the company's policy. The candidate agrees, or says they would rather not. |
 | Getting ready | What the session needs and what it will not cover: Accessibility, where the app is and the network observer at the Full level, and the conditions of the machine the rules will note, such as a second display. The session starts from here, and so does a rehearsal under the invitation. |
 | Link refused | Why a link could not be opened, and what to ask for. |
-| Rehearsal | What would be reported, from the computer as it is now. Nothing is sent. |
-| Session | What Sapiens sees now, who the session is for and when it ends. Ending it asks first. |
-| Report | The report as the interviewer will read it, the file it is saved in, and sending it. After a rehearsal, where each finding would fall against the policy. |
+| Rehearsal | A check that Sapiens works on this Mac before the interview: that the rehearsal started, that Sapiens observes, and what would be noted as not covered. Nothing is sent. |
+| Session | That the session is running, who it is for, when it ends, and what is not covered right now, so the candidate can fix their setup. Ending it asks first. |
+| Report | When the session ran and how it ended, what was not covered, the file it is saved in, sending it, and that the interviewer reads it. After a rehearsal: that Sapiens works on this Mac, how long it observed and what it did not cover. |
 | Remove | What removing Sapiens takes away, with a copy of the reports offered first. |
 
-The menu bar panel says the same in a few lines: who the session is for, when it ends, the findings and what is not covered. Its mark turns orange when something stops being covered after the session's first second.
+The menu bar panel says the same in a few lines: who the session is for, when it ends, and what is not covered. Its mark turns orange when something stops being covered after the session's first second.
 
 ## What Sapiens does not do
 
 - It does not block, close or interfere with any app.
 - It does not read what is typed, said, shown or sent. See [Privacy](privacy.md).
 - It does not send anything anywhere. There is no server.
-- It does not decide anything. It shows evidence to a person.
+- It does not decide anything. It shows evidence to a person: the interviewer.
