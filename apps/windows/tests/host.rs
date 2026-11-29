@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![cfg(not(windows))]
+
 #[test]
-fn a_host_that_cannot_see_yet_says_so_instead_of_reporting_a_clean_machine() {
+fn on_another_system_the_host_says_it_cannot_see_instead_of_reporting_a_clean_machine() {
     let mut poller = sapiens_windows::poller();
     poller.start_without_an_opening();
     let report = poller.tick();

@@ -7,7 +7,13 @@ use adapter_windows::{
 };
 use sapiens_application::{JudgeSession, Poller, Ports};
 
+pub mod consent;
+pub mod open_on_this_computer;
+pub mod report_file;
+pub mod report_mail;
 pub mod sealed_report;
+pub mod session;
+pub mod utc;
 
 pub fn poller() -> Poller {
     let ports = Ports {

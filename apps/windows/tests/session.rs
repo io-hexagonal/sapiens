@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+use std::cell::Cell;
+
+use sapiens_domain::{EndedBy, Invitation};
+use sapiens_windows::session::{run, Clock};
+use sapiens_windows::{consent, report_file, report_mail, sealed_report};
+
+const INVITATION: &str = include_str!("../../../core/fixtures/formats/invitation.json");
+const WORDING: &str = include_str!("../../../core/fixtures/wording/invitation.json");
+const TEN_O_CLOCK_ON_THE_DAY: u64 = 1_796_378_400;
+
+struct ClockThatJumpsASecondEachWait {
+    now: u64,
+}
+
+impl Clock for ClockThatJumpsASecondEachWait {
+    fn seconds_since_1970(&self) -> u64 {
+        self.now
+    }
+
+    fn wait_a_second(&mut self) {
+        self.now += 1;
+    }
+}
+
+fn invitation_of(minutes: u32) -> Invitation {
+    let mut fields: serde_json::Value = serde_json::from_str(INVITATION).unwrap();
+    fields["minutes"] = serde_json::json!(minutes);
+    serde_json::from_value(fields).unwrap()
+}
+
+fn report_of(concluded: &sapiens_windows::session::ConcludedSession) -> serde_json::Value {
+    serde_json::from_slice(&concluded.report_as_the_core_wrote_it).unwrap()
+}
+
+#[cfg(not(windows))]
+#[test]
+fn a_session_runs_for_the_minutes_of_its_invitation_and_its_report_says_what_was_not_covered() {
+    let invitation = invitation_of(5);
+    let mut clock = ClockThatJumpsASecondEachWait { now: TEN_O_CLOCK_ON_THE_DAY };
+    let mut times_shown = 0;
+    let mut shown: Vec<sapiens_domain::BlindSpot> = Vec::new();
+    let concluded = run(&mut sapiens_windows::poller(), &invitation, &mut clock, &|| false, &mut |not_covered| {
+        times_shown += 1;
+        shown = not_covered.to_vec();
+    })
+    .unwrap();
+
+    assert_eq!(concluded.ended_by, EndedBy::Schedule);
+    assert_eq!(concluded.started_at, "2026-12-04T10:00:00Z");
+    assert_eq!(clock.now, sapiens_windows::session::ends_at(&invitation, TEN_O_CLOCK_ON_THE_DAY));
+    assert_eq!(times_shown, 1, "what is not covered is shown again only when it changes");
+    assert!(shown.iter().any(|spot| spot.what == "Network connections"));
+
+    let report = report_of(&concluded);
+    assert_eq!(report["session"]["startedAt"], "2026-12-04T10:00:00Z");
+    assert_eq!(report["session"]["endedAt"], "2026-12-04T10:05:00Z");
+    assert_eq!(report["session"]["endedBy"], "schedule");
+    assert_eq!(report["session"]["isRehearsal"], false);
+    assert_eq!(report["session"]["secondsCovered"], 300);
+    assert_eq!(report["invitation"], serde_json::to_value(&invitation).unwrap());
+    assert_eq!(report["writtenBy"]["build"], "windows");
+    assert!(report["notCovered"].as_array().unwrap().iter().any(|spot| spot["what"] == "Network connections"));
+}
+
+#[test]
+fn a_session_the_candidate_ends_says_so_and_its_report_is_sealed_under_its_invitation() {
+    let invitation = invitation_of(45);
+    let mut clock = ClockThatJumpsASecondEachWait { now: TEN_O_CLOCK_ON_THE_DAY };
+    let seconds_asked_about = Cell::new(0);
+    let ended_after_twenty_seconds = || {
+        seconds_asked_about.set(seconds_asked_about.get() + 1);
+        seconds_asked_about.get() >= 20
+    };
+    let concluded =
+        run(&mut sapiens_windows::poller(), &invitation, &mut clock, &ended_after_twenty_seconds, &mut |_| {}).unwrap();
+
+    assert_eq!(concluded.ended_by, EndedBy::Candidate);
+    assert_eq!(report_of(&concluded)["session"]["endedBy"], "candidate");
+    assert_eq!(report_of(&concluded)["session"]["endedAt"], "2026-12-04T10:00:20Z");
+    let sealed = sealed_report::seal(&concluded.report_as_the_core_wrote_it, &invitation).unwrap();
+    assert_eq!(&sealed[..sealed_report::MARKER.len()], sealed_report::MARKER);
+    assert_eq!(
+        report_file::name(invitation.title(), &concluded.started_at),
+        "Senior engineer interview 2026-12-04.sapiens"
+    );
+}
+
+#[test]
+fn what_the_candidate_agrees_to_is_said_in_the_words_the_site_and_the_mac_app_use() {
+    let words: serde_json::Value = serde_json::from_str(WORDING).unwrap();
+    let invitation = invitation_of(45);
+    let listed = |level: sapiens_domain::ObservationLevel| serde_json::json!(consent::what_is_observed(level));
+    assert_eq!(listed(sapiens_domain::ObservationLevel::Standard), words["whatIsObserved"]["standard"]);
+    assert_eq!(listed(sapiens_domain::ObservationLevel::Full), words["whatIsObserved"]["full"]);
+    assert_eq!(serde_json::json!(consent::WHAT_IS_NEVER_READ), words["whatIsNeverRead"]);
+    assert_eq!(consent::how_the_report_travels(&invitation), words["howTheReportTravels"].as_str().unwrap());
+    for (policy, in_words) in words["policyInWords"].as_object().unwrap() {
+        let policy: sapiens_domain::Policy = serde_json::from_value(serde_json::json!(policy)).unwrap();
+        assert_eq!(consent::policy_in_words(policy), in_words.as_str().unwrap());
+    }
+    let agreed_to = consent::what_the_candidate_agrees_to(&invitation);
+    assert!(agreed_to.starts_with("Dana Okafor at Northwind is asking you to run Sapiens."));
+    assert!(agreed_to.contains(consent::CONNECTIONS_ARE_NOT_OBSERVED_ON_WINDOWS));
+    assert!(agreed_to.contains("Northwind's policy for this interview: AI tools are not allowed."));
+}
+
+#[test]
+fn the_mail_draft_is_addressed_to_the_interviewer_and_names_the_attached_file() {
+    let invitation = invitation_of(45);
+    assert_eq!(report_mail::subject(&invitation), "Sapiens report: Senior engineer interview");
+    let body = report_mail::body(&invitation, "Interview 2026-12-04.sapiens", Some("https://sapiens.example/report/"));
+    assert!(body.contains("is attached, as Interview 2026-12-04.sapiens."));
+    assert!(body.ends_with("https://sapiens.example/report/"));
+    let link = report_mail::draft_link(&invitation, "Interview 2026-12-04.sapiens", None);
+    assert!(link.starts_with(
+        "mailto:dana.okafor@northwind.example?subject=Sapiens%20report%3A%20Senior%20engineer%20interview&body="
+    ));
+    assert!(link.contains("%0D%0A%0D%0A"), "paragraphs are parted by the line endings of mail");
+    assert!(!link.contains(' ') && !link.contains('\n'));
+}
