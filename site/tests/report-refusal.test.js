@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readReport } from "../assets/report.js";
-import { REFUSAL_OF_A_FILE_NOT_OPENED, asksForTheReadingLink, reportRefusalInWords } from "../assets/report-refusal.js";
+import { REFUSAL_OF_A_FILE_NOT_OPENED, asksForTheReadingKey, reportRefusalInWords } from "../assets/report-refusal.js";
 import { sampleReport } from "./samples.js";
 import { sharedFormatFixture } from "./shared-fixtures.js";
 
@@ -35,7 +35,7 @@ test("the refusals tried here are one of each reason", () => {
     EVERY_REFUSAL_OF_A_PLAIN_REPORT.map((refusal) => refusal.reason),
     ["fileNotOpened", "unreadable", "unknownVersion", "invalid"],
   );
-  assert.deepEqual([...REASONS_A_SEALED_REPORT_IS_REFUSED_FOR].sort(), ["changed", "invalid", "noKey", "otherInvitation", "unknownVersion"]);
+  assert.deepEqual([...REASONS_A_SEALED_REPORT_IS_REFUSED_FOR].sort(), ["changed", "invalid", "invitationChanged", "noKey", "otherInvitation", "unknownVersion"]);
 });
 
 test("every refusal of a report, sealed or plain, says what is wrong and what to do", () => {
@@ -50,24 +50,53 @@ test("a file that could not be opened is told apart from one that is not a repor
   assert.equal(reportRefusalInWords(readReport("not a report").refusal).whatIsWrong, "This is not a Sapiens report.");
 });
 
-test("a sealed report with no key in this browser says so, and where the key is", () => {
-  const { whatIsWrong, whatToDo } = wordsOfSealed("noKey");
-  assert.equal(whatIsWrong, "This browser holds no reading key for the invitation this report names.");
-  assert.match(whatToDo, /the browser the invitation was made in/);
-  assert.match(whatToDo, /reading link/);
+test("a sealed report with no key in this browser says so plainly, where the key is, and what it means to have neither", () => {
+  const { whatIsWrong, whatToDo, whatIfNothingHelps } = wordsOfSealed("noKey");
+  assert.equal(whatIsWrong, "This browser cannot open this report. It does not have the reading key for this invitation.");
+  assert.match(whatToDo, /the browser you made the invitation in/);
+  assert.match(whatToDo, /the reading key you saved/);
+  assert.equal(whatIfNothingHelps, "If you have neither, this report cannot be opened by anyone. Make a new invitation and ask for a new session.");
 });
 
-test("a sealed report that did not open says it may have been changed, and that this cannot be told from another key", () => {
+test("only the refusal for no key says what having neither means", () => {
+  for (const { name, words } of EVERYTHING_SAID_OF_A_REFUSED_REPORT.filter(({ name }) => name !== "sealed, noKey")) {
+    assert.equal(words.whatIfNothingHelps, null, name);
+  }
+});
+
+test("a sealed report that did not open says what to do, in words an interviewer uses", () => {
   const { whatIsWrong, whatToDo } = wordsOfSealed("changed");
   assert.equal(whatIsWrong, "This report did not open.");
-  assert.match(whatToDo, /changed after Sapiens sealed it/);
-  assert.match(whatToDo, /another key/);
-  assert.match(whatToDo, /cannot be told apart/);
-  assert.match(whatToDo, /nothing in it is shown/);
+  assert.match(whatToDo, /^It is not as Sapiens sealed it for this invitation, so nothing in it is shown\./);
+  assert.match(whatToDo, /changed after it was saved, or it was not made for this invitation/);
+  assert.match(whatToDo, /Ask the candidate to send the report file again/);
+  assert.doesNotMatch(whatToDo, /sealed to another key|cannot be told apart/);
 });
 
-test("a sealed report made for another invitation says so", () => {
-  assert.equal(wordsOfSealed("otherInvitation").whatIsWrong, "This report and the reading key belong to different invitations.");
+test("a sealed report made for another invitation than the key given says so, and what to give", () => {
+  const { whatIsWrong, whatToDo } = wordsOfSealed("otherInvitation");
+  assert.equal(whatIsWrong, "This report belongs to another invitation than the reading key you gave.");
+  assert.match(whatToDo, /Give the reading key of the invitation this report came from\.$/);
+});
+
+test("a report whose invitation is not the one the interviewer made has a refusal of its own, which says what may have been changed", () => {
+  const { whatIsWrong, whatToDo } = wordsOfSealed("invitationChanged");
+  assert.equal(whatIsWrong, "The invitation in this report is not the one you made.");
+  assert.match(whatToDo, /its policy, its level, its times/);
+  assert.match(whatToDo, /open the invitation link exactly as you sent it/);
+});
+
+test("a plain file that breaks the format says that a report of an earlier Sapiens cannot be read here and that sending it again changes nothing", () => {
+  const { whatToDo } = reportRefusalInWords(readReport(JSON.stringify(sampleReport({ score: 80 }))).refusal);
+  assert.match(whatToDo, /made by an earlier Sapiens is not sealed and cannot be read here/);
+  assert.match(whatToDo, /sending it again changes nothing/);
+  assert.match(whatToDo, /needs the current app/);
+});
+
+test("no refusal speaks of a link in the mail, because the report travels as a file", () => {
+  for (const { name, words } of EVERYTHING_SAID_OF_A_REFUSED_REPORT) {
+    assert.doesNotMatch(`${words.whatIsWrong} ${words.whatToDo}`, /link in|cut the link|reading link/, name);
+  }
 });
 
 test("a sealed report is refused in other words than a plain one for the reasons the two share", () => {
@@ -76,15 +105,16 @@ test("a sealed report is refused in other words than a plain one for the reasons
   }
 });
 
-test("the reading link is asked for when another key could open the sealed report, and only then", () => {
+test("the reading key is asked for when another key could open the sealed report, which includes one that did not open, and only then", () => {
   const refusal = (reason) => ({ reason, problems: [] });
-  assert.equal(asksForTheReadingLink(refusal("noKey"), true), true);
-  assert.equal(asksForTheReadingLink(refusal("otherInvitation"), true), true);
-  for (const reason of ["changed", "unknownVersion", "invalid"]) {
-    assert.equal(asksForTheReadingLink(refusal(reason), true), false, reason);
+  for (const reason of ["noKey", "otherInvitation", "changed"]) {
+    assert.equal(asksForTheReadingKey(refusal(reason), true), true, reason);
+  }
+  for (const reason of ["invitationChanged", "unknownVersion", "invalid"]) {
+    assert.equal(asksForTheReadingKey(refusal(reason), true), false, reason);
   }
   for (const plainRefusal of EVERY_REFUSAL_OF_A_PLAIN_REPORT) {
-    assert.equal(asksForTheReadingLink(plainRefusal, false), false, plainRefusal.reason);
+    assert.equal(asksForTheReadingKey(plainRefusal, false), false, plainRefusal.reason);
   }
 });
 

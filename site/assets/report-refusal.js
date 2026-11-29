@@ -9,7 +9,7 @@ const REFUSAL_IN_WORDS = {
   },
   unreadable: {
     whatIsWrong: "This is not a Sapiens report.",
-    whatToDo: `It could not be read. If it came as a link, the mail may have cut the link short. ${SEND_IT_AGAIN}`,
+    whatToDo: `It could not be read. The report is the file whose name ends in .sapiens. ${SEND_IT_AGAIN}`,
   },
   unknownVersion: {
     whatIsWrong: "This report was written for a different version of Sapiens from the one this page understands.",
@@ -17,7 +17,8 @@ const REFUSAL_IN_WORDS = {
   },
   invalid: {
     whatIsWrong: "This file does not follow the report format, so it was refused.",
-    whatToDo: `Nothing in it is shown. ${SEND_IT_AGAIN}`,
+    whatToDo:
+      "Nothing in it is shown. A report made by an earlier Sapiens is not sealed and cannot be read here, and sending it again changes nothing: the candidate needs the current app and a new session. Otherwise, ask the candidate to send the report file again, exactly as Sapiens saved it.",
   },
 };
 
@@ -27,18 +28,22 @@ const REFUSAL_OF_A_SEALED_REPORT_IN_WORDS = {
     whatToDo: `Nothing in it is shown. ${RELOAD_THIS_PAGE}`,
   },
   noKey: {
-    whatIsWrong: "This browser holds no reading key for the invitation this report names.",
-    whatToDo:
-      "Nothing in it is shown. The key is kept by the browser the invitation was made in: open the report there, or give this browser the reading link you saved when you made the invitation.",
+    whatIsWrong: "This browser cannot open this report. It does not have the reading key for this invitation.",
+    whatToDo: "Open the report in the browser you made the invitation in, or give this browser the reading key you saved then.",
+    whatIfNothingHelps: "If you have neither, this report cannot be opened by anyone. Make a new invitation and ask for a new session.",
   },
   otherInvitation: {
-    whatIsWrong: "This report and the reading key belong to different invitations.",
-    whatToDo:
-      "Nothing in it is shown. Give the reading link of the invitation this report came from. If that is the one you gave, the report was sealed under another invitation than the one it reports on, and it stays closed.",
+    whatIsWrong: "This report belongs to another invitation than the reading key you gave.",
+    whatToDo: "Nothing in it is shown. Give the reading key of the invitation this report came from.",
   },
   changed: {
     whatIsWrong: "This report did not open.",
-    whatToDo: `Either it was changed after Sapiens sealed it, or it was sealed to another key than the one held for this invitation. The two cannot be told apart, and nothing in it is shown. If it came as a link, the mail may have cut the link short. ${SEND_IT_AGAIN}`,
+    whatToDo: `It is not as Sapiens sealed it for this invitation, so nothing in it is shown. Either the file was changed after it was saved, or it was not made for this invitation. ${SEND_IT_AGAIN} If you saved another reading key for this invitation, give it here.`,
+  },
+  invitationChanged: {
+    whatIsWrong: "The invitation in this report is not the one you made.",
+    whatToDo:
+      "Nothing in it is shown. The session ran under an invitation that differs from yours: its policy, its level, its times or another part was changed after you made it. Ask the candidate to open the invitation link exactly as you sent it and to run the session again.",
   },
   invalid: {
     whatIsWrong: "This report opened unchanged, and what is inside is not a report this page can read.",
@@ -46,14 +51,14 @@ const REFUSAL_OF_A_SEALED_REPORT_IN_WORDS = {
   },
 };
 
-const REFUSALS_ANOTHER_READING_KEY_COULD_ANSWER = ["noKey", "otherInvitation"];
+const REFUSALS_ANOTHER_READING_KEY_COULD_ANSWER = ["noKey", "otherInvitation", "changed"];
 
 export const REFUSAL_OF_A_FILE_NOT_OPENED = { reason: "fileNotOpened", problems: [] };
 
 export function reportRefusalInWords(refusal, isSealed = false) {
-  return (isSealed ? REFUSAL_OF_A_SEALED_REPORT_IN_WORDS : REFUSAL_IN_WORDS)[refusal.reason];
+  return { whatIfNothingHelps: null, ...(isSealed ? REFUSAL_OF_A_SEALED_REPORT_IN_WORDS : REFUSAL_IN_WORDS)[refusal.reason] };
 }
 
-export function asksForTheReadingLink(refusal, isSealed) {
+export function asksForTheReadingKey(refusal, isSealed) {
   return isSealed && REFUSALS_ANOTHER_READING_KEY_COULD_ANSWER.includes(refusal.reason);
 }

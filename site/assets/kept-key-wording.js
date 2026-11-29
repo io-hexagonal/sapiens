@@ -1,20 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-const WHAT_THE_READING_KEY_IS = "The report comes back sealed, and only its reading key opens it.";
-const WHO_MAY_HAVE_THE_READING_LINK = "Whoever has it can read the report, so send it to nobody.";
+const ONLY_THIS_OPENS_THE_REPORT = "Only this key opens the report.";
+const WHERE_TO_SAVE_IT = "Save it where only you can reach it, and send it to nobody.";
 
-export const NOT_A_READING_LINK = "That is not a whole reading link. Copy it again from where you saved it: it has #key= in it.";
+const KEY_GIVEN_IN_WORDS = {
+  kept: "This browser now keeps the reading key you gave, and sends it nowhere.",
+  refused: "This browser could not keep the reading key. It is held until this page is closed, so open the report now, and keep your reading key file.",
+  anotherKeyIsKept: "This browser keeps a different reading key for that invitation. The one you just gave is used on this page as well.",
+};
+
+export const NOT_A_READING_KEY = "That is not a whole reading key. Copy the line again from the file you saved, or choose the file itself.";
+export const KEY_KEPT_IN_PLACE_OF_ANOTHER = "This browser now keeps the reading key you gave, in place of the one it kept before.";
+export const KEY_NOT_KEPT_IN_PLACE_OF_ANOTHER = "This browser could not keep the reading key you gave. It is still used on this page.";
 
 export function whereTheKeyIsKeptInWords(isKeptInThisBrowser) {
   return isKeptInThisBrowser
-    ? `${WHAT_THE_READING_KEY_IS} This browser now keeps that key and sends it nowhere, so the report opens here. Clearing this browser's data removes the key: save this reading link as a backup, where only you can reach it. ${WHO_MAY_HAVE_THE_READING_LINK}`
-    : `${WHAT_THE_READING_KEY_IS} This browser could not keep the key, so this reading link is the only thing that opens the report. Save it now, where only you can reach it. ${WHO_MAY_HAVE_THE_READING_LINK}`;
+    ? `${ONLY_THIS_OPENS_THE_REPORT} This browser keeps it, so the report opens here. If this browser's data is cleared and you have not saved the key, nobody can read the report. ${WHERE_TO_SAVE_IT}`
+    : `${ONLY_THIS_OPENS_THE_REPORT} This browser could not keep it, so the copy you save now is the only thing that opens the report. ${WHERE_TO_SAVE_IT}`;
 }
 
-export function keyTakenFromAReadingLinkInWords({ isWhole, isKeptInThisBrowser }) {
-  if (!isWhole) {
-    return "The reading link this page was opened with is not whole, so it gave no key. Copy it again from where you saved it.";
+export function whetherTheKeyIsSavedInWords({ isSaved, isKeptInThisBrowser }) {
+  if (isSaved) {
+    return "Saved. Keep it where only you can reach it.";
   }
   return isKeptInThisBrowser
-    ? "This browser now keeps the reading key of that invitation, and sends it nowhere. Open its report here."
-    : "This browser did not keep the reading key: it refused to store it, or it already keeps another key for that invitation, which it goes on using. The key is held until this page is closed, so open the report now.";
+    ? "Not saved yet. Closing this loses the only copy outside this browser."
+    : "Not saved yet. Closing this loses the only copy there is.";
+}
+
+export function keyGivenInWords(keeping) {
+  return KEY_GIVEN_IN_WORDS[keeping];
 }

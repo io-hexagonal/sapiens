@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { carriesFiles, dropZoneInWords, fileReadInWords } from "../assets/file-drop.js";
+import { READ_FROM_THE_ADDRESS, carriesFiles, dropZoneInWords, fileReadInWords } from "../assets/file-drop.js";
 
 test("a drag carries files when the browser lists files among what is dragged", () => {
   assert.equal(carriesFiles(["Files"]), true);
@@ -19,6 +19,18 @@ test("the drop zone asks for a file and offers choosing one while it waits", () 
   assert.match(words.alternative, /\.sapiens\./);
   assert.doesNotMatch(words.alternative, /\.json/);
   assert.match(words.alternative, /choose it/);
+  assert.equal(words.choose, "Choose a report");
+});
+
+test("while a report waits for its key, the drop zone asks for the reading key file and says the report is waiting", () => {
+  const words = dropZoneInWords({ isHeldOver: false, refusedFileName: "Senior engineer interview 2026-12-04.sapiens", isAReportWaitingForItsKey: true });
+  assert.equal(words.prompt, "Drop your reading key file here");
+  assert.match(words.alternative, /The report is waiting, and opens as soon as its key is given/);
+  assert.doesNotMatch(words.prompt, /was not opened/);
+});
+
+test("a report read from the address says so in the reader's words, and how to read it again once the page has taken it out", () => {
+  assert.equal(READ_FROM_THE_ADDRESS, "Read from the link you opened. To read it again, open that link again.");
 });
 
 test("the drop zone says what letting go does while a file is held over it", () => {
@@ -26,6 +38,7 @@ test("the drop zone says what letting go does while a file is held over it", () 
   assert.equal(words.prompt, "Let go to read the file");
   assert.match(words.alternative, /\.sapiens,/);
   assert.match(words.alternative, /\.sapiens\.json for a rehearsal/);
+  assert.match(words.alternative, /reading key is the text file you saved/);
 });
 
 test("the drop zone names a file that was refused and asks for another", () => {
@@ -43,7 +56,8 @@ test("the drop zone never raises its voice", () => {
     dropZoneInWords({ isHeldOver: false, refusedFileName: null }),
     dropZoneInWords({ isHeldOver: true, refusedFileName: null }),
     dropZoneInWords({ isHeldOver: false, refusedFileName: "notes.json" }),
-  ].flatMap((words) => [words.prompt, words.alternative]);
+    dropZoneInWords({ isHeldOver: false, refusedFileName: null, isAReportWaitingForItsKey: true }),
+  ].flatMap((words) => [words.prompt, words.alternative, words.choose]);
   for (const sentence of everythingItSays) {
     assert.doesNotMatch(sentence, /!|error|invalid|failed/i);
   }

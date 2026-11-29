@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fillSlots, hide, listItems, show } from "./dom.js";
 import { carriesFiles, dropZoneInWords, fileReadInWords, READ_FROM_THE_ADDRESS } from "./file-drop.js";
-import { NOT_A_READING_LINK, keyTakenFromAReadingLinkInWords } from "./kept-key-wording.js";
-import { keepKey, keptKeyOf } from "./kept-keys.js";
-import { keptKeyInReadingLink } from "./reading-key.js";
+import { KEY_KEPT_IN_PLACE_OF_ANOTHER, KEY_NOT_KEPT_IN_PLACE_OF_ANOTHER, NOT_A_READING_KEY, keyGivenInWords } from "./kept-key-wording.js";
+import { KEEPING, keepKey, keepKeyInPlaceOfTheOneKept, keptKeyOf } from "./kept-keys.js";
+import { keptKeyInText } from "./reading-key.js";
+import { keptKeyInFile } from "./reading-key-file.js";
 import { readReportBytes } from "./report-bytes.js";
-import { carriesAKeptKey, carriesAReport, keptKeyInFragment, reportBytesInFragment } from "./report-fragment.js";
-import { REFUSAL_OF_A_FILE_NOT_OPENED, asksForTheReadingLink, reportRefusalInWords } from "./report-refusal.js";
+import { carriesAReport, reportBytesInFragment } from "./report-fragment.js";
+import { REFUSAL_OF_A_FILE_NOT_OPENED, asksForTheReadingKey, reportRefusalInWords } from "./report-refusal.js";
 import { showReport } from "./report-view.js";
 import { titleOfReport } from "./report-summary.js";
 
@@ -17,19 +18,22 @@ const dropArea = document.getElementById("drop");
 const fileInput = document.getElementById("report-file");
 const dropPrompt = document.getElementById("drop-prompt");
 const dropAlternative = document.getElementById("drop-alternative");
+const dropChoose = document.getElementById("drop-choose");
 const fileRead = document.getElementById("file-read");
-const keyTaken = document.getElementById("key-taken");
+const keyGiven = document.getElementById("key-given");
+const keepInPlace = document.getElementById("keep-in-place");
 const refusalNotice = document.getElementById("refusal");
 const refusalProblems = document.getElementById("refusal-problems");
 const refusalProblemsNote = document.getElementById("refusal-problems-note");
-const readingLinkForm = document.getElementById("reading-link-form");
-const readingLinkField = document.getElementById("reading-link");
-const readingLinkProblem = document.getElementById("reading-link-problem");
+const readingKeyForm = document.getElementById("reading-key-form");
+const readingKeyField = document.getElementById("reading-key");
+const readingKeyFileInput = document.getElementById("reading-key-file");
+const readingKeyProblem = document.getElementById("reading-key-problem");
 const reportPage = document.getElementById("report");
 
 let elementsAFileIsHeldOver = 0;
 let refusedFileName = null;
-let keyOfferedOnThisVisit = null;
+let keysGivenOnThisVisit = [];
 let sealedReportWaitingForItsKey = null;
 
 showDropZone();
@@ -37,6 +41,7 @@ readWhatTheAddressCarries();
 
 window.addEventListener("hashchange", readWhatTheAddressCarries);
 fileInput.addEventListener("change", () => readChosenFile(fileInput.files[0]));
+readingKeyFileInput.addEventListener("change", () => readChosenFile(readingKeyFileInput.files[0]));
 
 document.addEventListener("dragenter", (event) => {
   if (carriesFiles(event.dataTransfer.types)) {
@@ -63,23 +68,27 @@ document.addEventListener("drop", (event) => {
     readChosenFile(event.dataTransfer.files[0]);
   }
 });
-readingLinkForm.addEventListener("submit", (event) => {
+readingKeyForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const key = keptKeyInReadingLink(readingLinkField.value);
+  const key = keptKeyInText(readingKeyField.value);
   if (key === null) {
-    readingLinkProblem.textContent = NOT_A_READING_LINK;
-    show(readingLinkProblem);
-    readingLinkField.setAttribute("aria-invalid", "true");
-    readingLinkField.focus();
+    readingKeyProblem.textContent = NOT_A_READING_KEY;
+    show(readingKeyProblem);
+    readingKeyField.setAttribute("aria-invalid", "true");
+    readingKeyField.focus();
     return;
   }
   takeKey(key);
-  readSealedReportThatWaited();
+});
+document.getElementById("keep-in-place-of-the-one-kept").addEventListener("click", () => {
+  const isKept = keepKeyInPlaceOfTheOneKept(keysGivenOnThisVisit.at(-1)) === KEEPING.kept;
+  fillSlots(keyGiven, { "key-given": isKept ? KEY_KEPT_IN_PLACE_OF_ANOTHER : KEY_NOT_KEPT_IN_PLACE_OF_ANOTHER });
+  hide(keepInPlace);
 });
 document.getElementById("read-another").addEventListener("click", () => {
   hide(reportPage);
   hide(refusalNotice);
-  hide(keyTaken);
+  hide(keyGiven);
   fileInput.value = "";
   refusedFileName = null;
   sealedReportWaitingForItsKey = null;
@@ -92,39 +101,30 @@ document.getElementById("read-another").addEventListener("click", () => {
 
 function readWhatTheAddressCarries() {
   const fragment = location.hash;
-  if (carriesAKeptKey(fragment)) {
-    takeItOutOfTheAddress();
-    takeKeyInTheAddress(keptKeyInFragment(fragment));
-  } else if (carriesAReport(fragment)) {
-    takeItOutOfTheAddress();
+  if (carriesAReport(fragment)) {
+    history.replaceState(null, "", location.pathname + location.search);
     readBytes(reportBytesInFragment(fragment), { nameShownWhenRefused: null, whereItWasRead: READ_FROM_THE_ADDRESS });
   }
 }
 
-function takeItOutOfTheAddress() {
-  history.replaceState(null, "", location.pathname + location.search);
-}
-
-function takeKeyInTheAddress(key) {
-  const isKeptInThisBrowser = key !== null && takeKey(key);
-  keyTaken.textContent = keyTakenFromAReadingLinkInWords({ isWhole: key !== null, isKeptInThisBrowser });
-  show(keyTaken);
-  readSealedReportThatWaited();
-}
-
 function takeKey(key) {
-  keyOfferedOnThisVisit = key;
-  return keepKey(key);
-}
-
-function keptKeyHeldFor(invitationId) {
-  return keptKeyOf(invitationId) ?? keyOfferedOnThisVisit;
-}
-
-function readSealedReportThatWaited() {
-  if (sealedReportWaitingForItsKey !== null) {
+  keysGivenOnThisVisit = [...keysGivenOnThisVisit.filter((given) => given !== key), key];
+  const keeping = keepKey(key);
+  fillSlots(keyGiven, { "key-given": keyGivenInWords(keeping) });
+  keepInPlace.hidden = keeping !== KEEPING.anotherKeyIsKept;
+  show(keyGiven);
+  if (sealedReportWaitingForItsKey === null) {
+    hide(refusalNotice);
+    refusedFileName = null;
+    showDropZone();
+  } else {
     readBytes(sealedReportWaitingForItsKey.bytes, sealedReportWaitingForItsKey.source);
   }
+}
+
+function keptKeysHeldFor(invitationId) {
+  const keptInThisBrowser = keptKeyOf(invitationId);
+  return keptInThisBrowser === null ? keysGivenOnThisVisit : [keptInThisBrowser, ...keysGivenOnThisVisit];
 }
 
 async function readChosenFile(file) {
@@ -135,15 +135,20 @@ async function readChosenFile(file) {
   const bytes = await bytesOfFile(file);
   if (bytes === undefined) {
     showRefusal({ refusal: REFUSAL_OF_A_FILE_NOT_OPENED, isSealed: false }, source);
-  } else {
+    return;
+  }
+  const key = keptKeyInFile(bytes);
+  if (key === null) {
     readBytes(bytes, source);
+  } else {
+    takeKey(key);
   }
 }
 
 async function readBytes(bytes, source) {
-  const reading = await readReportBytes(bytes, keptKeyHeldFor);
+  const reading = await readReportBytes(bytes, keptKeysHeldFor);
   if (reading.report === null) {
-    sealedReportWaitingForItsKey = asksForTheReadingLink(reading.refusal, reading.isSealed) ? { bytes, source } : null;
+    sealedReportWaitingForItsKey = asksForTheReadingKey(reading.refusal, reading.isSealed) ? { bytes, source } : null;
     showRefusal(reading, source);
     return;
   }
@@ -151,20 +156,27 @@ async function readBytes(bytes, source) {
   fileRead.textContent = source.whereItWasRead;
   hide(chooser);
   hide(refusalNotice);
-  hide(keyTaken);
-  showReport(reading.report, reading.isSealed);
+  hide(keyGiven);
+  showReport(reading.report, { isSealed: reading.isSealed, isOpenedWithAnotherKeyThanTheOneKept: isNotTheKeyKeptHere(reading) });
   document.title = `${titleOfReport(reading.report)}. Sapiens`;
   reportPage.querySelector("h1").focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
+function isNotTheKeyKeptHere({ report, keptKey }) {
+  const keptInThisBrowser = keptKey === null ? null : keptKeyOf(report.invitation.id);
+  return keptInThisBrowser !== null && keptInThisBrowser !== keptKey;
+}
+
 function showDropZone() {
   const isHeldOver = elementsAFileIsHeldOver > 0;
-  const words = dropZoneInWords({ isHeldOver, refusedFileName });
+  const isAReportWaitingForItsKey = sealedReportWaitingForItsKey !== null;
+  const words = dropZoneInWords({ isHeldOver, refusedFileName, isAReportWaitingForItsKey });
   dropPrompt.textContent = words.prompt;
   dropAlternative.textContent = words.alternative;
+  dropChoose.textContent = words.choose;
   dropArea.classList.toggle("is-over", isHeldOver);
-  dropArea.classList.toggle("is-refused", !isHeldOver && refusedFileName !== null);
+  dropArea.classList.toggle("is-refused", !isHeldOver && refusedFileName !== null && !isAReportWaitingForItsKey);
 }
 
 async function bytesOfFile(file) {
@@ -179,14 +191,19 @@ function showRefusal({ refusal, isSealed }, { nameShownWhenRefused }) {
   const words = reportRefusalInWords(refusal, isSealed);
   refusedFileName = nameShownWhenRefused;
   showDropZone();
-  fillSlots(refusalNotice, { "what-is-wrong": words.whatIsWrong, "what-to-do": words.whatToDo });
+  fillSlots(refusalNotice, {
+    "what-is-wrong": words.whatIsWrong,
+    "what-to-do": words.whatToDo,
+    "what-if-nothing-helps": words.whatIfNothingHelps ?? "",
+  });
   refusalProblems.replaceChildren(...listItems(refusal.problems));
   refusalProblems.hidden = refusal.problems.length === 0;
   refusalProblemsNote.hidden = refusalProblems.hidden;
-  readingLinkForm.hidden = !asksForTheReadingLink(refusal, isSealed);
-  readingLinkField.value = "";
-  readingLinkField.removeAttribute("aria-invalid");
-  hide(readingLinkProblem);
+  readingKeyForm.hidden = !asksForTheReadingKey(refusal, isSealed);
+  readingKeyField.value = "";
+  readingKeyFileInput.value = "";
+  readingKeyField.removeAttribute("aria-invalid");
+  hide(readingKeyProblem);
   hide(reportPage);
   show(chooser);
   show(refusalNotice);
