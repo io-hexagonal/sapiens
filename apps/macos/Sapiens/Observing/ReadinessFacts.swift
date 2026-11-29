@@ -4,6 +4,8 @@ import Foundation
 struct ReadinessFacts: Equatable {
     var canReadKeyboardFocus = false
     var hasAskedForAccessibility = false
+    var canReadWhetherWindowsHideFromCapture = false
+    var hasAskedForScreenRecording = false
     var networkObserver = NetworkObserverState.checking
     var isInTheApplicationsFolder = true
     var isTranslocated = false

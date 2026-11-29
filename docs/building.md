@@ -64,6 +64,7 @@ The app asks for a permission only when you press its button, and each is option
 |---|---|
 | Network extension (System Settings, once) | Which app opened which connection |
 | Accessibility | Which app has keyboard focus, so that focus moving to a panel or overlay is seen |
+| Screen & System Audio Recording | Only so that macOS says truthfully which windows hide from screen sharing. Without it, macOS reports every window of every other app as hidden, so Sapiens takes no window to be hidden and reports that it could not tell. The app never captures the screen or reads what is on it |
 
 ### The site's address
 
@@ -102,7 +103,7 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 | Signing uses a development team, never ad hoc | macOS will not load a network extension that is signed ad hoc. |
 | The extension's version is part of its service name | When macOS swaps in a new version of an extension, the old one still owns its name for a moment, and a new one with the same name cannot claim it until a restart. A name that changes with the version avoids that. |
 | Script sandboxing is off for the build | The build runs `cargo`, which reads and writes outside Xcode's build folder. |
-| The test target `SapiensCoreTests` compiles `Sapiens/Core`, `Sapiens/Wording`, the few files of the engine and its states, the files of `Sapiens/Storage` it needs, and two value files from `Sapiens/System` | The tests exercise the bridge to the core, the session's lifecycle and the words, and build without the rest of the app. |
+| The test target `SapiensCoreTests` compiles `Sapiens/Core`, `Sapiens/Wording`, the few files of the engine and its states, the files of `Sapiens/Storage` it needs, and a few value files from `Sapiens/System` that read nothing | The tests exercise the bridge to the core, the session's lifecycle and the words, and build without the rest of the app. |
 | The test target `SapiensScreenTests` compiles the whole app except its entry point | It draws the screens, which need the app's views, its asset catalog and the objects the views are given. It is not hosted by the app, so testing never opens the app. |
 | `Preview Content` is a development asset path, and its Swift file is built only for debugging | The fixtures it reads come from the repository by their path on the Mac that builds, so they must never reach a release. |
 

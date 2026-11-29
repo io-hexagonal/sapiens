@@ -40,6 +40,11 @@ final class Readiness {
         readings.hasAskedForAccessibility = true
     }
 
+    func askForScreenRecording() {
+        permissions.askForScreenRecording()
+        readings.hasAskedForScreenRecording = true
+    }
+
     func setUpNetworkObserver() {
         networkExtension.setUp()
     }
@@ -76,6 +81,7 @@ final class Readiness {
         let machine = MacEnvironment.read()
         var readings = readings
         readings.canReadKeyboardFocus = machine.canReadKeyboardFocus
+        readings.canReadWhetherWindowsHideFromCapture = machine.canReadWhetherWindowsHideFromCapture
         readings.isVirtualMachine = machine.isVirtualMachine
         readings.notCoveredByTheMachine = (try? machine.notCoveredByTheMachine()) ?? []
         if readings != self.readings { self.readings = readings }

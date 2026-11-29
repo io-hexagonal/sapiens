@@ -132,6 +132,7 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
   | Row | Shown | Mark · state | Reason |
   |---|---|---|---|
   | Accessibility | always | done · "Granted" / to do · **"Grant"** → `readiness.askForAccessibility()` | "So Sapiens can tell which app has keyboard focus. It does not read what is in the app." Once asked, it adds: "In System Settings › Privacy & Security › Accessibility, turn on Sapiens." |
+  | Screen & System Audio Recording | always | done · "Granted" / to do · **"Grant"** → `readiness.askForScreenRecording()`, which calls `CGRequestScreenCaptureAccess()` and opens the pane | "Only so macOS tells Sapiens truthfully which windows hide from screen sharing. Sapiens never captures the screen or reads what is on it." Once asked, it adds: "In System Settings › Privacy & Security › Screen & System Audio Recording, turn on Sapiens, then let macOS reopen it." Missing, it is not a blocker: the session notes "Windows hidden from screen sharing" as not covered |
   | Where Sapiens is | Full, and outside /Applications or translocated | to do · **"Show in Finder"** | "macOS runs the network observer only for an app in the Applications folder. Move Sapiens there, then open it again." |
   | Network observer | Full only | see the table below | "So Sapiens can see which app contacts which service. It never looks inside a connection." |
   | Each condition of the machine the core would note (second display, more displays, mirroring, virtual machine) | when present | not covered · "Will be noted" | the core's `what` as the subject and its live `detail` as the reason *(core)*, for example "A second display" / "Connected. What it shows cannot be known." |
@@ -497,7 +498,7 @@ apps/macos/Sapiens/
 
 ### 7.1 Core (Rust), each change with its formats doc, shared cases and both ways of calling it
 1. **What the machine will leave uncovered** (W2).
-   - Domain: `sapiens-domain` `judge::blind_spots::not_covered_by_the_machine(environment: &Environment) -> Vec<BlindSpot>` (new). It is built on `BlindSpots::record` + `right_now()` with keyboard focus treated as readable and the network as visible, so it returns only the displays, mirroring and virtual-machine spots, in their live words. Permissions and the level have their own rows on S3, so there is no forecast of them and no duplicate.
+   - Domain: `sapiens-domain` `judge::blind_spots::not_covered_by_the_machine(environment: &Environment) -> Vec<BlindSpot>` (new). It is built on `BlindSpots::record` + `right_now()` with keyboard focus and whether windows hide from capture treated as readable and the network as visible, so it returns only the displays, mirroring and virtual-machine spots, in their live words. Permissions and the level have their own rows on S3, so there is no forecast of them and no duplicate.
    - FFI: the JSON glue in `sapiens-ffi`; the C function `sapiens_not_covered_by_the_machine` in `sapiens-core/src/lib.rs`; `sapiens-core/include/sapiens_core.h` (held by `tests/c_header.rs`).
    - Swift: `CoreSession.notCoveredByTheMachine(_:)`.
 2. **Typed link refusal** (W1).
@@ -546,7 +547,7 @@ apps/macos/Sapiens/
   - `.NEFilterConfigurationDidChange`.
 - It replaces injecting `Permissions` and `NetworkCollector` into views.
 
-**`ReadinessFacts`:** `canReadKeyboardFocus`, `hasAskedForAccessibility`, `networkObserver: NetworkObserverState`, `isInTheApplicationsFolder`, `isTranslocated`, `notCoveredByTheMachine: [BlindSpot]`, `isVirtualMachine`.
+**`ReadinessFacts`:** `canReadKeyboardFocus`, `hasAskedForAccessibility`, `canReadWhetherWindowsHideFromCapture`, `hasAskedForScreenRecording`, `networkObserver: NetworkObserverState`, `isInTheApplicationsFolder`, `isTranslocated`, `notCoveredByTheMachine: [BlindSpot]`, `isVirtualMachine`.
 
 **`NetworkObserverState`:**
 

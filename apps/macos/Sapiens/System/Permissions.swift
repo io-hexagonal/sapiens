@@ -17,4 +17,9 @@ final class Permissions {
         _ = AXIsProcessTrustedWithOptions(options)
         SystemSettingsPanes.open(.accessibility)
     }
+
+    func askForScreenRecording() {
+        _ = CGRequestScreenCaptureAccess()
+        SystemSettingsPanes.open(.screenRecording)
+    }
 }

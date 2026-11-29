@@ -16,7 +16,7 @@ final class GettingReadyScreenRenders: XCTestCase {
     }
 
     private func granted(_ edit: (inout ReadinessFacts) -> Void = { _ in }) -> ReadinessFacts {
-        var facts = ReadinessFacts(canReadKeyboardFocus: true, networkObserver: .on)
+        var facts = ReadinessFacts(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, networkObserver: .on)
         edit(&facts)
         return facts
     }
@@ -24,7 +24,8 @@ final class GettingReadyScreenRenders: XCTestCase {
     func testGettingReadyAtTheStandardLevel() throws {
         let standard = PreviewFixtures.invitation(level: .standard)
         try render(standard, readiness: ReadinessFacts(), named: "getting-ready-standard-first-time")
-        try render(standard, readiness: ReadinessFacts(hasAskedForAccessibility: true, notCoveredByTheMachine: [secondDisplay]),
+        try render(standard, readiness: ReadinessFacts(hasAskedForAccessibility: true, hasAskedForScreenRecording: true,
+                                                       notCoveredByTheMachine: [secondDisplay]),
                    named: "getting-ready-standard-asked-with-a-second-display")
         try render(standard, readiness: granted(), named: "getting-ready-standard-ready")
         try render(standard, readiness: granted {

@@ -46,7 +46,7 @@ The macOS app is one window whose content follows the session, and a mark in the
 |---|---|
 | No invitation | What to do first: open the invitation link. A rehearsal alone can be started from here. |
 | Invited | Who is asking and when, what Sapiens observes and what it never reads at the invitation's level, and the company's policy. The candidate agrees, or says they would rather not. |
-| Getting ready | What the session needs and what it will not cover: Accessibility, where the app is and the network observer at the Full level, and the conditions of the machine the rules will note, such as a second display. The session starts from here, and so does a rehearsal under the invitation. |
+| Getting ready | What the session needs and what it will not cover: Accessibility, Screen & System Audio Recording (only to read whether windows hide from screen sharing), where the app is and the network observer at the Full level, and the conditions of the machine the rules will note, such as a second display. The session starts from here, and so does a rehearsal under the invitation. |
 | Link refused | Why a link could not be opened, and what to ask for. |
 | Rehearsal | What would be reported, from the computer as it is now. Nothing is sent. |
 | Session | What Sapiens sees now, who the session is for and when it ends. Ending it asks first. |

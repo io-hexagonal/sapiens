@@ -9,7 +9,7 @@ final class GettingReadyChecklistTests: XCTestCase {
                                            detail: "Sapiens is running inside one, so programs on the host computer are out of view.")
 
     private func facts(_ edit: (inout ReadinessFacts) -> Void = { _ in }) -> ReadinessFacts {
-        var facts = ReadinessFacts(canReadKeyboardFocus: true, networkObserver: .on)
+        var facts = ReadinessFacts(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, networkObserver: .on)
         edit(&facts)
         return facts
     }
@@ -23,12 +23,42 @@ final class GettingReadyChecklistTests: XCTestCase {
     }
 
     func testTheStandardLevelHasNoNetworkRow() {
-        XCTAssertEqual(subjects(at: .standard, facts()), ["Accessibility", "Not a virtual machine"])
-        XCTAssertEqual(subjects(at: .standard, facts { $0.networkObserver = .notSetUp }), ["Accessibility", "Not a virtual machine"])
+        let expected = ["Accessibility", "Screen & System Audio Recording", "Not a virtual machine"]
+        XCTAssertEqual(subjects(at: .standard, facts()), expected)
+        XCTAssertEqual(subjects(at: .standard, facts { $0.networkObserver = .notSetUp }), expected)
     }
 
-    func testTheFullLevelAddsTheNetworkObserverAfterAccessibility() {
-        XCTAssertEqual(subjects(at: .full, facts()), ["Accessibility", "Network observer", "Not a virtual machine"])
+    func testTheFullLevelAddsTheNetworkObserverAfterThePermissions() {
+        XCTAssertEqual(subjects(at: .full, facts()),
+                       ["Accessibility", "Screen & System Audio Recording", "Network observer", "Not a virtual machine"])
+    }
+
+    func testAGrantedScreenRecordingIsDoneAndSaysItIsUsedOnlyToLearnWhichWindowsHide() {
+        XCTAssertEqual(Checklist.rows(at: .standard, from: facts())[1],
+                       Checklist.Row(mark: .done, subject: "Screen & System Audio Recording",
+                                     reason: "Only so macOS tells Sapiens truthfully which windows hide from screen sharing. "
+                                         + "Sapiens never captures the screen or reads what is on it.",
+                                     state: .said("Granted")))
+    }
+
+    func testScreenRecordingNotYetGrantedOffersToGrantItAndOnceAskedSaysWhereToTurnItOn() {
+        let before = Checklist.rows(at: .standard, from: facts { $0.canReadWhetherWindowsHideFromCapture = false })[1]
+        let after = Checklist.rows(at: .standard, from: facts {
+            $0.canReadWhetherWindowsHideFromCapture = false
+            $0.hasAskedForScreenRecording = true
+        })[1]
+        XCTAssertEqual(before.mark, .toDo)
+        XCTAssertEqual(before.state, .action("Grant", .askForScreenRecording))
+        XCTAssertFalse(before.reason.contains("System Settings"))
+        XCTAssertTrue(after.reason.hasSuffix(
+            "In System Settings › Privacy & Security › Screen & System Audio Recording, turn on Sapiens, then let macOS reopen it."))
+        XCTAssertEqual(before.everyReasonItMayShow, [before.reason, after.reason])
+    }
+
+    func testEachPermissionIsAskedForApartFromTheOther() {
+        let rows = Checklist.rows(at: .standard, from: facts { $0.canReadKeyboardFocus = false })
+        XCTAssertEqual(rows[0].state, .action("Grant", .askForAccessibility))
+        XCTAssertEqual(rows[1].state, .said("Granted"))
     }
 
     func testAGrantedAccessibilityIsDoneAndSaysWhyItWasNeeded() {
@@ -102,16 +132,16 @@ final class GettingReadyChecklistTests: XCTestCase {
     func testOutsideTheApplicationsFolderTheFullLevelAsksToMoveSapiensInsteadOfTheNetworkRow() {
         for obstacle in [NetworkObserverObstacle.notInApplications, .translocated] {
             let rows = Checklist.rows(at: .full, from: facts { $0.networkObserver = .cannotBeSetUp(obstacle) })
-            XCTAssertEqual(rows.map(\.subject), ["Accessibility", "Where Sapiens is", "Not a virtual machine"])
-            XCTAssertEqual(rows[1].state, .action("Show in Finder", .showAppInFinder))
+            XCTAssertEqual(rows.map(\.subject), ["Accessibility", "Screen & System Audio Recording", "Where Sapiens is", "Not a virtual machine"])
+            XCTAssertEqual(rows[2].state, .action("Show in Finder", .showAppInFinder))
         }
     }
 
     func testEachConditionOfTheMachineIsARowInTheCoresWords() {
         let rows = Checklist.rows(at: .standard, from: facts { $0.notCoveredByTheMachine = [secondDisplay] })
-        XCTAssertEqual(rows[1], Checklist.Row(mark: .notCovered, subject: "A second display",
+        XCTAssertEqual(rows[2], Checklist.Row(mark: .notCovered, subject: "A second display",
                                               reason: "Connected. What it shows cannot be known.", state: .said("Will be noted")))
-        XCTAssertEqual(rows.map(\.subject), ["Accessibility", "A second display", "Not a virtual machine"])
+        XCTAssertEqual(rows.map(\.subject), ["Accessibility", "Screen & System Audio Recording", "A second display", "Not a virtual machine"])
     }
 
     func testAVirtualMachineIsSaidOnceByTheCoreAndNotAsFine() {
@@ -119,6 +149,6 @@ final class GettingReadyChecklistTests: XCTestCase {
             $0.isVirtualMachine = true
             $0.notCoveredByTheMachine = [virtualMachine]
         })
-        XCTAssertEqual(rows.map(\.subject), ["Accessibility", "A virtual machine"])
+        XCTAssertEqual(rows.map(\.subject), ["Accessibility", "Screen & System Audio Recording", "A virtual machine"])
     }
 }

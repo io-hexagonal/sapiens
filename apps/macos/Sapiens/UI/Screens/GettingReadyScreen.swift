@@ -58,6 +58,7 @@ struct GettingReadyScreen: View {
     private func perform(_ action: GettingReadyChecklist.Action) -> () -> Void {
         switch action {
         case .askForAccessibility: readinessChecks.askForAccessibility
+        case .askForScreenRecording: readinessChecks.askForScreenRecording
         case .showAppInFinder: actions.showAppInFinder
         case .setUpNetworkObserver: readinessChecks.setUpNetworkObserver
         case .openNetworkExtensionSettings: readinessChecks.openNetworkExtensionSettings
@@ -82,13 +83,14 @@ struct GettingReadyScreen: View {
 
 #Preview("Full, network observer not set up") {
     GettingReadyScreen(invitation: PreviewFixtures.invitation(level: .full), failure: nil,
-                       readiness: ReadinessFacts(canReadKeyboardFocus: true, networkObserver: .notSetUp))
+                       readiness: ReadinessFacts(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true,
+                                                 networkObserver: .notSetUp))
         .withThePreviewsObjects()
 }
 
 #Preview("After a session that could not start") {
     GettingReadyScreen(invitation: PreviewFixtures.invitation(), failure: PreviewFixtures.sessionNotBegun,
-                       readiness: ReadinessFacts(canReadKeyboardFocus: true))
+                       readiness: ReadinessFacts(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true))
         .withThePreviewsObjects()
 }
 #endif

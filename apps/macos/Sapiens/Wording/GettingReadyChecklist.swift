@@ -3,7 +3,8 @@ import Foundation
 
 enum GettingReadyChecklist {
     enum Action: Equatable {
-        case askForAccessibility, showAppInFinder, setUpNetworkObserver, openNetworkExtensionSettings, turnOnNetworkObserverAgain
+        case askForAccessibility, askForScreenRecording, showAppInFinder, setUpNetworkObserver, openNetworkExtensionSettings,
+             turnOnNetworkObserverAgain
     }
 
     enum State: Equatable {
@@ -24,6 +25,10 @@ enum GettingReadyChecklist {
 
     private static let whyAccessibility = "So Sapiens can tell which app has keyboard focus. It does not read what is in the app."
     private static let whereToTurnOnAccessibility = "In \(SystemSettingsPath.accessibility), turn on Sapiens."
+    private static let screenRecordingSubject = "Screen & System Audio Recording"
+    private static let whyScreenRecording =
+        "Only so macOS tells Sapiens truthfully which windows hide from screen sharing. Sapiens never captures the screen or reads what is on it."
+    private static let whereToTurnOnScreenRecording = "In \(SystemSettingsPath.screenRecording), turn on Sapiens, then let macOS reopen it."
     private static let whyTheNetworkObserver = "So Sapiens can see which app contacts which service. It never looks inside a connection."
     private static let passwordWillBeAsked = "macOS will ask for your password."
     private static let whereToTurnOnTheNetworkObserver = "In \(SystemSettingsPath.networkExtensions), turn on Sapiens."
@@ -47,7 +52,7 @@ enum GettingReadyChecklist {
                                                 state: .said("Fine"))
 
     static func rows(at level: ObservationLevel, from facts: ReadinessFacts) -> [Row] {
-        var rows = [accessibility(facts)]
+        var rows = [accessibility(facts), screenRecording(facts)]
         if level == .full { rows.append(networkObserver(facts.networkObserver)) }
         rows += facts.notCoveredByTheMachine.map {
             Row(mark: .notCovered, subject: $0.what, reason: $0.detail, state: .said("Will be noted"))
@@ -63,6 +68,15 @@ enum GettingReadyChecklist {
         }
         return Row(mark: .toDo, subject: "Accessibility", reason: facts.hasAskedForAccessibility ? reasonOnceAsked : whyAccessibility,
                    everyReasonItMayShow: [whyAccessibility, reasonOnceAsked], state: .action("Grant", .askForAccessibility))
+    }
+
+    private static func screenRecording(_ facts: ReadinessFacts) -> Row {
+        let reasonOnceAsked = "\(whyScreenRecording) \(whereToTurnOnScreenRecording)"
+        if facts.canReadWhetherWindowsHideFromCapture {
+            return Row(mark: .done, subject: screenRecordingSubject, reason: whyScreenRecording, state: .said("Granted"))
+        }
+        return Row(mark: .toDo, subject: screenRecordingSubject, reason: facts.hasAskedForScreenRecording ? reasonOnceAsked : whyScreenRecording,
+                   everyReasonItMayShow: [whyScreenRecording, reasonOnceAsked], state: .action("Grant", .askForScreenRecording))
     }
 
     private static func networkObserver(_ state: NetworkObserverState) -> Row {

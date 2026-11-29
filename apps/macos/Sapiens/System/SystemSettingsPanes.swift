@@ -3,12 +3,14 @@ import AppKit
 
 enum SystemSettingsPanes {
     enum Pane {
-        case accessibility, networkExtensions
+        case accessibility, screenRecording, networkExtensions
 
         fileprivate var addresses: [String] {
             switch self {
             case .accessibility:
                 ["x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]
+            case .screenRecording:
+                ["x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"]
             case .networkExtensions:
                 ["x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.system_extension.network_extension.extension-point",
                  "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"]
