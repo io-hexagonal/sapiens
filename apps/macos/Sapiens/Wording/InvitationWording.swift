@@ -26,10 +26,14 @@ struct InvitationWording {
     }
 
     static func inWords(_ policy: Policy) -> String {
+        sentence(for: policy).plain
+    }
+
+    static func sentence(for policy: Policy) -> EmphasisedSentence {
         switch policy {
-        case .notAllowed: "AI tools are not allowed."
-        case .allowedIfDisclosed: "AI tools are allowed if they are disclosed."
-        case .allowed: "AI tools are allowed."
+        case .notAllowed: EmphasisedSentence(before: "AI tools are ", emphasised: "not", after: " allowed.")
+        case .allowedIfDisclosed: EmphasisedSentence("AI tools are allowed if they are disclosed.")
+        case .allowed: EmphasisedSentence("AI tools are allowed.")
         }
     }
 
@@ -49,6 +53,10 @@ struct InvitationWording {
 
     var policy: String {
         Self.inWords(invitation.policy)
+    }
+
+    var policySentence: EmphasisedSentence {
+        Self.sentence(for: invitation.policy)
     }
 
     var howTheReportTravels: String {

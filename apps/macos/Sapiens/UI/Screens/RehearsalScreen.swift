@@ -20,7 +20,7 @@ struct RehearsalScreen: View {
                               sub: RehearsalWording.howMuchIsSeen(from: startedAt, to: context.date))
             }
             LiveEvidenceList(evidence: LiveEvidenceWording(live))
-            StatementPanel(leadIn: wording.policyLeadIn, statement: wording.policy)
+            StatementPanel(leadIn: wording.policyLeadIn, statement: wording.policySentence)
                 .padding(.top, Spacing.insideAPanel)
         }
     }

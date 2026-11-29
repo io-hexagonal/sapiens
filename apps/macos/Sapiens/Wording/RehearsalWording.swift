@@ -21,10 +21,14 @@ struct RehearsalWording {
     }
 
     var policy: String {
-        guard let invitation else { return "There was no invitation, so there is no policy to compare it with." }
-        let policy = InvitationWording.inWords(invitation.policy)
+        policySentence.plain
+    }
+
+    var policySentence: EmphasisedSentence {
+        guard let invitation else { return EmphasisedSentence("There was no invitation, so there is no policy to compare it with.") }
+        let policy = InvitationWording.sentence(for: invitation.policy)
         switch invitation.level {
-        case .full: return "\(policy) Any AI service an app contacts during the session is in the report."
+        case .full: return policy.followed(by: "Any AI service an app contacts during the session is in the report.")
         case .standard: return policy
         }
     }

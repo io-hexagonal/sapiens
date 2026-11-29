@@ -21,7 +21,7 @@ struct InvitedScreen: View {
             ObservationColumns(observed: .init(heading: "What Sapiens observes", items: wording.whatIsObserved),
                                neverRead: .init(heading: "What it never reads", items: InvitationWording.whatIsNeverRead))
                 .padding(.bottom, Spacing.underTheSub)
-            StatementPanel(leadIn: wording.policyLeadIn, statement: "\(wording.policy) \(wording.howTheReportTravels)")
+            StatementPanel(leadIn: wording.policyLeadIn, statement: wording.policySentence.followed(by: wording.howTheReportTravels))
         }
         .sheet(isPresented: $isDeclining) {
             DecliningSheet(invitation: invitation)
