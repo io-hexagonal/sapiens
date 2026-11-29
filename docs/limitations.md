@@ -76,5 +76,5 @@ The rules are the same on every system, but each host decides how it reads the m
 ## Using it fairly
 
 - Tell people before they run it what it observes. [Privacy](privacy.md) is written to be shared.
-- Tell the person what the report holds, and show them what it says about their session when they ask. The macOS app shows the candidate when the session ran and what was not covered; the findings are sealed for the interviewer, and a rehearsal's report carries none.
+- Tell the person what the report holds, and show them what it says about their session when they ask. The macOS app shows the candidate when the session ran and what was not covered; the findings are sealed for the interviewer.
 - Treat a finding as a reason to ask a question, not as an answer.

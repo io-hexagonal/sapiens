@@ -10,7 +10,7 @@ export function suggestedWording(invitation, link) {
     asList("What it observes:", whatIsObserved(invitation.level)),
     asList("What it never reads:", WHAT_IS_NEVER_READ),
     `Our policy for this interview: ${policyInWords(invitation.policy)}`,
-    `${howTheReportTravels(invitation)} You can also rehearse alone beforehand: a rehearsal is sent to nobody.`,
+    howTheReportTravels(invitation),
     `To read the invitation and get ready, open this link:\n${link}`,
     "If you would rather not use it, reply to this message before the interview and we will talk about how to go ahead without it.",
   ].join("\n\n");

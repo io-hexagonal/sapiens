@@ -28,7 +28,7 @@ While a session runs, the evidence rules keep their history **in memory only**. 
 | Session | Report file |
 |---|---|
 | Under an invitation | `~/Library/Application Support/Sapiens/Reports/<title> <date>.sapiens`, sealed |
-| A rehearsal | `~/Library/Application Support/Sapiens/Rehearsals/<title> <date>.sapiens.json`, not sealed, with no finding in it |
+| A rehearsal, which only a development build can run | `~/Library/Application Support/Sapiens/Rehearsals/<title> <date>.sapiens.json`, not sealed, with no finding in it |
 
 When you agree to an invitation in the app, the app keeps that invitation, and nothing else, in `~/Library/Application Support/Sapiens/Held invitation.json`, so that quitting, a restart or coming back another day does not ask you to agree again. The file holds the invitation as its link carried it: who is asking and their email address, the title, when, for how long, the policy, the level, and the public key the report will be sealed to. It is deleted when a session under that invitation ends, when you decline the invitation, and when Sapiens is removed. A rehearsal leaves it in place.
 
