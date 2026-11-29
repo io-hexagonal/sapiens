@@ -32,7 +32,7 @@ final class FilterDataProvider: NEFilterDataProvider {
         AppLink.shared.send(appID: owner.signingID,
                             appPath: owner.path,
                             pid: owner.pid,
-                            host: nameTheAppAskedFor ?? ipAddress ?? "")
+                            destination: nameTheAppAskedFor ?? ipAddress ?? "")
     }
 }
 

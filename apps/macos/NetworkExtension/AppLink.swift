@@ -44,12 +44,12 @@ final class AppLink: NSObject, NSXPCListenerDelegate, NetworkExtensionService {
         completion(true)
     }
 
-    func send(appID: String, appPath: String, pid: Int32, host: String) {
+    func send(appID: String, appPath: String, pid: Int32, destination: String) {
         lock.lock()
         let connection = connectionToRegisteredApp
         lock.unlock()
         guard let client = connection?.remoteObjectProxyWithErrorHandler({ _ in }) as? NetworkExtensionClient else { return }
-        client.newConnection(appID: appID, appPath: appPath, pid: pid, host: host)
+        client.newConnection(appID: appID, appPath: appPath, pid: pid, destination: destination)
     }
 }
 

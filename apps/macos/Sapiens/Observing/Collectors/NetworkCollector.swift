@@ -76,9 +76,9 @@ final class NetworkCollector: NSObject, Collector {
         connection?.invalidate()
     }
 
-    private func addToTheBurst(of app: String, host: String) {
+    private func addToTheBurst(of app: String, destination: String) {
         burstByAppSinceLastDrain[app, default: ConnectionBurst()].count += 1
-        if !host.isEmpty { burstByAppSinceLastDrain[app]?.destinations.append(host) }
+        if !destination.isEmpty { burstByAppSinceLastDrain[app]?.destinations.append(destination) }
     }
 
     private func appName(appID: String, path: String) -> String {
@@ -87,13 +87,13 @@ final class NetworkCollector: NSObject, Collector {
 }
 
 extension NetworkCollector: NetworkExtensionClient {
-    func newConnection(appID: String, appPath: String, pid: Int32, host: String) {
+    func newConnection(appID: String, appPath: String, pid: Int32, destination: String) {
         DispatchQueue.main.async {
             guard self.isCollecting else { return }
             self.hasSeenAConnection = true
             let extensionSandboxCouldNotReadTheProgram = appPath.isEmpty && pid > 0
             let path = extensionSandboxCouldNotReadTheProgram ? AppIdentity.path(pid: pid) : appPath
-            self.addToTheBurst(of: self.appName(appID: appID, path: path), host: host)
+            self.addToTheBurst(of: self.appName(appID: appID, path: path), destination: destination)
         }
     }
 }
