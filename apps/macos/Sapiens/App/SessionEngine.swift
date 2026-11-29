@@ -6,12 +6,15 @@ import Observation
 final class SessionEngine {
     enum Failure: Equatable {
         case sessionNotBegun(reason: String)
+        case rehearsalNotBegun(reason: String)
         case sessionEndedWithoutReport(reason: String)
+        case rehearsalEndedWithoutReport(reason: String)
         case reportNotSaved(reason: String)
 
         var reason: String {
             switch self {
-            case .sessionNotBegun(let reason), .sessionEndedWithoutReport(let reason), .reportNotSaved(let reason): reason
+            case .sessionNotBegun(let reason), .rehearsalNotBegun(let reason), .sessionEndedWithoutReport(let reason),
+                 .rehearsalEndedWithoutReport(let reason), .reportNotSaved(let reason): reason
             }
         }
     }
@@ -26,6 +29,7 @@ final class SessionEngine {
     private(set) var failure: Failure?
     private(set) var linkSetAside: URL?
     private var fileOfTheLastReport: URL?
+    @ObservationIgnored var whenASessionEndsOnSchedule: () -> Void = {}
 
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private let observation: SessionObservation
@@ -61,6 +65,10 @@ final class SessionEngine {
         state.isObserving
     }
 
+    private var isRehearsing: Bool {
+        if case .rehearsing = state { true } else { false }
+    }
+
     var momentTheMinutesRunOut: Date? {
         guard case .inSession(let invitation, let startedAt) = state else { return nil }
         return Self.momentTheMinutesRunOut(of: invitation, startedAt: startedAt)
@@ -93,6 +101,7 @@ final class SessionEngine {
         } catch {
             try? state.refuseLink(LinkRefusal(reason: .unreadable, problems: [Self.reason(of: error)]))
         }
+        failure = nil
     }
 
     func dismissRefusedLink() {
@@ -187,7 +196,7 @@ final class SessionEngine {
         do {
             try session.begin(invitation: begun.invitation, startedAt: startedAt, isRehearsal: isRehearsal)
         } catch {
-            failure = .sessionNotBegun(reason: Self.reason(of: error))
+            failure = isRehearsal ? .rehearsalNotBegun(reason: Self.reason(of: error)) : .sessionNotBegun(reason: Self.reason(of: error))
             return
         }
         observation.start()
@@ -205,6 +214,7 @@ final class SessionEngine {
 
     private func end(by endedBy: EndedBy) {
         guard isSessionRunning else { return }
+        let wasARehearsal = isRehearsing
         scheduleTimer?.invalidate()
         scheduleTimer = nil
         failure = nil
@@ -218,8 +228,10 @@ final class SessionEngine {
             save(concluded)
         case .failure(let error):
             try? state.endWithoutReport()
-            failure = .sessionEndedWithoutReport(reason: Self.reason(of: error))
+            failure = wasARehearsal ? .rehearsalEndedWithoutReport(reason: Self.reason(of: error))
+                : .sessionEndedWithoutReport(reason: Self.reason(of: error))
         }
+        if endedBy == .schedule { whenASessionEndsOnSchedule() }
     }
 
     private func concludeAnsweringQuestionsAboutOrigins(endedBy: EndedBy) throws -> CoreSession.ConcludedSession {

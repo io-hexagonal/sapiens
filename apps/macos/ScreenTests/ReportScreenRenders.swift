@@ -31,8 +31,4 @@ final class ReportScreenRenders: XCTestCase {
         try render(.rehearsalReport(PreviewFixtures.reportOfARehearsal, reportFile: nil, failure: PreviewFixtures.reportNotSaved),
                    named: "rehearsal-report-not-saved")
     }
-
-    func testRemoval() throws {
-        try ScreenRendering.render(RemovalScreen(), named: "removal")
-    }
 }

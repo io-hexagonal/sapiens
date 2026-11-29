@@ -275,3 +275,47 @@ fn the_report_survives_a_round_trip_as_json() {
     let json = serde_json::to_string(&report).unwrap();
     assert_eq!(serde_json::from_str::<SessionReport>(&json).unwrap(), report);
 }
+
+#[test]
+fn rules_restarted_after_an_error_report_only_the_seconds_after_and_say_what_was_lost() {
+    let mut before = EvidenceJudge::new();
+    observe(&mut before, 90, &chatting_in_the_open("Browser"), &Environment::with_nothing_out_of_view());
+    observe(&mut before, 10, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
+
+    let mut after = before.restarted();
+    let first_second = after.observe(&typing_in("Editor"), &Environment::with_nothing_out_of_view());
+    assert_eq!(first_second.not_covered[0].what, "The evidence rules");
+    assert!(first_second.not_covered[0].detail.starts_with("Restarted after an error, 1m 40s into the session."));
+    observe(&mut after, 29, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
+
+    let report = reported(&after, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(report.session.seconds_covered, 30);
+    assert_eq!(report.not_covered.len(), 1);
+    assert_eq!(
+        report.not_covered[0].detail,
+        "Restarted after an error, 1m 40s into the session. What was seen before then is not in this report."
+    );
+    assert!(report.apps.iter().all(|app| app.name != "Browser"), "what was seen before the restart is gone");
+}
+
+#[test]
+fn after_a_restart_of_the_rules_the_timeline_still_counts_from_the_start_of_the_session() {
+    let mut judge = EvidenceJudge::new();
+    observe(&mut judge, 100, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
+    let mut judge = judge.restarted();
+    observe(&mut judge, 30, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
+    let report = reported(&judge, &invited_under("allowed"), on_schedule());
+    assert_eq!(report.timeline.len(), 1);
+    assert_eq!((report.timeline[0].from_second, report.timeline[0].to_second), (100, 130));
+}
+
+#[test]
+fn a_second_restart_of_the_rules_counts_from_the_start_of_the_session() {
+    let mut judge = EvidenceJudge::new();
+    observe(&mut judge, 60, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
+    let mut judge = judge.restarted();
+    observe(&mut judge, 60, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
+    let report = reported(&judge.restarted(), &invited_under("allowed"), on_schedule());
+    assert_eq!(report.session.seconds_covered, 0);
+    assert!(report.not_covered[0].detail.starts_with("Restarted after an error, 2m 00s into the session."));
+}

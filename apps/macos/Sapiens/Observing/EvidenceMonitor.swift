@@ -20,7 +20,6 @@ final class EvidenceMonitor: Collector {
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastCounters = InputCounters.read()
-    @ObservationIgnored private var noteThatTheRulesWereRestarted: BlindSpot?
 
     init(session: CoreSession, activity: ActivityCollector, network: NetworkCollector) {
         self.session = session
@@ -29,7 +28,6 @@ final class EvidenceMonitor: Collector {
     }
 
     func start() {
-        noteThatTheRulesWereRestarted = nil
         notCoveredInTheFirstSecond = nil
         processes.reset()
         lastCounters = InputCounters.read()
@@ -49,26 +47,17 @@ final class EvidenceMonitor: Collector {
             let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read()),
                                                     from: origin(of:))
             apps = evidence.apps
-            notCovered = (noteThatTheRulesWereRestarted.map { [$0] } ?? []) + evidence.notCovered
+            notCovered = evidence.notCovered
             appsSeenInsideAnAppBundle = processes.appsSeenInsideAnAppBundle
             if notCoveredInTheFirstSecond == nil { notCoveredInTheFirstSecond = evidence.notCovered }
         } catch {
-            restartTheRulesAndSayWhatWasLost(after: error)
+            NSLog("Sapiens: the evidence rules failed and were restarted: \(error)")
+            session.restartRules()
         }
     }
 
     func origin(of app: String) -> Origin {
         processes.origin(of: app)
-    }
-
-    private func restartTheRulesAndSayWhatWasLost(after error: Error) {
-        NSLog("Sapiens: evidence rules failed and were restarted: \(error)")
-        session.reset()
-        noteThatTheRulesWereRestarted = BlindSpot(
-            what: "The evidence rules",
-            detail: "Stopped at \(Format.time(Date())) and were restarted; what they had collected before then is lost. \(error)")
-        apps = []
-        notCovered = noteThatTheRulesWereRestarted.map { [$0] } ?? []
     }
 
     private func readSnapshot() -> SecondSnapshot {

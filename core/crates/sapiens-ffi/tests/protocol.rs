@@ -9,7 +9,7 @@ use sapiens_domain::{
 };
 use sapiens_ffi::{
     begin_json, begin_raw, conclude_json, conclude_raw, free_session, free_string, into_raw, learn_json, learn_raw,
-    observe_json, observe_raw, reset_raw,
+    observe_json, observe_raw, reset_raw, restart_rules_raw,
 };
 use sapiens_ports::driving::EvidenceSession;
 
@@ -20,6 +20,7 @@ struct Recorder {
     begun: Vec<SessionOpening>,
     concluded: Vec<SessionClosing>,
     resets: u32,
+    restarts_of_the_rules: u32,
     panic_on_observe: bool,
 }
 
@@ -31,6 +32,11 @@ impl EvidenceSession for Recorder {
 
     fn begin(&mut self, opening: SessionOpening) {
         self.begun.push(opening);
+    }
+
+    fn restart_rules(&mut self) {
+        self.restarts_of_the_rules += 1;
+        self.panic_on_observe = false;
     }
 
     fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
@@ -266,6 +272,7 @@ fn null_pointers_and_bad_bytes_are_error_replies_not_crashes() {
         assert!(reply_read_then_freed(observe_raw(handle, std::ptr::null(), 0))["error"].is_string());
         assert!(reply_read_then_freed(observe_raw(handle, not_utf8.as_ptr(), not_utf8.len()))["error"].is_string());
         reset_raw(std::ptr::null_mut());
+        restart_rules_raw(std::ptr::null_mut());
         free_session(std::ptr::null_mut());
         free_string(std::ptr::null_mut());
         free_session(handle);
@@ -347,6 +354,32 @@ fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_reset() {
         assert!(
             reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"].is_object(),
             "open again"
+        );
+        free_session(handle);
+    }
+}
+
+#[test]
+fn restarting_the_rules_after_a_failure_opens_the_session_again_and_keeps_what_it_began_with() {
+    let handle = into_raw(Box::new(Recorder { panic_on_observe: true, ..Recorder::default() }));
+    let observe = A_QUIET_SECOND.as_bytes();
+    let begin = begin_under_the_invitation();
+    unsafe {
+        assert!(reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"].is_object());
+        assert!(reply_read_then_freed(observe_raw(handle, observe.as_ptr(), observe.len()))["error"]
+            .as_str()
+            .unwrap()
+            .contains("restart its rules"));
+        restart_rules_raw(handle);
+        assert!(
+            reply_read_then_freed(observe_raw(handle, observe.as_ptr(), observe.len()))["evidenceThisSecond"]
+                .is_object(),
+            "open again"
+        );
+        assert_eq!(
+            reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len())),
+            value(REPORT_OF_AN_EMPTY_REHEARSAL),
+            "still begun"
         );
         free_session(handle);
     }

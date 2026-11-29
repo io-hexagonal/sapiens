@@ -2,8 +2,6 @@
 import Foundation
 
 struct SessionWording {
-    static let aLinkIsSetAside = "Another invitation was opened. It opens when you leave the report."
-
     static func whatTheReportWillSay(endingAt moment: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         "The report will say that you ended it, at \(TimeOfDay.inWords(moment, locale: locale, timeZone: timeZone))."
     }

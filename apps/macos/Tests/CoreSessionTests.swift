@@ -324,6 +324,23 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(report.notCovered, [])
     }
 
+    func testRestartingTheRulesKeepsTheSessionAndSaysWhatWasLost() throws {
+        let session = CoreSession()
+        let invitation = Invitation.example()
+        try session.begin(invitation: invitation, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)
+        _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
+        session.restartRules()
+        let firstSecondAfter = try session.observe(.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
+        XCTAssertEqual(firstSecondAfter.notCovered.map(\.what), ["The evidence rules"])
+        XCTAssertEqual(firstSecondAfter.apps.count, 0)
+
+        let concluded = try session.conclude(endedAt: Date(timeIntervalSince1970: 13), endedBy: .candidate)
+        XCTAssertEqual(concluded.report.invitation, invitation)
+        XCTAssertEqual(concluded.report.session.secondsCovered, 1)
+        XCTAssertEqual(concluded.report.notCovered.map(\.detail),
+                       ["Restarted after an error, 12s into the session. What was seen before then is not in this report."])
+    }
+
     func testARequestTheCoreCannotReadComesBackAsAnError() {
         let session = CoreSession()
         XCTAssertThrowsError(try session.send(.observe, json: Data("{\"snapshot\": {\"focussedApp\": \"x\"}}".utf8))) { error in

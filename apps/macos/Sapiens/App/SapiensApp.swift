@@ -31,6 +31,13 @@ struct SapiensApp: App {
         .defaultLaunchBehavior(.presented)
         .defaultWindowPlacement { _, _ in WindowPlacement(.center) }
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Remove Sapiens from this Mac…") {
+                    objects.windowRequests.open()
+                    objects.removal.ask()
+                }
+                .disabled(objects.engine.isSessionRunning)
+            }
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .newItem) {
                 Button("Show Reports in Finder", action: objects.actions.showReportsInFinder)

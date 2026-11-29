@@ -23,8 +23,8 @@ struct GettingReadyScreen: View {
             AskerLine(logo: invitation.logoImageData, words: InvitationWording(invitation: invitation).whoIsAsking)
                 .padding(.bottom, Spacing.betweenRows)
             ScreenHeading(display: "Getting ready", sub: "About two minutes. You can stop and come back.")
-            if let failure {
-                failurePanel(failure)
+            if let failure, let wording = FailureWording.panel(for: failure, under: invitation) {
+                FailurePanel(wording: wording, reason: failure.reason, dismiss: engine.dismissFailure)
                     .padding(.bottom, Spacing.underTheSub)
             }
             VStack(spacing: 0) {
@@ -46,23 +46,6 @@ struct GettingReadyScreen: View {
         }
         .onAppear(perform: readinessChecks.startWatching)
         .onDisappear(perform: readinessChecks.stopWatching)
-    }
-
-    private func failurePanel(_ failure: SessionEngine.Failure) -> some View {
-        let wording = switch failure {
-        case .sessionEndedWithoutReport: FailureWording.sessionEndedWithoutReport(under: invitation)
-        case .sessionNotBegun, .reportNotSaved: FailureWording.sessionNotBegun
-        }
-        return VStack(alignment: .leading, spacing: Spacing.unit) {
-            StatementPanel(leadIn: wording.leadIn, statement: wording.statement)
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.betweenActions) {
-                DetailsDisclosure(details: [failure.reason])
-                Button("Dismiss", action: engine.dismissFailure)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Palette.onGlassSecondary)
-                    .textStyle(.small)
-            }
-        }
     }
 
     private func state(of row: GettingReadyChecklist.Row) -> ChecklistRow.State {

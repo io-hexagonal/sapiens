@@ -182,6 +182,23 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(observation.timesStopped, 1)
     }
 
+    func testOnlyASessionThatEndsOnScheduleCallsTheCandidateBack() throws {
+        var timesCalledBack = 0
+        engine.whenASessionEndsOnSchedule = { timesCalledBack += 1 }
+        try getReady(for: .example(minutes: 45))
+        engine.beginSession()
+        engine.endSession()
+        XCTAssertEqual(timesCalledBack, 0, "the candidate ended it, and is looking")
+        engine.leaveReport()
+
+        try getReady(for: .example(minutes: 45))
+        engine.beginSession()
+        timeNow = Self.start.addingTimeInterval(45 * 60)
+        engine.endSessionIfItsMinutesHaveRunOut()
+        engine.endSessionIfItsMinutesHaveRunOut()
+        XCTAssertEqual(timesCalledBack, 1)
+    }
+
     func testARehearsalHasNoScheduleAndEndsOnlyWhenTheCandidateEndsIt() throws {
         try getReady(for: .example(minutes: 5))
         engine.beginRehearsal()
@@ -307,6 +324,32 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertTrue(engine.isSessionRunning)
     }
 
+    func testARehearsalTheCoreCannotConcludeSaysItWasARehearsalWhereverItLands() throws {
+        try getReady(for: .example())
+        engine.beginRehearsal()
+        session.reset()
+        engine.endSession()
+        XCTAssertEqual(engine.state, .gettingReady(.example()))
+        guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+
+        engine.decline()
+        engine.beginRehearsal()
+        session.reset()
+        engine.endSession()
+        XCTAssertEqual(engine.state, .noInvitation)
+        guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+    }
+
+    func testANewLinkPutsAwayTheFailureOfTheSessionBefore() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        session.reset()
+        engine.endSession()
+        XCTAssertNotNil(engine.failure)
+        try receive(.example(title: "Another interview"))
+        XCTAssertNil(engine.failure)
+    }
+
     func testAReportThatCannotBeSavedIsStillHeldAndTheFailureIsSaid() throws {
         let fileWhereTheFolderShouldBe = directory.appendingPathComponent("occupied")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -394,6 +437,7 @@ final class SessionEngineTests: XCTestCase {
         engine.beginSession()
         engine.endSession()
         guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+        XCTAssertEqual(engine.nameOfTheReportFile, "Senior engineer interview 1970-01-01.sapiens.json", "the name to suggest elsewhere")
 
         try FileManager.default.removeItem(at: fileWhereTheFolderShouldBe)
         engine.saveReportAgain()

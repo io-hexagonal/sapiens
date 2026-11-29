@@ -14,11 +14,11 @@ const REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE: &CStr = c"{\"error\":\"the reply c
 #[expect(missing_debug_implementations)]
 pub struct SessionHandle {
     session: Box<dyn EvidenceSession>,
-    has_panicked_since_reset: bool,
+    has_panicked_since_its_rules_were_renewed: bool,
 }
 
 pub fn into_raw(session: Box<dyn EvidenceSession>) -> *mut SessionHandle {
-    Box::into_raw(Box::new(SessionHandle { session, has_panicked_since_reset: false }))
+    Box::into_raw(Box::new(SessionHandle { session, has_panicked_since_its_rules_were_renewed: false }))
 }
 
 /// # Safety
@@ -42,7 +42,15 @@ pub unsafe fn free_string(string: *mut c_char) {
 pub unsafe fn reset_raw(handle: *mut SessionHandle) {
     let Some(handle) = (unsafe { handle.as_mut() }) else { return };
     let outcome = catch_unwind(AssertUnwindSafe(|| handle.session.reset()));
-    handle.has_panicked_since_reset = outcome.is_err();
+    handle.has_panicked_since_its_rules_were_renewed = outcome.is_err();
+}
+
+/// # Safety
+/// `handle` must be null or a live pointer from [`into_raw`] used by no other call.
+pub unsafe fn restart_rules_raw(handle: *mut SessionHandle) {
+    let Some(handle) = (unsafe { handle.as_mut() }) else { return };
+    let outcome = catch_unwind(AssertUnwindSafe(|| handle.session.restart_rules()));
+    handle.has_panicked_since_its_rules_were_renewed = outcome.is_err();
 }
 
 /// # Safety
@@ -105,16 +113,16 @@ unsafe fn call(
 ) -> *mut c_char {
     let reply = match unsafe { handle.as_mut() } {
         None => error_json("the session pointer is null"),
-        Some(handle) if handle.has_panicked_since_reset => {
-            error_json("an earlier call failed: reset the session before using it again")
+        Some(handle) if handle.has_panicked_since_its_rules_were_renewed => {
+            error_json("an earlier call failed: reset the session or restart its rules before using it again")
         }
         Some(handle) => match unsafe { text_of(request, length) } {
             Err(refusal) => error_json(refusal),
             Ok(text) => {
                 let outcome = catch_unwind(AssertUnwindSafe(|| action(handle.session.as_mut(), text)));
                 outcome.unwrap_or_else(|_| {
-                    handle.has_panicked_since_reset = true;
-                    error_json("the rules failed on this request: reset the session before using it again")
+                    handle.has_panicked_since_its_rules_were_renewed = true;
+                    error_json("the rules failed on this request: reset the session or restart its rules before using it again")
                 })
             }
         },

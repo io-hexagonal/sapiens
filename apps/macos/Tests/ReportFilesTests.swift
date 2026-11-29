@@ -55,4 +55,18 @@ final class ReportFilesTests: XCTestCase {
         XCTAssertEqual(name.count, 21 + " 2026-12-04.sapiens.json".count, "whole characters, as many as fit")
         XCTAssertNoThrow(try reports.write(Data("{}".utf8), title: longestTitleAnInvitationAllows, date: "2026-12-04", isRehearsal: false))
     }
+
+    func testEveryReportAndRehearsalCanBeCopiedOutBeforeSapiensIsRemoved() throws {
+        XCTAssertFalse(reports.hasAny)
+        let report = try reports.write(Data("session".utf8), title: "Interview", date: "2026-12-04", isRehearsal: false)
+        let rehearsal = try reports.write(Data("rehearsal".utf8), title: "Interview", date: "2026-12-03", isRehearsal: true)
+        XCTAssertTrue(reports.hasAny)
+
+        let copy = directory.appendingPathComponent("Sapiens reports", isDirectory: true)
+        try reports.copyAll(to: copy)
+        XCTAssertEqual(try Data(contentsOf: copy.appendingPathComponent("Reports/\(report.lastPathComponent)")), Data("session".utf8))
+        XCTAssertEqual(try Data(contentsOf: copy.appendingPathComponent("Rehearsals/\(rehearsal.lastPathComponent)")),
+                       Data("rehearsal".utf8))
+        XCTAssertNoThrow(try reports.copyAll(to: copy), "a copy kept in the same place again replaces the first")
+    }
 }

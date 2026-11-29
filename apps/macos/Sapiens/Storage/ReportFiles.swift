@@ -27,6 +27,23 @@ struct ReportFiles {
         try reportAsTheCoreWroteIt.write(to: file, options: .atomic)
     }
 
+    var hasAny: Bool {
+        foldersOfReports.contains { !((try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? []).isEmpty }
+    }
+
+    func copyAll(to destination: URL) throws {
+        let files = FileManager.default
+        if files.fileExists(atPath: destination.path) { try files.removeItem(at: destination) }
+        try files.createDirectory(at: destination, withIntermediateDirectories: true)
+        for folder in foldersOfReports where files.fileExists(atPath: folder.path) {
+            try files.copyItem(at: folder, to: destination.appendingPathComponent(folder.lastPathComponent, isDirectory: true))
+        }
+    }
+
+    private var foldersOfReports: [URL] {
+        [folder(isRehearsal: false), folder(isRehearsal: true)]
+    }
+
     static func fileName(title: String, date: String) -> String {
         let afterTheTitle = " \(date)\(endOfAFileName)"
         var titleThatFits = String(title.map { isAllowedInAFileName($0) ? $0 : standInForACharacterAFileNameCannotHold })

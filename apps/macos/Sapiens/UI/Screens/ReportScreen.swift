@@ -10,7 +10,7 @@ struct ReportScreen: View {
 
     @Environment(SessionEngine.self) private var engine
     @Environment(AppActions.self) private var actions
-    @State private var isRemoving = false
+    @Environment(Removal.self) private var removal
 
     private var report: SessionReport { concluded.report }
     private var isRehearsal: Bool { report.session.isRehearsal }
@@ -27,13 +27,10 @@ struct ReportScreen: View {
             whereTheReportIs
                 .padding(.top, Spacing.underTheSub)
             if hasALinkSetAside {
-                Text("Another invitation was opened. It opens when you leave this report.")
+                Text(verbatim: LinkSetAsideWording.onTheReport)
                     .textStyle(.reason)
                     .padding(.top, Spacing.unit * 2)
             }
-        }
-        .sheet(isPresented: $isRemoving) {
-            RemovalScreen()
         }
     }
 
@@ -60,27 +57,31 @@ struct ReportScreen: View {
     }
 
     private var sessionActions: ActionBar {
-        if failure != nil {
-            return ActionBar(quiet: ScreenAction("Try again", perform: engine.saveReportAgain),
-                             primary: ScreenAction("Save it elsewhere…", perform: saveElsewhere))
-        }
-        return ActionBar(text: ScreenAction("Remove Sapiens from this Mac…") { isRemoving = true },
-                         quiet: ScreenAction("Done", perform: engine.leaveReport),
-                         primary: reportFile.map { ScreenAction("Send the report…", sharing: $0) })
+        if failure != nil { return ActionBar(quiet: tryAgain, primary: saveItElsewhere) }
+        return ActionBar(text: ScreenAction("Remove Sapiens from this Mac…", perform: removal.ask),
+                  quiet: ScreenAction("Done", perform: engine.leaveReport),
+                  primary: reportFile.map { ScreenAction("Send the report…", sharing: $0) })
     }
 
     private var rehearsalActions: ActionBar {
-        ActionBar(text: failure.map { _ in ScreenAction("Try again", perform: engine.saveReportAgain) },
-                  quiet: ScreenAction("Rehearse again") {
-                      engine.leaveReport()
-                      engine.beginRehearsal()
-                  },
-                  primary: ScreenAction(report.invitation == nil ? "Done" : "Back to getting ready", perform: engine.leaveReport))
+        let leave = ScreenAction(report.invitation == nil ? "Done" : "Back to getting ready", perform: engine.leaveReport)
+        if failure != nil { return ActionBar(text: leave, quiet: tryAgain, primary: saveItElsewhere) }
+        return ActionBar(quiet: ScreenAction("Rehearse again") {
+                             engine.leaveReport()
+                             engine.beginRehearsal()
+                         },
+                         primary: leave)
     }
 
-    private func saveElsewhere() {
-        guard let name = engine.nameOfTheReportFile, let file = actions.askWhereToSave(suggestedName: name) else { return }
-        engine.saveReport(to: file)
+    private var tryAgain: ScreenAction {
+        ScreenAction("Try again", perform: engine.saveReportAgain)
+    }
+
+    private var saveItElsewhere: ScreenAction {
+        ScreenAction("Save it elsewhere…") {
+            guard let name = engine.nameOfTheReportFile, let file = actions.askWhereToSave(suggestedName: name) else { return }
+            engine.saveReport(to: file)
+        }
     }
 }
 

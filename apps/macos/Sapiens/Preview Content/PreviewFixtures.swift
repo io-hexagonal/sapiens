@@ -14,6 +14,12 @@ enum PreviewFixtures {
         func stop() {}
     }
 
+    private struct RemovalThatRemovesNothing: RemovingFromTheMac {
+        func removeTheNetworkObserver(then whenDone: @escaping (_ failure: String?) -> Void) {}
+        func moveTheAppToTheBin(then whenDone: @escaping (_ failure: String?) -> Void) {}
+        func quit() {}
+    }
+
     static let repositoryRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
@@ -41,7 +47,7 @@ enum PreviewFixtures {
         LinkRefusal(reason: .invalid, problems: ["the invitation in the link is not valid: minutes must be 5 to 480 at line 1 column 214"]),
     ]
 
-    static let rehearsalEndedWithoutReport = SessionEngine.Failure.sessionEndedWithoutReport(
+    static let rehearsalEndedWithoutReport = SessionEngine.Failure.rehearsalEndedWithoutReport(
         reason: "The evidence rules refused the request: no session was begun")
     static let sessionNotBegun = SessionEngine.Failure.sessionNotBegun(reason: "The evidence rules refused the request: a session needs an invitation")
     static let reportNotSaved = SessionEngine.Failure.reportNotSaved(reason: "You don't have permission to save the file in the folder Reports.")
@@ -60,6 +66,11 @@ enum PreviewFixtures {
     static let readiness = ReadinessFacts()
 
     static let reports = ReportFiles(directory: FileManager.default.temporaryDirectory)
+
+    static let removal = Removal(reports: reports,
+                                 applicationFolder: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens removed in a preview"),
+                                 networkObserver: { .on },
+                                 mac: RemovalThatRemovesNothing())
 
     static let engine = SessionEngine(session: CoreSession(), observation: ObservationThatObservesNothing(),
                                       networkCollection: CollectorThatCollectsNothing(), reports: reports,
@@ -81,7 +92,7 @@ extension View {
             .environment(SessionEndQuestion(engine: PreviewFixtures.engine))
             .environment(Readiness())
             .environment(AppActions(reports: PreviewFixtures.reports))
-            .environment(Removal())
+            .environment(PreviewFixtures.removal)
             .preferredColorScheme(.dark)
     }
 }

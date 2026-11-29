@@ -12,5 +12,5 @@ pub use json::{
 };
 pub use raw::{
     begin_raw, conclude_raw, free_session, free_string, into_raw, invitation_from_link_raw, learn_raw,
-    not_covered_by_the_machine_raw, observe_raw, reset_raw, SessionHandle,
+    not_covered_by_the_machine_raw, observe_raw, reset_raw, restart_rules_raw, SessionHandle,
 };

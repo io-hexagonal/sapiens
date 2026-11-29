@@ -7,6 +7,7 @@ use crate::snapshot::Environment;
 use crate::wording::short_duration;
 
 const NOT_OBSERVED_AT_THE_STANDARD_LEVEL: &str = "Not observed at the Standard level.";
+const THE_RULES: &str = "The evidence rules";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
@@ -29,6 +30,10 @@ pub(super) struct BlindSpots {
 impl BlindSpots {
     pub fn at(level: ObservationLevel) -> Self {
         BlindSpots { is_network_left_out_by_the_level: level == ObservationLevel::Standard, ..Self::default() }
+    }
+
+    pub fn restarted(&self) -> Self {
+        BlindSpots { is_network_left_out_by_the_level: self.is_network_left_out_by_the_level, ..Self::default() }
     }
 
     pub fn record(&mut self, environment: &Environment, is_network_visible: bool) {
@@ -117,6 +122,33 @@ pub fn not_covered_by_the_machine(environment: &Environment) -> Vec<BlindSpot> {
     let mut blind_spots = BlindSpots::default();
     blind_spots.record(&with_keyboard_focus_readable, is_network_visible);
     blind_spots.right_now()
+}
+
+pub(super) fn the_rules_restarted_right_now(seconds_before: u64) -> BlindSpot {
+    BlindSpot {
+        what: THE_RULES.to_string(),
+        detail: format!(
+            "{} What was seen before then will not be in the report.",
+            restarted_into_the_session(seconds_before)
+        ),
+    }
+}
+
+pub(super) fn the_rules_restarted_over_the_session(seconds_before: u64) -> BlindSpot {
+    BlindSpot {
+        what: THE_RULES.to_string(),
+        detail: format!(
+            "{} What was seen before then is not in this report.",
+            restarted_into_the_session(seconds_before)
+        ),
+    }
+}
+
+fn restarted_into_the_session(seconds_before: u64) -> String {
+    format!(
+        "Restarted after an error, {} into the session.",
+        short_duration(u32::try_from(seconds_before).unwrap_or(u32::MAX))
+    )
 }
 
 fn is_one_more(display_count: u32) -> bool {
@@ -301,6 +333,22 @@ mod tests {
     }
 
     #[test]
+    fn a_restart_of_the_rules_says_how_far_into_the_session_it_came_while_it_runs_and_in_the_report() {
+        let live = the_rules_restarted_right_now(1100);
+        assert_eq!(live.what, "The evidence rules");
+        assert_eq!(
+            live.detail,
+            "Restarted after an error, 18m 20s into the session. What was seen before then will not be in the report."
+        );
+        let reported = the_rules_restarted_over_the_session(1100);
+        assert_eq!(reported.what, "The evidence rules");
+        assert_eq!(
+            reported.detail,
+            "Restarted after an error, 18m 20s into the session. What was seen before then is not in this report."
+        );
+    }
+
+    #[test]
     fn at_the_standard_level_the_network_is_said_to_be_left_out_by_the_level_live_and_over_the_session() {
         let mut blind_spots = BlindSpots::at(ObservationLevel::Standard);
         for _ in 0..10 {
@@ -313,6 +361,16 @@ mod tests {
         );
         let over_the_session = the_only(blind_spots.over_the_session(10));
         assert_eq!(over_the_session, live);
+    }
+
+    #[test]
+    fn a_restart_still_says_the_network_is_left_out_by_the_standard_level_and_forgets_what_was_seen() {
+        let mut before = BlindSpots::at(ObservationLevel::Standard);
+        before.record(&Environment { display_count: 2, ..everything_in_view() }, false);
+        let mut after = before.restarted();
+        assert_eq!(after.right_now(), []);
+        after.record(&everything_in_view(), false);
+        assert_eq!(the_only(after.right_now()).detail, "Not observed at the Standard level.");
     }
 
     #[test]

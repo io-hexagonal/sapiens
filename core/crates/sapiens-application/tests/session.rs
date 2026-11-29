@@ -99,6 +99,27 @@ fn beginning_a_session_forgets_the_one_before() {
 }
 
 #[test]
+fn restarting_the_rules_keeps_the_session_and_its_report_says_what_was_lost() {
+    let mut session = JudgeSession::new();
+    let opening = invited_under("notAllowed");
+    session.begin(opening.clone());
+    observe(&mut session, 1100, &a_window_of("Browser"));
+    session.restart_rules();
+    let first_second_after = session.observe(&a_window_of("Editor"), &Environment::with_nothing_out_of_view());
+    assert_eq!(first_second_after.not_covered[0].what, "The evidence rules");
+    assert_eq!(first_second_after.apps.len(), 1, "the browser seen before the restart is gone");
+    observe(&mut session, 29, &a_window_of("Editor"));
+
+    let report = session.conclude(on_schedule()).unwrap();
+    assert_eq!(report.invitation.as_ref(), opening.invitation());
+    assert_eq!(report.session.seconds_covered, 30);
+    assert_eq!(
+        report.not_covered[0].detail,
+        "Restarted after an error, 18m 20s into the session. What was seen before then is not in this report."
+    );
+}
+
+#[test]
 fn resetting_a_session_forgets_what_it_saw_and_the_origins_it_learned() {
     let mut session = JudgeSession::new();
     observe(&mut session, 15, &a_hidden_window_of("Helper"));

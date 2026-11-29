@@ -25,7 +25,7 @@ struct SessionPanel: View {
                 KeyValueGrid(rows: wording.rows().map { KeyValueGrid.Row(key: $0.key, value: $0.value, isNew: $0.isNew) })
                     .padding(.top, Spacing.betweenRows)
                 if hasALinkSetAside {
-                    Text(verbatim: SessionWording.aLinkIsSetAside)
+                    Text(verbatim: LinkSetAsideWording.duringTheSession)
                         .textStyle(.small)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, Spacing.betweenRows)

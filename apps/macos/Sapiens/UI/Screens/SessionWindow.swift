@@ -9,12 +9,17 @@ struct SessionWindow: View {
     let live: LiveEvidence
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(Removal.self) private var removal
 
     var body: some View {
+        @Bindable var removal = removal
         content
             .preferredColorScheme(.dark)
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .animation(reducesMotion ? nil : .easeInOut(duration: Self.secondsOfTheCrossFade), value: screen)
+            .sheet(isPresented: $removal.isAsked) {
+                RemovalScreen(progress: removal.progress)
+            }
     }
 
     @ViewBuilder private var content: some View {

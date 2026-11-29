@@ -52,6 +52,8 @@ final class GettingReadyScreenRenders: XCTestCase {
                    named: "getting-ready-session-not-begun")
         try render(PreviewFixtures.invitation(), failure: .sessionEndedWithoutReport(reason: "The evidence rules refused the request"),
                    readiness: granted(), named: "getting-ready-session-ended-without-report")
+        try render(PreviewFixtures.invitation(), failure: PreviewFixtures.rehearsalEndedWithoutReport, readiness: granted(),
+                   named: "getting-ready-rehearsal-ended-without-report")
     }
 
     func testConfirmingAStartFarFromTheSchedule() throws {

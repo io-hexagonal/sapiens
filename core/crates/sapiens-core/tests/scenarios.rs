@@ -7,9 +7,10 @@ use sapiens_application::{JudgeSession, Poller, Ports};
 use sapiens_core::{
     sapiens_core_version, sapiens_invitation_from_link, sapiens_not_covered_by_the_machine, sapiens_session_begin,
     sapiens_session_conclude, sapiens_session_free, sapiens_session_learn, sapiens_session_new,
-    sapiens_session_observe, sapiens_session_reset, sapiens_string_free,
+    sapiens_session_observe, sapiens_session_reset, sapiens_session_restart_rules, sapiens_string_free,
 };
 use sapiens_domain::{EvidenceThisSecond, SessionReport};
+use sapiens_ports::driving::EvidenceSession;
 
 struct Outcome {
     last_second: EvidenceThisSecond,
@@ -384,6 +385,60 @@ fn a_reset_session_behaves_like_a_new_one() {
         let after_reset = evidence_in(ask(sapiens_session_observe, session, &request, "evidenceThisSecond"));
         assert_eq!(first, after_reset);
         sapiens_session_free(session);
+    }
+}
+
+fn restarted_halfway_through_the_c_interface(scenario: &Scenario) -> SessionReport {
+    let frames = scenario.frames();
+    let session = sapiens_session_new();
+    unsafe {
+        ask(sapiens_session_begin, session, &serde_json::to_value(&scenario.opening).unwrap(), "opening");
+        for (second, frame) in frames.iter().enumerate() {
+            if second == frames.len() / 2 {
+                sapiens_session_restart_rules(session);
+            }
+            let request = serde_json::json!({"snapshot": frame.snapshot, "environment": frame.environment});
+            let evidence = evidence_in(ask(sapiens_session_observe, session, &request, "evidenceThisSecond"));
+            if !evidence.origins_wanted.is_empty() {
+                let origins: serde_json::Map<String, serde_json::Value> = evidence
+                    .origins_wanted
+                    .iter()
+                    .map(|app| (app.clone(), serde_json::to_value(scenario.origin_of(app)).unwrap()))
+                    .collect();
+                ask(sapiens_session_learn, session, &serde_json::json!({"origins": origins}), "evidenceThisSecond");
+            }
+        }
+        let closing = serde_json::to_vec(&scenario.closing).unwrap();
+        let report = take(sapiens_session_conclude(session, closing.as_ptr(), closing.len()));
+        sapiens_session_free(session);
+        serde_json::from_value(report).unwrap()
+    }
+}
+
+fn restarted_halfway_through_the_port(scenario: &Scenario) -> SessionReport {
+    let frames = scenario.frames();
+    let mut session = JudgeSession::new();
+    session.begin(scenario.opening.clone());
+    for (second, frame) in frames.iter().enumerate() {
+        if second == frames.len() / 2 {
+            session.restart_rules();
+        }
+        let evidence = session.observe(&frame.snapshot, &frame.environment);
+        if !evidence.origins_wanted.is_empty() {
+            session.learn(evidence.origins_wanted.iter().map(|app| (app.clone(), scenario.origin_of(app))).collect());
+        }
+    }
+    session.conclude(scenario.closing.clone()).unwrap()
+}
+
+#[test]
+fn restarting_the_rules_halfway_gives_the_same_report_both_ways_in_and_says_what_was_lost() {
+    for scenario in scenarios() {
+        let through_the_c_interface = restarted_halfway_through_the_c_interface(&scenario);
+        assert_eq!(through_the_c_interface, restarted_halfway_through_the_port(&scenario), "{}", scenario.name);
+        assert_eq!(through_the_c_interface.not_covered[0].what, "The evidence rules", "{}", scenario.name);
+        let seconds = scenario.frames().len() as u64;
+        assert_eq!(through_the_c_interface.session.seconds_covered, seconds - seconds / 2, "{}", scenario.name);
     }
 }
 

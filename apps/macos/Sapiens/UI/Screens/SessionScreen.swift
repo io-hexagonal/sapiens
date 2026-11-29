@@ -22,7 +22,7 @@ struct SessionScreen: View {
             ScreenHeading(display: "What Sapiens sees now")
             LiveEvidenceList(evidence: LiveEvidenceWording(live))
             if hasALinkSetAside {
-                StatementPanel(statement: SessionWording.aLinkIsSetAside)
+                StatementPanel(statement: LinkSetAsideWording.duringTheSession)
                     .padding(.top, Spacing.insideAPanel)
             }
         }

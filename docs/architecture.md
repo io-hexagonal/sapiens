@@ -145,6 +145,7 @@ sequenceDiagram
 | `sapiens_not_covered_by_the_machine` | `{"environment": Environment}` | `{"notCovered": [BlindSpot]}`: what the machine itself will leave out of view in a session (more displays, mirroring, a virtual machine), in the words a session uses for them while they last. Keyboard focus and the network are left out, because a host asks for them separately before a session |
 | any of the six that take a request, on failure | | `{"error": "what went wrong"}` |
 | `sapiens_session_reset` | a session | None. The session forgets its history and its opening |
+| `sapiens_session_restart_rules` | a session | None. The session keeps the opening it began with and starts its rules afresh; the report then says how far into the session they restarted, and covers only the seconds after |
 | `sapiens_session_free` | a session | None. The session is released |
 | `sapiens_string_free` | a reply | None. The reply is released |
 | `sapiens_core_version` | none | The version of the rules, as a static string |
@@ -160,12 +161,13 @@ Properties of the protocol worth knowing:
 - **The core does not read a clock.** The host says when the session started and ended; the core counts the seconds it was shown.
 - **`begin` forgets the session before it, and `conclude` ends the session.** A session that is not a rehearsal needs an invitation. Concluding a session that was not begun is an error, and so is concluding while `originsWanted` is not empty: the host answers with `learn` and concludes again. After `conclude` the core keeps nothing of the session.
 - **Observing without `begin` still gives the evidence of each second**, as it did before sessions had a beginning. Such a session cannot be concluded.
-- **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until `sapiens_session_reset` is called on it. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
+- **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until `sapiens_session_restart_rules` or `sapiens_session_reset` is called on it. A host that wants the session's report restarts the rules: the session goes on under its opening, and the report says what was lost. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
 
 And of the C interface:
 
 - **A session from `sapiens_session_new` is released with `sapiens_session_free`, exactly once.**
 - **`sapiens_session_reset` forgets everything the session held**: its history and the opening it began with. It is also what clears the state left by an earlier failed call.
+- **`sapiens_session_restart_rules` forgets what the rules saw and keeps the opening.** It also clears the state left by an earlier failed call, so a session can still be concluded after one.
 - **Every reply belongs to the caller**, who releases it with `sapiens_string_free`. The version string is the one exception: it is static and must not be freed.
 - **A null session or request is answered with an error reply**, never a crash. Freeing a null pointer does nothing.
 - **A request is bytes and a count of them.** It need not end in a zero byte.
@@ -215,9 +217,9 @@ What they do not cover: the code in the macOS app that reads the Mac and fills t
 
 ```
 apps/macos/Sapiens/
-  App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the question asked before a session ends, the states a session moves through and the screen each one shows, opening the window, and the app's actions on Finder, the site and saving
+  App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the question asked before a session ends, the states a session moves through and the screen each one shows, opening the window, the app's actions on Finder, the site and saving, and removing Sapiens from the Mac
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
-  System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …), setting up the network observer, and the System Settings panes the app opens
+  System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …), setting up the network observer and taking it off the Mac, and the System Settings panes the app opens
   Observing/  the collectors, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, what getting ready has found, and the session's settings
   Storage/    the session record and its types, the report files, and the invitation held between launches
   Wording/    the words and order the screens show, made from the values the other folders publish
