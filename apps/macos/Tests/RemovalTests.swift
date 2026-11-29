@@ -2,7 +2,7 @@
 import XCTest
 
 final class RemovalTests: XCTestCase {
-    private final class MacThatRecordsWhatIsRemoved: RemovingFromTheMac {
+    private final class MacThatRecordsWhatIsRemoved: RemovalSteps {
         var failureOfTheNetworkObserver: String?
         var failureOfTheApp: String?
         private(set) var whatWasAsked: [String] = []

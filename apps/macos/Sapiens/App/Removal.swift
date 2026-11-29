@@ -34,9 +34,9 @@ final class Removal {
     @ObservationIgnored private let reports: ReportFiles
     @ObservationIgnored private let applicationSupportFolder: URL
     @ObservationIgnored private let networkObserver: () -> NetworkObserverState
-    @ObservationIgnored private let mac: RemovingFromTheMac
+    @ObservationIgnored private let mac: RemovalSteps
 
-    init(applicationSupportFolder: URL, networkObserver: @escaping () -> NetworkObserverState, mac: RemovingFromTheMac) {
+    init(applicationSupportFolder: URL, networkObserver: @escaping () -> NetworkObserverState, mac: RemovalSteps) {
         reports = ReportFiles(folder: applicationSupportFolder)
         self.applicationSupportFolder = applicationSupportFolder
         self.networkObserver = networkObserver

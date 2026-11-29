@@ -9,7 +9,7 @@ enum PreviewFixtures {
         func answerWhatTheRulesAskAboutOrigins() -> Bool { false }
     }
 
-    private struct RemovalThatRemovesNothing: RemovingFromTheMac {
+    private struct RemovalThatRemovesNothing: RemovalSteps {
         func removeTheNetworkObserver(then whenDone: @escaping (_ failure: String?) -> Void) {}
         func moveTheAppToTheBin(then whenDone: @escaping (_ failure: String?) -> Void) {}
         func quit() {}
