@@ -2,13 +2,21 @@
 import Foundation
 
 extension Invitation {
-    static func example(version: Int = 1, id: String = "q3J8m0Yw2bq1sVfXkT9cUA", title: String = "Senior engineer interview",
-                        minutes: Int = 45, policy: Policy = .notAllowed, level: ObservationLevel = .standard,
-                        logo: String? = nil,
-                        reportKey: String = "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q") -> Invitation {
-        Invitation(version: version, id: id, company: "Northwind", logo: logo, interviewer: "Dana Okafor",
-                   interviewerEmail: "dana.okafor@northwind.example", title: title, startsAt: "2026-12-04T10:00:00Z",
-                   minutes: minutes, policy: policy, level: level, reportKey: reportKey)
+    private static let inTheSharedFixture: Invitation = {
+        do {
+            return try JSONDecoder().decode(Invitation.self, from: SharedFixtures.format("invitation.json"))
+        } catch {
+            fatalError("The fixture invitation.json could not be read: \(error)")
+        }
+    }()
+
+    static func example(version: Int? = nil, id: String? = nil, title: String? = nil, minutes: Int? = nil, policy: Policy? = nil,
+                        level: ObservationLevel? = nil, logo: String? = nil, reportKey: String? = nil) -> Invitation {
+        let shared = inTheSharedFixture
+        return Invitation(version: version ?? shared.version, id: id ?? shared.id, company: shared.company, logo: logo ?? shared.logo,
+                          interviewer: shared.interviewer, interviewerEmail: shared.interviewerEmail, title: title ?? shared.title,
+                          startsAt: shared.startsAt, minutes: minutes ?? shared.minutes, policy: policy ?? shared.policy,
+                          level: level ?? shared.level, reportKey: reportKey ?? shared.reportKey)
     }
 
     func asLink(start: String = "sapiens://invite/") throws -> String {

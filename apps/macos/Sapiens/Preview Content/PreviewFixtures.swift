@@ -3,12 +3,6 @@
 import SwiftUI
 
 enum PreviewFixtures {
-    private final class ObservationThatObservesNothing: SessionObservation {
-        func start(at level: ObservationLevel) {}
-        func stop() {}
-        func answerWhatTheRulesAskAboutOrigins() -> Bool { false }
-    }
-
     private struct RemovalThatRemovesNothing: RemovalSteps {
         func removeTheNetworkObserver(then whenDone: @escaping (_ failure: String?) -> Void) {}
         func moveTheAppToTheBin(then whenDone: @escaping (_ failure: String?) -> Void) {}
