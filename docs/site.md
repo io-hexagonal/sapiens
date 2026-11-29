@@ -36,7 +36,11 @@ Use goes one way. The modules that touch the page (`dom.js`, the two form compon
 | Module | Holds |
 |---|---|
 | `invitation.js` | Making, checking, encoding and decoding an invitation, and its two link forms. |
-| `logo.js` | Checking a logo as the format allows it, and the sizes and encodings a logo is tried at when it is made. |
+| `logo.js` | Checking a logo as the format allows it, writing PNG bytes as a logo, and the square kept of an image. |
+| `logo-ladder.js` | The sizes and numbers of colours a logo is tried at when it is made, in order, and keeping the first that fits, or a smaller WebP where the browser writes one. |
+| `palette.js` | Reducing an image to a few colours, keeping its transparent parts transparent. |
+| `indexed-png.js` | Writing a PNG with a palette, compressed with the browser's own `CompressionStream`. |
+| `svg-size.js` | The size to draw an SVG at when it does not give its own. |
 | `service-marks.js` | Which AI services have a mark, the file of each, the plain mark of every other, and how a line's services are said in words. The marks themselves are in `service-marks/`, with a notice of where each came from and under which licence. |
 | `invitation-form.js` | Turning the answers in the form into an invitation, or into problems said with the form's own labels. |
 | `invitation-refusal.js` | What the join page tells the candidate for each reason an invitation is refused. |
