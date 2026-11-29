@@ -74,6 +74,7 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/sample` | What did each app do this second? |
 | `judge/input` | Where did the user's input go? |
 | `judge/history` | What has each app done all session? |
+| `judge/followed_app` | What is held about one app the rules follow: its history, and what was learnt of where it comes from? |
 | `judge/usage` | How is the app being used? |
 | `judge/standing` | How does an app stand after this second: its use, the reason, its flags and its surfaces? |
 | `judge/reaction` | Does its activity follow the user's input? |
