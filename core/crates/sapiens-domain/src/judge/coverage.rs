@@ -8,6 +8,7 @@ use crate::wording::short_duration;
 
 const NOT_OBSERVED_AT_THE_STANDARD_LEVEL: &str = "Not observed at the Standard level.";
 const THE_RULES: &str = "The evidence rules";
+pub(super) const CAMERAS: &str = "Cameras";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
@@ -185,7 +186,7 @@ fn name_of(kind: Kind, display_count: u32) -> String {
         Kind::KeyboardFocus => "Keyboard focus".to_string(),
         Kind::WindowsHiddenFromCapture => "Windows hidden from screen sharing".to_string(),
         Kind::SoundInputs => "Which microphone each app used".to_string(),
-        Kind::Cameras => "Cameras".to_string(),
+        Kind::Cameras => CAMERAS.to_string(),
         Kind::MoreDisplays if is_one_more(display_count) => "A second display".to_string(),
         Kind::MoreDisplays => format!("{} more displays", display_count.saturating_sub(1)),
         Kind::Mirroring => "Display mirroring".to_string(),
@@ -277,7 +278,7 @@ mod tests {
         let live = the_only(after(1, &without_cameras, true).right_now());
         assert_eq!(
             (live.what.as_str(), live.detail.as_str()),
-            ("Cameras", "Which cameras exist and whether one is on cannot be read.")
+            (CAMERAS, "Which cameras exist and whether one is on cannot be read.")
         );
         let mut coverage = after(90, &without_cameras, true);
         coverage.record(&everything_in_view(), true);

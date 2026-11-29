@@ -200,6 +200,17 @@ fn a_host_that_cannot_read_the_devices_has_that_listed_as_not_covered_and_nothin
 }
 
 #[test]
+fn cameras_that_could_not_be_read_for_a_while_and_were_never_listed_after_are_not_covered_once() {
+    let without_cameras = Environment { can_read_cameras: false, ..Environment::with_nothing_out_of_view() };
+    let mut judge = EvidenceJudge::new();
+    observe(&mut judge, 5, &typing_in("Editor"), &without_cameras);
+    observe(&mut judge, 55, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    assert_eq!(what_is_not_covered(&report), ["Cameras"]);
+    assert_eq!(report.not_covered[0].detail, "Which cameras exist and whether one was on could not be read for 5s.");
+}
+
+#[test]
 fn seconds_covered_counts_the_seconds_observed_and_nothing_else() {
     let mut judge = EvidenceJudge::new();
     observe(&mut judge, 42, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
