@@ -33,7 +33,7 @@ Every line here is a claim nobody has tested. Run the host beside ordinary apps 
 - **Where a program comes from.** Its signature is the Authenticode signature in its own file, asked of `WinVerifyTrust` with no revocation check and no network retrieval, so that reading it sends nothing. A program of Windows itself, or one from the Store, is usually signed outside its file, so a missing signature there is reported as "not known" and never as "unsigned".
 - **An unusual place** is anywhere outside the Windows folder and the folders apps are installed into (`Program Files`, `ProgramData`, and the user's `AppData`), or inside a folder named `Temp`.
 - **A part of the operating system** is a program whose every running copy is inside the Windows folder. Nothing checks who signed it.
-- **A name twin** is the same name running from both a usual and an unusual place.
+- **A name twin** is, on every system, a name carried by more than one installed copy ([Architecture](architecture.md#what-a-host-must-respect-in-what-it-sends)). This adapter cannot tell which programs belong to one copy, so it says a twin only when the same name runs from both a usual and an unusual place, and misses two copies that are both in usual places or both in unusual ones. Saying a twin for any two folders would call an app with helpers in several folders a twin of itself.
 - **No icon is read**, so the report shows the plain mark for every app on Windows.
 
 ### Connections
