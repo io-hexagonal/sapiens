@@ -65,14 +65,42 @@ function write(sample, sampleWindow) {
 }
 
 function writeWhatWasFound(sample, sampleWindow) {
-  const pill = sampleWindow.querySelector(".finding .pill");
-  const [evidence, appsWithNothingFound] = sampleWindow.querySelectorAll(".ledger");
+  const appsWithNothingFound = sampleWindow.querySelector(".ledger.others");
   sampleWindow.querySelector(".app-row .use").textContent = sample.covered;
+  appsWithNothingFound.replaceChildren(...sample.appsWithNothingFound.map(({ name, use }) => line(name, textMeasure(use))));
+  if (sample.cameraAndMicrophone === undefined) {
+    writeFinding(sample, sampleWindow);
+  } else {
+    writeCameraAndMicrophone(sample.cameraAndMicrophone, sampleWindow);
+  }
+}
+
+function writeFinding(sample, sampleWindow) {
+  const pill = sampleWindow.querySelector(".finding .pill");
   sampleWindow.querySelector(".finding .use").textContent = sample.use;
   pill.textContent = sample.finding.label;
   pill.className = `pill ${PILL_STYLE_OF_LEVEL[sample.finding.level]}`;
-  evidence.replaceChildren(...sample.evidence.map(evidenceLine));
-  appsWithNothingFound.replaceChildren(...sample.appsWithNothingFound.map(({ name, use }) => line(name, textMeasure(use))));
+  sampleWindow.querySelector(".finding .ledger").replaceChildren(...sample.evidence.map(evidenceLine));
+}
+
+function writeCameraAndMicrophone({ said, lines, toWeighItBy }, sampleWindow) {
+  const stated = sampleWindow.querySelector(".finding");
+  stated.classList.add("facts");
+  stated.querySelector(".app-icon").remove();
+  stated.querySelector(".pill").remove();
+  stated.querySelector(".name").firstChild.textContent = "Camera and microphone";
+  stated.querySelector(".use").textContent = said;
+  stated.querySelector(".ledger").replaceChildren(...lines.map(deviceLine));
+  questionOf(sampleWindow).textContent = toWeighItBy;
+}
+
+function deviceLine({ of, seen, measure }) {
+  const item = line(seen, textMeasure(measure));
+  const whose = document.createElement("span");
+  whose.className = "of";
+  whose.textContent = of;
+  item.querySelector(".seen").prepend(whose);
+  return item;
 }
 
 function evidenceLine({ seen, measure = "", services = [] }) {

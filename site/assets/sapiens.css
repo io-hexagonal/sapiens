@@ -1577,6 +1577,17 @@ output.link-line {
   color: var(--on-glass);
 }
 
+.ledger .of {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  color: var(--on-glass-2);
+}
+
+.finding.facts .app-row {
+  grid-template-columns: 1fr auto;
+}
+
 .ledger .measure {
   font-size: 0.875rem;
   color: var(--on-glass-2);

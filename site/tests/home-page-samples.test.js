@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { SAMPLE_ON_THE_PAGE, SAMPLES, saidOfSample } from "../assets/home-page-samples.js";
 import { readingHelp } from "../assets/reading-help.js";
 import { sharedFormatFixture, sharedWordingFixture } from "./shared-fixtures.js";
 
 const HOME_PAGE = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const SCENARIOS = new URL("../../core/fixtures/scenarios/", import.meta.url);
 const report = sharedFormatFixture("report.json");
 const [appWithAFinding] = report.apps;
 const linesOfEvidenceOnThePage = HOME_PAGE.match(/<ul class="ledger">(.*?)<\/ul>/s)[1].match(/<li>/g).length;
@@ -23,23 +24,48 @@ test("there are three samples, each of another kind of session", () => {
   assert.equal(new Set(SAMPLES.map((sample) => sample.appName)).size, 3);
 });
 
+const { readings } = sharedWordingFixture("report-readings.json");
+const appsTheCoreWroteOf = [report, ...readings.map((reading) => reading.report)].flatMap((written) => written.apps);
+const usesOfTheCore = new Set(appsTheCoreWroteOf.flatMap((app) => [app.usageAtTheEndLabel, ...app.secondsByUsage.map((entry) => entry.label)]));
+const samplesWithAFinding = SAMPLES.slice(1).filter((sample) => sample.cameraAndMicrophone === undefined);
+const samplesOfCameraAndMicrophone = SAMPLES.filter((sample) => sample.cameraAndMicrophone !== undefined);
+
 test("what the other samples found is said in lines, labels, uses and services the core writes", () => {
-  const { readings } = sharedWordingFixture("report-readings.json");
-  const appsTheCoreWroteOf = [report, ...readings.map((reading) => reading.report)].flatMap((written) => written.apps);
   const findings = appsTheCoreWroteOf.map((app) => app.finding).filter((finding) => finding !== null);
   const linesOfTheCore = new Set(findings.flatMap((finding) => finding.evidence.map((evidence) => evidence.seen)));
   const labelOfLevel = new Map(findings.map((finding) => [finding.level, finding.label]));
-  const usesOfTheCore = new Set(appsTheCoreWroteOf.flatMap((app) => [app.usageAtTheEndLabel, ...app.secondsByUsage.map((entry) => entry.label)]));
   const listedServices = sharedFormatFixture("listed-ai-services.json");
-  for (const sample of SAMPLES.slice(1)) {
+  assert.equal(samplesWithAFinding.length, 1);
+  for (const sample of samplesWithAFinding) {
     assert.equal(sample.finding.label, labelOfLevel.get(sample.finding.level), sample.title);
-    assert.equal(sample.evidence.length, linesOfEvidenceOnThePage, "every card is as tall as the one on the page");
-    assert.equal(sample.appsWithNothingFound.length, 3);
+    assert.equal(sample.evidence.length, linesOfEvidenceOnThePage, "the card is as tall as the one on the page");
     for (const { seen, services = [] } of sample.evidence) {
       assert.ok(linesOfTheCore.has(seen), seen);
       assert.deepEqual(services.filter((name) => !listedServices.includes(name)), []);
     }
-    for (const { use } of [sample, ...sample.appsWithNothingFound]) {
+    assert.ok(usesOfTheCore.has(sample.use.split(" for ")[0]), sample.use);
+  }
+});
+
+test("the sample of camera and microphone states them in lines the core writes, under the headings and the words of the report page", () => {
+  const scenarios = readdirSync(SCENARIOS).map((file) => readFileSync(new URL(file, SCENARIOS), "utf8"));
+  const reportPage = readFileSync(new URL("../report/index.html", import.meta.url), "utf8");
+  assert.equal(samplesOfCameraAndMicrophone.length, 1);
+  for (const { appName, cameraAndMicrophone, finding } of samplesOfCameraAndMicrophone) {
+    assert.equal(finding, undefined, "what a device declares is a fact and no finding");
+    assert.ok(reportPage.includes(cameraAndMicrophone.said));
+    assert.ok(reportPage.includes(cameraAndMicrophone.toWeighItBy.replace(/\.$/, "")));
+    for (const { of, seen } of cameraAndMicrophone.lines) {
+      assert.ok(scenarios.some((scenario) => scenario.includes(JSON.stringify(seen))), seen);
+      assert.ok(["Cameras on this computer", `Sound inputs of ${appName}`].includes(of), of);
+    }
+  }
+});
+
+test("the apps a sample found nothing of are three, in uses the core writes", () => {
+  for (const sample of SAMPLES.slice(1)) {
+    assert.equal(sample.appsWithNothingFound.length, 3);
+    for (const { use } of sample.appsWithNothingFound) {
       assert.ok(usesOfTheCore.has(use.split(" for ")[0]), use);
     }
   }
