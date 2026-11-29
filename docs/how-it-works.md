@@ -51,7 +51,7 @@ The rules weigh three questions about each app, over the whole session.
 
 | Question | Counts as yes when |
 |---|---|
-| **Does it use AI?** | It contacted a [listed AI service](#the-list), or carries the exact name of a known interview assistant or of a program that runs models on the computer. |
+| **Does it use AI?** | It contacted a [listed AI service](#the-list), or carries the exact name of a known interview assistant or of a program that runs models on the computer. Or it carries the exact name of a listed AI tool, such as Claude, ChatGPT or Cursor, and was in use (not idle) for 10 seconds or more: this is the only way an AI tool is known at the Standard level, where no connection is seen. |
 | **Does it keep out of sight?** | It has windows that screen capture cannot see (on screen, or held ready off screen), or it has never shown a window at all. |
 | **Does it follow what is going on?** | It uses the microphone, or reacts to your input as described above. |
 
@@ -140,6 +140,8 @@ The list of AI services is the weaker half of the finding and is kept deliberate
 
 App names are matched whole. An app called "Realm Studio" is not a local model runtime because its name contains the letters of one.
 
+An AI tool known by its name is named with its service, so the report shows whose it is. A listed tool that is open but idle for the whole session is not a finding, because being installed and open is not use. A name is weak evidence either way: a program can be renamed, and an AI service used in a browser tab carries the browser's name, so at the Standard level it is not seen at all.
+
 The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain/src/listed_ai_tools.rs), and is meant to be kept current by contributors.
 
 ## The numbers, in one place
@@ -154,6 +156,7 @@ The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain
 | A floating window is "prominent" from | 100 points on both sides |
 | Hiding counts after | 10 seconds |
 | Listening counts after | 10 seconds |
+| An AI tool known by its name counts once in use for | 10 seconds |
 | Reacting counts after the flag has shown for | 30 seconds |
 | Hiding while following counts after | 30 seconds |
 | Hiding and AI use are "together" within | 5 minutes. Connections are only seen when they open, so a tool in steady use shows up as an occasional new connection |
