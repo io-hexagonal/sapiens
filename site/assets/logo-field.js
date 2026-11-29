@@ -52,6 +52,8 @@ export function startLogoField(logoField) {
     refusal.textContent = words;
     refusal.hidden = false;
   }
+
+  return { show: keep };
 }
 
 function smallLogoOf(image) {

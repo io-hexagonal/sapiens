@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { partsOfKeptKey } from "./reading-key.js";
+import { unlessTheBrowserRefuses } from "./storage-refusal.js";
 
 const START_OF_THE_NAME_OF_AN_ENTRY = "sapiens.readingKey.";
 
@@ -37,17 +38,6 @@ function store(keptKey, invitationId, storageOfThisBrowser) {
 
 function localStorageOfThisBrowser() {
   return localStorage;
-}
-
-function unlessTheBrowserRefuses(whatARefusalGives, useStorage) {
-  try {
-    return useStorage();
-  } catch (refusal) {
-    if (refusal instanceof DOMException) {
-      return whatARefusalGives;
-    }
-    throw refusal;
-  }
 }
 
 function nameOfEntry(invitationId) {

@@ -17,10 +17,14 @@ const ADDRESSES_WITH_A_HOST_THAT_SCRIPTS_MAY_WRITE = {
 };
 
 const WAYS_TO_SEND = ["fetch", "XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "RTCPeerConnection", "serviceWorker"];
-const WAY_THE_READING_KEY_IS_KEPT = "localStorage";
-const WAYS_TO_STORE = [WAY_THE_READING_KEY_IS_KEPT, "sessionStorage", "indexedDB", "cookie", "caches"];
+const LOCAL_STORAGE = "localStorage";
+const WAYS_TO_STORE = [LOCAL_STORAGE, "sessionStorage", "indexedDB", "cookie", "caches"];
 const MODULE_THAT_KEEPS_THE_READING_KEY = "assets/kept-keys.js";
-const NAME_OF_AN_ENTRY_KEPT = /["'`]sapiens\.readingKey\.["'`]/;
+const MODULE_THAT_KEEPS_THE_INTERVIEWERS_PROFILE = "assets/kept-profile.js";
+const NAME_OF_THE_ENTRIES_EACH_MODULE_KEEPS = {
+  [MODULE_THAT_KEEPS_THE_READING_KEY]: /["'`]sapiens\.readingKey\.["'`]/,
+  [MODULE_THAT_KEEPS_THE_INTERVIEWERS_PROFILE]: /["'`]sapiens\.interviewerProfile["'`]/,
+};
 
 function allMatches(text, pattern) {
   return Array.from(text.matchAll(pattern), (match) => match.slice(1).find((group) => group !== undefined));
@@ -78,21 +82,30 @@ test("no script sends anything", () => {
   }
 });
 
-test("no script stores anything in the browser, apart from the one module that keeps the reading key in local storage", () => {
+test("no script stores anything in the browser, apart from the two modules that keep the reading key and the interviewer's profile in local storage", () => {
   for (const { path, text } of publishedFilesEndingIn(".js")) {
-    const waysItMayNotUse = path === MODULE_THAT_KEEPS_THE_READING_KEY ? WAYS_TO_STORE.filter((way) => way !== WAY_THE_READING_KEY_IS_KEPT) : WAYS_TO_STORE;
+    const mayUseLocalStorage = Object.hasOwn(NAME_OF_THE_ENTRIES_EACH_MODULE_KEEPS, path);
+    const waysItMayNotUse = mayUseLocalStorage ? WAYS_TO_STORE.filter((way) => way !== LOCAL_STORAGE) : WAYS_TO_STORE;
     for (const way of waysItMayNotUse) {
       assert.doesNotMatch(text, new RegExp(`\\b${way}\\b`), `${path} uses ${way}`);
     }
   }
 });
 
-test("the module that keeps the reading key stores entries of one name and nothing else", () => {
+test("each module that keeps something stores entries of one name and nothing else", () => {
+  for (const [module, nameOfItsEntries] of Object.entries(NAME_OF_THE_ENTRIES_EACH_MODULE_KEEPS)) {
+    const { text } = publishedFilesEndingIn(".js").find(({ path }) => path === module);
+    assert.match(text, nameOfItsEntries, module);
+    assert.equal(text.match(/\.setItem\(/g).length, 1, module);
+    assert.doesNotMatch(text, /\.(?:clear|key)\(/, module);
+    assert.match(text, /\.setItem\(nameOfEntry\(/, module);
+    assert.doesNotMatch(text, /\.removeItem\((?!nameOfEntry\()/, module);
+  }
+});
+
+test("only the interviewer's profile can be removed, and the reading key never is", () => {
   const { text } = publishedFilesEndingIn(".js").find(({ path }) => path === MODULE_THAT_KEEPS_THE_READING_KEY);
-  assert.match(text, NAME_OF_AN_ENTRY_KEPT);
-  assert.equal(text.match(/\.setItem\(/g).length, 1);
-  assert.doesNotMatch(text, /\.(?:removeItem|clear|key)\(/);
-  assert.match(text, /\.setItem\(nameOfEntry\(/);
+  assert.doesNotMatch(text, /\.removeItem\(/);
 });
 
 test("every page carries a policy that loads from the site alone, sends no form anywhere and takes no base address or plugin", () => {

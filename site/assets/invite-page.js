@@ -5,9 +5,11 @@ import { startDatePicker } from "./date-picker.js";
 import { listItems } from "./dom.js";
 import { MOST_CHARACTERS_OF_AN_EMAIL_ADDRESS } from "./email-address.js";
 import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, joinLink } from "./invitation.js";
+import { profileFromAnswers } from "./interviewer-profile.js";
 import { invitationFromAnswers } from "./invitation-form.js";
 import { whereTheKeyIsKeptInWords, whetherTheKeyIsSavedInWords } from "./kept-key-wording.js";
 import { KEEPING, keepKey } from "./kept-keys.js";
+import { forgetProfile, keepProfile, keptProfile } from "./kept-profile.js";
 import { startLogoField } from "./logo-field.js";
 import { mailDraftLink } from "./mail-draft.js";
 import { keptKeyOfInvitation, makeReadingKey } from "./reading-key.js";
@@ -33,14 +35,16 @@ const readingKeyHint = document.getElementById("reading-key-hint");
 const readingKeyFileLink = document.getElementById("reading-key-file");
 const readingKeyStatus = document.getElementById("reading-key-status");
 const readingKeySaved = document.getElementById("reading-key-saved");
+const profileKeptNote = document.getElementById("profile-kept");
 
 let whatWasMade = null;
 let answersItWasMadeFrom = null;
 
 startDatePicker(document.getElementById("date-picker"));
 startTimeField(document.getElementById("time-field"));
-startLogoField(document.getElementById("logo-field"));
+const logoField = startLogoField(document.getElementById("logo-field"));
 holdAnswersToTheLimitsOfAnInvitation();
+fillInTheProfileKept();
 form.hidden = false;
 
 form.addEventListener("submit", async (event) => {
@@ -59,6 +63,7 @@ form.addEventListener("submit", async (event) => {
     const keyKeptForItsReport = await keptKeyOfInvitation(invitation, madeKey.readingKey);
     showMadeInvitation(invitation, keyKeptForItsReport, keepKey(keyKeptForItsReport) === KEEPING.kept);
     answersItWasMadeFrom = JSON.stringify(answers);
+    profileKeptNote.hidden = !keepProfile(profileFromAnswers(answers));
   }
 });
 
@@ -75,6 +80,30 @@ document.getElementById("copy-wording").addEventListener("click", () => sayWheth
 document.getElementById("close-made-invitation").addEventListener("click", () => madeInvitation.close());
 madeInvitation.addEventListener("close", () => makeInvitationButton.focus());
 wordingBox.addEventListener("input", offerTheWordingAsItStands);
+
+document.getElementById("forget-profile").addEventListener("click", () => {
+  forgetProfile();
+  profileKeptNote.hidden = true;
+});
+
+function fillInTheProfileKept() {
+  const profile = keptProfile();
+  if (profile === null || Object.keys(profile).length === 0) {
+    return;
+  }
+  for (const [name, answer] of Object.entries(profile)) {
+    fillIn(name, answer);
+  }
+  profileKeptNote.hidden = false;
+}
+
+function fillIn(name, answer) {
+  if (name === "logo") {
+    logoField.show(answer);
+  } else {
+    form.elements[name].value = answer;
+  }
+}
 
 function holdAnswersToTheLimitsOfAnInvitation() {
   for (const answer of form.querySelectorAll(ANSWERS_SHOWN_TO_THE_CANDIDATE)) {

@@ -252,6 +252,25 @@ main h1 {
   color: var(--stone-dark);
 }
 
+.profile-kept {
+  margin: 0 0 1.5rem;
+}
+
+.profile-kept[hidden] {
+  display: none;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--orange);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
 .actions + .note {
   margin: 1.5rem 0 0;
 }

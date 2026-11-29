@@ -71,13 +71,19 @@ Sapiens notices windows that exclude themselves from screenshots and screen shar
 
 The site has no server and no account, so the key that opens a report has to live with the interviewer. When an invitation is made, the browser makes a key pair for it. The public half travels in the invitation. The private half, the reading key, stays in the browser that made it.
 
-Exactly one thing is stored, in the browser's local storage for the site's address, for each invitation made there:
+Two things are stored, in the browser's local storage for the site's address. The first is one entry for each invitation made there:
 
 | Name | Value |
 |---|---|
 | `sapiens.readingKey.<invitation id>` | The invitation's id, the reading key, the public key it belongs to and a digest of the invitation, as one line of text ([Formats](formats.md#the-report-key-and-the-reading-key)) |
 
-Nothing else is stored: not the invitation, not the candidate, not a report and not anything a report said. The entry is never sent. The pages make no request that could carry it, which a test of the site holds them to. A browser gives local storage to every page of the same origin, which is the scheme and host of an address: on a domain of its own that is the site alone, and on a GitHub Pages project site it is every other Pages site of the same owner, whose scripts could read the entry ([The site](site.md#the-one-thing-the-browser-keeps)). It stays until the interviewer clears the site's data in the browser.
+The second is the interviewer's own profile, so that the form does not have to be filled in again for every candidate:
+
+| Name | Value |
+|---|---|
+| `sapiens.interviewerProfile` | The interviewer's name, company, email address and logo, and the length, policy and level they last chose. One entry, replaced each time an invitation is made. The invitation page says when it has filled the form from it, and "Forget them" removes it. |
+
+Nothing else is stored: not the invitation, not its title or time, not the candidate, not a report and not anything a report said. Neither entry is ever sent. The pages make no request that could carry it, which a test of the site holds them to. A browser gives local storage to every page of the same origin, which is the scheme and host of an address: on a domain of its own that is the site alone, and on a GitHub Pages project site it is every other Pages site of the same owner, whose scripts could read the entry ([The site](site.md#the-one-thing-the-browser-keeps)). It stays until the interviewer clears the site's data in the browser.
 
 The invitation page also offers the same line to save as a backup, as a small text file or copied as text. It is never a link: a key in an address would stay in the browser's history, and in a browser that syncs its history it would be uploaded to that browser's maker. The report page takes the key from the saved file or from a pasted line, by the interviewer's own act, and from nowhere else. Whoever has the key can open the report, so it is for the interviewer to keep and not to pass on, and a key that came from anyone else is not one to give the page. An interviewer who loses both the browser's entry and the saved copy cannot open the report, and neither can anyone else.
 
