@@ -134,23 +134,6 @@ mod tests {
     use super::super::examples::{hiding, idle};
     use super::*;
 
-    const THE_PAGE_THAT_EXPLAINS_FINDINGS: &str = include_str!("../../../../../docs/how-it-works.md");
-
-    #[test]
-    fn the_page_that_explains_findings_states_how_long_history_is_kept_and_what_together_means() {
-        let statements = [
-            format!("| History kept second by second | {HISTORY_SECONDS} seconds |"),
-            format!(
-                "| Hiding and AI use are \"together\" within | {} minutes.",
-                TOGETHER_WITHIN_SECONDS / SECONDS_IN_A_MINUTE as u64
-            ),
-            format!("\"Together\" is within {TOGETHER_WITHIN_SECONDS} seconds"),
-        ];
-        for statement in statements {
-            assert!(THE_PAGE_THAT_EXPLAINS_FINDINGS.contains(&statement), "{statement}");
-        }
-    }
-
     fn contacting_ai() -> Sample {
         Sample { connections: 1, ai_connections: 1, ..Sample::default() }
     }

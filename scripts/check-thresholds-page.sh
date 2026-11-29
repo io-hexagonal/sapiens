@@ -18,9 +18,33 @@ threshold() {
 
 as_a_percentage() { awk -v share="$1" 'BEGIN { printf "%d%%", share * 100 }'; }
 
+says() { grep -qE "(^|[^0-9.])$1(\\.?[^0-9.]|\\.?\$)"; }
+
+refuses_a_value_that_only_ends_or_starts_the_one_written() {
+    ! printf '| A rule | 120 seconds |\n' | says '20 seconds' \
+        && ! printf '| A rule | 12%% of one core |\n' | says '2% of one core' \
+        && ! printf '| A rule | 40 |\n' | says '4' \
+        && ! printf '| A rule | 4.5 |\n' | says '4' \
+        && printf '| A rule | 5 minutes. Connections |\n' | says '5 minutes' \
+        && printf '| A rule | 120 seconds |\n' | says '120 seconds' \
+        && printf '| A rule | 15 seconds of each kind, 4 answered bursts |\n' | says '4 answered bursts'
+}
+
+if ! refuses_a_value_that_only_ends_or_starts_the_one_written; then
+    echo "error: this check takes a number for another that ends or starts with it." >&2
+    exit 1
+fi
+
 row_says() {
-    if ! grep -F "| $1 |" "$page" | grep -qF "$2"; then
+    if ! grep -F "| $1 |" "$page" | says "$2"; then
         echo "error: the row \"$1\" of the thresholds in $page does not say \"$2\", which is what the rules hold." >&2
+        failed=1
+    fi
+}
+
+text_says() {
+    if ! grep -qF "$1" "$page"; then
+        echo "error: $page does not say \"$1\", which is what the rules hold." >&2
         failed=1
     fi
 }
@@ -43,5 +67,9 @@ row_says 'A reaction needs' "$(threshold reaction ENOUGH_ANSWERED_BURSTS) answer
 row_says 'A reaction needs' "$(as_a_percentage "$(threshold reaction LEAST_ACTIVE_SHARE_AFTER_INPUT)") of following seconds"
 row_says 'A reaction needs' "$(threshold reaction LEAST_RATIO_TO_THE_SHARE_OTHERWISE) times the baseline"
 row_says '"Just after" input means within' "$(threshold reaction SECONDS_JUST_AFTER_INPUT) seconds"
+row_says 'Evidence says how long ago hidden windows were last on screen after' "$(threshold ai A_WHILE_AGO_SECONDS) seconds"
+row_says 'Recent destinations shown per app' "$(threshold history MOST_DESTINATIONS_SHOWN)"
+text_says "was in use (not idle) for $(threshold ai AI_TOOL_NOT_IDLE_HOLD_SECONDS) seconds or more"
+text_says "\"Together\" is within $(threshold history TOGETHER_WITHIN_SECONDS) seconds"
 
 exit "$failed"
