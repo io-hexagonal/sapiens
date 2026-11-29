@@ -8,9 +8,13 @@ const DATA_URL_START = "data:";
 const BASE64_MARKER = ";base64,";
 const SYMBOLS_PER_GROUP = 4;
 const STANDARD_BASE64 = /^[A-Za-z0-9+/]*(?:={1,2})?$/;
-const SIGNATURE_OF_MEDIA_TYPE = {
-  [PNG]: (bytes) => startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  [WEBP]: (bytes) => startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes.subarray(8), [0x57, 0x45, 0x42, 0x50]),
+export const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const RIFF_MARKER = [0x52, 0x49, 0x46, 0x46];
+const WEBP_MARKER = [0x57, 0x45, 0x42, 0x50];
+const START_OF_THE_FORMAT_NAME_IN_A_RIFF_FILE = 8;
+const HAS_THE_SIGNATURE_OF_MEDIA_TYPE = {
+  [PNG]: (bytes) => startsWith(bytes, PNG_SIGNATURE),
+  [WEBP]: (bytes) => startsWith(bytes, RIFF_MARKER) && startsWith(bytes.subarray(START_OF_THE_FORMAT_NAME_IN_A_RIFF_FILE), WEBP_MARKER),
 };
 
 export function problemWithSmallImage(value, { mediaTypes, mostBytes }) {
@@ -29,7 +33,7 @@ export function problemWithSmallImage(value, { mediaTypes, mostBytes }) {
   if (bytes.length > mostBytes) {
     return "tooLarge";
   }
-  return SIGNATURE_OF_MEDIA_TYPE[mediaType](bytes) ? null : "notTheImageItNames";
+  return HAS_THE_SIGNATURE_OF_MEDIA_TYPE[mediaType](bytes) ? null : "notTheImageItNames";
 }
 
 export function pngDataUrlOf(bytes) {

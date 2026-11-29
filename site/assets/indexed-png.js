@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+import { PNG_SIGNATURE } from "./small-image.js";
+
 const COLOUR_TYPE_OF_AN_INDEXED_IMAGE = 3;
 const NO_FILTER = 0;
 const BITS_PER_BYTE = 8;
