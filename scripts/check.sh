@@ -1,14 +1,27 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
-# Runs every check this project has, in the order that fails fastest. Exits at the first failure.
-#
-#   sh scripts/check.sh          everything
-#   sh scripts/check.sh core     the Rust core only (works on any system with Rust)
 set -eu
 cd "$(dirname "$0")/.."
-PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+. scripts/look-where-rust-and-homebrew-are-installed.sh
 
 step() { printf '\n== %s\n' "$1"; }
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    step "Comments: the licence line, what a tool requires, and nothing else"
+    sh scripts/try-the-comment-check.sh "$scratch/comments"
+    if ! git ls-files --cached --others --exclude-standard \
+            | grep -vE '^(\.claude|\.zoner|notes)/|^site/assets/service-marks/' \
+            | while IFS= read -r path; do [ -f "$path" ] && printf '%s\n' "$path"; done \
+            | tr '\n' '\0' | xargs -0 sh scripts/check-comments.sh; then
+        echo "error: a file carries a comment that is not the licence line or what a tool requires, or has no licence line where it belongs. docs/conventions.md says which comments there are." >&2
+        exit 1
+    fi
+else
+    step "Comments (skipped: this is not a git checkout, so the files to read are not known)"
+fi
 
 step "Core: formatting"
 (cargo fmt --all --check)
@@ -23,11 +36,13 @@ else
     step "Core: lints of the Windows adapters and host, built for Windows (skipped: run rustup target add x86_64-pc-windows-msvc)"
 fi
 
-# The app links the optimised build, so the tests run against that one too.
 step "Core: tests"
 (cargo test --workspace --locked --quiet)
 step "Core: tests, optimised build"
 (cargo test --workspace --locked --quiet --release)
+
+step "Core: the thresholds the documents state are the ones the rules hold"
+sh scripts/check-thresholds-page.sh
 
 if command -v zoner >/dev/null 2>&1; then
     step "Core: zoner"
@@ -156,8 +171,7 @@ if ! awk '/^ {0,5}[^ ]/ { inConfigs = 0; inDebug = 0 } /^      configs:/ { inCon
     exit 1
 fi
 
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
+log="$scratch/log"
 
 if command -v node >/dev/null 2>&1; then
     step "App and site: the site opens the report the app seals"

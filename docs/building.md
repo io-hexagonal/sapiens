@@ -118,7 +118,7 @@ macOS keeps running the old copy of a system extension until its version changes
 
 ### Why the project is configured the way it is
 
-A few settings in `apps/macos/project.yml` look odd until you know the reason.
+A few settings in `apps/macos/project.yml`, and a few lines of `scripts/build-core.sh`, which every target runs before it compiles, look odd until you know the reason. Neither file explains itself in comments ([Conventions](conventions.md#comments)), so the reasons are here.
 
 | Setting | Reason |
 |---|---|
@@ -126,6 +126,10 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 | Signing uses a development team, never ad hoc | macOS will not load a network extension that is signed ad hoc. |
 | The extension's version is part of its service name | When macOS swaps in a new version of an extension, the old one still owns its name for a moment, and a new one with the same name cannot claim it until a restart. A name that changes with the version avoids that. |
 | Script sandboxing is off for the build | The build runs `cargo`, which reads and writes outside Xcode's build folder. |
+| The rules are linked as a static library, with the core's C header as the bridging header | The rules live in the Rust workspace at the top of the repository. `scripts/build-core.sh` builds one slice of the library for each architecture Xcode asks for and joins them into `target/apple/libsapiens_core.a`; cargo rebuilds only what changed. It is safe to run by hand. |
+| The scripts put `~/.cargo/bin` and Homebrew's folders in front of `PATH` | Xcode runs a script with a bare `PATH`, on which Rust is not found. `scripts/look-where-rust-and-homebrew-are-installed.sh` is that one line; `build-core.sh` reads it, and so does `check.sh`, which also finds XcodeGen, Node and zoner there. |
+| `build-core.sh` starts itself again under `lockf`, so that one run builds at a time | Xcode runs it for several targets at once. Cargo makes the runs wait for one another while it compiles, but each time it finishes it puts the library in place again, by removing the file and linking it anew, and a run that had just finished then found no file to join: `lipo: can't open input file`. Under the lock no run joins while another run's cargo is at work. |
+| `build-core.sh` joins the slices into a file beside the library and moves it into place | Another target may be linking the library at that moment. A move replaces it in one step, so no build links a half-written library. |
 | The test target `SapiensUnitTests` compiles `Sapiens/Core`, `Sapiens/Wording`, the few files of the engine and its states, the files of `Sapiens/Storage` it needs, a few value files from `Sapiens/System` that read nothing, and `ApplicationsFolderCopy`, which works only in the folders it is given | The tests exercise the bridge to the core, the session's lifecycle, the words and the move to Applications in temporary folders, and build without the rest of the app. |
 | The test target `SapiensScreenRenders` compiles the whole app except its entry point | It draws the screens, which need the app's views, its asset catalog and the objects the views are given. It is not hosted by the app, so testing never opens the app. |
 | Reading a report as the interviewer is inside `#if DEBUG` | It shows the candidate what the interviewer reads, which a candidate must never be shown. It is for whoever builds the app to check their own sessions. |
@@ -137,7 +141,7 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 sh scripts/check.sh
 ```
 
-The core checks, the site's tests, the rules the app's source is held to, then the macOS app's build and tests, which play every [recorded scenario](scenarios.md) through the real library. It ends with the number of tests each of the app's two test bundles ran; the screen bundle skips its tests unless it is asked to draw the screens.
+The [comment rule](conventions.md#comments) over every file, the core checks, the site's tests, the rules the app's source is held to, then the macOS app's build and tests, which play every [recorded scenario](scenarios.md) through the real library. It ends with the number of tests each of the app's two test bundles ran; the screen bundle skips its tests unless it is asked to draw the screens.
 
 ## The Windows host
 

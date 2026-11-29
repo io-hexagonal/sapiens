@@ -1,21 +1,17 @@
-# Xcode project definition for the macOS app. Regenerate with: xcodegen generate (in this folder)
+# SPDX-License-Identifier: AGPL-3.0-only
 name: Sapiens
 options:
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true
-# The signing team and the bundle identifier prefix: see Config/Signing.xcconfig.
 configFiles:
   Debug: Config/Signing.xcconfig
   Release: Config/Signing.xcconfig
-# The evidence rules live in the Rust workspace at the top of the repository. Their static
-# library is built by a script phase and linked into the app; the C header is the bridging header.
 settingGroups:
   core:
     SWIFT_OBJC_BRIDGING_HEADER: ../../core/crates/sapiens-core/include/sapiens_core.h
     LIBRARY_SEARCH_PATHS: $(SRCROOT)/../../target/apple
     OTHER_LDFLAGS: [-lsapiens_core]
-    # The script runs cargo, which reads and writes outside the build folder.
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 targets:
   Sapiens:
@@ -62,24 +58,16 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         DEVELOPMENT_ASSET_PATHS: "\"Sapiens/Preview Content\""
-        # Development signing (the network extension can't run ad-hoc signed). The team comes
-        # from Config/Signing.xcconfig.
-        # No sandbox: Accessibility on other apps needs it off.
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
-      # The site served on the Mac that builds, for development. A Release build has no default: its address goes
-      # into the mail that carries a report, and scripts/check-site-address.sh refuses one that is not published.
       configs:
         Debug:
           SAPIENS_SITE_ADDRESS: http://127.0.0.1:8765
-  # Runs the core's recorded scenarios through the same Swift bridge the app uses, and a session from
-  # its invitation to its report file.
   SapiensUnitTests:
     type: bundle.unit-test
     platform: macOS
-    # The bridge, the one reading it shares types with, and the session's lifecycle; nothing that reads the Mac.
     sources:
       - Tests
       - Sapiens/Core
@@ -144,7 +132,6 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
-  # System extension that sees every network connection and reports which app made it.
   SapiensNetworkExtension:
     type: system-extension
     platform: macOS
@@ -158,8 +145,6 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSSystemExtensionUsageDescription: "Records which apps open network connections while a session is running."
         NetworkExtension:
-          # The version is part of the name on purpose: when macOS swaps in a new extension version the old
-          # one still owns its name for a moment, and a new version with the same name loses it until reboot.
           NEMachServiceName: $(DEVELOPMENT_TEAM).$(BUNDLE_ID_PREFIX).Sapiens.NetworkExtension.$(CURRENT_PROJECT_VERSION)
           NEProviderClasses:
             com.apple.networkextension.filter-data: $(PRODUCT_MODULE_NAME).FilterDataProvider
@@ -175,7 +160,6 @@ targets:
         PRODUCT_NAME: $(PRODUCT_BUNDLE_IDENTIFIER)
         PRODUCT_MODULE_NAME: SapiensNetworkExtension
         MARKETING_VERSION: "0.1"
-        # Bump on every extension change, or macOS keeps running the old copy.
         CURRENT_PROJECT_VERSION: "6"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic

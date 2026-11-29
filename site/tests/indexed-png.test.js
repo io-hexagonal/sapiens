@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inflateSync } from "node:zlib";
 import { bitDepthFor, crc32Of, indexedPngOf } from "../assets/indexed-png.js";
+import { PNG_SIGNATURE } from "./small-images.js";
 
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const COLOURS = [
   { red: 0, green: 0, blue: 0, alpha: 0 },
   { red: 200, green: 30, blue: 40, alpha: 255 },

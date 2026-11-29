@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { profileAsText, profileFromAnswers, profileFromText } from "../assets/interviewer-profile.js";
 import { forgetProfile, keepProfile, keptProfile } from "../assets/kept-profile.js";
+import { storageInMemory } from "./storage-in-memory.js";
 
 const ANSWERS = {
   interviewer: "Dana Okafor",
@@ -26,16 +27,6 @@ const PROFILE = {
   policy: "notAllowed",
   level: "full",
 };
-
-function storageInMemory() {
-  const entries = new Map();
-  const storage = {
-    setItem: (name, value) => entries.set(name, value),
-    getItem: (name) => entries.get(name) ?? null,
-    removeItem: (name) => entries.delete(name),
-  };
-  return Object.assign(() => storage, { entries });
-}
 
 function storageThatRefuses() {
   const refuse = () => {

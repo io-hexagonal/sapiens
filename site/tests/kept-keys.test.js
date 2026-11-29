@@ -3,20 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { keepKey, keepKeyInPlaceOfTheOneKept, keptKeyOf } from "../assets/kept-keys.js";
 import { sharedFormatFixture } from "./shared-fixtures.js";
+import { storageInMemory } from "./storage-in-memory.js";
 
 const { keptKey } = sharedFormatFixture("sealed-report-cases.json");
 const [INVITATION_ID, READING_KEY, REPORT_KEY, INVITATION_DIGEST] = keptKey.split(".");
 const ANOTHER_READING_KEY = "ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A";
 const ANOTHER_INVITATION_ID = "AAECAwQFBgcICQoLDA0ODw";
-
-function storageInMemory() {
-  const entries = new Map();
-  const storage = {
-    setItem: (name, value) => entries.set(name, value),
-    getItem: (name) => entries.get(name) ?? null,
-  };
-  return Object.assign(() => storage, { entries, ...storage });
-}
 
 function storageThatRefusesToStore() {
   return () => ({

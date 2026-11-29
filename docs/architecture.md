@@ -34,6 +34,8 @@ flowchart TB
     CORE --> FFI
     CORE --> APP
     WIN --> APP
+    WIN --> FFI
+    WIN --> DOM
     WIN --> AW
     FFI --> PORTS
     FFI --> DOM
@@ -194,7 +196,7 @@ In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)
 
 In an environment ([`Environment`](../core/crates/sapiens-domain/src/snapshot.rs)), which is a reading of the machine sent with every `observe`, not a fact about the session:
 
-- **All five fields are required**: `canReadKeyboardFocus`, `canReadWhetherWindowsHideFromCapture`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as the Windows adapter does for keyboard focus and for capture exclusion.
+- **All five fields are required**: `canReadKeyboardFocus`, `canReadWhetherWindowsHideFromCapture`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as `adapter-windows` does for keyboard focus and for whether windows hide from capture on every system that is not Windows, where it reads nothing.
 - **`canReadWhetherWindowsHideFromCapture` is whether the host could tell, this second, which windows hide from capture.** When it is `false`, the rules ignore every window's `isHiddenFromCapture` and every entry of `appsOfOffScreenWindowsHiddenFromCapture` that second, so a window said to hide is counted as an ordinary window and is never evidence, and the report lists "Windows hidden from screen sharing" as not covered, with how long. A host sends `false` whenever the system may answer for windows it cannot read: macOS says every window of another app hides from capture to a process without the Screen Recording permission.
 
 In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
@@ -294,8 +296,8 @@ An app is a part of macOS only when every program the host has seen under its na
 
 ### Where the Windows host does not match this yet
 
-- **Nobody has run it on Windows.** The adapters and the host were written on a Mac and are held to compile and pass the lints for Windows; what each adapter reads has never been compared with a real machine. [Porting to Windows](porting-to-windows.md) says how to do that, one port at a time.
-- **Connections are not read.** `WindowsNetworkFeed` answers that it cannot observe, so every session on Windows reports connections as not covered and finds an AI tool only by its name.
-- **It misses some name twins.** `hasNameTwin` means the same on every system, [a name carried by more than one installed copy](#what-a-host-must-respect-in-what-it-sends). The Windows adapter cannot tell which programs belong to one copy, so it says a twin only when the name ran from both a usual and an unusual place. Two copies that are both in usual places, or both in unusual ones, are a twin on macOS and are not said on Windows.
-- **It has no window of its own.** `sapiens-windows` is a console program: it reads an invitation link, asks for agreement, runs the session, seals the report and saves it. It is not yet opened by the `sapiens://` link, and it cannot attach the file to the email draft it opens.
+The state of the Windows port is kept on one page, [Porting to Windows](porting-to-windows.md): what is written, that none of it has been run on Windows, what each adapter reads and what was decided. It is not repeated here. Three things said there are departures from this page:
+
+- **Connections are not read**, so a session on Windows reports them as not covered ([Connections](porting-to-windows.md#connections)).
+- **It misses some name twins.** `hasNameTwin` means the same on every system, [a name carried by more than one installed copy](#what-a-host-must-respect-in-what-it-sends), and the Windows adapter says it for fewer cases ([What was decided](porting-to-windows.md#what-was-decided-and-may-be-wrong)).
 - **It seals with libraries, where the Mac app and the site use the platform's own cryptography.** [Formats](formats.md#the-sealed-report) says which and why.
