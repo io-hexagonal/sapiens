@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
 <title>Invite a candidate. Sapiens</title>
-<meta name="description" content="Make a Sapiens invitation link in your browser. Nothing you type leaves it.">
+<meta name="description" content="Make a Sapiens invitation link in your browser. Nothing you type leaves it, and the key that opens the report stays in it.">
 <link rel="icon" href="../assets/mark.png">
 <link rel="stylesheet" href="../assets/sapiens.css">
 <script type="module" src="../assets/invite-page.js"></script>
@@ -24,7 +24,7 @@
   </header>
   <main class="wrap reading">
     <h1>Invite a candidate</h1>
-    <p class="lede">This makes a link to send with your calendar invite. Nothing you type here leaves your browser.</p>
+    <p class="lede">This makes a link to send with your calendar invite. Nothing you type here leaves your browser. The report comes back sealed, and the key that opens it is kept in this browser.</p>
     <noscript>
       <p class="statement">This page makes the invitation in your browser, so it needs JavaScript to be switched on. Nothing is sent anywhere either way.</p>
     </noscript>
@@ -44,7 +44,7 @@
       <div class="field">
         <label for="email">Your email</label>
         <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-hint" required>
-        <p class="hint" id="email-hint">The candidate's report is addressed to it. It travels inside the link.</p>
+        <p class="hint" id="email-hint">The candidate's app addresses the report to it. It travels inside the link, and the candidate sees it.</p>
       </div>
       <div class="field" id="logo-field">
         <label for="logo-file">Company logo, optional</label>
@@ -144,7 +144,7 @@
         </button>
       </header>
       <div class="glass-content">
-        <p class="sub">Send this link to the candidate. It was made in this browser and is stored nowhere, so keep a copy.</p>
+        <p class="sub">Send this link to the candidate. The invitation was made in this browser and is stored nowhere, so keep a copy of the link.</p>
         <p class="link-line" id="join-link"></p>
         <div class="actions">
           <a class="btn primary" id="open-in-mail" href="mailto:">Open in Mail</a>
@@ -154,10 +154,11 @@
         </div>
         <div class="field">
           <label for="reading-link">Your reading link</label>
-          <p class="hint" id="reading-link-hint">The report comes back sealed, and only this link opens it. It is stored nowhere, so keep it where you keep the invitation, and send it to nobody.</p>
+          <p class="hint" id="reading-link-hint"></p>
           <output class="link-line" id="reading-link" aria-describedby="reading-link-hint"></output>
           <div class="actions">
             <button class="btn quiet" id="copy-reading-link" type="button">Copy the reading link</button>
+            <a class="btn quiet" id="reading-link-file" href="#made-invitation">Save it as a file</a>
             <span class="said" id="reading-link-status" role="status"></span>
           </div>
         </div>
