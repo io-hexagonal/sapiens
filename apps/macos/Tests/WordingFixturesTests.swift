@@ -9,8 +9,6 @@ final class WordingFixturesTests: XCTestCase {
         }
 
         let forTheInvitationIn: String
-        let whatIsObserved: [String: [String]]
-        let whatIsNeverRead: [String]
         let policyInWords: [String: String]
         let howTheReportTravels: String
         let declineAdvice: String
@@ -23,14 +21,6 @@ final class WordingFixturesTests: XCTestCase {
 
     private func invitation() throws -> Invitation {
         try JSONDecoder().decode(Invitation.self, from: SharedFixtures.format("invitation.json"))
-    }
-
-    func testWhatIsObservedAtEachLevelAndWhatIsNeverReadAreTheWordsTheSiteShows() throws {
-        let words = try words()
-        XCTAssertEqual(words.whatIsObserved, [
-            "standard": InvitationWording.whatIsObserved(at: .standard), "full": InvitationWording.whatIsObserved(at: .full),
-        ])
-        XCTAssertEqual(words.whatIsNeverRead, InvitationWording.whatIsNeverRead)
     }
 
     func testEveryPolicyIsPutInTheWordsTheSiteShows() throws {

@@ -2,28 +2,7 @@
 import Foundation
 
 struct InvitationWording {
-    private static let observedAtEveryLevel = [
-        "Which apps are running and in use",
-        "Windows that hide from screen sharing",
-        "Which apps use the microphone",
-        "How much you type and click, as counts",
-    ]
-    private static let observedOnlyAtTheFullLevel = "Which services apps contact, once you approve it with your password"
     private static let secondsInAMinute: TimeInterval = 60
-
-    static let whatIsNeverRead = [
-        "Your screen, or anything in a window",
-        "What you type or say",
-        "Window titles or web addresses",
-        "Anything outside the session",
-    ]
-
-    static func whatIsObserved(at level: ObservationLevel) -> [String] {
-        switch level {
-        case .standard: observedAtEveryLevel
-        case .full: observedAtEveryLevel + [observedOnlyAtTheFullLevel]
-        }
-    }
 
     static func inWords(_ policy: Policy) -> String {
         sentence(for: policy).plain
@@ -61,10 +40,6 @@ struct InvitationWording {
 
     var howTheReportTravels: String {
         "When the session ends, Sapiens saves a report as a file on your computer, sealed so that only \(invitation.interviewer) can open it. You send it yourself, in an email Sapiens drafts for you. Nothing is sent while the session runs."
-    }
-
-    var whatIsObserved: [String] {
-        Self.whatIsObserved(at: invitation.level)
     }
 
     func titleAndSchedule(locale: Locale = .current, timeZone: TimeZone = .current) -> String {

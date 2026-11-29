@@ -18,8 +18,14 @@ struct InvitedScreen: View {
             AskerLine(logo: invitation.logoImageData, words: wording.askerLine)
                 .padding(.bottom, Spacing.betweenRows)
             ScreenHeading(display: "You have been invited to a session", sub: wording.titleAndSchedule())
-            ObservationColumns(observed: .init(heading: "What Sapiens observes", items: wording.whatIsObserved),
-                               neverRead: .init(heading: "What it never reads", items: InvitationWording.whatIsNeverRead))
+            TimelineView(.everyMinute) { timeline in
+                NumberedSteps(heading: WhatHappensNext.heading,
+                              steps: WhatHappensNext(invitation: invitation, now: timeline.date).steps
+                                  .map { .init(title: $0.title, detail: $0.detail) })
+            }
+            Text(verbatim: WhatHappensNext.whatIsObservedInBrief)
+                .textStyle(.small)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, Spacing.underTheSub)
             StatementPanel(leadIn: wording.policyLeadIn, statement: wording.policySentence.followed(by: wording.howTheReportTravels))
         }

@@ -25,7 +25,11 @@ struct SessionStartWording {
     }
 
     var questionBeforeStartingEarly: String {
-        guard let start = invitation.startsAtDate else { return "Start the session now?" }
+        howFarAwayTheInterviewIs ?? "Start the session now?"
+    }
+
+    var howFarAwayTheInterviewIs: String? {
+        guard let start = invitation.startsAtDate, start > now else { return nil }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = locale
         formatter.unitsStyle = .full

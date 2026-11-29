@@ -115,9 +115,7 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
 - Asker line: `CompanyLogo(imageData: invitation.logoImageData, side: 28)` (28 pt, as on the site) followed by "Dana Okafor at Northwind is asking" (`small`).
 - Display: "You have been invited to a session".
 - Sub: "Senior engineer interview. Friday 4 December, 10:00 to 10:45, your time."
-- `ObservationColumns` *(shared)*:
-  - "What Sapiens observes": the list for the invitation's level. At Full it adds "Which services apps contact, once you approve it with your password".
-  - "What it never reads", shown dimmer.
+- `NumberedSteps`, "What happens next": get ready (what macOS asks for at the invitation's level), rehearse if you like, start when the interview does (how far away it is, and how long it can run). The join page has already given what is observed and never read in full, so the screen keeps one line of it.
 - `StatementPanel` *(shared, the site's sentences)*: "**Northwind's policy for this interview:** AI tools are not allowed. When the session ends, Sapiens saves a report as a file on your computer. You read it first, and then you send it to Dana Okafor. Nothing is sent while the session runs."
 - Actions:
   - text "I would rather not use this" → the declining sheet;
@@ -196,7 +194,7 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
   - Only when something is not covered: `NotCoveredList` headed "Not covered right now", each line in the core's live words, then `small` "If you can, change it. The report says what was not covered, and for how long."
 - When a link is set aside: "Another invitation was opened. It opens when you leave the report."
 - No app list, no findings, no "nothing found", no evidence wording.
-- Action: text "End session…" → a sheet: "End the session now?" / "The report will say that you ended it, at 10:31." The buttons are **"Keep the session"** (default and cancel) and "End session" (plain, no shortcut). There is no primary on this screen.
+- Action: quiet "End session…" → a sheet: "End the session now?" / "The report will say that you ended it, at 10:31." The buttons are **"Keep the session"** (default and cancel) and "End session" (plain, no shortcut). There is no primary on this screen.
 - **S6q** (a sheet raised by the delegate on Quit): "Quitting ends the session" / "The report will say that you ended it, at 10:31." The buttons are **"Keep the session"** (default and cancel) and "End session and quit".
 
 ### M1 Menu bar panel (336 pt, glass)
@@ -377,7 +375,7 @@ Sizes are the design's macOS sizes, not the site's 15 px. The serif is New York 
 | `Hairline` | 1 pt `glassLine` (instead of `Divider`, which the system tints) |
 | `StatementPanel` | a top hairline, 14 pt above, a bold `onGlass` lead-in, then `onGlassSecondary` text. It is not a box |
 | `DetailsDisclosure` | selectable text behind "Details" |
-| `ObservationColumns` | "observes" against "never reads", 26 pt apart, the second dimmer |
+| `NumberedSteps` | A heading, then numbered rows with a hairline between: an Ember numeral, a title and one line of detail |
 | `ChecklistRow`, `ChecklistMark` | marks: `done` (a filled Marble circle with an `onMarble` check, SF Symbol `checkmark`), `toDo` (a 1.5 pt `onGlassTertiary` ring), `notCovered` (a dashed Ember ring). The state is `small`, or an Ember borderless button when it is the action to take. The row reserves the height of its longest reason. VoiceOver reads "subject, state, reason" |
 | `LiveLabel` | the live label: a capsule, padding 4/11, `label` style, Marble text, an Ember dot 7 pt with a 3 pt halo at 25%, **steady**. The finding and "Nothing found" kinds of the former `StatusLabel` were deleted with D10 |
 | `NotCoveredList` | a `heading`, then one row per not-covered line (the dashed Ember mark, the core's `what` and `detail`), hairlines between, and an optional `small` note. S6, S7 and S7r |

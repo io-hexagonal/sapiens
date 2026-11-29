@@ -20,12 +20,6 @@ final class InvitationWordingTests: XCTestCase {
                        "Senior engineer interview. Friday 4 December, 11:00 to 11:45, your time.")
     }
 
-    func testOnlyTheFullLevelSaysThatTheServicesAppsContactAreObserved() {
-        XCTAssertFalse(InvitationWording.whatIsObserved(at: .standard).contains { $0.contains("services") })
-        XCTAssertEqual(InvitationWording.whatIsObserved(at: .full).last,
-                       "Which services apps contact, once you approve it with your password")
-    }
-
     func testALinkThatCarriesNoInvitationIsSaidInTheAppsOwnWords() {
         XCTAssertEqual(LinkRefusalWording(LinkRefusal(reason: .missing, problems: [])).whatIsWrong,
                        "The link that opened Sapiens did not carry an invitation.")

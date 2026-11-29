@@ -47,7 +47,7 @@ The candidate is never shown what Sapiens finds. Showing someone live which apps
 | Screen | Shows |
 |---|---|
 | No invitation | What to do first: open the invitation link. A rehearsal alone can be started from here. |
-| Invited | Who is asking and when, what Sapiens observes and what it never reads at the invitation's level, and the company's policy. The candidate agrees, or says they would rather not. |
+| Invited | Who is asking and when, what happens next on this Mac (getting ready and what macOS will ask for at the invitation's level, rehearsing, and starting), a one-line reminder of what Sapiens observes and never reads, which the join page gave in full, and the company's policy. The candidate agrees, or says they would rather not. |
 | Getting ready | What the session needs and what it will not cover: Accessibility, Screen & System Audio Recording (only to read whether windows hide from screen sharing), where the app is and the network observer at the Full level, and the conditions of the machine the rules will note, such as a second display. The session starts from here, and so does a rehearsal under the invitation. |
 | Link refused | Why a link could not be opened, and what to ask for. |
 | Rehearsal | A check that Sapiens works on this Mac before the interview: that the rehearsal started, that Sapiens observes, and what would be noted as not covered. Nothing is sent. |
