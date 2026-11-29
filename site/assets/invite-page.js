@@ -8,7 +8,6 @@ import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, 
 import { invitationFromAnswers } from "./invitation-form.js";
 import { whereTheKeyIsKeptInWords, whetherTheKeyIsSavedInWords } from "./kept-key-wording.js";
 import { KEEPING, keepKey } from "./kept-keys.js";
-import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { startLogoField } from "./logo-field.js";
 import { mailDraftLink } from "./mail-draft.js";
 import { keptKeyOfInvitation, makeReadingKey } from "./reading-key.js";
@@ -27,8 +26,6 @@ const joinLinkLine = document.getElementById("join-link");
 const wordingBox = document.getElementById("wording");
 const mailDraft = document.getElementById("open-in-mail");
 const calendarFileLink = document.getElementById("calendar-file");
-const listingOfferWords = document.getElementById("listing-offer");
-const askToBeListed = document.getElementById("ask-to-be-listed");
 const linkStatus = document.getElementById("link-status");
 const wordingStatus = document.getElementById("wording-status");
 const readingKeyLine = document.getElementById("reading-key");
@@ -120,8 +117,6 @@ function showMadeInvitation(invitation, keyKeptForItsReport, isKeptInThisBrowser
   sayWhetherTheKeyIsSaved(false);
   wordingBox.value = suggestedWording(invitation, link);
   offerTheWordingAsItStands();
-  listingOfferWords.textContent = listingOffer(invitation.company);
-  askToBeListed.href = listingRequestLink({ company: invitation.company, interviewer: invitation.interviewer });
   linkStatus.textContent = "";
   wordingStatus.textContent = "";
   problemList.hidden = true;

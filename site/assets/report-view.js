@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { copyOfTemplate, fillSlots, showImageOrHide } from "./dom.js";
 import { NOT_COVERED, NOTHING_FOUND } from "./evidence-wording.js";
+import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { monogramOf } from "./monogram.js";
 import { readingHelp } from "./reading-help.js";
 import {
@@ -45,6 +46,7 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   document.getElementById("schedule-difference").hidden = difference === null;
   showImageOrHide(document.getElementById("company-logo"), report.invitation?.logo ?? null);
   document.getElementById("rehearsal-notice").hidden = !report.session.isRehearsal;
+  offerListing(report, isSealed);
   document.getElementById("observed").replaceChildren(
     ...scheduleRows(report),
     coverageRow(report),
@@ -60,6 +62,17 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   document.getElementById("focus-lanes").replaceChildren(...lanes.map(focusLaneRow));
   document.getElementById("focus").hidden = lanes.length === 0;
   page.hidden = false;
+}
+
+function offerListing(report, isSealed) {
+  const listing = document.getElementById("listing");
+  listing.hidden = !isSealed || report.session.isRehearsal || report.invitation === null;
+  if (listing.hidden) {
+    return;
+  }
+  const { company, interviewer } = report.invitation;
+  document.getElementById("listing-offer").textContent = listingOffer(company);
+  document.getElementById("ask-to-be-listed").href = listingRequestLink({ company, interviewer });
 }
 
 function scheduleRows(report) {

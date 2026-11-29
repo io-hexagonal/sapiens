@@ -1293,16 +1293,20 @@ output.link-line {
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  margin-top: 1.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--glass-line);
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.listing-offer[hidden] {
+  display: none;
 }
 
 .listing-offer p {
   margin: 0;
-  color: var(--on-glass-2);
-  font-size: 0.875rem;
-  line-height: 1.45;
+  color: var(--stone-dark);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 .pill {
