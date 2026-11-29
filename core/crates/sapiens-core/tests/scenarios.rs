@@ -265,7 +265,7 @@ fn the_concluded_report_of_a_rehearsal_carries_no_camera_or_microphone_line_what
 }
 
 #[test]
-fn no_scenario_gets_a_finding_or_a_flag_from_a_camera_or_sound_input() {
+fn no_scenario_gets_an_app_finding_or_a_flag_from_a_camera_or_sound_input() {
     let mut scenarios_on_a_device = 0;
     for scenario in scenarios() {
         let has_devices = |snapshot: &sapiens_domain::SecondSnapshot| {
