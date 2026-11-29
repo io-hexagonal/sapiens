@@ -153,7 +153,7 @@ final class CoreSessionTests: XCTestCase {
         let concluded = try session.conclude(endedAt: Date(timeIntervalSince1970: 2700), endedBy: .schedule)
         let report = concluded.report
 
-        XCTAssertEqual(report.version, 2)
+        XCTAssertEqual(report.version, 3)
         XCTAssertEqual(report.invitation, sent)
         XCTAssertEqual(report.session.startedAt, "1970-01-01T00:00:00Z")
         XCTAssertEqual(report.session.endedAt, "1970-01-01T00:45:00Z")
@@ -195,7 +195,10 @@ final class CoreSessionTests: XCTestCase {
                        ["version", "invitation", "session", "writtenBy", "notCovered", "apps", "cameraAndMicrophone",
                         "partsOfTheOperatingSystemLeftOut", "timeline"])
         XCTAssertTrue(written["invitation"] is NSNull, "no invitation is written as null, not left out")
-        XCTAssertEqual(written["version"] as? Int, 2)
+        XCTAssertEqual(written["version"] as? Int, 3)
+        let devices = try XCTUnwrap(written["cameraAndMicrophone"] as? [String: Any])
+        XCTAssertEqual(Set(devices.keys), ["cameras", "soundInputs", "programsByName", "finding"])
+        XCTAssertTrue(devices["finding"] is NSNull, "a rehearsal carries no level of the camera and microphone, and writes that as null")
         let browser = try XCTUnwrap((written["apps"] as? [[String: Any]])?.first)
         XCTAssertEqual(Set(browser.keys),
                        ["name", "icon", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"])
@@ -242,7 +245,7 @@ final class CoreSessionTests: XCTestCase {
 
         XCTAssertEqual(held, answered)
         let text = try XCTUnwrap(String(data: held, encoding: .utf8))
-        XCTAssertTrue(text.hasPrefix(#"{"version":2,"invitation":null,"session":{"startedAt":"2026-12-04T10:00:00Z","#), text)
+        XCTAssertTrue(text.hasPrefix(#"{"version":3,"invitation":null,"session":{"startedAt":"2026-12-04T10:00:00Z","#), text)
         XCTAssertTrue(text.contains(#""what":"A second display""#), "the session ran and was reported: \(text)")
     }
 

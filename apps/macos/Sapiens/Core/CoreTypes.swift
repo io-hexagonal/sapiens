@@ -277,10 +277,27 @@ struct LinesOfAnApp: Decodable, Equatable {
     let lines: [DeviceLine]
 }
 
+enum CameraAndMicrophoneLevel: String, Decodable, CaseIterable {
+    case alteredCameraOrVoice
+    case suspected
+    case softwareDeviceUse
+}
+
+enum SoftwareDevices: String, Decodable {
+    case camera, microphone, cameraAndMicrophone
+}
+
+struct CameraAndMicrophoneFinding: Decodable, Equatable {
+    let level: CameraAndMicrophoneLevel
+    let label: String
+    let softwareDevices: SoftwareDevices
+}
+
 struct CameraAndMicrophone: Decodable, Equatable {
     let cameras: [DeviceLine]
     let soundInputs: [LinesOfAnApp]
     let programsByName: [LinesOfAnApp]
+    let finding: CameraAndMicrophoneFinding?
 }
 
 struct SessionReport: Decodable {

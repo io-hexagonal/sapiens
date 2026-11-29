@@ -34,7 +34,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
     func testEveryFieldOfASoundInputAndACameraIsUnderstoodAndStatedInTheReportAsAFact() throws {
         let concluded = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView()).concluded
         let report = concluded.report
-        XCTAssertEqual(report.version, 2)
+        XCTAssertEqual(report.version, 3)
         let stated = try XCTUnwrap(report.cameraAndMicrophone)
         XCTAssertEqual(stated.cameras.map(\.seen), [
             "A software camera was on, made by com.example.camera",
@@ -47,7 +47,26 @@ final class CameraAndMicrophoneTests: XCTestCase {
             "Used the built-in microphone",
         ])
         XCTAssertEqual(stated.soundInputs.first?.lines.map(\.note?.isEmpty), [false, nil])
-        XCTAssertTrue(report.apps.allSatisfy { $0.finding == nil }, "a device raises no finding")
+        XCTAssertEqual(stated.finding, CameraAndMicrophoneFinding(level: .suspected, label: "Worth a closer look",
+                                                                  softwareDevices: .cameraAndMicrophone))
+        XCTAssertTrue(report.apps.allSatisfy { $0.finding == nil }, "a device raises no finding of an app")
+    }
+
+    func testOneKindOfSoftwareDeviceIsTheLowestLevelAndBuiltInDevicesRaiseNone() throws {
+        var aSoftwareCameraAlone = SecondSnapshot.quietWithTheNetworkInView()
+        aSoftwareCameraAlone.cameras = [
+            Camera(declaredKind: .software,
+                   provider: DeviceProvider(identifier: "com.example.camera", maker: nil, isPartOfTheOperatingSystem: false),
+                   isInUse: true),
+        ]
+        let ofTheCamera = try concluded(after: 20, of: aSoftwareCameraAlone, environment: .withNothingOutOfView()).concluded
+        XCTAssertEqual(ofTheCamera.report.cameraAndMicrophone?.finding,
+                       CameraAndMicrophoneFinding(level: .softwareDeviceUse, label: "Software device in use", softwareDevices: .camera))
+
+        var theBuiltInCamera = SecondSnapshot.quietWithTheNetworkInView()
+        theBuiltInCamera.cameras = [Camera(declaredKind: .builtIn, provider: nil, isInUse: true)]
+        let ofTheBuiltInCamera = try concluded(after: 20, of: theBuiltInCamera, environment: .withNothingOutOfView()).concluded
+        XCTAssertNil(ofTheBuiltInCamera.report.cameraAndMicrophone?.finding)
     }
 
     func testWhatThePersonRunningSapiensIsShownEachSecondHoldsNoCameraOrSoundInput() throws {
@@ -61,10 +80,28 @@ final class CameraAndMicrophoneTests: XCTestCase {
         }
     }
 
+    func testThePersonRunningSapiensIsShownNoWordOfTheCameraAndMicrophoneLevel() throws {
+        let (lastSecond, concluded) = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView())
+        XCTAssertNotNil(concluded.report.cameraAndMicrophone?.finding, "the report the interviewer reads has a level")
+        var shown: [String] = lastSecond.apps.flatMap { app -> [String] in
+            let findingLabel: [String] = app.finding.map { [$0.label] } ?? []
+            return [app.reason, app.usageLabel] + app.flags + app.surfaces.map(\.detail) + findingLabel
+        }
+        shown += lastSecond.notCovered.flatMap { [$0.what, $0.detail] }
+        shown.append(CoverageWording(report: concluded.report).inWords())
+        shown += concluded.report.notCovered.flatMap { [$0.what, $0.detail] }
+        let wordsOfTheLevel: [String] = CameraAndMicrophoneLevel.allCases.map(\.rawValue)
+            + ["Software device in use", "Worth a closer look", "Likely altered camera or voice", "built-in camera and microphone"]
+        let allShown = shown.joined(separator: " ")
+        for word in wordsOfTheLevel {
+            XCTAssertFalse(allShown.localizedCaseInsensitiveContains(word), "\(word) in: \(allShown)")
+        }
+    }
+
     func testTheReportOfARehearsalStatesNoCameraAndNoMicrophone() throws {
         let rehearsal = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView(),
                                       isRehearsal: true).concluded
-        XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: []))
+        XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: [], finding: nil))
         let written = String(decoding: rehearsal.reportAsTheCoreWroteIt, as: UTF8.self)
         XCTAssertFalse(written.contains("software camera") || written.contains("Example Audio"), written)
     }
@@ -76,7 +113,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
         let (lastSecond, concluded) = try concluded(after: 20, of: .quietWithTheNetworkInView(), environment: machine)
         XCTAssertEqual(lastSecond.notCovered.map(\.what), ["Which microphone each app used", "Cameras"])
         XCTAssertEqual(concluded.report.notCovered.map(\.what), ["Which microphone each app used", "Cameras"])
-        XCTAssertEqual(concluded.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: []))
+        XCTAssertEqual(concluded.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: [], finding: nil))
         XCTAssertEqual(try machine.notCoveredByTheMachine().map(\.what), ["Which microphone each app used", "Cameras"])
     }
 
@@ -106,8 +143,20 @@ final class CameraAndMicrophoneTests: XCTestCase {
         XCTAssertEqual(report.version, 1)
         XCTAssertNil(report.cameraAndMicrophone)
         XCTAssertEqual(report.apps.map(\.name), ["Helper"])
-        let ofVersionTwo = try JSONDecoder().decode(SessionReport.self, from: SharedFixtures.format("report.json"))
-        XCTAssertEqual(ofVersionTwo.version, 2)
-        XCTAssertEqual(ofVersionTwo.cameraAndMicrophone?.soundInputs.map(\.app), ["Meeting"])
+    }
+
+    func testAReportOfVersionTwoIsStillReadAndItsCameraAndMicrophonePartHasNoLevel() throws {
+        let report = try JSONDecoder().decode(SessionReport.self, from: SharedFixtures.format("report-version-2.json"))
+        XCTAssertEqual(report.version, 2)
+        XCTAssertEqual(report.cameraAndMicrophone?.soundInputs.map(\.app), ["Meeting"])
+        XCTAssertNil(report.cameraAndMicrophone?.finding)
+    }
+
+    func testAReportOfVersionThreeIsReadWithTheLevelOfItsCameraAndMicrophonePart() throws {
+        let report = try JSONDecoder().decode(SessionReport.self, from: SharedFixtures.format("report.json"))
+        XCTAssertEqual(report.version, 3)
+        XCTAssertEqual(report.cameraAndMicrophone?.soundInputs.map(\.app), ["Meeting"])
+        XCTAssertEqual(report.cameraAndMicrophone?.finding,
+                       CameraAndMicrophoneFinding(level: .softwareDeviceUse, label: "Software device in use", softwareDevices: .microphone))
     }
 }

@@ -68,6 +68,29 @@ fn a_session_runs_for_the_minutes_of_its_invitation_and_its_report_says_what_was
     assert_eq!(report["invitation"], serde_json::to_value(&invitation).unwrap());
     assert_eq!(report["writtenBy"]["build"], "windows");
     assert!(report["notCovered"].as_array().unwrap().iter().any(|spot| spot["what"] == "Network connections"));
+    assert_eq!(report["version"], 3);
+    assert_eq!(report["cameraAndMicrophone"]["finding"], serde_json::Value::Null);
+}
+
+#[cfg(not(windows))]
+#[test]
+fn what_the_candidate_is_shown_while_the_session_runs_holds_no_word_of_the_camera_and_microphone_level() {
+    let invitation = invitation_of(5);
+    let mut clock = ClockThatJumpsASecondEachWait { now: TEN_O_CLOCK_ON_THE_DAY };
+    let mut shown: Vec<String> = Vec::new();
+    run(&mut sapiens_windows::poller(), &invitation, &mut clock, &|| false, &mut |not_covered| {
+        shown.extend(not_covered.iter().flat_map(|spot| [spot.what.clone(), spot.detail.clone()]));
+    })
+    .unwrap();
+
+    let shown = shown.join(" ").to_lowercase();
+    for level in [
+        sapiens_domain::CameraAndMicrophoneLevel::SoftwareDeviceUse,
+        sapiens_domain::CameraAndMicrophoneLevel::Suspected,
+        sapiens_domain::CameraAndMicrophoneLevel::AlteredCameraOrVoice,
+    ] {
+        assert!(!shown.contains(&level.label().to_lowercase()), "{} in: {shown}", level.label());
+    }
 }
 
 #[cfg(not(windows))]

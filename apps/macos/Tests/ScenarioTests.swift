@@ -164,9 +164,15 @@ final class ScenarioTests: XCTestCase {
                 XCTAssertEqual(report.timeline, stretches, "\(scenario.name)")
             }
             if let expectedDevices = expected["cameraAndMicrophone"] as? [String: Any] {
-                XCTAssertEqual(Set(expectedDevices.keys), ["cameras", "soundInputs", "programsByName"],
-                               "\(scenario.name): the cameras, the sound inputs and the programs by name are all stated")
+                XCTAssertEqual(Set(expectedDevices.keys), ["cameras", "soundInputs", "programsByName", "finding"],
+                               "\(scenario.name): the cameras, the sound inputs, the programs by name and the finding are all stated")
                 let stated = try XCTUnwrap(report.cameraAndMicrophone, "\(scenario.name): the report has no camera and microphone part")
+                let expectedFinding = expectedDevices["finding"] as? [String: Any]
+                XCTAssertEqual(stated.finding?.level.rawValue, expectedFinding?["level"] as? String, "\(scenario.name): the level")
+                XCTAssertEqual(stated.finding?.softwareDevices.rawValue, expectedFinding?["softwareDevices"] as? String,
+                               "\(scenario.name): the software devices")
+                XCTAssertEqual(Set(expectedFinding?.keys.map { $0 } ?? []).subtracting(["level", "softwareDevices"]), [],
+                               "\(scenario.name): an expectation this checker does not know")
                 XCTAssertTrue(areMet(expectedDevices["cameras"] as? [[String: Any]] ?? [], by: stated.cameras),
                               "\(scenario.name): the camera lines are \(stated.cameras)")
                 for (field, linesByApp) in [("soundInputs", stated.soundInputs), ("programsByName", stated.programsByName)] {
