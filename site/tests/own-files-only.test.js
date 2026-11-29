@@ -94,3 +94,16 @@ test("the module that keeps the reading key stores entries of one name and nothi
   assert.doesNotMatch(text, /\.(?:removeItem|clear|key)\(/);
   assert.match(text, /\.setItem\(nameOfEntry\(/);
 });
+
+test("every page carries a policy that loads from the site alone, sends no form anywhere and takes no base address or plugin", () => {
+  for (const { path, text } of publishedFilesEndingIn(".html")) {
+    const policy = text.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? "";
+    assert.deepEqual(policy.split("; "), ["default-src 'self'", "img-src 'self' data:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"], path);
+  }
+});
+
+test("no page and no script takes a reading key from an address, where a browser's history would keep it", () => {
+  for (const { path, text } of [...publishedFilesEndingIn(".html"), ...publishedFilesEndingIn(".js")]) {
+    assert.doesNotMatch(text, /#key=|["'`]key=|reading link/i, path);
+  }
+});
