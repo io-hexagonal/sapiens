@@ -20,7 +20,6 @@ enum Spacing {
     static let betweenSeenAndMeasure: CGFloat = 24
     static let aboveALedger: CGFloat = 14
     static let betweenALabelsDotAndText: CGFloat = 7
-    static let aboveTheAskerLine: CGFloat = 0
     static let besideALogo: CGFloat = 10
     static let besideAServiceMark: CGFloat = 8
 }
@@ -32,10 +31,6 @@ enum Width {
     static let markColumn: CGFloat = 24
     static let nameOfAFocusLane: CGFloat = 176
     static let timeOfAFocusLane: CGFloat = 88
-}
-
-enum Radius {
-    static let panel: CGFloat = 14
 }
 
 enum MarkSize {
