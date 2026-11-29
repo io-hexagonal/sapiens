@@ -87,7 +87,7 @@ final class NetworkCollector: NSObject, Collector {
 }
 
 extension NetworkCollector: NetworkExtensionClient {
-    func newConnection(appID: String, appPath: String, pid: Int32, host: String, port: String, direction: String, transport: String) {
+    func newConnection(appID: String, appPath: String, pid: Int32, host: String) {
         DispatchQueue.main.async {
             guard self.isCollecting else { return }
             self.hasSeenAConnection = true
