@@ -39,6 +39,13 @@ impl CameraAndMicrophoneLevel {
             CameraAndMicrophoneLevel::SoftwareDeviceUse => "Software device in use",
         }
     }
+
+    #[cfg(test)]
+    pub(crate) fn least_serious_first() -> [Self; 3] {
+        [Self::SoftwareDeviceUse, Self::Suspected, Self::AlteredCameraOrVoice].map(|level| match level {
+            Self::SoftwareDeviceUse | Self::Suspected | Self::AlteredCameraOrVoice => level,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -152,9 +159,10 @@ mod tests {
 
     #[test]
     fn labels_say_what_each_level_means() {
-        assert_eq!(CameraAndMicrophoneLevel::AlteredCameraOrVoice.label(), "Likely altered camera or voice");
-        assert_eq!(CameraAndMicrophoneLevel::Suspected.label(), "Worth a closer look");
-        assert_eq!(CameraAndMicrophoneLevel::SoftwareDeviceUse.label(), "Software device in use");
+        assert_eq!(
+            CameraAndMicrophoneLevel::least_serious_first().map(CameraAndMicrophoneLevel::label),
+            ["Software device in use", "Worth a closer look", "Likely altered camera or voice"]
+        );
     }
 
     #[test]

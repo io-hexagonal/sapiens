@@ -1271,12 +1271,7 @@ mod tests {
             .iter()
             .chain(part.sound_inputs.iter().flat_map(|sound_inputs| &sound_inputs.lines))
             .chain(part.programs_by_name.iter().flat_map(|program| &program.lines));
-        let labels = [
-            CameraAndMicrophoneLevel::SoftwareDeviceUse,
-            CameraAndMicrophoneLevel::Suspected,
-            CameraAndMicrophoneLevel::AlteredCameraOrVoice,
-        ]
-        .map(|level| level.label().to_string());
+        let labels = CameraAndMicrophoneLevel::least_serious_first().map(|level| level.label().to_string());
         assert_eq!(
             part.finding.as_ref().map(|finding| finding.level),
             Some(CameraAndMicrophoneLevel::AlteredCameraOrVoice)
