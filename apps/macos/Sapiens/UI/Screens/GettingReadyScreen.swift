@@ -62,7 +62,7 @@ struct GettingReadyScreen: View {
         case .showAppInFinder: actions.showAppInFinder
         case .setUpNetworkObserver: readinessChecks.setUpNetworkObserver
         case .openNetworkExtensionSettings: readinessChecks.openNetworkExtensionSettings
-        case .turnOnNetworkObserverAgain: readinessChecks.turnOnNetworkObserverAgain
+        case .allowFiltering: readinessChecks.allowFiltering
         }
     }
 

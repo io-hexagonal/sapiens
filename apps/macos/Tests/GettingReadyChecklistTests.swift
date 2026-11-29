@@ -94,7 +94,8 @@ final class GettingReadyChecklistTests: XCTestCase {
              "In System Settings › General › Login Items & Extensions › Network Extensions, turn on Sapiens."),
             (.awaitingFilterConsent, .toDo, .said("Allow it"), "macOS asks to let Sapiens filter network content. Choose Allow."),
             (.on, .done, .said("Ready"), "Rehearse to see it working."),
-            (.switchedOff, .toDo, .action("Turn on again", .turnOnNetworkObserverAgain), "It was switched off in System Settings."),
+            (.extensionSwitchedOff, .toDo, .action("Open System Settings", .openNetworkExtensionSettings), "It was switched off in System Settings."),
+            (.filterSwitchedOff, .toDo, .action("Turn on again", .allowFiltering), "It was switched off in System Settings."),
             (.refused, .toDo, .action("Set up", .setUpNetworkObserver), "Filtering was not allowed, so connections will not be observed."),
             (.awaitingRestart, .toDo, .said("Restart to finish"), "macOS finishes setting it up when the Mac restarts."),
         ]
@@ -108,7 +109,7 @@ final class GettingReadyChecklistTests: XCTestCase {
     }
 
     func testEveryNetworkObserverStateReservesRoomForTheReasonOfEveryOther() throws {
-        let states: [NetworkObserverState] = [.checking, .notSetUp, .awaitingApproval, .awaitingFilterConsent, .on, .switchedOff, .refused,
+        let states: [NetworkObserverState] = [.checking, .notSetUp, .awaitingApproval, .awaitingFilterConsent, .on, .extensionSwitchedOff, .filterSwitchedOff, .refused,
                                               .awaitingRestart, .cannotBeSetUp(.unexpected(domain: "NEFilterErrorDomain", code: 6))]
         let rows = try states.map(networkRow)
         let reasons = Set(rows.map(\.reason))
@@ -130,7 +131,7 @@ final class GettingReadyChecklistTests: XCTestCase {
     }
 
     func testOutsideTheApplicationsFolderTheFullLevelAsksToMoveSapiensInsteadOfTheNetworkRow() {
-        for obstacle in [NetworkObserverObstacle.notInApplications, .translocated] {
+        for obstacle in [NetworkObserverObstacle.notInApplications, .inAReadOnlyPlace] {
             let rows = Checklist.rows(at: .full, from: facts { $0.networkObserver = .cannotBeSetUp(obstacle) })
             XCTAssertEqual(rows.map(\.subject), ["Accessibility", "Screen & System Audio Recording", "Where Sapiens is", "Not a virtual machine"])
             XCTAssertEqual(rows[2].state, .action("Show in Finder", .showAppInFinder))

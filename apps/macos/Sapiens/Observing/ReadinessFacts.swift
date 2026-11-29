@@ -8,11 +8,11 @@ struct ReadinessFacts: Equatable {
     var hasAskedForScreenRecording = false
     var networkObserver = NetworkObserverState.checking
     var isInTheApplicationsFolder = true
-    var isTranslocated = false
+    var isInAReadOnlyPlace = false
     var notCoveredByTheMachine: [BlindSpot] = []
     var isVirtualMachine = false
 
     var isWhereMacOSRunsItsExtensions: Bool {
-        isInTheApplicationsFolder && !isTranslocated
+        isInTheApplicationsFolder && !isInAReadOnlyPlace
     }
 }

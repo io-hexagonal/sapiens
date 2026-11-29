@@ -90,7 +90,7 @@ final class Removal {
     private static func isInstalled(_ networkObserver: NetworkObserverState) -> Bool {
         switch networkObserver {
         case .notSetUp, .cannotBeSetUp: false
-        case .checking, .awaitingApproval, .awaitingFilterConsent, .on, .switchedOff, .refused, .awaitingRestart: true
+        case .checking, .awaitingApproval, .awaitingFilterConsent, .on, .extensionSwitchedOff, .filterSwitchedOff, .refused, .awaitingRestart: true
         }
     }
 }

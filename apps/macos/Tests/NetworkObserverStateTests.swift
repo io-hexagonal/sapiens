@@ -21,8 +21,21 @@ final class NetworkObserverStateTests: XCTestCase {
         }
     }
 
-    private func state(_ facts: Facts, isInTheApplicationsFolder: Bool = true, isTranslocated: Bool = false) -> NetworkObserverState {
-        NetworkObserverState(facts: facts, isInTheApplicationsFolder: isInTheApplicationsFolder, isTranslocated: isTranslocated)
+    private func state(_ facts: Facts, isInTheApplicationsFolder: Bool = true, isInAReadOnlyPlace: Bool = false) -> NetworkObserverState {
+        NetworkObserverState(facts: facts, isInTheApplicationsFolder: isInTheApplicationsFolder, isInAReadOnlyPlace: isInAReadOnlyPlace)
+    }
+
+    private func sapiens(_ version: String, isEnabled: Bool = false, isAwaitingUserApproval: Bool = false,
+                         isUninstalling: Bool = false) -> Facts.ExtensionInTheSystem {
+        Facts.ExtensionInTheSystem(bundleVersion: version, isEnabled: isEnabled, isAwaitingUserApproval: isAwaitingUserApproval,
+                                   isUninstalling: isUninstalling)
+    }
+
+    private func relaunchedReading(_ extensions: [Facts.ExtensionInTheSystem], _ edit: (inout Facts) -> Void = { _ in }) -> Facts {
+        var facts = Facts(bundledVersion: "5")
+        edit(&facts)
+        facts.take(extensions)
+        return facts
     }
 
     func testNothingIsSaidUntilTheSystemHasBeenAsked() {
@@ -32,24 +45,54 @@ final class NetworkObserverStateTests: XCTestCase {
 
     func testAnAppOutsideTheApplicationsFolderCannotSetItUpWhateverTheSystemSaid() {
         XCTAssertEqual(state(on(), isInTheApplicationsFolder: false), .cannotBeSetUp(.notInApplications))
-        XCTAssertEqual(state(on(), isInTheApplicationsFolder: false, isTranslocated: true), .cannotBeSetUp(.translocated))
-        XCTAssertEqual(state(Facts(), isTranslocated: true), .cannotBeSetUp(.translocated))
+        XCTAssertEqual(state(on(), isInTheApplicationsFolder: false, isInAReadOnlyPlace: true), .cannotBeSetUp(.inAReadOnlyPlace))
+        XCTAssertEqual(state(Facts(), isInAReadOnlyPlace: true), .cannotBeSetUp(.inAReadOnlyPlace))
     }
 
     func testAMacWithNoExtensionAndNoFilterIsNotSetUp() {
         XCTAssertEqual(state(read()), .notSetUp)
     }
 
-    func testAnExtensionApprovedButWithNoFilterYetIsNotSetUp() {
-        XCTAssertEqual(state(read { $0.activatedVersion = "5" }), .notSetUp)
+    func testAnExtensionAllowedWhoseFilterIsNotYetEnabledWaitsForTheCandidateToAllowFiltering() {
+        XCTAssertEqual(state(read { $0.activatedVersion = "5" }), .awaitingFilterConsent)
+        XCTAssertEqual(state(relaunchedReading([sapiens("5", isEnabled: true)])), .awaitingFilterConsent)
     }
 
-    func testAnExtensionWaitingForApprovalIsSeenAsWaitingAfterARelaunch() {
+    func testAnActivationRequestThatNeedsTheCandidatesApprovalWaitsForApprovalAndIsNotChecking() {
+        XCTAssertEqual(state(Facts(bundledVersion: "5", isActivating: true, isAwaitingUserApproval: true)), .awaitingApproval)
+        XCTAssertEqual(state(read {
+            $0.isActivating = true
+            $0.isAwaitingUserApproval = true
+        }), .awaitingApproval)
+    }
+
+    func testAnExtensionActivatedAndWaitingForTheUserIsSeenAsWaitingForApprovalAfterARelaunch() {
+        XCTAssertEqual(state(relaunchedReading([sapiens("5", isAwaitingUserApproval: true)])), .awaitingApproval)
+        XCTAssertEqual(state(relaunchedReading([sapiens("4", isEnabled: true), sapiens("5", isAwaitingUserApproval: true)])),
+                       .awaitingApproval)
         XCTAssertEqual(state(read { $0.isAwaitingUserApproval = true }), .awaitingApproval)
     }
 
-    func testAnExtensionBeingActivatedThatNeedsApprovalAsksForItBeforeAnythingIsRead() {
-        XCTAssertEqual(state(Facts(bundledVersion: "5", isActivating: true, isAwaitingUserApproval: true)), .awaitingApproval)
+    func testReadingTheSystemsExtensionsLeavesOutOnesBeingUninstalledAndPrefersThisBuild() {
+        let reading = relaunchedReading([sapiens("4", isEnabled: true), sapiens("5", isEnabled: true), sapiens("3", isUninstalling: true)])
+        XCTAssertEqual(reading.activatedVersion, "5")
+        XCTAssertTrue(reading.hasBeenRead)
+        XCTAssertFalse(reading.isAwaitingUserApproval)
+        XCTAssertFalse(reading.isSwitchedOffInSystemSettings)
+        XCTAssertEqual(relaunchedReading([sapiens("3", isAwaitingUserApproval: true, isUninstalling: true)]).isAwaitingUserApproval, false)
+    }
+
+    func testNoExtensionInTheSystemIsNotSetUp() {
+        XCTAssertEqual(state(relaunchedReading([])), .notSetUp)
+    }
+
+    func testFilteringIsAskedForOnceTheExtensionIsAllowedAndOnlyThen() {
+        XCTAssertTrue(relaunchedReading([sapiens("5", isEnabled: true)]).waitsToAskForFilterConsent)
+        XCTAssertFalse(relaunchedReading([sapiens("5", isAwaitingUserApproval: true)]).waitsToAskForFilterConsent)
+        XCTAssertFalse(relaunchedReading([sapiens("4", isEnabled: true)]).waitsToAskForFilterConsent)
+        XCTAssertFalse(relaunchedReading([sapiens("5", isEnabled: true)]) { $0.isFilterConfigured = true }.waitsToAskForFilterConsent)
+        XCTAssertFalse(relaunchedReading([sapiens("5", isEnabled: true)]) { $0.isAskingForFilterConsent = true }.waitsToAskForFilterConsent)
+        XCTAssertFalse(relaunchedReading([sapiens("5", isEnabled: true)]) { $0.filterFailure = .permissionDenied }.waitsToAskForFilterConsent)
     }
 
     func testTheFilterAskingForConsentWaitsForTheCandidate() {
@@ -67,9 +110,19 @@ final class NetworkObserverStateTests: XCTestCase {
         XCTAssertEqual(state(on { $0.activatedVersion = "4" }), .notSetUp)
     }
 
-    func testAFilterOrAnExtensionSwitchedOffInSystemSettingsIsSwitchedOff() {
-        XCTAssertEqual(state(on { $0.isFilterEnabled = false }), .switchedOff)
-        XCTAssertEqual(state(read { $0.isSwitchedOffInSystemSettings = true }), .switchedOff)
+    func testAFilterSwitchedOffIsToldApartFromAnExtensionSwitchedOff() {
+        XCTAssertEqual(state(on { $0.isFilterEnabled = false }), .filterSwitchedOff)
+        XCTAssertEqual(state(read { $0.isSwitchedOffInSystemSettings = true }), .extensionSwitchedOff)
+        XCTAssertEqual(state(relaunchedReading([sapiens("5")])), .extensionSwitchedOff)
+    }
+
+    func testTheStatesTheCandidateCanStillChangeAreTheOnesThatWaitForThem() {
+        let waiting: [NetworkObserverState] = [.notSetUp, .awaitingApproval, .awaitingFilterConsent, .extensionSwitchedOff, .filterSwitchedOff,
+                                               .refused, .awaitingRestart, .cannotBeSetUp(.notInApplications), .cannotBeSetUp(.inAReadOnlyPlace)]
+        let notWaiting: [NetworkObserverState] = [.checking, .on, .cannotBeSetUp(.notPermittedOnThisMac(domain: "OSSystemExtensionErrorDomain", code: 8)),
+                                                  .cannotBeSetUp(.unexpected(domain: "NEFilterErrorDomain", code: 6))]
+        for state in waiting { XCTAssertTrue(state.waitsForTheCandidate, "\(state)") }
+        for state in notWaiting { XCTAssertFalse(state.waitsForTheCandidate, "\(state)") }
     }
 
     func testAFilterTheCandidateDidNotAllowIsRefused() {

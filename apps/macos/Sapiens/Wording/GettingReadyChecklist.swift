@@ -3,8 +3,7 @@ import Foundation
 
 enum GettingReadyChecklist {
     enum Action: Equatable {
-        case askForAccessibility, askForScreenRecording, showAppInFinder, setUpNetworkObserver, openNetworkExtensionSettings,
-             turnOnNetworkObserverAgain
+        case askForAccessibility, askForScreenRecording, showAppInFinder, setUpNetworkObserver, openNetworkExtensionSettings, allowFiltering
     }
 
     enum State: Equatable {
@@ -92,10 +91,12 @@ enum GettingReadyChecklist {
             return row(.toDo, .action("Open System Settings", .openNetworkExtensionSettings), adding: whereToTurnOnTheNetworkObserver)
         case .awaitingFilterConsent: return row(.toDo, .said("Allow it"), adding: howToAllowFiltering)
         case .on: return row(.done, .said("Ready"), adding: howToSeeItWorking)
-        case .switchedOff: return row(.toDo, .action("Turn on again", .turnOnNetworkObserverAgain), adding: itWasSwitchedOff)
+        case .extensionSwitchedOff:
+            return row(.toDo, .action("Open System Settings", .openNetworkExtensionSettings), adding: itWasSwitchedOff)
+        case .filterSwitchedOff: return row(.toDo, .action("Turn on again", .allowFiltering), adding: itWasSwitchedOff)
         case .refused: return row(.toDo, .action("Set up", .setUpNetworkObserver), adding: filteringWasNotAllowed)
         case .awaitingRestart: return row(.toDo, .said("Restart to finish"), adding: restartFinishesIt)
-        case .cannotBeSetUp(.notInApplications), .cannotBeSetUp(.translocated): return whereSapiensIs
+        case .cannotBeSetUp(.notInApplications), .cannotBeSetUp(.inAReadOnlyPlace): return whereSapiensIs
         case .cannotBeSetUp(.notPermittedOnThisMac(let domain, let code)), .cannotBeSetUp(.unexpected(let domain, let code)):
             return row(.notCovered, .said("Will be noted"), adding: itCannotBeSetUp, details: ["\(domain) \(code)"])
         }

@@ -10,7 +10,8 @@ enum AppLocation {
         return applicationsFolders.contains { path.hasPrefix($0) }
     }
 
-    static var isTranslocated: Bool {
-        Bundle.main.bundlePath.contains(folderOfATranslocatedApp)
+    static var isInAReadOnlyPlace: Bool {
+        let isOnAReadOnlyVolume = (try? Bundle.main.bundleURL.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly ?? false
+        return Bundle.main.bundlePath.contains(folderOfATranslocatedApp) || isOnAReadOnlyVolume
     }
 }

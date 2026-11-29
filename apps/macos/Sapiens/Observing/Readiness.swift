@@ -29,9 +29,9 @@ final class Readiness {
     var facts: ReadinessFacts {
         var facts = readings
         facts.isInTheApplicationsFolder = AppLocation.isInTheApplicationsFolder
-        facts.isTranslocated = AppLocation.isTranslocated
+        facts.isInAReadOnlyPlace = AppLocation.isInAReadOnlyPlace
         facts.networkObserver = NetworkObserverState(facts: networkExtension.facts, isInTheApplicationsFolder: facts.isInTheApplicationsFolder,
-                                                     isTranslocated: facts.isTranslocated)
+                                                     isInAReadOnlyPlace: facts.isInAReadOnlyPlace)
         return facts
     }
 
@@ -53,12 +53,12 @@ final class Readiness {
         SystemSettingsPanes.open(.networkExtensions)
     }
 
-    func turnOnNetworkObserverAgain() {
-        if networkExtension.facts.isSwitchedOffInSystemSettings {
-            openNetworkExtensionSettings()
-        } else {
-            networkExtension.turnOnTheFilter()
-        }
+    func allowFiltering() {
+        networkExtension.turnOnTheFilter()
+    }
+
+    func checkAgain() {
+        read()
     }
 
     func startWatching() {

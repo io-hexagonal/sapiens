@@ -13,6 +13,7 @@ final class NetworkExtensionSetup: NSObject {
 
     @ObservationIgnored private var activation: OSSystemExtensionRequest?
     @ObservationIgnored private var isReading = false
+    @ObservationIgnored private var hasAskedForFilterConsent = false
 
     private static var bundledVersion: String? {
         let embedded = Bundle.main.bundleURL.appendingPathComponent(folderOfTheEmbeddedExtensions)
@@ -57,6 +58,8 @@ final class NetworkExtensionSetup: NSObject {
     }
 
     func turnOnTheFilter() {
+        guard !facts.isAskingForFilterConsent else { return }
+        hasAskedForFilterConsent = true
         update {
             $0.filterFailure = nil
             $0.isAskingForFilterConsent = true
@@ -143,14 +146,14 @@ extension NetworkExtensionSetup: OSSystemExtensionRequestDelegate {
     }
 
     func request(_ request: OSSystemExtensionRequest, foundProperties properties: [OSSystemExtensionProperties]) {
-        let present = properties.filter { !$0.isUninstalling }
         update {
-            $0.activatedVersion = present.first { $0.isEnabled }?.bundleVersion
-            $0.isAwaitingUserApproval = present.contains { $0.isAwaitingUserApproval }
-            $0.isSwitchedOffInSystemSettings = !present.isEmpty && !present.contains { $0.isEnabled || $0.isAwaitingUserApproval }
-            $0.hasBeenRead = true
+            $0.take(properties.map {
+                NetworkExtensionFacts.ExtensionInTheSystem(bundleVersion: $0.bundleVersion, isEnabled: $0.isEnabled,
+                                                           isAwaitingUserApproval: $0.isAwaitingUserApproval, isUninstalling: $0.isUninstalling)
+            })
         }
         isReading = false
+        if facts.waitsToAskForFilterConsent, !hasAskedForFilterConsent { turnOnTheFilter() }
     }
 
     func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {

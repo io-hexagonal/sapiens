@@ -2,18 +2,18 @@
 import Foundation
 
 enum NetworkObserverObstacle: Equatable {
-    case notInApplications, translocated
+    case notInApplications, inAReadOnlyPlace
     case notPermittedOnThisMac(domain: String, code: Int)
     case unexpected(domain: String, code: Int)
 }
 
 enum NetworkObserverState: Equatable {
-    case checking, notSetUp, awaitingApproval, awaitingFilterConsent, on, switchedOff, refused, awaitingRestart
+    case checking, notSetUp, awaitingApproval, awaitingFilterConsent, on, extensionSwitchedOff, filterSwitchedOff, refused, awaitingRestart
     case cannotBeSetUp(NetworkObserverObstacle)
 
-    init(facts: NetworkExtensionFacts, isInTheApplicationsFolder: Bool, isTranslocated: Bool) {
-        if isTranslocated {
-            self = .cannotBeSetUp(.translocated)
+    init(facts: NetworkExtensionFacts, isInTheApplicationsFolder: Bool, isInAReadOnlyPlace: Bool) {
+        if isInAReadOnlyPlace {
+            self = .cannotBeSetUp(.inAReadOnlyPlace)
         } else if !isInTheApplicationsFolder {
             self = .cannotBeSetUp(.notInApplications)
         } else if let failure = facts.activationFailure {
@@ -30,6 +30,16 @@ enum NetworkObserverState: Equatable {
             self = Self.state(after: failure)
         } else {
             self = Self.state(of: facts)
+        }
+    }
+
+    var waitsForTheCandidate: Bool {
+        switch self {
+        case .notSetUp, .awaitingApproval, .awaitingFilterConsent, .extensionSwitchedOff, .filterSwitchedOff, .refused, .awaitingRestart,
+             .cannotBeSetUp(.notInApplications), .cannotBeSetUp(.inAReadOnlyPlace):
+            true
+        case .checking, .on, .cannotBeSetUp(.notPermittedOnThisMac), .cannotBeSetUp(.unexpected):
+            false
         }
     }
 
@@ -50,9 +60,9 @@ enum NetworkObserverState: Equatable {
     }
 
     private static func state(of facts: NetworkExtensionFacts) -> NetworkObserverState {
-        let isThisBuildsExtensionActivated = facts.activatedVersion != nil && facts.activatedVersion == facts.bundledVersion
-        if facts.isSwitchedOffInSystemSettings { return .switchedOff }
-        guard isThisBuildsExtensionActivated, facts.isFilterConfigured else { return .notSetUp }
-        return facts.isFilterEnabled ? .on : .switchedOff
+        if facts.isSwitchedOffInSystemSettings { return .extensionSwitchedOff }
+        guard facts.isThisBuildsExtensionActivated else { return .notSetUp }
+        guard facts.isFilterConfigured else { return .awaitingFilterConsent }
+        return facts.isFilterEnabled ? .on : .filterSwitchedOff
     }
 }

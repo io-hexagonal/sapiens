@@ -21,6 +21,13 @@ struct NetworkExtensionFacts: Equatable {
         case other(SystemError)
     }
 
+    struct ExtensionInTheSystem: Equatable {
+        let bundleVersion: String
+        let isEnabled: Bool
+        let isAwaitingUserApproval: Bool
+        let isUninstalling: Bool
+    }
+
     var bundledVersion: String?
     var hasBeenRead = false
     var isActivating = false
@@ -33,4 +40,21 @@ struct NetworkExtensionFacts: Equatable {
     var isFilterEnabled = false
     var isAskingForFilterConsent = false
     var filterFailure: FilterFailure?
+
+    var isThisBuildsExtensionActivated: Bool {
+        activatedVersion != nil && activatedVersion == bundledVersion
+    }
+
+    var waitsToAskForFilterConsent: Bool {
+        isThisBuildsExtensionActivated && !isFilterConfigured && !isAskingForFilterConsent && filterFailure == nil && !isActivating
+    }
+
+    mutating func take(_ extensions: [ExtensionInTheSystem]) {
+        let present = extensions.filter { !$0.isUninstalling }
+        let enabled = present.filter(\.isEnabled)
+        activatedVersion = (enabled.first { $0.bundleVersion == bundledVersion } ?? enabled.first)?.bundleVersion
+        isAwaitingUserApproval = present.contains { $0.isAwaitingUserApproval }
+        isSwitchedOffInSystemSettings = !present.isEmpty && !present.contains { $0.isEnabled || $0.isAwaitingUserApproval }
+        hasBeenRead = true
+    }
 }

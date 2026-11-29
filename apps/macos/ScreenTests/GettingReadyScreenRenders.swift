@@ -38,7 +38,7 @@ final class GettingReadyScreenRenders: XCTestCase {
         let full = PreviewFixtures.invitation(level: .full)
         let states: [(NetworkObserverState, String)] = [
             (.checking, "checking"), (.notSetUp, "not-set-up"), (.awaitingApproval, "awaiting-approval"),
-            (.awaitingFilterConsent, "awaiting-filter-consent"), (.on, "on"), (.switchedOff, "switched-off"), (.refused, "refused"),
+            (.awaitingFilterConsent, "awaiting-filter-consent"), (.on, "on"), (.extensionSwitchedOff, "extension-switched-off"), (.filterSwitchedOff, "filter-switched-off"), (.refused, "refused"),
             (.awaitingRestart, "awaiting-restart"),
             (.cannotBeSetUp(.notPermittedOnThisMac(domain: "OSSystemExtensionErrorDomain", code: 8)), "cannot-be-set-up"),
             (.cannotBeSetUp(.notInApplications), "not-in-applications"),
