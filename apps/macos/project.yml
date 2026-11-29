@@ -85,6 +85,7 @@ targets:
       - Sapiens/App/SessionState.swift
       - Sapiens/App/Screen.swift
       - Sapiens/App/SessionEndQuestion.swift
+      - Sapiens/App/ReportPageLink.swift
       - Sapiens/App/Removal.swift
       - Sapiens/App/RemovingFromTheMac.swift
       - Sapiens/Observing/SessionObservation.swift
