@@ -45,7 +45,7 @@ final class FocusResolver {
             case .frontmost: isStillTrue = frontmost?.processIdentifier == signal.pid
             case .keyboardFocus: isStillTrue = keyboardPID == signal.pid
             case .click:
-                let clickedWindowIsStillOnScreen = WindowList.onScreen().contains { $0.id == signal.windowID }
+                let clickedWindowIsStillOnScreen = WindowList.onScreenFrontToBack().contains { $0.id == signal.windowID }
                 isStillTrue = clickedWindowIsStillOnScreen
             }
             if !isStillTrue { mostRecentSignal = nil }
@@ -67,7 +67,7 @@ final class FocusResolver {
     }
 
     private func clicked(_ event: NSEvent) {
-        let windows = WindowList.onScreen()
+        let windows = WindowList.onScreenFrontToBack()
         let windowTheSystemSaysTookTheClick = UInt32(exactly: event.windowNumber).flatMap { number in
             number == 0 ? nil : windows.first { $0.id == number }
         }

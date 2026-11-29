@@ -51,7 +51,7 @@ final class EvidenceMonitor {
     private func readSnapshot() -> SecondSnapshot {
         var snapshot = SecondSnapshot(isNetworkVisible: network.isReceivingReports)
         snapshot.cpuByApp = processes.cpuPercentOfOneCoreByAppSinceLastCall().filter { $0.value.isExpressibleInJSON }
-        snapshot.windows = WindowList.onScreen().filter { !$0.isMenuBarOrDock }.map { window in
+        snapshot.windows = WindowList.onScreenWithoutTheMenuBarAndDock().map { window in
             WindowFact(app: appName(of: window), width: window.bounds.width, height: window.bounds.height,
                        alpha: window.alpha, isNormalLevel: window.isNormalLevel, isHiddenFromCapture: window.isHiddenFromCapture)
         }.filter(\.isExpressibleInJSON)
