@@ -19,6 +19,7 @@ pub struct Origin {
     pub is_in_unusual_place: bool,
     pub launcher: Option<String>,
     pub has_name_twin: bool,
+    pub is_part_of_the_operating_system: bool,
 }
 
 impl Origin {
@@ -45,5 +46,8 @@ mod tests {
         let origin: Origin = serde_json::from_str(r#"{"signature": "selfSigned"}"#).unwrap();
         assert_eq!(origin.signature, Signature::SelfSigned);
         assert_eq!(origin.launcher, None);
+        assert!(!origin.is_part_of_the_operating_system);
+        let part: Origin = serde_json::from_str(r#"{"isPartOfTheOperatingSystem": true}"#).unwrap();
+        assert!(part.is_part_of_the_operating_system);
     }
 }

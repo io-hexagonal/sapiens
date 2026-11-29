@@ -143,6 +143,9 @@ final class ScenarioTests: XCTestCase {
             if let notCovered = expected["notCovered"] as? [String] {
                 XCTAssertEqual(report.notCovered.map(\.what), notCovered, "\(scenario.name)")
             }
+            if let leftOut = expected["partsOfTheOperatingSystemLeftOut"] as? Int {
+                XCTAssertEqual(report.partsOfTheOperatingSystemLeftOut, leftOut, "\(scenario.name)")
+            }
             if let timeline = expected["timeline"] as? [[String: Any]] {
                 let stretches = timeline.map {
                     FocusStretch(app: $0["app"] as? String ?? "", fromSecond: $0["fromSecond"] as? Int ?? -1,
@@ -152,7 +155,14 @@ final class ScenarioTests: XCTestCase {
             }
             for expectedApp in expected["apps"] as? [[String: Any]] ?? [] {
                 let name = try XCTUnwrap(expectedApp["app"] as? String)
-                let app = try XCTUnwrap(report.apps.first { $0.name == name }, "\(scenario.name): \(name) is missing from the report")
+                XCTAssertEqual(Set(expectedApp.keys).subtracting(Self.whatAScenarioMayExpectOfAnAppInTheReport), [],
+                               "\(scenario.name): an expectation this checker does not know")
+                let listed = report.apps.first { $0.name == name }
+                if expectedApp["isAbsent"] as? Bool == true {
+                    XCTAssertNil(listed, "\(scenario.name): \(name) should be absent from the report")
+                    continue
+                }
+                let app = try XCTUnwrap(listed, "\(scenario.name): \(name) is missing from the report")
                 if let isWithinPolicy = expectedApp["isWithinPolicy"] as? Bool {
                     XCTAssertEqual(app.finding?.isWithinPolicy, isWithinPolicy, "\(scenario.name): \(name)")
                 }
@@ -167,5 +177,8 @@ final class ScenarioTests: XCTestCase {
     private static let whatAScenarioMayExpectOfAnApp: Set<String> =
         ["app", "isAbsent", "finding", "usage", "evidenceContains", "flagsContain"]
     private static let whatAScenarioMayExpectOfTheReport: Set<String> =
-        ["hasInvitation", "isRehearsal", "endedBy", "secondsCovered", "notCovered", "apps", "timeline"]
+        ["hasInvitation", "isRehearsal", "endedBy", "secondsCovered", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut",
+         "timeline"]
+    private static let whatAScenarioMayExpectOfAnAppInTheReport: Set<String> =
+        ["app", "isAbsent", "isWithinPolicy", "microphoneSeconds"]
 }

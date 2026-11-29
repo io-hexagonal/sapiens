@@ -36,6 +36,10 @@ fn until_their_readings_are_written_nothing_is_invented_about_windows_processes_
     assert_eq!(processes.cpu_by_app().len(), 0);
     assert_eq!(processes.app_of(4), None);
     assert_eq!(processes.origin_of("anything"), Origin::default(), "an origin that is not known");
+    assert!(
+        !processes.origin_of("anything").is_part_of_the_operating_system,
+        "not known to be a part of the operating system, so the report lists it"
+    );
 
     assert_eq!(WindowsInputSource::new().totals(), InputTotals::default());
     assert_eq!(WindowsAudioSource::new().activity(), AudioActivity::default());

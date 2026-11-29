@@ -20,6 +20,8 @@ pub struct ReportExpectations {
     #[serde(default)]
     pub apps: Vec<ReportedAppExpectation>,
     #[serde(default)]
+    pub parts_of_the_operating_system_left_out: Option<u32>,
+    #[serde(default)]
     pub timeline: Option<Vec<FocusStretch>>,
 }
 
@@ -27,6 +29,8 @@ pub struct ReportExpectations {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReportedAppExpectation {
     pub app: String,
+    #[serde(default)]
+    pub is_absent: bool,
     #[serde(default)]
     pub is_within_policy: Option<bool>,
     #[serde(default)]
@@ -42,6 +46,11 @@ impl ReportExpectations {
             difference("ended by", self.ended_by.as_ref(), &report.session.ended_by),
             difference("seconds covered:", self.seconds_covered.as_ref(), &report.session.seconds_covered),
             difference("not covered:", self.not_covered.as_ref(), &not_covered),
+            difference(
+                "parts of the operating system left out:",
+                self.parts_of_the_operating_system_left_out.as_ref(),
+                &report.parts_of_the_operating_system_left_out,
+            ),
             difference("the timeline", self.timeline.as_ref(), &report.timeline),
         ];
         let about_the_apps = self.apps.iter().flat_map(|expected| expected.unmet_by(report));
@@ -57,7 +66,11 @@ fn difference<T: PartialEq + Debug>(what: &str, expected: Option<&T>, found: &T)
 impl ReportedAppExpectation {
     fn unmet_by(&self, report: &SessionReport) -> Vec<String> {
         let app = &self.app;
-        let Some(found) = report.apps.iter().find(|found| found.name == *app) else {
+        let found = report.apps.iter().find(|found| found.name == *app);
+        if self.is_absent {
+            return found.map(|_| format!("report: {app} should be absent")).into_iter().collect();
+        }
+        let Some(found) = found else {
             return vec![format!("report: {app} is missing")];
         };
         let mut failures: Vec<String> = Vec::new();

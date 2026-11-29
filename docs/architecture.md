@@ -97,7 +97,7 @@ What the rules need from a machine. Each is a small trait in [`sapiens-ports/src
 | Port | Supplies |
 |---|---|
 | `WindowSource` | Windows on screen, front to back, without the system's own menu bar, dock or taskbar, and windows that hide from capture while off screen |
-| `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from. Reading where an app comes from may be slow the first time. `reset` is called when a session starts, so that the first second counts only processor time used after it |
+| `ProcessSource` | Processor use per app as a percentage of one core, which app a process belongs to, and where an app comes from, including whether it is a part of the operating system. Reading where an app comes from may be slow the first time, so an adapter keeps what it has read for each program. `reset` is called when a session starts, so that the first second counts only processor time used after it |
 | `InputSource` | Running totals of keys, clicks and scrolls |
 | `AudioSource` | Which apps are using the microphone and which are playing audio. On or off only: an adapter must not open the devices |
 | `FocusSource` | The process the user is really interacting with, or nothing while the user is idle |
@@ -199,13 +199,15 @@ In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
 - **`location` is shortened for display.** The rules show it and do not interpret it.
 - **`launcher` is set only when the app that started this one is known and is a different app.**
 - **A `signature` of `unknown` says nothing either way** and is never held against an app. It is the value to send when the signature could not be read, for instance because the program has quit.
+- **`isPartOfTheOperatingSystem` is whether every program the host knows by this app's name is a component of the operating system itself**, as opposed to an app a person opens. A host sends `false` when it cannot tell, so "not known" lists an app just as "not a part" does.
 
 And in the reply to `observe` and `learn`:
 
 - **`usage` is how the app is being used now**, judged over the last minute, and `secondsByUsage` is the time it has spent in each kind of use since it was first seen. `surfaces` are the six things an app can be active on, each with `isActive` and a detail.
+- **`originsWanted` names the apps whose origin the rules want.** They ask about every app once, when they begin to follow it, and once more when it first does something that bears on an AI finding, so that a finding rests on an origin read at that point. An answer about an app the rules do not follow is ignored.
 - **`finding` is the AI finding, or `null`.** While `originsWanted` is not empty every `finding` is `null`: the rules give none until they know where those apps come from.
 - **`isUserFacing` means the app had a window, focus or audio** (playing or using the microphone) in the last minute.
-- **The rules do not say which apps are worth listing.** They report every app they follow. Whether a row is shown is the host's choice, made from facts the host already holds. The macOS app shows the candidate no app at all; the interviewer reads the apps on the site's report page.
+- **The evidence of each second lists every app the rules follow.** Whether a row is shown is the host's choice, made from facts the host already holds. The macOS app shows the candidate no app at all; the interviewer reads the apps on the site's report page. The report of a session is the one place the rules leave apps out: parts of the operating system that were never in use and did nothing that bears on a finding are counted there, not listed ([How it works](how-it-works.md#the-session-and-its-report)).
 - **An app can leave the list.** One that has been quiet for two minutes and never did anything that bears on an AI finding is forgotten, and counted afresh if it returns. Its seconds are kept for the report of the session. [How it works](how-it-works.md#what-the-rules-remember) has the rule.
 
 ### What the tests hold the two ways to

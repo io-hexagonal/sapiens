@@ -5,6 +5,7 @@ mod conclusion;
 #[cfg(test)]
 mod examples;
 mod family;
+mod forgotten;
 mod history;
 mod input;
 mod reaction;
@@ -23,6 +24,7 @@ use crate::snapshot::{Environment, SecondSnapshot};
 pub use blind_spots::not_covered_by_the_machine;
 use blind_spots::BlindSpots;
 
+use forgotten::ForgottenApp;
 use history::{keep_newest, History, HISTORY_SECONDS};
 use input::InputSecond;
 use sample::Sample;
@@ -36,7 +38,8 @@ pub struct EvidenceJudge {
     seconds_observed: u64,
     blind_spots: BlindSpots,
     timeline: FocusTimeline,
-    seconds_by_usage_of_forgotten_apps: BTreeMap<String, BTreeMap<Usage, u32>>,
+    is_part_of_the_operating_system_by_app: BTreeMap<String, bool>,
+    forgotten_apps: BTreeMap<String, ForgottenApp>,
     seconds_before_the_rules_restarted: Option<u64>,
 }
 
@@ -67,9 +70,14 @@ impl EvidenceJudge {
     }
 
     pub fn learn(&mut self, origins: impl IntoIterator<Item = (String, Origin)>) -> EvidenceThisSecond {
-        let history = &self.history;
-        let is_asked_about = |app: &String| history.get(app).is_some_and(History::bears_on_ai);
-        self.origins.extend(origins.into_iter().filter(|(app, _)| is_asked_about(app)));
+        for (app, origin) in origins {
+            let Some(history) = self.history.get(&app) else { continue };
+            let is_part = self.is_part_of_the_operating_system_by_app.entry(app.clone()).or_insert(true);
+            *is_part &= origin.is_part_of_the_operating_system;
+            if history.bears_on_ai() {
+                self.origins.insert(app, origin);
+            }
+        }
         self.evidence_this_second()
     }
 
@@ -101,6 +109,7 @@ impl EvidenceJudge {
         }
         self.forget_quiet_apps_keeping_their_seconds();
         self.origins.retain(|app, _| self.history.contains_key(app));
+        self.is_part_of_the_operating_system_by_app.retain(|app, _| self.history.contains_key(app));
 
         for (app, history) in &mut self.history {
             let reaction = reaction::describe(app, &history.samples, &self.recent_input);
@@ -115,8 +124,13 @@ impl EvidenceJudge {
             self.history.iter().filter(|(_, history)| history.is_forgettable()).map(|(app, _)| app.clone()).collect();
         for app in forgettable {
             if let Some(history) = self.history.remove(&app) {
-                let kept = self.seconds_by_usage_of_forgotten_apps.entry(app).or_default();
-                add_seconds(kept, &history.seconds_by_usage);
+                let is_part_of_the_operating_system = self.is_part_of_the_operating_system(&app);
+                ForgottenApp::keep(
+                    &mut self.forgotten_apps,
+                    app,
+                    &history.seconds_by_usage,
+                    is_part_of_the_operating_system,
+                );
             }
         }
     }
@@ -152,9 +166,17 @@ impl EvidenceJudge {
     fn origins_wanted(&self) -> Vec<String> {
         self.history
             .iter()
-            .filter(|(app, history)| history.bears_on_ai() && !self.origins.contains_key(*app))
+            .filter(|(app, history)| {
+                let is_part_of_the_operating_system_known =
+                    self.is_part_of_the_operating_system_by_app.contains_key(*app);
+                !is_part_of_the_operating_system_known || (history.bears_on_ai() && !self.origins.contains_key(*app))
+            })
             .map(|(app, _)| app.clone())
             .collect()
+    }
+
+    fn is_part_of_the_operating_system(&self, app: &str) -> bool {
+        self.is_part_of_the_operating_system_by_app.get(app).copied().unwrap_or(false)
     }
 
     fn ai_findings(&self, moment: ai::Moment) -> BTreeMap<&str, AiFinding> {

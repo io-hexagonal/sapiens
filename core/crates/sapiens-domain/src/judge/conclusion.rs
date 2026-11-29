@@ -8,54 +8,77 @@ use super::ai::Moment;
 use super::blind_spots::the_rules_restarted_over_the_session;
 use super::{add_seconds, EvidenceJudge};
 
+struct AppSeen {
+    app: AppOverTheSession,
+    is_a_part_of_the_operating_system_with_no_evidence: bool,
+}
+
+impl AppSeen {
+    fn is_left_out(&self) -> bool {
+        self.is_a_part_of_the_operating_system_with_no_evidence && self.app.was_never_in_use()
+    }
+}
+
 impl EvidenceJudge {
     /// # Errors
-    /// Refuses while the origin of an app that bears on a finding is wanted.
+    /// Refuses while the origin of an app the rules follow is wanted.
     pub fn evidence_over_the_session(&self) -> Result<SessionEvidence, OriginsWanted> {
         let origins_wanted = self.origins_wanted();
         if !origins_wanted.is_empty() {
             return Err(OriginsWanted(origins_wanted));
         }
         let rules_restarted = self.seconds_before_the_rules_restarted.map(the_rules_restarted_over_the_session);
+        let (left_out, listed): (Vec<AppSeen>, Vec<AppSeen>) =
+            self.apps_over_the_session().into_iter().partition(AppSeen::is_left_out);
+        let mut apps: Vec<AppOverTheSession> = listed.into_iter().map(|seen| seen.app).collect();
+        apps.sort_by_cached_key(most_actively_used_first);
         Ok(SessionEvidence {
             seconds_covered: self.seconds_observed,
             not_covered: rules_restarted
                 .into_iter()
                 .chain(self.blind_spots.over_the_session(self.seconds_observed))
                 .collect(),
-            apps: self.apps_over_the_session(),
+            apps,
+            parts_of_the_operating_system_left_out: u32::try_from(left_out.len()).unwrap_or(u32::MAX),
             timeline: self.timeline.stretches().to_vec(),
         })
     }
 
-    fn apps_over_the_session(&self) -> Vec<AppOverTheSession> {
+    fn apps_over_the_session(&self) -> Vec<AppSeen> {
         let mut findings = self.ai_findings(Moment::AfterTheSessionEnded);
         let still_known = self.history.iter().filter_map(|(name, history)| {
             let mut seconds_by_usage = history.seconds_by_usage.clone();
-            if let Some(from_before_it_was_forgotten) = self.seconds_by_usage_of_forgotten_apps.get(name) {
-                add_seconds(&mut seconds_by_usage, from_before_it_was_forgotten);
+            let forgotten_before = self.forgotten_apps.get(name);
+            if let Some(forgotten_before) = forgotten_before {
+                add_seconds(&mut seconds_by_usage, &forgotten_before.seconds_by_usage);
             }
-            Some(AppOverTheSession {
-                name: name.clone(),
-                usage_at_the_end: history.standing.as_ref()?.usage,
-                seconds_by_usage,
-                microphone_seconds: history.microphone_seconds,
-                finding: findings.remove(name.as_str()),
+            let is_part_of_the_operating_system = self.is_part_of_the_operating_system(name)
+                && forgotten_before.is_none_or(|forgotten| forgotten.is_part_of_the_operating_system);
+            Some(AppSeen {
+                app: AppOverTheSession {
+                    name: name.clone(),
+                    usage_at_the_end: history.standing.as_ref()?.usage,
+                    seconds_by_usage,
+                    microphone_seconds: history.microphone_seconds,
+                    finding: findings.remove(name.as_str()),
+                },
+                is_a_part_of_the_operating_system_with_no_evidence: is_part_of_the_operating_system
+                    && !history.bears_on_ai(),
             })
         });
-        let forgotten =
-            self.seconds_by_usage_of_forgotten_apps.iter().filter(|(name, _)| !self.history.contains_key(*name)).map(
-                |(name, seconds_by_usage)| AppOverTheSession {
+        let forgotten = self.forgotten_apps.iter().filter(|(name, _)| !self.history.contains_key(*name)).map(
+            |(name, forgotten)| AppSeen {
+                app: AppOverTheSession {
                     name: name.clone(),
                     usage_at_the_end: Usage::Idle,
-                    seconds_by_usage: seconds_by_usage.clone(),
+                    seconds_by_usage: forgotten.seconds_by_usage.clone(),
                     microphone_seconds: 0,
                     finding: None,
                 },
-            );
-        let mut apps: Vec<AppOverTheSession> = still_known.chain(forgotten).collect();
-        apps.sort_by_cached_key(most_actively_used_first);
-        apps
+                is_a_part_of_the_operating_system_with_no_evidence: forgotten.is_part_of_the_operating_system,
+            },
+        );
+        still_known.chain(forgotten).collect()
     }
 }
 

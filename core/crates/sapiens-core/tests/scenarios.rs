@@ -203,7 +203,11 @@ fn the_concluded_report_carries_every_finding_and_every_fact_of_the_last_second(
         let outcome = through_the_c_interface(&scenario);
         for app in &outcome.last_second.apps {
             let concluded = outcome.concluded.apps.iter().find(|concluded| concluded.name == app.name);
-            let concluded = concluded.unwrap_or_else(|| panic!("{}: {} is not in the report", scenario.name, app.name));
+            let is_left_out = app.finding.is_none() && scenario.origin_of(&app.name).is_part_of_the_operating_system;
+            let Some(concluded) = concluded else {
+                assert!(is_left_out, "{}: {} is not in the report", scenario.name, app.name);
+                continue;
+            };
             assert_eq!(
                 concluded.finding.as_ref().map(|found| found.level),
                 app.finding.as_ref().map(|found| found.level),

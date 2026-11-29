@@ -115,6 +115,7 @@
           "version": 1
         },
         "notCovered": [],
+        "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
@@ -262,6 +263,7 @@
         ],
         "invitation": null,
         "notCovered": [],
+        "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
@@ -362,6 +364,7 @@
         ],
         "invitation": null,
         "notCovered": [],
+        "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
@@ -441,6 +444,7 @@
         ],
         "invitation": null,
         "notCovered": [],
+        "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
@@ -544,6 +548,7 @@
           "version": 1
         },
         "notCovered": [],
+        "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
@@ -662,6 +667,7 @@
           "version": 1
         },
         "notCovered": [],
+        "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:02:31Z",
           "endedBy": "candidate",
@@ -739,6 +745,7 @@
             "what": "A second display"
           }
         ],
+        "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
