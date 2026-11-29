@@ -14,6 +14,7 @@ final class ProcessSampler {
     private var launcherByApp: [String: String] = [:]
     private var signatureByRoot: [String: Signature] = [:]
     private var isSignedByAppleByRoot: [String: Bool] = [:]
+    private var iconByRoot: [String: String?] = [:]
     private let timebase: mach_timebase_info_data_t = {
         var info = mach_timebase_info_data_t()
         mach_timebase_info(&info)
@@ -42,7 +43,15 @@ final class ProcessSampler {
             && !root.contains("/Applications/")
         if signatureByRoot[root] == nil { signatureByRoot[root] = CodeSignature.read(root: root) }
         result.signature = signatureByRoot[root] ?? .unknown
+        result.icon = isWorkForTheAppsThatShowWebContent ? nil : icon(ofBundleAt: root)
         return result
+    }
+
+    private func icon(ofBundleAt root: String) -> String? {
+        if let known = iconByRoot[root] { return known }
+        let icon = AppIcon.pngDataURL(ofBundleAt: root)
+        iconByRoot[root] = .some(icon)
+        return icon
     }
 
     private func isSignedByApple(root: String) -> Bool {

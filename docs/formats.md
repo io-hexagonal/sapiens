@@ -102,6 +102,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
   "apps": [
     {
       "name": "Helper",
+      "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
       "usageAtTheEnd": "background",
       "usageAtTheEndLabel": "Background activity",
       "secondsByUsage": [ { "usage": "background", "label": "Background activity", "seconds": 1860 } ],
@@ -134,6 +135,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `session.secondsCovered` | How many seconds were observed. When the rules were restarted after an error, only the seconds after the last restart: what was seen before then is not in the report, and `notCovered` says so in a line whose `what` is "The evidence rules". |
 | `notCovered` | What could not be seen. `what` names it in a few words; `detail` is one sentence. Empty when everything was in view. A session at the `standard` level, and a rehearsal with no invitation, which runs at that level, does not observe the network: its `Network connections` line says `Not observed at the Standard level.`, a fact of the level rather than a loss. |
 | `apps` | Every app seen, most actively used first, except the parts of the operating system counted in `partsOfTheOperatingSystemLeftOut`. |
+| `apps[].icon` | The app's own icon, or `null`. Only an app with a finding carries one, and only when the host could read it: a program outside any app bundle, such as a command-line tool or a helper run on its own, has none, and the report never puts another image in its place. [Its own section](#the-icon) says what it may hold. |
 | `apps[].secondsByUsage` | The app's use over the whole session: the seconds it spent in each kind of use, `activeUse`, `passiveUse`, `background` or `idle`, most active kind first. A kind it spent no second in is left out. `label` is the kind in words. |
 | `apps[].usageAtTheEnd` | The kind of use the app was in during the last second observed. It says how the app stood when the session ended and nothing about the time before: an app in active use for most of a session and quiet in its last minutes is `idle` here. An app that had been quiet long enough to be forgotten is `idle`. |
 | `apps[].usageAtTheEndLabel` | `usageAtTheEnd` in words. |
@@ -145,6 +147,19 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `services[]` | A name from [the core's list of AI services](../core/fixtures/formats/listed-ai-services.json), exactly as written there. A reader shows each by the service's mark in place of its name, or by a plain mark of its first letter when it has none, and keeps the name as what a screen reader says and what a pointer resting on the mark shows; [Service marks](../site/assets/service-marks/NOTICE.md) says which services have one and where each came from. |
 | `partsOfTheOperatingSystemLeftOut` | How many apps were left out of `apps` because the host said they are parts of the operating system, they were never in active or passive use, and they did nothing that bears on an AI finding. A whole number from 0 to 4294967295. [How it works](how-it-works.md#the-session-and-its-report) has the rule. |
 | `timeline` | Which app had focus, and when, in seconds from the start of the session. Names apps and nothing inside them. Stretches with no app in focus are left out, and so is the time before the rules were last restarted, which keeps the stretches after it in their place. Every stretch has a length: its `toSecond` is greater than its `fromSecond`. |
+
+### The icon
+
+The icon travels inside the report, because the interviewer's browser cannot see the candidate's Mac. It is a `data:` URL written exactly as `data:image/png;base64,…`, and every reader refuses one that:
+
+- names any media type other than `image/png`, or writes it any other way (a WebP, which a logo may be, is not an icon);
+- is not standard base64 with its padding, or holds a space or a line break;
+- holds more than 8,192 bytes of image, counted after decoding;
+- does not start with the eight bytes of a PNG.
+
+These are the logo's checks with one media type and a larger limit, and the readers check no more of the image than its signature. The icon in the example above is a PNG of one pixel, to keep the example short.
+
+The macOS app reads the icon of the app bundle a program belongs to, only for apps whose origin the core asks about, and keeps it for each bundle. It draws it at 64 by 64 pixels, twice the 32 points it is shown at, and writes it as a PNG with every colour. When that is over 8,192 bytes it draws it at 56, 48, 40 and then 32 pixels, keeping the first that fits; 32 pixels always fit. The icons of the apps on one Mac came to 3 to 8 KB at 64 pixels, so nearly every one keeps its full size. The core copies the icon into the report only for an app with a finding, so a report carries a few icons at most. Whoever shows the icon shows it in a rounded square, scaled to fit and never stretched, and shows a plain mark of the app's first letter in the same square when there is none.
 
 ### As a file
 
@@ -162,6 +177,7 @@ A report passes through the candidate's hands on its way to the interviewer, so 
 - A stretch of the timeline has a `toSecond` that is not greater than its `fromSecond`.
 - An evidence line has both a `measure` and `services`.
 - A finding's `isWithinPolicy` is not what the policy table gives for its `level` under the invitation's `policy`, or is `true` when there is no invitation.
+- An app with no finding has an icon, or an icon is not what [its section](#the-icon) allows.
 
 ## Time
 

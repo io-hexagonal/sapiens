@@ -55,6 +55,7 @@ struct Origin: Encodable {
     var launcher: String?
     var hasNameTwin = false
     var isPartOfTheOperatingSystem = false
+    var icon: String?
 }
 
 enum Usage: String, Decodable {
@@ -201,6 +202,7 @@ struct SessionFinding: Decodable {
 
 struct AppReport: Decodable, Identifiable {
     let name: String
+    let icon: String?
     let usageAtTheEnd: Usage
     let usageAtTheEndLabel: String
     let secondsByUsage: [UsageSeconds]

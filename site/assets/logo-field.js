@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { partsOf, showImageOrHide } from "./dom.js";
 import { indexedPngOf } from "./indexed-png.js";
-import { pngDataUrlOf, squareInTheMiddle } from "./logo.js";
+import { squareInTheMiddle } from "./logo.js";
 import { firstLogoThatFits } from "./logo-ladder.js";
 import { paletteOf } from "./palette.js";
+import { pngDataUrlOf } from "./small-image.js";
 import { sizeToDrawAnSvgAt } from "./svg-size.js";
 
 const COULD_NOT_BE_READ = "This file could not be opened as an image. Choose a PNG, JPEG, WebP or SVG file.";

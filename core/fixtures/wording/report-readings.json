@@ -10,6 +10,7 @@
         "apps": [
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Editor",
             "secondsByUsage": [
@@ -75,6 +76,7 @@
               "label": "Likely hidden AI assistant",
               "level": "hiddenAssistant"
             },
+            "icon": null,
             "microphoneSeconds": 30,
             "name": "Helper",
             "secondsByUsage": [
@@ -89,6 +91,7 @@
           },
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 30,
             "name": "Meeting",
             "secondsByUsage": [
@@ -203,6 +206,7 @@
               "label": "Likely hidden AI assistant",
               "level": "hiddenAssistant"
             },
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "engine",
             "secondsByUsage": [
@@ -217,6 +221,7 @@
           },
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Editor",
             "secondsByUsage": [
@@ -249,6 +254,7 @@
               "label": "Likely hidden AI assistant",
               "level": "hiddenAssistant"
             },
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Overlay",
             "secondsByUsage": [
@@ -337,6 +343,7 @@
               "label": "Worth a closer look",
               "level": "suspected"
             },
+            "icon": null,
             "microphoneSeconds": 60,
             "name": "Helper",
             "secondsByUsage": [
@@ -351,6 +358,7 @@
           },
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Editor",
             "secondsByUsage": [
@@ -432,6 +440,7 @@
               "label": "Uses AI services",
               "level": "aiUse"
             },
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Browser",
             "secondsByUsage": [
@@ -507,6 +516,7 @@
         "apps": [
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Meeting",
             "secondsByUsage": [
@@ -521,6 +531,7 @@
           },
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Editor",
             "secondsByUsage": [
@@ -632,6 +643,7 @@
         "apps": [
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Editor",
             "secondsByUsage": [
@@ -646,6 +658,7 @@
           },
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Meeting",
             "secondsByUsage": [
@@ -727,6 +740,7 @@
         "apps": [
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Editor",
             "secondsByUsage": [
@@ -784,6 +798,7 @@
         "apps": [
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "Editor",
             "secondsByUsage": [
@@ -821,6 +836,7 @@
               "label": "Uses AI services",
               "level": "aiUse"
             },
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "assistantd",
             "secondsByUsage": [
@@ -835,6 +851,7 @@
           },
           {
             "finding": null,
+            "icon": null,
             "microphoneSeconds": 0,
             "name": "com.apple.siri.helper",
             "secondsByUsage": [

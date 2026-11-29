@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { iconDataUrl } from "./app-icon.js";
 import { invitationShape } from "./invitation.js";
 import { isWithinPolicy } from "./policy.js";
 import { readStrictJson } from "./strict-json.js";
@@ -48,6 +49,7 @@ const secondsInOneKindOfUseShape = objectWith({
 
 const appShape = objectWith({
   name: text(),
+  icon: nullOr(iconDataUrl()),
   usageAtTheEnd: kindOfUse,
   usageAtTheEndLabel: text(),
   secondsByUsage: listOf(secondsInOneKindOfUseShape),
@@ -81,6 +83,7 @@ export function problemsWithReport(value) {
     ...stretchesWithoutLength(value),
     ...findingsThePolicyTablePlacesDifferently(value),
     ...evidenceMeasuredTwice(value),
+    ...iconsWithoutAFinding(value),
   ];
 }
 
@@ -130,6 +133,12 @@ function evidenceMeasuredTwice(report) {
         ? [`report.apps[${appIndex}].finding.evidence[${lineIndex}] must have a measure or name services, never both.`]
         : [],
     ),
+  );
+}
+
+function iconsWithoutAFinding(report) {
+  return report.apps.flatMap((app, index) =>
+    app.icon !== null && app.finding === null ? [`report.apps[${index}].icon must be null, because only an app with a finding carries its icon.`] : [],
   );
 }
 

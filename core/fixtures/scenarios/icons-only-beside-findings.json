@@ -1,0 +1,104 @@
+{
+  "name": "icons-only-beside-findings",
+  "description": "A helper app kept out of screen capture listens and contacts a speech service, a coding agent run from a terminal talks to a model service, and the candidate types in an editor. The host knows the icons of the two app bundles, the helper's and the editor's; the agent is a program outside any app bundle and has none. The report carries an icon only beside a finding, and only one the host read: the helper's, not the editor's, which has no finding, and none for the agent, whose icon was never known.",
+  "origins": {
+    "Helper": {
+      "signature": "unsigned",
+      "isInUnusualPlace": true,
+      "location": "~/Downloads/Helper.app",
+      "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+    },
+    "Editor": {
+      "signature": "developer",
+      "location": "/Applications/Editor.app",
+      "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+    },
+    "agent": {
+      "signature": "developer",
+      "launcher": "Terminal"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 30,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Terminal",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        },
+        "microphoneApps": [
+          "Helper"
+        ],
+        "cpuByApp": {
+          "Helper": 12.0,
+          "agent": 20.0
+        },
+        "connections": {
+          "Helper": {
+            "count": 1,
+            "destinations": [
+              "api.deepgram.com"
+            ]
+          },
+          "agent": {
+            "count": 1,
+            "destinations": [
+              "api.anthropic.com"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Helper",
+        "finding": "hiddenAssistant"
+      },
+      {
+        "app": "agent",
+        "finding": "aiUse"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "apps": [
+        {
+          "app": "Helper",
+          "hasIcon": true
+        },
+        {
+          "app": "agent",
+          "hasIcon": false
+        },
+        {
+          "app": "Editor",
+          "hasIcon": false
+        }
+      ]
+    }
+  }
+}

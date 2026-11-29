@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { monogramOf } from "./monogram.js";
+
 export const FOLDER_OF_THE_MARKS = "service-marks";
 
 export const MARK_FILE_OF_SERVICE = Object.freeze({
@@ -18,9 +20,4 @@ export function markOfService(name) {
 
 export function servicesInWords(names) {
   return names.join(", ");
-}
-
-function monogramOf(name) {
-  const firstLetter = Array.from(name.trim()).find((character) => /\p{L}|\p{N}/u.test(character));
-  return firstLetter === undefined ? "?" : firstLetter.toLocaleUpperCase("en");
 }
