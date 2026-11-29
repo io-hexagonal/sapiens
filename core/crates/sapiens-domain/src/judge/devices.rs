@@ -1281,10 +1281,15 @@ mod tests {
             part.finding.as_ref().map(|finding| finding.level),
             Some(CameraAndMicrophoneLevel::AlteredCameraOrVoice)
         );
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../fixtures/wording/words-never-said-of-devices.json"))
+                .unwrap();
+        let words_never_said = fixture["wordsNeverSaidOfDevices"].as_array().unwrap();
+        assert!(words_never_said.len() > 5, "the words never said are missing");
         let said_in_lines = lines.map(|line| format!("{} {}", line.seen, line.note.clone().unwrap_or_default()));
         for said in said_in_lines.chain(labels) {
             let said = said.to_lowercase();
-            for word in ["deepfake", "fake", "detected", "virtual", "not hardware", "suspicious", "its microphone"] {
+            for word in words_never_said.iter().map(|word| word.as_str().unwrap()) {
                 assert!(!said.contains(word), "\"{word}\" in: {said}");
             }
         }

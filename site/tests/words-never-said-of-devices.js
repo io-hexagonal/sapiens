@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-export const WORDS_NEVER_SAID_OF_DEVICES = Object.freeze(["deepfake", "fake", "detected", "virtual", "not hardware", "suspicious", "its microphone"]);
+import { sharedWordingFixture } from "./shared-fixtures.js";
+
+const WORDS_NEVER_SAID_OF_DEVICES = Object.freeze(sharedWordingFixture("words-never-said-of-devices.json").wordsNeverSaidOfDevices);
 
 export function wordsNeverSaidOfDevicesIn(text) {
   const said = text.toLowerCase();
