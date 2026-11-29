@@ -15,10 +15,4 @@ enum SiteLink {
     func address(on siteAddress: URL) -> URL {
         siteAddress.appendingPathComponent(pathOnTheSite, isDirectory: true)
     }
-
-    func address(on siteAddress: URL, carrying bytes: Data) -> URL? {
-        var parts = URLComponents(url: address(on: siteAddress), resolvingAgainstBaseURL: true)
-        parts?.fragment = bytes.base64url
-        return parts?.url
-    }
 }

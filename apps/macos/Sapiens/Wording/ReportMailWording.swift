@@ -8,21 +8,11 @@ struct ReportMailWording {
         "Sapiens report: \(titleOnOneLine)"
     }
 
-    func body(carrying link: URL) -> String {
-        """
-        This link holds the Sapiens report of my session for \(titleOnOneLine). It is sealed, so that only you can open it:
-
-        \(link.absoluteString)
-
-        Open it in the browser you made the invitation in.
-        """
-    }
-
     func body(attaching fileName: String, openedOn reportPage: URL) -> String {
         """
-        The Sapiens report of my session for \(titleOnOneLine) is attached, as \(fileName). It is sealed, so that only you can open it.
+        The Sapiens report of my session for \(titleOnOneLine) is attached, as \(fileName). It is sealed so that only you can open it.
 
-        To read it, open this page in the browser you made the invitation in, and choose the attached file there:
+        To read it, open the page below in the browser you made the invitation in, and choose the attached file there. In any other browser the page asks for the reading key you saved when you made the invitation.
 
         \(reportPage.absoluteString)
         """
