@@ -1619,6 +1619,33 @@ output.link-line {
   border-radius: 5px;
 }
 
+.specimen .company-logo.plain {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, rgba(248, 236, 230, 0.16), rgba(248, 236, 230, 0.06));
+  color: var(--on-glass);
+  font-family: var(--serif);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.specimen .company-logo[hidden] {
+  display: none;
+}
+
+.specimen .specimen-title,
+.specimen .sub,
+.specimen .finding .app-icon,
+.specimen .finding .name,
+.specimen .reading-help .ask {
+  transition: opacity 0.45s ease;
+}
+
+.specimen .is-changing {
+  opacity: 0;
+}
+
 .logo-row {
   display: flex;
   flex-wrap: wrap;

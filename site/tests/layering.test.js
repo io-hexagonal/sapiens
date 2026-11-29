@@ -7,6 +7,7 @@ const MODULES_THAT_TOUCH_THE_PAGE = [
   "assets/clipboard.js",
   "assets/date-picker.js",
   "assets/dom.js",
+  "assets/home-page.js",
   "assets/invite-page.js",
   "assets/join-page.js",
   "assets/logo-field.js",
