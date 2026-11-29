@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { copyOfTemplate, fillSlots, showImageOrHide } from "./dom.js";
 import { NOT_COVERED, NOTHING_FOUND } from "./evidence-wording.js";
-import { listedAiProgram, nameAsShown } from "./listed-ai-programs.js";
+import { listedAiTool, nameAsShown } from "./listed-ai-tools.js";
 import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { monogramOf } from "./monogram.js";
 import { readingHelp } from "./reading-help.js";
@@ -180,8 +180,8 @@ function appIcon({ name, icon }) {
 }
 
 function markOfTheMakerOf(nameOfTheProgram) {
-  const program = listedAiProgram(nameOfTheProgram);
-  return program === null ? null : markOfService(program.service).file;
+  const tool = listedAiTool(nameOfTheProgram);
+  return tool === null ? null : markOfService(tool.service).file;
 }
 
 function evidenceRow(evidence) {
