@@ -104,6 +104,7 @@ function writeCameraAndMicrophone({ said, lines, toWeighItBy }, sampleWindow) {
   stated.querySelector(".name").firstChild.textContent = "Camera and microphone";
   stated.querySelector(".use").textContent = said;
   stated.querySelector(".ledger").replaceChildren(...lines.map(deviceLine));
+  stated.querySelector(".reading-help .who").textContent = "Worth knowing";
   questionOf(sampleWindow).textContent = toWeighItBy;
 }
 
