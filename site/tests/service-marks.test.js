@@ -22,7 +22,7 @@ const TEN_PROVIDERS_A_CANDIDATE_MOST_LIKELY_USES = [
   ["Hugging Face"],
 ];
 
-const SHOWN_WITH_THE_PLAIN_MARK_BECAUSE_THEIR_OWNERS_REQUIRE_A_LICENCE = ["Anthropic", "Google Gemini", "Microsoft Copilot", "Azure OpenAI"];
+const SHOWN_WITH_THE_PLAIN_MARK_BECAUSE_THEIR_OWNERS_REQUIRE_A_LICENCE = ["Google Gemini", "Microsoft Copilot", "Azure OpenAI"];
 
 const listedServices = sharedFormatFixture("listed-ai-services.json");
 const servicesWithAMark = Object.keys(MARK_FILE_OF_SERVICE);
@@ -69,7 +69,8 @@ test("a service with a mark is shown by its file, and every other by a plain mar
   assert.deepEqual(markOfService("OpenAI"), { name: "OpenAI", file: "service-marks/openai.svg", monogram: "O" });
   assert.deepEqual(markOfService("Rev AI"), { name: "Rev AI", file: null, monogram: "R" });
   assert.equal(markOfService("xAI").monogram, "X");
-  assert.equal(markOfService("Anthropic").file, null);
+  assert.equal(markOfService("Anthropic").file, "service-marks/anthropic.svg");
+  assert.equal(markOfService("Google Gemini").file, null);
   assert.equal(markOfService("").monogram, "?");
 });
 
