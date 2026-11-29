@@ -11,7 +11,7 @@ The rules contributions are held to. Each one says how it is enforced: by the co
 | The application depends on the ports and the domain, never on an adapter. | Architecture test |
 | An adapter depends on the ports and the domain, never on the application or another adapter. | Architecture test |
 | Only a composition root (`sapiens-core`, `sapiens-windows`) may know both the application and an adapter. | Architecture test |
-| Every third-party crate is on a reviewed list. | Architecture test |
+| Every third-party crate is on the reviewed list of the crate that uses it. The domain may use `serde` and nothing else; the ports, the application and `sapiens-core` use none; the JSON adapter and the replay adapter use `serde` and `serde_json`; `adapter-windows` uses `windows`; `sapiens-windows` uses the five crates it seals with. A crate with no list may use none. | Architecture test |
 | A crate the test does not know fails it. A driven adapter is named `adapter-<what it reads>`: an operating system, or `replay` for recorded sessions. | Architecture test |
 | The domain uses no JSON library. | Architecture test |
 | The domain, ports and application do not read files, processes, the environment or the network. | Architecture test, partly: see below |
@@ -30,7 +30,7 @@ Because each layer is its own crate, the dependency rules are not a lint that ca
 What the architecture test does, exactly:
 
 - It reads each crate's dependencies from `cargo metadata` and compares them with a list of what that crate may depend on. Dependencies used only by tests are not checked, so a test may use the replay adapter from any layer.
-- It checks every non-test dependency that is not ours against the reviewed third-party list.
+- It checks every non-test dependency that is not ours against the reviewed third-party list of the crate that has it, so an inner crate cannot take an operating-system crate or a cryptography crate, and a new crate starts with none.
 - It scans the sources of the three inner crates for `std::fs`, `std::process`, `std::env`, `std::net`, `std::os`, `std::io` and grouped `std::{…}` imports. This catches the obvious ways of reaching the machine, not every way: it would not notice a clock read through `std::time`, for instance.
 - It reads the root `Cargo.toml` and fails unless both profiles say `panic = "unwind"`. The C interface turns a failure inside the rules into an error reply, which only works when panics unwind; the setting is the default, so without the test it would look redundant and could be removed.
 

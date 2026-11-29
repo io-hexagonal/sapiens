@@ -46,7 +46,7 @@ Until it exists, a session on Windows at either level reports connections as not
 
 1. **Keep the shape.** Each adapter is a type with `new()` and one trait, and passes the reading on to `machine`, which is `win32` on Windows and `nothing_observed` elsewhere. Keep those, and the host does not change.
 2. **Put Windows-only code in `src/win32/`** and keep the "nothing observed" answer for other systems. The workspace must still build and test on macOS and Linux, where most contributors and the checks run.
-3. **Add the Windows bindings as a Windows-only dependency** in `adapter-windows/Cargo.toml`, and add the crate's name to the reviewed list in the [architecture test](../core/crates/sapiens-core/tests/architecture.rs), saying why in your pull request.
+3. **Add the Windows bindings as a Windows-only dependency** in `adapter-windows/Cargo.toml`, and add the crate's name to the adapter's own reviewed list in the [architecture test](../core/crates/sapiens-core/tests/architecture.rs), saying why in your pull request.
 4. **Decide the app naming rule once**, in `process_source.rs`, and have every other adapter use it. A helper process must be given the name of the app it belongs to, or its evidence lands on the wrong row.
 5. **Put what can be decided without Windows in a module of its own**, as `program.rs` and `firmware.rs` are, so that its tests run on every system. `tests/nothing_observed_elsewhere.rs` holds the other systems to observing nothing.
 6. **Run `sh scripts/check.sh core`.**

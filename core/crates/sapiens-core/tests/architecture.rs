@@ -3,8 +3,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const REVIEWED_THIRD_PARTY_CRATES: &[&str] =
-    &["serde", "serde_json", "windows", "aes-gcm", "hkdf", "miniz_oxide", "p256", "sha2"];
+fn reviewed_third_party_crates_for(name: &str) -> &'static [&'static str] {
+    match name {
+        "sapiens-domain" => &["serde"],
+        "sapiens-ffi" | "adapter-replay" => &["serde", "serde_json"],
+        "adapter-windows" => &["windows"],
+        "sapiens-windows" => &["aes-gcm", "hkdf", "miniz_oxide", "p256", "sha2"],
+        _ => &[],
+    }
+}
 
 fn allowed_for(name: &str) -> Option<&'static [&'static str]> {
     Some(match name {
@@ -59,10 +66,23 @@ fn every_crate_depends_only_on_the_layers_it_may() {
         let crossing: Vec<&&String> =
             ours.iter().filter(|dependency| !allowed.contains(&dependency.as_str())).collect();
         assert!(crossing.is_empty(), "{name} may depend on {allowed:?} only, but also depends on {crossing:?}");
+        let reviewed = reviewed_third_party_crates_for(name);
         let unreviewed: Vec<&&String> =
-            theirs.iter().filter(|dependency| !REVIEWED_THIRD_PARTY_CRATES.contains(&dependency.as_str())).collect();
-        assert!(unreviewed.is_empty(), "{name} uses third-party crates outside the reviewed list: {unreviewed:?}");
+            theirs.iter().filter(|dependency| !reviewed.contains(&dependency.as_str())).collect();
+        assert!(
+            unreviewed.is_empty(),
+            "{name} may use the third-party crates {reviewed:?} only, but also uses {unreviewed:?}"
+        );
     }
+}
+
+#[test]
+fn the_reviewed_third_party_crates_keep_the_operating_system_and_the_sealing_out_of_the_inner_crates() {
+    for inner in ["sapiens-domain", "sapiens-ports", "sapiens-application", "sapiens-core"] {
+        let reviewed = reviewed_third_party_crates_for(inner);
+        assert!(reviewed.iter().all(|reviewed| *reviewed == "serde"), "{inner} is allowed {reviewed:?}");
+    }
+    assert_eq!(reviewed_third_party_crates_for("adapter-not-written-yet"), &[] as &[&str]);
 }
 
 #[test]
