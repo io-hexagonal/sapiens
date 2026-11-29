@@ -62,7 +62,7 @@ struct LiveView: View {
         func live(_ value: @autoclosure () -> String) -> String { on ? value() : "—" }
 
         let idleSeconds = IdleMonitor.secondsSinceLastInput
-        let audio = on ? MediaDeviceCollector.audioActivity() : (usingMicrophone: [], playing: [])
+        let audio = on ? AudioActivity.read() : (usingMicrophone: [], playing: [])
 
         return [
             Row(name: "Application in use",
