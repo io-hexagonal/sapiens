@@ -2,7 +2,7 @@
 import Foundation
 
 final class MacObservation: SessionObservation {
-    let monitor: EvidenceMonitor
+    private let monitor: EvidenceMonitor
 
     private let network = NetworkCollector()
     private let collectors: [Collector]
@@ -11,6 +11,10 @@ final class MacObservation: SessionObservation {
         let focus = FocusCollector()
         monitor = EvidenceMonitor(session: session, focus: focus, network: network)
         collectors = [focus, monitor]
+    }
+
+    var coverage: LiveCoverage {
+        monitor.coverage
     }
 
     func start(at level: ObservationLevel) {
