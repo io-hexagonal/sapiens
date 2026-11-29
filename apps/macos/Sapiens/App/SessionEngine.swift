@@ -162,6 +162,12 @@ final class SessionEngine {
         save(concluded)
     }
 
+    func reportFileSavedAgainIfItIsGone() -> URL? {
+        guard case .finished(let concluded) = state, let file = fileOfTheLastReport else { return nil }
+        if !reports.holds(file) { save(concluded) }
+        return failure == nil ? fileOfTheLastReport : nil
+    }
+
     func saveReport(to file: URL) {
         guard case .finished(let concluded) = state else { return }
         do {

@@ -461,6 +461,38 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: elsewhere), savedAgain, "the report is sealed once, and every copy is that one")
     }
 
+    func testAReportWhoseFileWasDeletedIsSavedAgainFromTheSameSealedBytesBeforeItIsSent() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        engine.endSession()
+        let file = try XCTUnwrap(engine.reportFile)
+        let sealedOnce = try Data(contentsOf: file)
+        XCTAssertEqual(engine.reportFileSavedAgainIfItIsGone(), file, "a file that is where it was is the one to send")
+
+        try FileManager.default.removeItem(at: file)
+        XCTAssertEqual(engine.reportFileSavedAgainIfItIsGone(), file)
+        XCTAssertEqual(try Data(contentsOf: file), sealedOnce, "the report is sealed once, and the file saved again is that one")
+        XCTAssertNil(engine.failure)
+    }
+
+    func testAReportThatCannotBeSavedAgainIsNotSentAndTheScreenSaysItWasNotSaved() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        engine.endSession()
+        let folder = try XCTUnwrap(engine.reportFile).deletingLastPathComponent()
+        try FileManager.default.removeItem(at: folder)
+        try Data().write(to: folder)
+        XCTAssertNil(engine.reportFileSavedAgainIfItIsGone())
+        guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+    }
+
+    func testThereIsNoReportFileToSendBeforeASessionHasEnded() throws {
+        XCTAssertNil(engine.reportFileSavedAgainIfItIsGone())
+        try getReady(for: .example())
+        engine.beginSession()
+        XCTAssertNil(engine.reportFileSavedAgainIfItIsGone())
+    }
+
     func testARehearsalThatCouldNotBeSavedIsSavedElsewhereAsTheCoreWroteIt() throws {
         let fileWhereTheFolderShouldBe = directory.appendingPathComponent("occupied")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

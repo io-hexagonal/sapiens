@@ -28,8 +28,8 @@ struct ReportFiles {
         try sealedReportOrRehearsal.write(to: file, options: .atomic)
     }
 
-    func read(_ file: URL) throws -> Data {
-        try Data(contentsOf: file)
+    func holds(_ file: URL) -> Bool {
+        FileManager.default.isReadableFile(atPath: file.path)
     }
 
     var hasAny: Bool {

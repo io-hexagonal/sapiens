@@ -63,11 +63,12 @@ final class ReportFilesTests: XCTestCase {
         XCTAssertNoThrow(try reports.write(Data("{}".utf8), title: longestTitleAnInvitationAllows, date: "2026-12-04", isRehearsal: true))
     }
 
-    func testASavedReportIsReadBackByteForByte() throws {
-        let sealed = Data([0x53, 0x41, 0x50, 0x00, 0xFF])
-        let file = try reports.write(sealed, title: "Interview", date: "2026-12-04", isRehearsal: false)
-        XCTAssertEqual(try reports.read(file), sealed)
-        XCTAssertThrowsError(try reports.read(directory.appendingPathComponent("missing.sapiens")))
+    func testASavedReportIsHeldUntilItIsMovedOrDeleted() throws {
+        let file = try reports.write(Data([0x53, 0x41, 0x50, 0x00, 0xFF]), title: "Interview", date: "2026-12-04", isRehearsal: false)
+        XCTAssertTrue(reports.holds(file))
+        try FileManager.default.removeItem(at: file)
+        XCTAssertFalse(reports.holds(file))
+        XCTAssertFalse(reports.holds(directory.appendingPathComponent("missing.sapiens")))
     }
 
     func testEveryReportAndRehearsalCanBeCopiedOutBeforeSapiensIsRemoved() throws {

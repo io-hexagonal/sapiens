@@ -35,9 +35,10 @@ final class AppActions {
         NSWorkspace.shared.open(link.address(on: siteAddress))
     }
 
-    func openAnEmailDraft(carryingTheReportSavedAs file: URL, under invitation: Invitation) -> Bool {
-        guard let siteAddress, let sealedReport = try? reports.read(file) else { return false }
-        return MailDraft.open(ReportMail(sealedReport: sealedReport, savedAs: file, under: invitation, siteAddress: siteAddress))
+    func openAnEmailDraft(attaching sealedReport: URL, under invitation: Invitation) -> ReportSending {
+        guard let siteAddress else { return .noDraftOnThisMac }
+        let mail = ReportMail(attaching: sealedReport, under: invitation, siteAddress: siteAddress)
+        return MailDraft.open(mail) ? .draftOpened : .noDraftOnThisMac
     }
 
 #if DEBUG

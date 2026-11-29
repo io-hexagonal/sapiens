@@ -24,8 +24,14 @@ final class ReportScreenRenders: XCTestCase {
 
     func testTheReportOfASessionWhenNoEmailDraftCouldBeOpened() throws {
         try ScreenRendering.render(ReportScreen(concluded: PreviewFixtures.reportOfASession, reportFile: PreviewFixtures.reportFile,
-                                                failure: nil, hasALinkSetAside: false, hasNoEmailDraft: true),
+                                                failure: nil, hasALinkSetAside: false, sending: .noDraftOnThisMac),
                                    named: "report-without-an-email-draft")
+    }
+
+    func testTheReportOfASessionAfterItsEmailDraftWasOpened() throws {
+        try ScreenRendering.render(ReportScreen(concluded: PreviewFixtures.reportOfASession, reportFile: PreviewFixtures.reportFile,
+                                                failure: nil, hasALinkSetAside: false, sending: .draftOpened),
+                                   named: "report-with-its-email-draft-opened")
     }
 
     func testTheReportOfARehearsal() throws {

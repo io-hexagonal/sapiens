@@ -6,7 +6,7 @@ struct ReportScreen: View {
     let reportFile: URL?
     let failure: SessionEngine.Failure?
     let hasALinkSetAside: Bool
-    @State var hasNoEmailDraft = false
+    @State var sending = ReportSending.notAskedFor
 
     @Environment(SessionEngine.self) private var engine
     @Environment(AppActions.self) private var actions
@@ -81,13 +81,14 @@ struct ReportScreen: View {
         } else if let reportFile {
             let wording = SealedReportWording(invitation: invitation)
             VStack(alignment: .leading, spacing: Spacing.unit) {
-                FileLine(words: "Saved as \(reportFile.lastPathComponent)") {
-                    actions.showInFinder(reportFile)
-                }
-                Text(verbatim: hasNoEmailDraft ? wording.whatToDoWithoutAnEmailDraft : wording.whereItGoes)
-                    .textStyle(hasNoEmailDraft ? .reason : .small)
+                FileLine(words: "Saved as \(reportFile.lastPathComponent)")
+                Text(verbatim: wording.howItIsSent(sending))
+                    .textStyle(sending == .noDraftOnThisMac ? .reason : .small)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                FileLine(words: wording.howToSendItByHand(sending)) {
+                    actions.showInFinder(reportFile)
+                }
             }
         }
     }
@@ -110,9 +111,10 @@ struct ReportScreen: View {
     }
 
     private var sendTheReport: ScreenAction? {
-        guard let reportFile, let invitation = report.invitation else { return nil }
+        guard reportFile != nil, let invitation = report.invitation else { return nil }
         return ScreenAction("Send the report…") {
-            hasNoEmailDraft = !actions.openAnEmailDraft(carryingTheReportSavedAs: reportFile, under: invitation)
+            guard let sealedReport = engine.reportFileSavedAgainIfItIsGone() else { return }
+            sending = actions.openAnEmailDraft(attaching: sealedReport, under: invitation)
         }
     }
 

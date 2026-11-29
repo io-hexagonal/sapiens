@@ -8,11 +8,21 @@ struct SealedReportWording {
         "The report is sealed so that only \(invitation.interviewer) can open it. You cannot read it, and a changed file does not open."
     }
 
-    var whereItGoes: String {
-        "Sending it opens an email to \(invitation.interviewerEmail), which you send yourself."
+    func howItIsSent(_ sending: ReportSending) -> String {
+        switch sending {
+        case .notAskedFor:
+            "Send the report opens an email to \(invitation.interviewerEmail) with the report attached. You press Send there."
+        case .draftOpened:
+            "An email to \(invitation.interviewerEmail) was opened with the report attached. It is sent when you press Send there."
+        case .noDraftOnThisMac:
+            "No email draft could be opened on this Mac."
+        }
     }
 
-    var whatToDoWithoutAnEmailDraft: String {
-        "No email draft could be opened on this Mac. Attach the saved file to an email to \(invitation.interviewerEmail) yourself."
+    func howToSendItByHand(_ sending: ReportSending) -> String {
+        switch sending {
+        case .notAskedFor, .draftOpened: "Or attach the saved file to an email to that address yourself."
+        case .noDraftOnThisMac: "Attach the saved file to an email to \(invitation.interviewerEmail) yourself."
+        }
     }
 }
