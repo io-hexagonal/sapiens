@@ -15,8 +15,8 @@ struct SealedReport: Equatable {
         }
     }
 
-    static let marker = Data("SAPIENS".utf8)
-    static let version: UInt8 = 2
+    static let markerOfASealedReport = Data("SAPIENS".utf8)
+    static let versionOfTheSeal: UInt8 = 2
     static let byteCountOfABucket = 16_384
     static let byteCountOfTheStatedLength = 4
     static let byteCountOfAnInvitationId = 16
@@ -33,7 +33,7 @@ struct SealedReport: Equatable {
         let packed = try (reportAsTheCoreWroteIt as NSData).compressed(using: .zlib) as Data
         let ephemeral = P256.KeyAgreement.PrivateKey()
         let ephemeralPoint = ephemeral.publicKey.x963Representation
-        let header = Self.marker + [Self.version] + id
+        let header = Self.markerOfASealedReport + [Self.versionOfTheSeal] + id
         let clearPart = header + ephemeralPoint
         let secret = try ephemeral.sharedSecretFromKeyAgreement(with: reportKey.point)
         let keyAndNonce = secret.hkdfDerivedSymmetricKey(using: SHA256.self, salt: ephemeralPoint + reportKey.bytes, sharedInfo: header,

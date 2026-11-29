@@ -16,8 +16,8 @@ enum SealedReportOpening {
 
     static func open(_ sealedBytes: Data, with keptKey: KeptKey?) throws -> Data {
         let sealed = Data(sealedBytes)
-        guard sealed.count >= fewestBytes, sealed.prefix(SealedReport.marker.count) == SealedReport.marker else { throw Refusal.notSealed }
-        guard sealed[SealedReport.marker.count] == SealedReport.version else { throw Refusal.unknownVersion }
+        guard sealed.count >= fewestBytes, sealed.prefix(SealedReport.markerOfASealedReport.count) == SealedReport.markerOfASealedReport else { throw Refusal.notSealed }
+        guard sealed[SealedReport.markerOfASealedReport.count] == SealedReport.versionOfTheSeal else { throw Refusal.unknownVersion }
         guard let keptKey else { throw Refusal.noKey }
         let header = sealed.prefix(byteCountOfTheHeader)
         guard header.suffix(SealedReport.byteCountOfAnInvitationId) == keptKey.invitationId else { throw Refusal.otherInvitation }
