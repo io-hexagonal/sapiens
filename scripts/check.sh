@@ -12,10 +12,13 @@ trap 'rm -rf "$scratch"' EXIT
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     step "Comments: the licence line, what a tool requires, and nothing else"
     sh scripts/try-the-comment-check.sh "$scratch/comments"
-    git ls-files --cached --others --exclude-standard \
-        | grep -vE '^(\.claude|\.zoner|notes)/|^site/assets/service-marks/' \
-        | while IFS= read -r path; do [ -f "$path" ] && printf '%s\n' "$path"; done \
-        | tr '\n' '\0' | xargs -0 sh scripts/check-comments.sh
+    if ! git ls-files --cached --others --exclude-standard \
+            | grep -vE '^(\.claude|\.zoner|notes)/|^site/assets/service-marks/' \
+            | while IFS= read -r path; do [ -f "$path" ] && printf '%s\n' "$path"; done \
+            | tr '\n' '\0' | xargs -0 sh scripts/check-comments.sh; then
+        echo "error: a file carries a comment that is not the licence line or what a tool requires, or has no licence line where it belongs. docs/conventions.md says which comments there are." >&2
+        exit 1
+    fi
 else
     step "Comments (skipped: this is not a git checkout, so the files to read are not known)"
 fi

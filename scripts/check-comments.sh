@@ -91,13 +91,13 @@ function comment_outside_text(line,    place, length_of_line, character, next_ch
             place += RLENGTH + 2
             continue
         }
-        if (kind == "rust" && character == "\x27") {
+        if (kind == "rust" && character == "\047") {
             rest = substr(line, place)
-            if (match(rest, /^\x27(\\[^\x27]+|\\\x27|[^\\\x27])\x27/)) { place += RLENGTH; continue }
+            if (match(rest, /^\047(\\[^\047]+|\\\047|[^\\\047])\047/)) { place += RLENGTH; continue }
             place += 1
             continue
         }
-        if ((kind == "javascript" || kind == "css" || kind == "html") && character == "\x27") { text = "\x27"; place += 1; continue }
+        if ((kind == "javascript" || kind == "css" || kind == "html") && character == "\047") { text = "\047"; place += 1; continue }
         if (kind == "javascript" && character == "`") { text = "`"; place += 1; continue }
         if (kind == "javascript" && character == "/" && !ends_a_javascript_expression(last_significant)) {
             text = "regex"
@@ -110,7 +110,7 @@ function comment_outside_text(line,    place, length_of_line, character, next_ch
         place += 1
     }
     if (text == "\"" && kind != "rust") text = ""
-    if (text == "\x27" || text == "regex") text = ""
+    if (text == "\047" || text == "regex") text = ""
     return 0
 }
 
@@ -151,8 +151,8 @@ kind == "shell" || kind == "yaml" || kind == "configuration" {
     }
     stripped = $0
     gsub(/"([^"\\]|\\.)*"/, "", stripped)
-    gsub(/\x27[^\x27]*\x27/, "", stripped)
-    if (kind != "configuration" && stripped ~ /[ \t]#[ \t]/ && stripped !~ /^[^\x27]*\x27[^\x27]*$/) {
+    gsub(/\047[^\047]*\047/, "", stripped)
+    if (kind != "configuration" && stripped ~ /[ \t]#[ \t]/ && stripped !~ /^[^\047]*\047[^\047]*$/) {
         refuse("a comment at the end of a line")
     }
     next
@@ -178,7 +178,7 @@ kind == "rust" && text == "" {
 }
 
 {
-    if (text == "" && $0 !~ /["\x27`\/]/) {
+    if (text == "" && $0 !~ /["\047`\/]/) {
         if ($0 ~ /[^ \t]/) { last_character = substr($0, length($0), 1); last_significant = last_character }
         next
     }
