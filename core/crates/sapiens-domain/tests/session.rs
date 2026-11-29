@@ -4,8 +4,8 @@ mod common;
 use common::{installed, window};
 use sapiens_domain::{
     AppReport, Camera, CameraAndMicrophone, ConnectionBurst, DeclaredDeviceKind, DeviceProvider, EndedBy, Environment,
-    EvidenceJudge, FindingLevel, InputCounts, Invitation, MicrophoneDevice, Origin, OriginsWanted, ReportWriter,
-    SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature, Usage, UtcTimestamp, WindowFact,
+    EvidenceJudge, FindingLevel, InputCounts, Invitation, Origin, OriginsWanted, ReportWriter, SecondSnapshot,
+    SessionClosing, SessionOpening, SessionReport, Signature, SoundInput, Usage, UtcTimestamp, WindowFact,
 };
 
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
@@ -109,7 +109,7 @@ fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
     };
     SecondSnapshot {
         microphone_apps: vec!["Meeting".into()],
-        microphone_devices: vec![MicrophoneDevice {
+        sound_inputs: vec![SoundInput {
             app: "Meeting".into(),
             declared_kind: DeclaredDeviceKind::Software,
             provider: provider("com.example.audio", "Example Audio"),
@@ -127,7 +127,7 @@ fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
 }
 
 #[test]
-fn the_report_of_a_session_states_the_camera_and_microphone_devices_as_facts_and_raises_no_finding_from_them() {
+fn the_report_of_a_session_states_the_camera_and_sound_inputs_as_facts_and_raises_no_finding_from_them() {
     let report = session_of(&invited_under("notAllowed"), 60, &on_a_camera_and_a_microphone_that_programs_provide());
     let stated = report.camera_and_microphone.as_ref().unwrap();
     assert_eq!(
@@ -136,9 +136,9 @@ fn the_report_of_a_session_states_the_camera_and_microphone_devices_as_facts_and
          Cameras. Which app read it is not known."
     );
     assert_eq!(stated.cameras[0].measure.as_deref(), Some("1m 00s"));
-    assert_eq!(stated.microphones[0].app, "Meeting");
+    assert_eq!(stated.sound_inputs[0].app, "Meeting");
     assert_eq!(
-        stated.microphones[0].lines[0].seen,
+        stated.sound_inputs[0].lines[0].seen,
         "Took its sound input from a device provided by a program: Loopback (Example Audio)"
     );
     assert!(report.apps.iter().all(|app| app.finding.is_none()), "{:?}", report.apps);
@@ -146,7 +146,7 @@ fn the_report_of_a_session_states_the_camera_and_microphone_devices_as_facts_and
 }
 
 #[test]
-fn the_evidence_of_each_second_carries_no_camera_or_microphone_device() {
+fn the_evidence_of_each_second_carries_no_camera_or_sound_input() {
     let mut judge = EvidenceJudge::new();
     let mut last_second = None;
     for _ in 0..60 {
@@ -184,7 +184,7 @@ fn the_report_of_a_rehearsal_carries_no_camera_or_microphone_line_and_none_of_wh
 fn a_host_that_cannot_read_the_devices_has_that_listed_as_not_covered_and_nothing_stated() {
     let mut judge = EvidenceJudge::new();
     let unreadable = Environment {
-        can_read_microphone_devices: false,
+        can_read_sound_inputs: false,
         can_read_cameras: false,
         ..Environment::with_nothing_out_of_view()
     };

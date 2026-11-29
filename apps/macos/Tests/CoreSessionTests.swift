@@ -20,7 +20,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     private func environmentWithEveryFieldSet() -> MachineEnvironment {
-        MachineEnvironment(canReadKeyboardFocus: false, canReadWhetherWindowsHideFromCapture: true, canReadMicrophoneDevices: true,
+        MachineEnvironment(canReadKeyboardFocus: false, canReadWhetherWindowsHideFromCapture: true, canReadSoundInputs: true,
                            canReadCameras: true, displayCount: 2, isMirrored: true,
                            isVirtualMachine: true)
     }
@@ -215,7 +215,7 @@ final class CoreSessionTests: XCTestCase {
         let observe = Data(#"""
             {"snapshot": {"windows": [{"app": "Browser", "width": 1200, "height": 800}], "focusedApp": "Browser",
                           "connections": {"Browser": {"count": 1, "destinations": ["chatgpt.com"]}}, "isNetworkVisible": true},
-             "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadMicrophoneDevices": true, "canReadCameras": true, "displayCount": 2,
+             "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 2,
                              "isMirrored": false, "isVirtualMachine": false}}
             """#.utf8)
         let learn = Data(#"{"origins": {"Browser": {"signature": "developer"}}}"#.utf8)

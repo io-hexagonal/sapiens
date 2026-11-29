@@ -92,7 +92,7 @@ fn the_report_the_host_seals_is_byte_for_byte_what_the_c_interface_answers_for_t
     let a_second_with_nothing_in_view = serde_json::json!({
         "snapshot": {"isNetworkVisible": false},
         "environment": {"canReadKeyboardFocus": false, "canReadWhetherWindowsHideFromCapture": false,
-                        "canReadMicrophoneDevices": false, "canReadCameras": false, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false},
+                        "canReadSoundInputs": false, "canReadCameras": false, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false},
     });
     for _ in 0..SECONDS_OBSERVED {
         sapiens_ffi::observe_json(&mut session, &a_second_with_nothing_in_view.to_string());
@@ -147,7 +147,7 @@ fn what_the_candidate_agrees_to_is_said_in_the_words_the_site_and_the_mac_app_us
     let agreed_to = consent::what_the_candidate_agrees_to(&invitation);
     assert!(agreed_to.starts_with("Dana Okafor at Northwind is asking you to run Sapiens."));
     assert!(agreed_to.contains(consent::CONNECTIONS_ARE_NOT_OBSERVED_ON_WINDOWS));
-    assert!(agreed_to.contains(consent::CAMERA_AND_MICROPHONE_DEVICES_ARE_NOT_READ_ON_WINDOWS));
+    assert!(agreed_to.contains(consent::CAMERAS_AND_SOUND_INPUTS_ARE_NOT_READ_ON_WINDOWS));
     assert!(agreed_to.contains("Northwind's policy for this interview: AI tools are not allowed."));
 }
 

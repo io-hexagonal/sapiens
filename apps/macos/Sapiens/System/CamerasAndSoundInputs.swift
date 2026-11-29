@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-enum CameraAndMicrophoneDevices {
+enum CamerasAndSoundInputs {
     static let firstMacOSTheReadingsWereSeenWorkingOn = 26
 
     struct Reading {
-        let microphoneDevices: [MicrophoneDevice]?
+        let soundInputs: [SoundInput]?
         let cameras: [Camera]?
 
-        static let ofADeviceListThatCannotBeRead = Reading(microphoneDevices: nil, cameras: nil)
+        static let ofADeviceListThatCannotBeRead = Reading(soundInputs: nil, cameras: nil)
 
-        var canReadMicrophoneDevices: Bool { microphoneDevices != nil }
+        var canReadSoundInputs: Bool { soundInputs != nil }
         var canReadCameras: Bool { cameras != nil }
     }
 

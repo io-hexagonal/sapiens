@@ -27,12 +27,12 @@ fn on_another_system_the_environment_says_keyboard_focus_and_capture_exclusion_c
 }
 
 #[test]
-fn until_their_reading_is_written_microphone_devices_and_cameras_are_said_to_be_unreadable_and_none_is_invented() {
+fn until_their_reading_is_written_sound_inputs_and_cameras_are_said_to_be_unreadable_and_none_is_invented() {
     let facts = WindowsEnvironmentSource::new().facts();
-    assert!(!facts.can_read_microphone_devices, "the rules report this as not covered");
+    assert!(!facts.can_read_sound_inputs, "the rules report this as not covered");
     assert!(!facts.can_read_cameras, "the rules report this as not covered");
     assert_eq!(WindowsCameraSource::new().cameras(), []);
-    assert_eq!(WindowsAudioSource::new().activity().microphone_devices, []);
+    assert_eq!(WindowsAudioSource::new().activity().sound_inputs, []);
 }
 
 #[test]

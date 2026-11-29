@@ -23,7 +23,7 @@ pub struct DeviceProvider {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct MicrophoneDevice {
+pub struct SoundInput {
     pub app: String,
     pub declared_kind: DeclaredDeviceKind,
     #[serde(default)]
@@ -50,12 +50,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_microphone_device_states_its_app_and_the_kind_it_declares_and_nothing_else_unless_read() {
-        let device: MicrophoneDevice =
-            serde_json::from_str(r#"{"app": "Meeting", "declaredKind": "builtIn"}"#).unwrap();
+    fn a_sound_input_states_its_app_and_the_kind_it_declares_and_nothing_else_unless_read() {
+        let device: SoundInput = serde_json::from_str(r#"{"app": "Meeting", "declaredKind": "builtIn"}"#).unwrap();
         assert_eq!(
             device,
-            MicrophoneDevice {
+            SoundInput {
                 app: "Meeting".into(),
                 declared_kind: DeclaredDeviceKind::BuiltIn,
                 provider: None,
@@ -63,8 +62,8 @@ mod tests {
                 is_part_of_a_combined_device: false,
             }
         );
-        assert!(serde_json::from_str::<MicrophoneDevice>(r#"{"app": "Meeting"}"#).is_err());
-        assert!(serde_json::from_str::<MicrophoneDevice>(r#"{"declaredKind": "builtIn"}"#).is_err());
+        assert!(serde_json::from_str::<SoundInput>(r#"{"app": "Meeting"}"#).is_err());
+        assert!(serde_json::from_str::<SoundInput>(r#"{"declaredKind": "builtIn"}"#).is_err());
     }
 
     #[test]

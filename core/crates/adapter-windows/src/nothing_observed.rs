@@ -76,7 +76,7 @@ pub(crate) mod environment {
         Environment {
             can_read_keyboard_focus: false,
             can_read_whether_windows_hide_from_capture: false,
-            can_read_microphone_devices: false,
+            can_read_sound_inputs: false,
             can_read_cameras: false,
             ..Environment::with_nothing_out_of_view()
         }

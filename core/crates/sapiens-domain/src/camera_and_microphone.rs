@@ -8,18 +8,18 @@ use crate::wording::short_duration;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CameraAndMicrophone {
     pub cameras: Vec<DeviceLine>,
-    pub microphones: Vec<MicrophonesOfAnApp>,
+    pub sound_inputs: Vec<LinesOfAnApp>,
 }
 
 impl CameraAndMicrophone {
     pub fn states_nothing(&self) -> bool {
-        self.cameras.is_empty() && self.microphones.is_empty()
+        self.cameras.is_empty() && self.sound_inputs.is_empty()
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct MicrophonesOfAnApp {
+pub struct LinesOfAnApp {
     pub app: String,
     pub lines: Vec<DeviceLine>,
 }
@@ -67,16 +67,16 @@ mod tests {
     #[test]
     fn a_missing_or_unknown_field_is_refused_at_every_depth() {
         let read = |json: &str| serde_json::from_str::<CameraAndMicrophone>(json);
-        assert_eq!(read(r#"{"cameras": [], "microphones": []}"#).unwrap(), CameraAndMicrophone::default());
+        assert_eq!(read(r#"{"cameras": [], "soundInputs": []}"#).unwrap(), CameraAndMicrophone::default());
         assert!(read(r#"{"cameras": []}"#).is_err());
-        assert!(read(r#"{"microphones": []}"#).is_err());
-        assert!(read(r#"{"cameras": [], "microphones": [], "screens": []}"#).is_err());
-        assert!(read(r#"{"cameras": [{"seen": "x", "measure": null}], "microphones": []}"#).is_err());
-        assert!(read(r#"{"cameras": [{"seen": "x", "note": null}], "microphones": []}"#).is_err());
-        assert!(read(r#"{"cameras": [{"seen": "x", "measure": null, "note": null, "frames": 1}], "microphones": []}"#)
+        assert!(read(r#"{"soundInputs": []}"#).is_err());
+        assert!(read(r#"{"cameras": [], "soundInputs": [], "screens": []}"#).is_err());
+        assert!(read(r#"{"cameras": [{"seen": "x", "measure": null}], "soundInputs": []}"#).is_err());
+        assert!(read(r#"{"cameras": [{"seen": "x", "note": null}], "soundInputs": []}"#).is_err());
+        assert!(read(r#"{"cameras": [{"seen": "x", "measure": null, "note": null, "frames": 1}], "soundInputs": []}"#)
             .is_err());
-        assert!(read(r#"{"cameras": [], "microphones": [{"app": "Meeting"}]}"#).is_err());
-        assert!(read(r#"{"cameras": [], "microphones": [{"app": "Meeting", "lines": [], "sound": "x"}]}"#).is_err());
+        assert!(read(r#"{"cameras": [], "soundInputs": [{"app": "Meeting"}]}"#).is_err());
+        assert!(read(r#"{"cameras": [], "soundInputs": [{"app": "Meeting", "lines": [], "sound": "x"}]}"#).is_err());
     }
 
     #[test]
@@ -86,7 +86,7 @@ mod tests {
             CameraAndMicrophone { cameras: vec![DeviceLine::stating("x")], ..CameraAndMicrophone::default() };
         assert!(!with_a_camera.states_nothing());
         let with_a_microphone = CameraAndMicrophone {
-            microphones: vec![MicrophonesOfAnApp { app: "Meeting".into(), lines: vec![] }],
+            sound_inputs: vec![LinesOfAnApp { app: "Meeting".into(), lines: vec![] }],
             ..CameraAndMicrophone::default()
         };
         assert!(!with_a_microphone.states_nothing());

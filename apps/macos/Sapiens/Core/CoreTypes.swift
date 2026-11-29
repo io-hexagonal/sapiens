@@ -31,7 +31,7 @@ struct DeviceProvider: Encodable {
     var isPartOfTheOperatingSystem: Bool
 }
 
-struct MicrophoneDevice: Encodable {
+struct SoundInput: Encodable {
     var app: String
     var declaredKind: DeclaredDeviceKind
     var provider: DeviceProvider?
@@ -55,7 +55,7 @@ struct SecondSnapshot: Encodable {
     var input = InputCounts()
     var playingApps: [String] = []
     var microphoneApps: [String] = []
-    var microphoneDevices: [MicrophoneDevice] = []
+    var soundInputs: [SoundInput] = []
     var cameras: [Camera] = []
     var connections: [String: ConnectionBurst] = [:]
     var isNetworkVisible: Bool
@@ -64,7 +64,7 @@ struct SecondSnapshot: Encodable {
 struct MachineEnvironment: Encodable {
     var canReadKeyboardFocus: Bool
     var canReadWhetherWindowsHideFromCapture: Bool
-    var canReadMicrophoneDevices: Bool
+    var canReadSoundInputs: Bool
     var canReadCameras: Bool
     var displayCount: UInt32
     var isMirrored: Bool
@@ -263,14 +263,14 @@ struct DeviceLine: Decodable, Equatable {
     let note: String?
 }
 
-struct MicrophonesOfAnApp: Decodable, Equatable {
+struct LinesOfAnApp: Decodable, Equatable {
     let app: String
     let lines: [DeviceLine]
 }
 
 struct CameraAndMicrophone: Decodable, Equatable {
     let cameras: [DeviceLine]
-    let microphones: [MicrophonesOfAnApp]
+    let soundInputs: [LinesOfAnApp]
 }
 
 struct SessionReport: Decodable {

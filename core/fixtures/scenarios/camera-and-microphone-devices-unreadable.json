@@ -49,7 +49,7 @@
         ]
       },
       "environment": {
-        "canReadMicrophoneDevices": false,
+        "canReadSoundInputs": false,
         "canReadCameras": false
       }
     }
@@ -86,7 +86,7 @@
       ],
       "cameraAndMicrophone": {
         "cameras": [],
-        "microphones": []
+        "soundInputs": []
       }
     }
   }

@@ -64,7 +64,7 @@ extension PreviewFixtures {
     }
 
     private static func machine(at second: Int) -> MachineEnvironment {
-        MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, canReadMicrophoneDevices: true,
+        MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, canReadSoundInputs: true,
                            canReadCameras: true, displayCount: secondsTheSecondDisplayIsConnected.contains(second) ? 2 : 1, isMirrored: false, isVirtualMachine: false)
     }
 

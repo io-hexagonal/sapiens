@@ -5,11 +5,11 @@ final class CameraAndMicrophoneTests: XCTestCase {
     private func aCallOnDevicesThatProgramsProvide() -> SecondSnapshot {
         var snapshot = SecondSnapshot.quietWithTheNetworkInView()
         snapshot.microphoneApps = ["Meeting"]
-        snapshot.microphoneDevices = [
-            MicrophoneDevice(app: "Meeting", declaredKind: .software,
+        snapshot.soundInputs = [
+            SoundInput(app: "Meeting", declaredKind: .software,
                              provider: DeviceProvider(identifier: "com.example.audio", maker: "Example Audio", isPartOfTheOperatingSystem: false),
                              name: "Loopback", isPartOfACombinedDevice: true),
-            MicrophoneDevice(app: "Meeting", declaredKind: .builtIn,
+            SoundInput(app: "Meeting", declaredKind: .builtIn,
                              provider: DeviceProvider(identifier: "com.apple.audio", maker: "Apple Inc.", isPartOfTheOperatingSystem: true),
                              name: "Robin's Microphone", isPartOfACombinedDevice: true),
         ]
@@ -33,7 +33,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
         return (evidence, try session.conclude(endedAt: Date(timeIntervalSince1970: TimeInterval(seconds)), endedBy: .schedule))
     }
 
-    func testEveryFieldOfAMicrophoneDeviceAndACameraIsUnderstoodAndStatedInTheReportAsAFact() throws {
+    func testEveryFieldOfASoundInputAndACameraIsUnderstoodAndStatedInTheReportAsAFact() throws {
         let concluded = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView()).concluded
         let report = concluded.report
         XCTAssertFalse(String(decoding: concluded.reportAsTheCoreWroteIt, as: UTF8.self).contains("Robin"),
@@ -46,16 +46,16 @@ final class CameraAndMicrophoneTests: XCTestCase {
         ])
         XCTAssertEqual(stated.cameras.first?.measure, "20s")
         XCTAssertEqual(stated.cameras.first?.note?.hasSuffix("this does not show that the face was changed."), true)
-        XCTAssertEqual(stated.microphones.map(\.app), ["Meeting"])
-        XCTAssertEqual(stated.microphones.first?.lines.map(\.seen), [
+        XCTAssertEqual(stated.soundInputs.map(\.app), ["Meeting"])
+        XCTAssertEqual(stated.soundInputs.first?.lines.map(\.seen), [
             "Had a sound input provided by a program, alongside another sound input, through a combined device: Loopback (Example Audio)",
             "Had the built-in microphone as a sound input, through a combined device",
         ])
-        XCTAssertEqual(stated.microphones.first?.lines.map(\.note?.isEmpty), [false, nil])
+        XCTAssertEqual(stated.soundInputs.first?.lines.map(\.note?.isEmpty), [false, nil])
         XCTAssertTrue(report.apps.allSatisfy { $0.finding == nil }, "a device raises no finding")
     }
 
-    func testWhatThePersonRunningSapiensIsShownEachSecondHoldsNoCameraOrMicrophoneDevice() throws {
+    func testWhatThePersonRunningSapiensIsShownEachSecondHoldsNoCameraOrSoundInput() throws {
         let lastSecond = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView()).lastSecond
         XCTAssertEqual(lastSecond.notCovered, [])
         let meeting = try XCTUnwrap(lastSecond.apps.first { $0.name == "Meeting" })
@@ -69,42 +69,42 @@ final class CameraAndMicrophoneTests: XCTestCase {
     func testTheReportOfARehearsalStatesNoCameraAndNoMicrophone() throws {
         let rehearsal = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView(),
                                       isRehearsal: true).concluded
-        XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], microphones: []))
+        XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: []))
         let written = String(decoding: rehearsal.reportAsTheCoreWroteIt, as: UTF8.self)
         XCTAssertFalse(written.contains("provided by a program") || written.contains("Loopback"), written)
     }
 
     func testAHostThatCannotReadTheDevicesHasThemListedAsNotCoveredWhileTheSessionRunsAndInItsReport() throws {
         var machine = MachineEnvironment.withNothingOutOfView()
-        machine.canReadMicrophoneDevices = false
+        machine.canReadSoundInputs = false
         machine.canReadCameras = false
         let (lastSecond, concluded) = try concluded(after: 20, of: .quietWithTheNetworkInView(), environment: machine)
         XCTAssertEqual(lastSecond.notCovered.map(\.what), ["Where each app's sound input comes from", "Cameras"])
         XCTAssertEqual(concluded.report.notCovered.map(\.what), ["Where each app's sound input comes from", "Cameras"])
-        XCTAssertEqual(concluded.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], microphones: []))
+        XCTAssertEqual(concluded.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: []))
         XCTAssertEqual(try machine.notCoveredByTheMachine().map(\.what), ["Where each app's sound input comes from", "Cameras"])
     }
 
     func testTheReadingsAreTakenOnlyOnTheMacOSTheyWereSeenWorkingOn() {
-        XCTAssertFalse(CameraAndMicrophoneDevices.wereSeenWorking(onMacOS: 15))
-        XCTAssertFalse(CameraAndMicrophoneDevices.wereSeenWorking(onMacOS: CameraAndMicrophoneDevices.firstMacOSTheReadingsWereSeenWorkingOn - 1))
-        XCTAssertTrue(CameraAndMicrophoneDevices.wereSeenWorking(onMacOS: CameraAndMicrophoneDevices.firstMacOSTheReadingsWereSeenWorkingOn))
-        XCTAssertEqual(CameraAndMicrophoneDevices.firstMacOSTheReadingsWereSeenWorkingOn, 26)
+        XCTAssertFalse(CamerasAndSoundInputs.wereSeenWorking(onMacOS: 15))
+        XCTAssertFalse(CamerasAndSoundInputs.wereSeenWorking(onMacOS: CamerasAndSoundInputs.firstMacOSTheReadingsWereSeenWorkingOn - 1))
+        XCTAssertTrue(CamerasAndSoundInputs.wereSeenWorking(onMacOS: CamerasAndSoundInputs.firstMacOSTheReadingsWereSeenWorkingOn))
+        XCTAssertEqual(CamerasAndSoundInputs.firstMacOSTheReadingsWereSeenWorkingOn, 26)
     }
 
     func testADeviceListThatCannotBeReadSaysSoForBothAndInventsNoDevice() {
-        let reading = CameraAndMicrophoneDevices.Reading.ofADeviceListThatCannotBeRead
-        XCTAssertNil(reading.microphoneDevices)
+        let reading = CamerasAndSoundInputs.Reading.ofADeviceListThatCannotBeRead
+        XCTAssertNil(reading.soundInputs)
         XCTAssertNil(reading.cameras)
-        XCTAssertFalse(reading.canReadMicrophoneDevices)
+        XCTAssertFalse(reading.canReadSoundInputs)
         XCTAssertFalse(reading.canReadCameras)
     }
 
     func testADeviceListThatWasReadSaysSoEvenWhenItIsEmpty() {
-        let nothingConnected = CameraAndMicrophoneDevices.Reading(microphoneDevices: [], cameras: [])
-        XCTAssertTrue(nothingConnected.canReadMicrophoneDevices && nothingConnected.canReadCameras)
-        let onlyCameras = CameraAndMicrophoneDevices.Reading(microphoneDevices: nil, cameras: [])
-        XCTAssertFalse(onlyCameras.canReadMicrophoneDevices)
+        let nothingConnected = CamerasAndSoundInputs.Reading(soundInputs: [], cameras: [])
+        XCTAssertTrue(nothingConnected.canReadSoundInputs && nothingConnected.canReadCameras)
+        let onlyCameras = CamerasAndSoundInputs.Reading(soundInputs: nil, cameras: [])
+        XCTAssertFalse(onlyCameras.canReadSoundInputs)
         XCTAssertTrue(onlyCameras.canReadCameras)
     }
 
@@ -115,6 +115,6 @@ final class CameraAndMicrophoneTests: XCTestCase {
         XCTAssertEqual(report.apps.map(\.name), ["Helper"])
         let ofVersionTwo = try JSONDecoder().decode(SessionReport.self, from: SharedFixtures.format("report.json"))
         XCTAssertEqual(ofVersionTwo.version, 2)
-        XCTAssertEqual(ofVersionTwo.cameraAndMicrophone?.microphones.map(\.app), ["Meeting"])
+        XCTAssertEqual(ofVersionTwo.cameraAndMicrophone?.soundInputs.map(\.app), ["Meeting"])
     }
 }

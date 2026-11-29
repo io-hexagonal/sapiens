@@ -134,8 +134,8 @@ export function cameraAndMicrophoneGroups(report) {
     return [];
   }
   const cameras = stated.cameras.length > 0 ? [{ of: "Cameras on this computer", lines: stated.cameras }] : [];
-  const microphones = stated.microphones.map(({ app, lines }) => ({ of: `Sound inputs of ${nameAsShown(app)}`, lines }));
-  return [...cameras, ...microphones];
+  const soundInputs = stated.soundInputs.map(({ app, lines }) => ({ of: `Sound inputs of ${nameAsShown(app)}`, lines }));
+  return [...cameras, ...soundInputs];
 }
 
 export function partsOfTheOperatingSystemLeftOutInWords(report) {

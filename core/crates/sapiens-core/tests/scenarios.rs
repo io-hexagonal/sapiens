@@ -254,8 +254,7 @@ fn the_concluded_report_of_a_rehearsal_carries_no_camera_or_microphone_line_what
     let mut rehearsals_on_a_device = 0;
     for scenario in rehearsals {
         let is_on_a_device = scenario.frames().iter().any(|frame| {
-            !frame.snapshot.microphone_devices.is_empty()
-                || frame.snapshot.cameras.iter().any(|camera| camera.is_in_use)
+            !frame.snapshot.sound_inputs.is_empty() || frame.snapshot.cameras.iter().any(|camera| camera.is_in_use)
         });
         rehearsals_on_a_device += usize::from(is_on_a_device);
         let stated = through_the_c_interface(&scenario).concluded.camera_and_microphone.unwrap();
@@ -265,11 +264,11 @@ fn the_concluded_report_of_a_rehearsal_carries_no_camera_or_microphone_line_what
 }
 
 #[test]
-fn no_scenario_gets_a_finding_or_a_flag_from_a_camera_or_microphone_device() {
+fn no_scenario_gets_a_finding_or_a_flag_from_a_camera_or_sound_input() {
     let mut scenarios_on_a_device = 0;
     for scenario in scenarios() {
         let has_devices = |snapshot: &sapiens_domain::SecondSnapshot| {
-            !snapshot.microphone_devices.is_empty() || !snapshot.cameras.is_empty()
+            !snapshot.sound_inputs.is_empty() || !snapshot.cameras.is_empty()
         };
         if !scenario.frames().iter().any(|frame| has_devices(&frame.snapshot)) {
             continue;
@@ -277,7 +276,7 @@ fn no_scenario_gets_a_finding_or_a_flag_from_a_camera_or_microphone_device() {
         scenarios_on_a_device += 1;
         let mut without_devices = scenario.clone();
         for step in &mut without_devices.steps {
-            step.snapshot.microphone_devices.clear();
+            step.snapshot.sound_inputs.clear();
             step.snapshot.cameras.clear();
         }
         let (with, without) = (through_the_c_interface(&scenario), through_the_c_interface(&without_devices));
@@ -301,7 +300,7 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
                 "measure": null,
                 "note": "A call with the camera off reads the same."
             }],
-            "microphones": []
+            "soundInputs": []
         })
     );
     assert_eq!(report["invitation"]["policy"], "allowed");
@@ -428,7 +427,7 @@ fn an_invitation_is_read_from_its_link_through_the_c_interface() {
 #[test]
 fn what_the_machine_leaves_uncovered_is_read_through_the_c_interface() {
     let environment = serde_json::json!({
-        "canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false, "canReadMicrophoneDevices": true, "canReadCameras": true, "displayCount": 1,
+        "canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 1,
         "isMirrored": true, "isVirtualMachine": false
     });
     let bytes = serde_json::to_vec(&serde_json::json!({"environment": environment})).unwrap();

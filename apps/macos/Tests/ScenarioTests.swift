@@ -45,7 +45,7 @@ final class ScenarioTests: XCTestCase {
 
     private static let networkInViewUnlessStated: [String: Any] = ["isNetworkVisible": true]
     private static let nothingOutOfViewUnlessStated: [String: Any] =
-        ["canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadMicrophoneDevices": true,
+        ["canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadSoundInputs": true,
          "canReadCameras": true, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false]
     private static let originWhenTheScenarioGivesNone: [String: Any] = ["signature": "developer"]
     private static let rehearsalWithNoInvitation: [String: Any] =
@@ -164,16 +164,16 @@ final class ScenarioTests: XCTestCase {
                 XCTAssertEqual(report.timeline, stretches, "\(scenario.name)")
             }
             if let expectedDevices = expected["cameraAndMicrophone"] as? [String: Any] {
-                XCTAssertEqual(Set(expectedDevices.keys), ["cameras", "microphones"], "\(scenario.name): the cameras and the microphones are both stated")
+                XCTAssertEqual(Set(expectedDevices.keys), ["cameras", "soundInputs"], "\(scenario.name): the cameras and the sound inputs are both stated")
                 let stated = try XCTUnwrap(report.cameraAndMicrophone, "\(scenario.name): the report has no camera and microphone part")
                 XCTAssertTrue(areMet(expectedDevices["cameras"] as? [[String: Any]] ?? [], by: stated.cameras),
                               "\(scenario.name): the camera lines are \(stated.cameras)")
-                let expectedMicrophones = expectedDevices["microphones"] as? [[String: Any]] ?? []
-                XCTAssertEqual(stated.microphones.map(\.app), expectedMicrophones.map { $0["app"] as? String ?? "" }, "\(scenario.name)")
-                for (expectedOfAnApp, microphones) in zip(expectedMicrophones, stated.microphones) {
+                let expectedSoundInputs = expectedDevices["soundInputs"] as? [[String: Any]] ?? []
+                XCTAssertEqual(stated.soundInputs.map(\.app), expectedSoundInputs.map { $0["app"] as? String ?? "" }, "\(scenario.name)")
+                for (expectedOfAnApp, soundInputs) in zip(expectedSoundInputs, stated.soundInputs) {
                     XCTAssertEqual(Set(expectedOfAnApp.keys), ["app", "lines"], "\(scenario.name): an expectation this checker does not know")
-                    XCTAssertTrue(areMet(expectedOfAnApp["lines"] as? [[String: Any]] ?? [], by: microphones.lines),
-                                  "\(scenario.name): the microphone lines of \(microphones.app) are \(microphones.lines)")
+                    XCTAssertTrue(areMet(expectedOfAnApp["lines"] as? [[String: Any]] ?? [], by: soundInputs.lines),
+                                  "\(scenario.name): the microphone lines of \(soundInputs.app) are \(soundInputs.lines)")
                 }
             }
             for expectedApp in expected["apps"] as? [[String: Any]] ?? [] {

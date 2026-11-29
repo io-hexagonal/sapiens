@@ -34,7 +34,7 @@
         "playingApps": [
           "Meeting"
         ],
-        "microphoneDevices": [
+        "soundInputs": [
           {
             "app": "Meeting",
             "declaredKind": "software",
@@ -88,7 +88,7 @@
       ],
       "cameraAndMicrophone": {
         "cameras": [],
-        "microphones": []
+        "soundInputs": []
       }
     }
   }

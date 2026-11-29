@@ -6,7 +6,7 @@ enum AudioActivity {
     struct Reading {
         var usingMicrophone: [String] = []
         var playing: [String] = []
-        var microphoneDevices: [MicrophoneDevice]?
+        var soundInputs: [SoundInput]?
     }
 
     private static let alwaysListeningSystemServices: Set<String> = ["corespeechd"]
@@ -15,7 +15,7 @@ enum AudioActivity {
         let system = AudioObjectID(kAudioObjectSystemObject)
         guard let processes = AudioObjectProperties.objectIDs(of: system, kAudioHardwarePropertyProcessObjectList) else { return Reading() }
         var usingMicrophone = Set<String>(), playing = Set<String>()
-        var microphoneDevices: [MicrophoneDevice] = []
+        var soundInputs: [SoundInput] = []
         lazy var driversByDevice = AudioDeviceReading.driversByDevice()
         for process in processes {
             let isUsingMicrophone = AudioObjectProperties.flag(of: process, kAudioProcessPropertyIsRunningInput)
@@ -30,9 +30,9 @@ enum AudioActivity {
             let devicesInItsInputList = AudioObjectProperties
                 .objectIDs(of: process, kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeInput)?
                 .map { AudioDeviceReading.read($0, driver: driversByDevice[$0]) }
-            microphoneDevices += MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: name, devicesInItsInputList)
+            soundInputs += SoundInputsOfAnApp.from(devicesInTheInputListOf: name, devicesInItsInputList)
         }
-        return Reading(usingMicrophone: usingMicrophone.sorted(), playing: playing.sorted(), microphoneDevices: microphoneDevices)
+        return Reading(usingMicrophone: usingMicrophone.sorted(), playing: playing.sorted(), soundInputs: soundInputs)
     }
 
     private static func appName(pid: pid_t) -> String {

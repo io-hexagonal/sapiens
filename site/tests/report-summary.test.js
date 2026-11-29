@@ -269,13 +269,13 @@ test("the camera and microphone part is shown as the cameras of the computer, th
     ["Cameras on this computer", "Sound inputs of Meeting"],
   );
   assert.deepEqual(groups[0].lines, report.cameraAndMicrophone.cameras);
-  assert.deepEqual(groups[1].lines, report.cameraAndMicrophone.microphones[0].lines);
+  assert.deepEqual(groups[1].lines, report.cameraAndMicrophone.soundInputs[0].lines);
   assert.match(groups[0].lines[0].note, /this does not show that the face was changed/);
 });
 
 test("a report with no camera line has no group of cameras, and one that states nothing has no group at all", () => {
-  const { microphones } = sampleReport().cameraAndMicrophone;
-  const withoutCameras = sampleReport({ cameraAndMicrophone: { cameras: [], microphones } });
+  const { soundInputs } = sampleReport().cameraAndMicrophone;
+  const withoutCameras = sampleReport({ cameraAndMicrophone: { cameras: [], soundInputs } });
   assert.deepEqual(
     cameraAndMicrophoneGroups(withoutCameras).map((group) => group.of),
     ["Sound inputs of Meeting"],
@@ -289,7 +289,7 @@ test("a report of version 1 has no camera and microphone group, and nothing is s
 
 test("an app's sound inputs are headed by the name the app is shown under", () => {
   const line = { seen: "Had the built-in microphone as a sound input", measure: "40s", note: null };
-  const report = sampleReport({ cameraAndMicrophone: { cameras: [], microphones: [{ app: "claude", lines: [line] }] } });
+  const report = sampleReport({ cameraAndMicrophone: { cameras: [], soundInputs: [{ app: "claude", lines: [line] }] } });
   assert.deepEqual(cameraAndMicrophoneGroups(report), [{ of: "Sound inputs of Claude", lines: [line] }]);
 });
 

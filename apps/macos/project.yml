@@ -80,9 +80,9 @@ targets:
       - Sapiens/System/InstallPlace.swift
       - Sapiens/System/NetworkExtensionFacts.swift
       - Sapiens/System/ApplicationsFolderCopy.swift
-      - Sapiens/System/CameraAndMicrophoneDevices.swift
+      - Sapiens/System/CamerasAndSoundInputs.swift
       - Sapiens/System/DeviceTransport.swift
-      - Sapiens/System/MicrophoneDevicesOfAnApp.swift
+      - Sapiens/System/SoundInputsOfAnApp.swift
       - Sapiens/System/CamerasInUse.swift
       - Sapiens/App/SessionEngine.swift
       - Sapiens/App/SessionState.swift

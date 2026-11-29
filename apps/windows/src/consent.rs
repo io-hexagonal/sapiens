@@ -21,7 +21,7 @@ pub const WHAT_IS_NEVER_READ: [&str; 5] = [
 pub const CONNECTIONS_ARE_NOT_OBSERVED_ON_WINDOWS: &str =
     "On Windows, Sapiens does not observe connections yet, at any level. The report says so.";
 
-pub const CAMERA_AND_MICROPHONE_DEVICES_ARE_NOT_READ_ON_WINDOWS: &str =
+pub const CAMERAS_AND_SOUND_INPUTS_ARE_NOT_READ_ON_WINDOWS: &str =
     "On Windows, Sapiens does not read camera and microphone devices yet. The report says so.";
 
 pub fn what_is_observed(level: ObservationLevel) -> Vec<&'static str> {
@@ -60,7 +60,7 @@ pub fn what_the_candidate_agrees_to(invitation: &Invitation) -> String {
         format!("What Sapiens observes:\n{}", as_a_list(&what_is_observed(invitation.level()))),
         format!("What it never reads:\n{}", as_a_list(&WHAT_IS_NEVER_READ)),
         CONNECTIONS_ARE_NOT_OBSERVED_ON_WINDOWS.to_string(),
-        CAMERA_AND_MICROPHONE_DEVICES_ARE_NOT_READ_ON_WINDOWS.to_string(),
+        CAMERAS_AND_SOUND_INPUTS_ARE_NOT_READ_ON_WINDOWS.to_string(),
         format!(
             "{}'s policy for this interview: {} {}",
             invitation.company(),

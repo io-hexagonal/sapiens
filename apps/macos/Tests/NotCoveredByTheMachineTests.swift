@@ -2,7 +2,7 @@
 import XCTest
 
 final class NotCoveredByTheMachineTests: XCTestCase {
-    private let everythingInView = MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, canReadMicrophoneDevices: true,
+    private let everythingInView = MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, canReadSoundInputs: true,
                            canReadCameras: true, displayCount: 1, isMirrored: false, isVirtualMachine: false)
 
     func testAMachineWithEverythingInViewLeavesNothingUncovered() throws {

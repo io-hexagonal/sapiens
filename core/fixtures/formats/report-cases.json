@@ -19,7 +19,7 @@
       "/apps/0/icon": null,
       "/cameraAndMicrophone": {
         "cameras": [],
-        "microphones": []
+        "soundInputs": []
       }
     },
     "isAccepted": true
@@ -32,7 +32,7 @@
       "/apps/0/icon": null,
       "/cameraAndMicrophone": {
         "cameras": [],
-        "microphones": []
+        "soundInputs": []
       }
     },
     "isAccepted": true
@@ -355,7 +355,7 @@
     "set": {
       "/cameraAndMicrophone": {
         "cameras": [],
-        "microphones": []
+        "soundInputs": []
       }
     },
     "isAccepted": true
@@ -366,7 +366,7 @@
       "/session/isRehearsal": true,
       "/apps/0/finding": null,
       "/apps/0/icon": null,
-      "/cameraAndMicrophone/microphones": []
+      "/cameraAndMicrophone/soundInputs": []
     },
     "isAccepted": false
   },
@@ -417,23 +417,23 @@
     "isAccepted": false
   },
   {
-    "case": "the microphones of an app that is not named",
+    "case": "the sound inputs of an app that is not named",
     "remove": [
-      "/cameraAndMicrophone/microphones/0/app"
+      "/cameraAndMicrophone/soundInputs/0/app"
     ],
     "isAccepted": false
   },
   {
-    "case": "the microphones of an app with no lines",
+    "case": "the sound inputs of an app with no lines",
     "remove": [
-      "/cameraAndMicrophone/microphones/0/lines"
+      "/cameraAndMicrophone/soundInputs/0/lines"
     ],
     "isAccepted": false
   },
   {
     "case": "a microphone line with a field the format does not have",
     "set": {
-      "/cameraAndMicrophone/microphones/0/lines/0/heard": "x"
+      "/cameraAndMicrophone/soundInputs/0/lines/0/heard": "x"
     },
     "isAccepted": false
   },

@@ -78,7 +78,7 @@ impl Poller {
             input,
             playing_apps: sound.playing,
             microphone_apps: sound.using_microphone,
-            microphone_devices: sound.microphone_devices,
+            sound_inputs: sound.sound_inputs,
             cameras,
             connections,
             is_network_visible,

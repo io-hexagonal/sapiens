@@ -146,7 +146,7 @@ impl AudioSource for ReplayMachine {
             .frame()
             .map(|frame| AudioActivity {
                 using_microphone: frame.snapshot.microphone_apps.clone(),
-                microphone_devices: frame.snapshot.microphone_devices.clone(),
+                sound_inputs: frame.snapshot.sound_inputs.clone(),
                 playing: frame.snapshot.playing_apps.clone(),
             })
             .unwrap_or_default()

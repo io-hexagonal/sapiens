@@ -84,8 +84,8 @@ test("a report of version 2 states its camera and microphone part, which may hol
 test("each field of the camera and microphone part is required and no other is known", () => {
   const withPart = (changes) => sampleReport({ cameraAndMicrophone: { ...sampleReport().cameraAndMicrophone, ...changes } });
   const line = { seen: "The built-in camera was in use on this computer", measure: "30m 58s", note: null };
-  assert.deepEqual(problemsWithReport(withPart({ cameras: [line], microphones: [{ app: "Meeting", lines: [line] }] })), []);
-  for (const field of ["cameras", "microphones"]) {
+  assert.deepEqual(problemsWithReport(withPart({ cameras: [line], soundInputs: [{ app: "Meeting", lines: [line] }] })), []);
+  for (const field of ["cameras", "soundInputs"]) {
     assert.deepEqual(problemsWithReport(sampleReport({ cameraAndMicrophone: without(sampleReport().cameraAndMicrophone, field) })), [
       `report.cameraAndMicrophone.${field} is missing.`,
     ]);
@@ -93,21 +93,21 @@ test("each field of the camera and microphone part is required and no other is k
   assert.deepEqual(problemsWithReport(withPart({ screens: [] })), ["report.cameraAndMicrophone.screens is not a field this version knows."]);
   for (const field of ["seen", "measure", "note"]) {
     assert.deepEqual(problemsWithReport(withPart({ cameras: [without(line, field)] })), [`report.cameraAndMicrophone.cameras[0].${field} is missing.`]);
-    assert.deepEqual(problemsWithReport(withPart({ microphones: [{ app: "Meeting", lines: [without(line, field)] }] })), [
-      `report.cameraAndMicrophone.microphones[0].lines[0].${field} is missing.`,
+    assert.deepEqual(problemsWithReport(withPart({ soundInputs: [{ app: "Meeting", lines: [without(line, field)] }] })), [
+      `report.cameraAndMicrophone.soundInputs[0].lines[0].${field} is missing.`,
     ]);
   }
   assert.deepEqual(problemsWithReport(withPart({ cameras: [{ ...line, frames: 3 }] })), ["report.cameraAndMicrophone.cameras[0].frames is not a field this version knows."]);
   assert.deepEqual(problemsWithReport(withPart({ cameras: [{ ...line, measure: 1858 }] })), ["report.cameraAndMicrophone.cameras[0].measure must be text."]);
-  assert.deepEqual(problemsWithReport(withPart({ microphones: [{ lines: [] }] })), ["report.cameraAndMicrophone.microphones[0].app is missing."]);
-  assert.deepEqual(problemsWithReport(withPart({ microphones: [{ app: "Meeting" }] })), ["report.cameraAndMicrophone.microphones[0].lines is missing."]);
+  assert.deepEqual(problemsWithReport(withPart({ soundInputs: [{ lines: [] }] })), ["report.cameraAndMicrophone.soundInputs[0].app is missing."]);
+  assert.deepEqual(problemsWithReport(withPart({ soundInputs: [{ app: "Meeting" }] })), ["report.cameraAndMicrophone.soundInputs[0].lines is missing."]);
 });
 
 test("a rehearsal that carries a camera line or a microphone is refused", () => {
   const refusal = ["report.cameraAndMicrophone must have no camera line and no microphone, because the report of a rehearsal carries none."];
-  const { cameras, microphones } = sampleReport().cameraAndMicrophone;
-  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras, microphones: [] } })), refusal);
-  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras: [], microphones } })), refusal);
+  const { cameras, soundInputs } = sampleReport().cameraAndMicrophone;
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras, soundInputs: [] } })), refusal);
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras: [], soundInputs } })), refusal);
   assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [] })), []);
 });
 

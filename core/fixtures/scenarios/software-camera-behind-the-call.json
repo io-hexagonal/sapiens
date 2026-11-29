@@ -47,7 +47,7 @@
         "playingApps": [
           "Meeting"
         ],
-        "microphoneDevices": [
+        "soundInputs": [
           {
             "app": "Meeting",
             "declaredKind": "builtIn",
@@ -124,7 +124,7 @@
             "measure": "5m 00s"
           }
         ],
-        "microphones": [
+        "soundInputs": [
           {
             "app": "Meeting",
             "lines": [

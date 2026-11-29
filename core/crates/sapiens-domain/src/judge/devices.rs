@@ -2,8 +2,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::blind_spot::BlindSpot;
-use crate::camera_and_microphone::{CameraAndMicrophone, DeviceLine, MicrophonesOfAnApp};
-use crate::device_facts::{Camera, DeclaredDeviceKind, DeviceProvider, MicrophoneDevice};
+use crate::camera_and_microphone::{CameraAndMicrophone, DeviceLine, LinesOfAnApp};
+use crate::device_facts::{Camera, DeclaredDeviceKind, DeviceProvider, SoundInput};
 use crate::listed_ai_tools::{device_program_named, DeviceProgramPurpose};
 use crate::session_evidence::DevicesOverTheSession;
 use crate::snapshot::{Environment, SecondSnapshot};
@@ -51,7 +51,7 @@ fn kind_of_camera(camera: &Camera) -> DeviceKind {
     }
 }
 
-fn kind_of_microphone(device: &MicrophoneDevice) -> DeviceKind {
+fn kind_of_microphone(device: &SoundInput) -> DeviceKind {
     let is_provided_by_the_operating_system =
         device.provider.as_ref().is_some_and(|provider| provider.is_part_of_the_operating_system);
     match device.declared_kind {
@@ -78,15 +78,15 @@ fn name_to_state(name: Option<&str>, provider: Option<&DeviceProvider>) -> Strin
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct SoundInput {
+struct SoundInputSeenAs {
     kind: DeviceKind,
     is_part_of_a_combined_device: bool,
 }
 
 #[derive(Debug, Default)]
-struct MicrophonesSeen {
-    seconds_by_input: BTreeMap<SoundInput, u32>,
-    inputs_seen_beside_another: BTreeSet<SoundInput>,
+struct SoundInputsSeen {
+    seconds_by_input: BTreeMap<SoundInputSeenAs, u32>,
+    inputs_seen_beside_another: BTreeSet<SoundInputSeenAs>,
     seconds_listening_under_a_name_made_to_change_a_face_or_a_voice: u32,
 }
 
@@ -96,7 +96,7 @@ pub(super) struct DevicesSeen {
     seconds_by_camera_in_use: BTreeMap<DeviceKind, u32>,
     seconds_any_camera_was_in_use: u32,
     seconds_the_built_in_camera_was_in_use_beside_one_provided_by_a_program: u32,
-    microphones_by_app: BTreeMap<String, MicrophonesSeen>,
+    sound_inputs_by_app: BTreeMap<String, SoundInputsSeen>,
 }
 
 impl DevicesSeen {
@@ -104,8 +104,8 @@ impl DevicesSeen {
         if environment.can_read_cameras {
             self.record_cameras(&snapshot.cameras);
         }
-        if environment.can_read_microphone_devices {
-            self.record_microphone_devices(&snapshot.microphone_devices);
+        if environment.can_read_sound_inputs {
+            self.record_sound_inputs(&snapshot.sound_inputs);
         }
         for app in &snapshot.microphone_apps {
             let is_named_to_change_a_face_or_a_voice = device_program_named(app)
@@ -113,7 +113,7 @@ impl DevicesSeen {
             if is_named_to_change_a_face_or_a_voice {
                 add_one(
                     &mut self
-                        .microphones_by_app
+                        .sound_inputs_by_app
                         .entry(app.clone())
                         .or_default()
                         .seconds_listening_under_a_name_made_to_change_a_face_or_a_voice,
@@ -139,16 +139,16 @@ impl DevicesSeen {
         }
     }
 
-    fn record_microphone_devices(&mut self, devices: &[MicrophoneDevice]) {
-        let mut inputs_by_app: BTreeMap<&str, BTreeSet<SoundInput>> = BTreeMap::new();
+    fn record_sound_inputs(&mut self, devices: &[SoundInput]) {
+        let mut inputs_by_app: BTreeMap<&str, BTreeSet<SoundInputSeenAs>> = BTreeMap::new();
         for device in devices.iter().filter(|device| !device.app.is_empty()) {
-            inputs_by_app.entry(device.app.as_str()).or_default().insert(SoundInput {
+            inputs_by_app.entry(device.app.as_str()).or_default().insert(SoundInputSeenAs {
                 kind: kind_of_microphone(device),
                 is_part_of_a_combined_device: device.is_part_of_a_combined_device,
             });
         }
         for (app, inputs) in inputs_by_app {
-            let seen = self.microphones_by_app.entry(app.to_string()).or_default();
+            let seen = self.sound_inputs_by_app.entry(app.to_string()).or_default();
             if inputs.len() > 1 {
                 seen.inputs_seen_beside_another.extend(inputs.iter().cloned());
             }
@@ -169,7 +169,7 @@ impl DevicesSeen {
             && self.seconds_cameras_were_readable == seconds_observed;
         let camera_and_microphone = CameraAndMicrophone {
             cameras: self.camera_lines(were_cameras_readable_in_every_second),
-            microphones: self.microphones(),
+            sound_inputs: self.sound_inputs(),
         };
         DevicesOverTheSession { camera_and_microphone, not_covered: self.not_covered() }
     }
@@ -196,11 +196,11 @@ impl DevicesSeen {
         lines
     }
 
-    fn microphones(&self) -> Vec<MicrophonesOfAnApp> {
-        self.microphones_by_app
+    fn sound_inputs(&self) -> Vec<LinesOfAnApp> {
+        self.sound_inputs_by_app
             .iter()
-            .map(|(app, seen)| MicrophonesOfAnApp { app: app.clone(), lines: seen.lines() })
-            .filter(|microphones| !microphones.lines.is_empty())
+            .map(|(app, seen)| LinesOfAnApp { app: app.clone(), lines: seen.lines() })
+            .filter(|sound_inputs| !sound_inputs.lines.is_empty())
             .collect()
     }
 
@@ -216,7 +216,7 @@ impl DevicesSeen {
             });
         }
         let longest_an_app_had_an_input_that_is_not_known = self
-            .microphones_by_app
+            .sound_inputs_by_app
             .values()
             .flat_map(|seen| stated(&seen.seconds_by_input))
             .filter(|(input, _)| input.kind == DeviceKind::Unknown)
@@ -233,7 +233,7 @@ impl DevicesSeen {
         }
         let states_what_a_device_declares = stated(&self.seconds_by_camera_in_use)
             .any(|(kind, _)| kind.is_declared_by_the_device_alone())
-            || self.microphones_by_app.values().any(|seen| {
+            || self.sound_inputs_by_app.values().any(|seen| {
                 stated(&seen.seconds_by_input).any(|(input, _)| input.kind.is_declared_by_the_device_alone())
             });
         if states_what_a_device_declares {
@@ -246,7 +246,7 @@ impl DevicesSeen {
     }
 }
 
-impl MicrophonesSeen {
+impl SoundInputsSeen {
     fn lines(&self) -> Vec<DeviceLine> {
         let of_inputs = stated(&self.seconds_by_input).map(|(input, seconds)| {
             let is_beside_another = self.inputs_seen_beside_another.contains(input);
@@ -284,7 +284,7 @@ fn camera_line(kind: &DeviceKind) -> Option<DeviceLine> {
     }
 }
 
-fn sound_input_line(input: &SoundInput, is_beside_another: bool) -> DeviceLine {
+fn sound_input_line(input: &SoundInputSeenAs, is_beside_another: bool) -> DeviceLine {
     let through = if input.is_part_of_a_combined_device { ", through a combined device" } else { "" };
     match &input.kind {
         DeviceKind::ProvidedByAProgram { named } if is_beside_another => DeviceLine::stating(format!(
@@ -357,12 +357,8 @@ mod tests {
         }
     }
 
-    fn input(
-        app: &str,
-        declared_kind: DeclaredDeviceKind,
-        provider: impl Into<Option<DeviceProvider>>,
-    ) -> MicrophoneDevice {
-        MicrophoneDevice {
+    fn input(app: &str, declared_kind: DeclaredDeviceKind, provider: impl Into<Option<DeviceProvider>>) -> SoundInput {
+        SoundInput {
             app: app.into(),
             declared_kind,
             provider: provider.into(),
@@ -371,11 +367,11 @@ mod tests {
         }
     }
 
-    fn built_in_microphone(app: &str) -> MicrophoneDevice {
+    fn built_in_microphone(app: &str) -> SoundInput {
         input(app, DeclaredDeviceKind::BuiltIn, apples("com.apple.audio.builtin"))
     }
 
-    fn software_microphone(app: &str) -> MicrophoneDevice {
+    fn software_microphone(app: &str) -> SoundInput {
         input(
             app,
             DeclaredDeviceKind::Software,
@@ -383,14 +379,9 @@ mod tests {
         )
     }
 
-    fn second(cameras: Vec<Camera>, microphone_devices: Vec<MicrophoneDevice>) -> SecondSnapshot {
-        let microphone_apps = microphone_devices.iter().map(|device| device.app.clone()).collect();
-        SecondSnapshot {
-            microphone_apps,
-            microphone_devices,
-            cameras,
-            ..SecondSnapshot::quiet_with_the_network_in_view()
-        }
+    fn second(cameras: Vec<Camera>, sound_inputs: Vec<SoundInput>) -> SecondSnapshot {
+        let microphone_apps = sound_inputs.iter().map(|device| device.app.clone()).collect();
+        SecondSnapshot { microphone_apps, sound_inputs, cameras, ..SecondSnapshot::quiet_with_the_network_in_view() }
     }
 
     fn after(seconds: u32, snapshot: &SecondSnapshot) -> DevicesSeen {
@@ -578,8 +569,8 @@ mod tests {
     fn an_app_on_the_built_in_microphone_has_that_stated_plainly() {
         let devices = over(&after(1690, &second(vec![], vec![built_in_microphone("Meeting")])), 1690);
         assert_eq!(
-            devices.camera_and_microphone.microphones,
-            [MicrophonesOfAnApp {
+            devices.camera_and_microphone.sound_inputs,
+            [LinesOfAnApp {
                 app: "Meeting".into(),
                 lines: vec![DeviceLine {
                     seen: "Had the built-in microphone as a sound input".into(),
@@ -595,7 +586,7 @@ mod tests {
     fn an_app_whose_only_sound_input_a_program_provides_has_that_stated_with_what_reads_the_same() {
         let devices = over(&after(1690, &second(vec![], vec![software_microphone("Meeting")])), 1690);
         assert_eq!(
-            devices.camera_and_microphone.microphones[0].lines,
+            devices.camera_and_microphone.sound_inputs[0].lines,
             [DeviceLine {
                 seen: "Took its sound input from a device provided by a program: a device provided by Existential \
                        Audio Inc."
@@ -611,7 +602,7 @@ mod tests {
         let both = second(vec![], vec![software_microphone("Meeting"), built_in_microphone("Meeting")]);
         let devices = over(&after(30, &both), 30);
         assert_eq!(
-            seen_and_measured(&devices.camera_and_microphone.microphones[0].lines),
+            seen_and_measured(&devices.camera_and_microphone.sound_inputs[0].lines),
             [
                 (
                     "Had a sound input provided by a program, alongside another sound input: a device provided by \
@@ -625,10 +616,10 @@ mod tests {
 
     #[test]
     fn the_parts_of_a_combined_device_are_stated_as_reached_through_one() {
-        let part = |device: MicrophoneDevice| MicrophoneDevice { is_part_of_a_combined_device: true, ..device };
+        let part = |device: SoundInput| SoundInput { is_part_of_a_combined_device: true, ..device };
         let combined = second(vec![], vec![part(software_microphone("Meeting")), part(built_in_microphone("Meeting"))]);
         let devices = over(&after(30, &combined), 30);
-        let lines = seen_and_measured(&devices.camera_and_microphone.microphones[0].lines);
+        let lines = seen_and_measured(&devices.camera_and_microphone.sound_inputs[0].lines);
         assert_eq!(
             lines[0].0,
             "Had a sound input provided by a program, alongside another sound input, through a combined device: a \
@@ -641,10 +632,10 @@ mod tests {
     fn a_sound_input_is_stated_from_ten_seconds_and_not_one_below() {
         let nine =
             over(&after(SHORTEST_STATED_DEVICE_SECONDS - 1, &second(vec![], vec![software_microphone("Meeting")])), 9);
-        assert_eq!(nine.camera_and_microphone.microphones, []);
+        assert_eq!(nine.camera_and_microphone.sound_inputs, []);
         let ten =
             over(&after(SHORTEST_STATED_DEVICE_SECONDS, &second(vec![], vec![software_microphone("Meeting")])), 10);
-        assert_eq!(ten.camera_and_microphone.microphones.len(), 1);
+        assert_eq!(ten.camera_and_microphone.sound_inputs.len(), 1);
     }
 
     #[test]
@@ -653,19 +644,19 @@ mod tests {
         let built_in_by_another_driver =
             input("Recorder", DeclaredDeviceKind::BuiltIn, third_party("com.example.driver", Some("Example Ltd")));
         let devices = over(&after(40, &second(vec![], vec![combined_and_unresolved, built_in_by_another_driver])), 40);
-        let microphones = &devices.camera_and_microphone.microphones;
+        let sound_inputs = &devices.camera_and_microphone.sound_inputs;
         assert_eq!(
-            microphones.iter().map(|of_an_app| of_an_app.app.as_str()).collect::<Vec<_>>(),
+            sound_inputs.iter().map(|of_an_app| of_an_app.app.as_str()).collect::<Vec<_>>(),
             ["Meeting", "Recorder"]
         );
-        for of_an_app in microphones {
+        for of_an_app in sound_inputs {
             assert_eq!(
                 seen_and_measured(&of_an_app.lines),
                 [("Had a sound input whose kind could not be read", Some("40s"))]
             );
         }
         assert_eq!(
-            devices.camera_and_microphone.microphones[0].lines[0].note.as_deref(),
+            devices.camera_and_microphone.sound_inputs[0].lines[0].note.as_deref(),
             Some("Whether a program provides it is not known.")
         );
         assert_eq!(
@@ -683,7 +674,7 @@ mod tests {
         let external = input("Meeting", DeclaredDeviceKind::External, third_party("com.example.interface", None));
         let phone = input("Meeting", DeclaredDeviceKind::Phone, apples("com.apple.audio.continuity"));
         let devices = over(&after(15, &second(vec![], vec![external, phone])), 15);
-        let lines = &devices.camera_and_microphone.microphones[0].lines;
+        let lines = &devices.camera_and_microphone.sound_inputs[0].lines;
         assert_eq!(
             seen_and_measured(lines),
             [
@@ -696,13 +687,13 @@ mod tests {
     }
 
     #[test]
-    fn microphone_devices_a_host_reports_while_it_says_it_cannot_read_them_are_not_counted() {
+    fn sound_inputs_a_host_reports_while_it_says_it_cannot_read_them_are_not_counted() {
         let mut seen = DevicesSeen::default();
-        let unreadable = Environment { can_read_microphone_devices: false, ..Environment::with_nothing_out_of_view() };
+        let unreadable = Environment { can_read_sound_inputs: false, ..Environment::with_nothing_out_of_view() };
         for _ in 0..60 {
             seen.record(&second(vec![], vec![software_microphone("Meeting")]), &unreadable);
         }
-        assert_eq!(over(&seen, 60).camera_and_microphone.microphones, []);
+        assert_eq!(over(&seen, 60).camera_and_microphone.sound_inputs, []);
     }
 
     #[test]
@@ -713,8 +704,8 @@ mod tests {
         };
         let devices = over(&after(600, &listening), 600);
         assert_eq!(
-            devices.camera_and_microphone.microphones,
-            [MicrophonesOfAnApp {
+            devices.camera_and_microphone.sound_inputs,
+            [LinesOfAnApp {
                 app: "Voicemod".into(),
                 lines: vec![DeviceLine {
                     seen: "Carried the name of a program made to change a face or a voice".into(),
@@ -725,7 +716,7 @@ mod tests {
                 }]
             }]
         );
-        assert_eq!(over(&after(9, &listening), 9).camera_and_microphone.microphones, []);
+        assert_eq!(over(&after(9, &listening), 9).camera_and_microphone.sound_inputs, []);
     }
 
     #[test]
@@ -736,7 +727,7 @@ mod tests {
         );
         let devices = over(&after(60, &everything), 60);
         let part = &devices.camera_and_microphone;
-        let lines = part.cameras.iter().chain(part.microphones.iter().flat_map(|microphones| &microphones.lines));
+        let lines = part.cameras.iter().chain(part.sound_inputs.iter().flat_map(|sound_inputs| &sound_inputs.lines));
         for line in lines {
             let said = format!("{} {}", line.seen, line.note.clone().unwrap_or_default()).to_lowercase();
             for word in ["deepfake", "fake", "detected", "virtual", "not hardware", "suspicious", "its microphone"] {

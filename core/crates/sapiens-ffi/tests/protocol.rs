@@ -67,7 +67,7 @@ const REPORT_OF_AN_EMPTY_REHEARSAL: &str = r#"{"version": 1, "invitation": null,
     "notCovered": [], "apps": [], "partsOfTheOperatingSystemLeftOut": 0, "timeline": []}"#;
 
 const A_QUIET_SECOND: &str = r#"{"snapshot": {"isNetworkVisible": true},
-    "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadMicrophoneDevices": true, "canReadCameras": true, "displayCount": 1,
+    "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 1,
                     "isMirrored": false, "isVirtualMachine": false}}"#;
 
 const CONCLUDE: &str =
@@ -84,7 +84,7 @@ fn observe_decodes_the_snapshot_and_wraps_the_evidence_of_this_second() {
         &mut session,
         r#"{"snapshot": {"focusedApp": "Editor", "input": {"keys": 4}, "isNetworkVisible": false},
             "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false,
-                            "canReadMicrophoneDevices": true, "canReadCameras": true,
+                            "canReadSoundInputs": true, "canReadCameras": true,
                             "displayCount": 2, "isMirrored": false, "isVirtualMachine": false}}"#,
     );
     assert_eq!(value(&reply)["evidenceThisSecond"]["notCovered"][0]["what"], "seen 1");
@@ -104,7 +104,7 @@ fn observe_refuses_a_request_that_leaves_out_a_coverage_fact_and_observes_nothin
         "/environment",
         "/environment/canReadKeyboardFocus",
         "/environment/canReadWhetherWindowsHideFromCapture",
-        "/environment/canReadMicrophoneDevices",
+        "/environment/canReadSoundInputs",
         "/environment/canReadCameras",
         "/environment/displayCount",
         "/environment/isMirrored",

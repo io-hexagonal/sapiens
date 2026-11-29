@@ -31,12 +31,12 @@ pub struct ReportExpectations {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExpectedCameraAndMicrophone {
     pub cameras: Vec<ExpectedDeviceLine>,
-    pub microphones: Vec<ExpectedMicrophonesOfAnApp>,
+    pub sound_inputs: Vec<ExpectedLinesOfAnApp>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ExpectedMicrophonesOfAnApp {
+pub struct ExpectedLinesOfAnApp {
     pub app: String,
     pub lines: Vec<ExpectedDeviceLine>,
 }
@@ -74,14 +74,14 @@ impl ExpectedCameraAndMicrophone {
         if !are_met_in_order(&self.cameras, &found.cameras) {
             failures.push(format!("report: expected camera lines {:?}, found {:?}", self.cameras, found.cameras));
         }
-        let apps = |microphones: Vec<&str>| microphones.join(", ");
-        let expected_apps = apps(self.microphones.iter().map(|expected| expected.app.as_str()).collect());
-        let found_apps = apps(found.microphones.iter().map(|found| found.app.as_str()).collect());
+        let apps = |sound_inputs: Vec<&str>| sound_inputs.join(", ");
+        let expected_apps = apps(self.sound_inputs.iter().map(|expected| expected.app.as_str()).collect());
+        let found_apps = apps(found.sound_inputs.iter().map(|found| found.app.as_str()).collect());
         if expected_apps != found_apps {
-            failures.push(format!("report: expected microphones of [{expected_apps}], found those of [{found_apps}]"));
+            failures.push(format!("report: expected sound inputs of [{expected_apps}], found those of [{found_apps}]"));
             return failures;
         }
-        for (expected, found) in self.microphones.iter().zip(&found.microphones) {
+        for (expected, found) in self.sound_inputs.iter().zip(&found.sound_inputs) {
             if !are_met_in_order(&expected.lines, &found.lines) {
                 failures.push(format!(
                     "report: {}: expected microphone lines {:?}, found {:?}",

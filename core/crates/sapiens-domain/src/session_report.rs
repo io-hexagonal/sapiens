@@ -258,7 +258,7 @@ mod tests {
         assert_eq!(report.version, ReportVersion::WithCameraAndMicrophone);
         let stated = report.camera_and_microphone.as_ref().unwrap();
         assert_eq!(stated.cameras[1].note, None);
-        assert_eq!(stated.microphones[0].app, "Meeting");
+        assert_eq!(stated.sound_inputs[0].app, "Meeting");
         assert_eq!(serde_json::to_value(&report).unwrap(), as_specified());
     }
 
@@ -308,7 +308,7 @@ mod tests {
         assert!(refusal.to_string().contains("cameraAndMicrophone must state nothing"), "{refusal}");
         rehearsal["cameraAndMicrophone"]["cameras"] = serde_json::json!([]);
         assert!(serde_json::from_value::<SessionReport>(rehearsal.clone()).is_err(), "a microphone line is left");
-        rehearsal["cameraAndMicrophone"]["microphones"] = serde_json::json!([]);
+        rehearsal["cameraAndMicrophone"]["soundInputs"] = serde_json::json!([]);
         assert!(serde_json::from_value::<SessionReport>(rehearsal).is_ok());
     }
 
@@ -319,7 +319,7 @@ mod tests {
         json["session"]["isRehearsal"] = true.into();
         json["apps"][0]["finding"] = serde_json::Value::Null;
         json["apps"][0]["icon"] = serde_json::Value::Null;
-        json["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "microphones": []});
+        json["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "soundInputs": []});
         let report: SessionReport = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(report.invitation, None);
         assert_eq!(serde_json::to_value(&report).unwrap(), json);
@@ -336,8 +336,8 @@ mod tests {
         assert!(refused(|report| report["version"] = 0.into()));
         assert!(refused(|report| report["cameraAndMicrophone"]["screens"] = 0.into()));
         assert!(refused(|report| report["cameraAndMicrophone"]["cameras"][0]["frames"] = 0.into()));
-        assert!(refused(|report| report["cameraAndMicrophone"]["microphones"][0]["sound"] = 0.into()));
-        assert!(refused(|report| report["cameraAndMicrophone"]["microphones"][0]["lines"][0]["heard"] = 0.into()));
+        assert!(refused(|report| report["cameraAndMicrophone"]["soundInputs"][0]["sound"] = 0.into()));
+        assert!(refused(|report| report["cameraAndMicrophone"]["soundInputs"][0]["lines"][0]["heard"] = 0.into()));
         assert!(refused(|report| report["score"] = 7.into()));
         assert!(refused(|report| report["session"]["screenshots"] = 0.into()));
         assert!(refused(|report| report["writtenBy"]["signedBy"] = "Apple".into()));
@@ -365,10 +365,10 @@ mod tests {
                     "timeline",
                 ],
             ),
-            ("/cameraAndMicrophone", &["cameras", "microphones"]),
+            ("/cameraAndMicrophone", &["cameras", "soundInputs"]),
             ("/cameraAndMicrophone/cameras/0", &["seen", "measure", "note"]),
-            ("/cameraAndMicrophone/microphones/0", &["app", "lines"]),
-            ("/cameraAndMicrophone/microphones/0/lines/0", &["seen", "measure", "note"]),
+            ("/cameraAndMicrophone/soundInputs/0", &["app", "lines"]),
+            ("/cameraAndMicrophone/soundInputs/0/lines/0", &["seen", "measure", "note"]),
             ("/session", &["startedAt", "endedAt", "endedBy", "isRehearsal", "secondsCovered"]),
             ("/writtenBy", &["version", "build"]),
             ("/notCovered/0", &["what", "detail"]),
@@ -423,7 +423,7 @@ mod tests {
         assert!(serde_json::from_value::<SessionReport>(rehearsal.clone()).is_err());
         rehearsal["apps"][0]["finding"] = serde_json::Value::Null;
         rehearsal["apps"][0]["icon"] = serde_json::Value::Null;
-        rehearsal["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "microphones": []});
+        rehearsal["cameraAndMicrophone"] = serde_json::json!({"cameras": [], "soundInputs": []});
         assert!(serde_json::from_value::<SessionReport>(rehearsal).is_ok());
     }
 

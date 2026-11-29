@@ -113,7 +113,7 @@
               "seen": "No camera on this computer was in use at any time in the session"
             }
           ],
-          "microphones": []
+          "soundInputs": []
         },
         "invitation": {
           "company": "Northwind",
@@ -292,7 +292,7 @@
               "seen": "No camera on this computer was in use at any time in the session"
             }
           ],
-          "microphones": []
+          "soundInputs": []
         },
         "invitation": {
           "company": "Northwind",
@@ -423,7 +423,7 @@
               "seen": "No camera on this computer was in use at any time in the session"
             }
           ],
-          "microphones": []
+          "soundInputs": []
         },
         "invitation": {
           "company": "Northwind",
@@ -532,7 +532,7 @@
               "seen": "No camera on this computer was in use at any time in the session"
             }
           ],
-          "microphones": []
+          "soundInputs": []
         },
         "invitation": {
           "company": "Northwind",
@@ -655,7 +655,7 @@
               "seen": "No camera on this computer was in use at any time in the session"
             }
           ],
-          "microphones": []
+          "soundInputs": []
         },
         "invitation": {
           "company": "Northwind",
@@ -793,7 +793,7 @@
               "seen": "No camera on this computer was in use at any time in the session"
             }
           ],
-          "microphones": []
+          "soundInputs": []
         },
         "invitation": {
           "company": "Northwind",
@@ -885,7 +885,7 @@
         ],
         "cameraAndMicrophone": {
           "cameras": [],
-          "microphones": []
+          "soundInputs": []
         },
         "invitation": null,
         "notCovered": [
@@ -1015,7 +1015,7 @@
               "seen": "No camera on this computer was in use at any time in the session"
             }
           ],
-          "microphones": []
+          "soundInputs": []
         },
         "invitation": {
           "company": "Northwind",

@@ -84,7 +84,7 @@ What can be expected of the report, under `expect.sessionReport`:
 | `apps[].isWithinPolicy` | Whether the named app's finding is within the invitation's policy. Fails when the app has no finding |
 | `apps[].microphoneSeconds` | Seconds the named app used the microphone |
 | `apps[].hasIcon` | Whether the named app carries an icon in the report |
-| `cameraAndMicrophone` | The report's camera and microphone part, exactly: `cameras` is every camera line in order, and `microphones` every app with its `lines` in order, so an empty list says that nothing is stated. A line is expected by its `seen`, which appears in the line's `seen`, and when stated by its `measure`, which equals the line's, and its `note`, which appears in the line's |
+| `cameraAndMicrophone` | The report's camera and microphone part, exactly: `cameras` is every camera line in order, and `soundInputs` every app with its `lines` in order, so an empty list says that nothing is stated. A line is expected by its `seen`, which appears in the line's `seen`, and when stated by its `measure`, which equals the line's, and its `note`, which appears in the line's |
 
 Whatever a scenario expects, every scenario is begun and concluded. In a scenario that is a session, the finding and evidence of each app in the report must be those of the last second; in one that is a rehearsal, no app in the report may have a finding or an icon.
 

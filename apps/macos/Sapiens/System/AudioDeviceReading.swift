@@ -14,13 +14,13 @@ enum AudioDeviceReading {
         return driversByDevice
     }
 
-    static func read(_ device: AudioObjectID, driver: String?) -> MicrophoneDevicesOfAnApp.DeviceAsRead {
+    static func read(_ device: AudioObjectID, driver: String?) -> SoundInputsOfAnApp.DeviceAsRead {
         let inputStreams = AudioObjectProperties.objectIDs(of: device, kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeInput)
         let provider = driver.map { driver in
             DeviceProvider(identifier: driver, maker: AudioObjectProperties.text(of: device, kAudioObjectPropertyManufacturer),
                            isPartOfTheOperatingSystem: DeviceProviderProgram.isPartOfTheOperatingSystem(soundDriver: driver))
         }
-        return MicrophoneDevicesOfAnApp.DeviceAsRead(transportType: AudioObjectProperties.number(of: device, kAudioDevicePropertyTransportType),
+        return SoundInputsOfAnApp.DeviceAsRead(transportType: AudioObjectProperties.number(of: device, kAudioDevicePropertyTransportType),
                                                      hasInputStreams: inputStreams.map { !$0.isEmpty },
                                                      name: AudioObjectProperties.text(of: device, kAudioObjectPropertyName),
                                                      provider: provider)

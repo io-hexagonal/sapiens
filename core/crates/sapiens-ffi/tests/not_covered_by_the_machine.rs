@@ -5,7 +5,7 @@ use common::{reply_read_then_freed, value};
 
 use sapiens_ffi::{not_covered_by_the_machine_json, not_covered_by_the_machine_raw};
 
-const A_SECOND_DISPLAY_AND_NO_PERMISSIONS: &str = r#"{"environment": {"canReadKeyboardFocus": false, "canReadWhetherWindowsHideFromCapture": false, "canReadMicrophoneDevices": true, "canReadCameras": true, "displayCount": 2, "isMirrored": false, "isVirtualMachine": false}}"#;
+const A_SECOND_DISPLAY_AND_NO_PERMISSIONS: &str = r#"{"environment": {"canReadKeyboardFocus": false, "canReadWhetherWindowsHideFromCapture": false, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 2, "isMirrored": false, "isVirtualMachine": false}}"#;
 
 #[test]
 fn the_json_call_answers_with_what_the_machine_leaves_uncovered_in_the_cores_words() {
@@ -18,9 +18,9 @@ fn the_json_call_answers_with_what_the_machine_leaves_uncovered_in_the_cores_wor
 }
 
 #[test]
-fn the_json_call_lists_the_microphone_devices_and_cameras_a_machine_cannot_read() {
+fn the_json_call_lists_the_sound_inputs_and_cameras_a_machine_cannot_read() {
     let unreadable = A_SECOND_DISPLAY_AND_NO_PERMISSIONS
-        .replace(r#""canReadMicrophoneDevices": true"#, r#""canReadMicrophoneDevices": false"#)
+        .replace(r#""canReadSoundInputs": true"#, r#""canReadSoundInputs": false"#)
         .replace(r#""canReadCameras": true"#, r#""canReadCameras": false"#);
     let reply = value(&not_covered_by_the_machine_json(&unreadable));
     let what: Vec<&str> =
@@ -31,7 +31,7 @@ fn the_json_call_lists_the_microphone_devices_and_cameras_a_machine_cannot_read(
 #[test]
 fn the_json_call_refuses_an_environment_that_leaves_out_a_fact() {
     let reply = value(&not_covered_by_the_machine_json(
-        r#"{"environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadMicrophoneDevices": true, "canReadCameras": true, "displayCount": 1, "isMirrored": false}}"#,
+        r#"{"environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 1, "isMirrored": false}}"#,
     ));
     let error = reply["error"].as_str().unwrap();
     assert!(error.contains("the machine request is not valid") && error.contains("isVirtualMachine"), "{error}");

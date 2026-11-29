@@ -2,8 +2,8 @@
 import CoreAudio
 import XCTest
 
-final class MicrophoneDevicesOfAnAppTests: XCTestCase {
-    private typealias DeviceAsRead = MicrophoneDevicesOfAnApp.DeviceAsRead
+final class SoundInputsOfAnAppTests: XCTestCase {
+    private typealias DeviceAsRead = SoundInputsOfAnApp.DeviceAsRead
 
     private let apples = DeviceProvider(identifier: "com.apple.audio.MacAudio", maker: "Apple Inc.", isPartOfTheOperatingSystem: true)
     private let ofAProgram = DeviceProvider(identifier: "audio.existential.BlackHole2ch", maker: "Existential Audio Inc.",
@@ -21,12 +21,12 @@ final class MicrophoneDevicesOfAnAppTests: XCTestCase {
         DeviceAsRead(transportType: kAudioDeviceTransportTypeVirtual, hasInputStreams: true, name: "BlackHole 2ch", provider: ofAProgram)
     }
 
-    private func kindsAndProviders(_ devices: [MicrophoneDevice]) -> [String] {
+    private func kindsAndProviders(_ devices: [SoundInput]) -> [String] {
         devices.map { "\($0.app): \($0.declaredKind.rawValue) by \($0.provider?.identifier ?? "nobody known")" }
     }
 
     func testEachSoundInputOfAnAppIsSentWithTheKindItDeclaresItsProviderAndItsName() {
-        let devices = MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: "Meeting", [builtInMicrophone])
+        let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [builtInMicrophone])
         XCTAssertEqual(kindsAndProviders(devices), ["Meeting: builtIn by com.apple.audio.MacAudio"])
         XCTAssertEqual(devices.first?.name, "MacBook Pro Microphone")
         XCTAssertEqual(devices.first?.provider?.maker, "Apple Inc.")
@@ -34,12 +34,12 @@ final class MicrophoneDevicesOfAnAppTests: XCTestCase {
     }
 
     func testTheSpeakersThatVoiceProcessingPutsInAnInputListAreNotASoundInput() {
-        let devices = MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: "Meeting", [builtInMicrophone, speakers])
+        let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [builtInMicrophone, speakers])
         XCTAssertEqual(kindsAndProviders(devices), ["Meeting: builtIn by com.apple.audio.MacAudio"])
     }
 
     func testTheSystemNamesThePartsOfACombinedDeviceSoEachPartIsSentAndNoneIsSaidToBeReachedThroughOne() {
-        let devices = MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: "Meeting", [deviceOfAProgram, builtInMicrophone, speakers])
+        let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [deviceOfAProgram, builtInMicrophone, speakers])
         XCTAssertEqual(kindsAndProviders(devices), [
             "Meeting: software by audio.existential.BlackHole2ch",
             "Meeting: builtIn by com.apple.audio.MacAudio",
@@ -49,29 +49,29 @@ final class MicrophoneDevicesOfAnAppTests: XCTestCase {
 
     func testACombinedDeviceThatIsNamedItselfIsSentAsCombinedAndNeverAsItsParts() {
         let combined = DeviceAsRead(transportType: kAudioDeviceTransportTypeAggregate, hasInputStreams: true, name: "Aggregate Device")
-        let devices = MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: "Meeting", [combined])
+        let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [combined])
         XCTAssertEqual(kindsAndProviders(devices), ["Meeting: combined by nobody known"])
     }
 
     func testAnInputListThatCouldNotBeReadIsOneSoundInputOfNoKnownKind() {
-        let devices = MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: "Meeting", nil)
+        let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", nil)
         XCTAssertEqual(kindsAndProviders(devices), ["Meeting: unknown by nobody known"])
         XCTAssertNil(devices.first?.name)
     }
 
     func testAnEmptyInputListWhichADeviceSwitchLeavesForAMomentIsNoSoundInputAtAll() {
-        XCTAssertEqual(kindsAndProviders(MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: "Meeting", [])), [])
+        XCTAssertEqual(kindsAndProviders(SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [])), [])
     }
 
     func testAListeningAppWhoseListHoldsNoDeviceWithSoundInputHasOneOfNoKnownKind() {
-        let devices = MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: "Meeting", [speakers])
+        let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [speakers])
         XCTAssertEqual(kindsAndProviders(devices), ["Meeting: unknown by nobody known"])
     }
 
     func testADeviceWhoseStreamsCouldNotBeReadIsOfNoKnownKindAndNotGivenTheKindItDeclares() {
         var unread = deviceOfAProgram
         unread.hasInputStreams = nil
-        let devices = MicrophoneDevicesOfAnApp.from(devicesInTheInputListOf: "Meeting", [unread, builtInMicrophone])
+        let devices = SoundInputsOfAnApp.from(devicesInTheInputListOf: "Meeting", [unread, builtInMicrophone])
         XCTAssertEqual(kindsAndProviders(devices), ["Meeting: unknown by nobody known", "Meeting: builtIn by com.apple.audio.MacAudio"])
     }
 }
