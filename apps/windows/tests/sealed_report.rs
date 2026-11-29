@@ -5,8 +5,8 @@ use hkdf::Hkdf;
 use p256::{PublicKey, SecretKey};
 use sapiens_domain::{base64url, Invitation};
 use sapiens_windows::sealed_report::{
-    seal, SealRefusal, BYTES_IN_A_BUCKET, BYTES_OF_AN_INVITATION_ID, BYTES_OF_THE_KEY, BYTES_OF_THE_NONCE,
-    BYTES_OF_THE_STATED_LENGTH, MARKER, VERSION,
+    seal, SealRefusal, BYTES_IN_A_BUCKET, BYTES_OF_THE_KEY, BYTES_OF_THE_NONCE, BYTES_OF_THE_STATED_LENGTH, MARKER,
+    VERSION,
 };
 use sha2::Sha256;
 
@@ -15,11 +15,18 @@ const INVITATION: &str = include_str!("../../../core/fixtures/formats/invitation
 const SEALED_CASES: &str = include_str!("../../../core/fixtures/formats/sealed-report-cases.json");
 const BYTES_OF_A_POINT: usize = 65;
 const BYTES_OF_THE_TAG: usize = 16;
-const BYTES_OF_THE_HEADER: usize = MARKER.len() + 1 + BYTES_OF_AN_INVITATION_ID;
-const BYTES_OF_THE_CLEAR_PART: usize = BYTES_OF_THE_HEADER + BYTES_OF_A_POINT;
+const BYTES_OF_THE_VERSION: usize = 1;
 
 fn invitation() -> Invitation {
     serde_json::from_str(INVITATION).unwrap()
+}
+
+fn bytes_of_the_header() -> usize {
+    MARKER.len() + BYTES_OF_THE_VERSION + invitation().id_bytes().len()
+}
+
+fn bytes_of_the_clear_part() -> usize {
+    bytes_of_the_header() + BYTES_OF_A_POINT
 }
 
 fn invitation_with(field: &str, value: &str) -> Invitation {
@@ -37,8 +44,8 @@ fn reading_key_and_report_key() -> (Vec<u8>, Vec<u8>) {
 
 fn opened_as_the_interviewer_would(sealed: &[u8]) -> Option<Vec<u8>> {
     let (reading_key, report_key) = reading_key_and_report_key();
-    let (clear_part, encrypted_and_tag) = sealed.split_at_checked(BYTES_OF_THE_CLEAR_PART)?;
-    let (header, ephemeral_point) = clear_part.split_at(BYTES_OF_THE_HEADER);
+    let (clear_part, encrypted_and_tag) = sealed.split_at_checked(bytes_of_the_clear_part())?;
+    let (header, ephemeral_point) = clear_part.split_at(bytes_of_the_header());
     let secret = p256::ecdh::diffie_hellman(
         SecretKey::from_slice(&reading_key).ok()?.to_nonzero_scalar(),
         PublicKey::from_sec1_bytes(ephemeral_point).ok()?.as_affine(),
@@ -66,27 +73,27 @@ fn a_sealed_report_opens_with_the_reading_key_to_the_bytes_the_core_wrote() {
 #[test]
 fn a_sealed_report_is_the_marker_the_version_the_id_a_point_whole_buckets_and_a_tag() {
     let sealed = seal(REPORT.as_bytes(), &invitation()).unwrap();
-    assert_eq!(sealed.len(), BYTES_OF_THE_CLEAR_PART + BYTES_IN_A_BUCKET + BYTES_OF_THE_TAG);
+    assert_eq!(sealed.len(), bytes_of_the_clear_part() + BYTES_IN_A_BUCKET + BYTES_OF_THE_TAG);
     assert_eq!(&sealed[..MARKER.len()], MARKER);
     assert_eq!(sealed[MARKER.len()], VERSION);
     assert_eq!(
-        sealed[MARKER.len() + 1..BYTES_OF_THE_HEADER],
-        base64url::decode(invitation().id()).unwrap()[..],
+        sealed[MARKER.len() + 1..bytes_of_the_header()],
+        invitation().id_bytes()[..],
         "the id of the invitation"
     );
-    assert_eq!(sealed[BYTES_OF_THE_HEADER], 4, "an uncompressed point");
+    assert_eq!(sealed[bytes_of_the_header()], 4, "an uncompressed point");
 }
 
 #[test]
 fn two_seals_of_one_report_share_nothing_after_the_header() {
     let (first, second) =
         (seal(REPORT.as_bytes(), &invitation()).unwrap(), seal(REPORT.as_bytes(), &invitation()).unwrap());
-    assert_eq!(first[..BYTES_OF_THE_HEADER], second[..BYTES_OF_THE_HEADER]);
+    assert_eq!(first[..bytes_of_the_header()], second[..bytes_of_the_header()]);
     assert_ne!(
-        first[BYTES_OF_THE_HEADER..BYTES_OF_THE_CLEAR_PART],
-        second[BYTES_OF_THE_HEADER..BYTES_OF_THE_CLEAR_PART]
+        first[bytes_of_the_header()..bytes_of_the_clear_part()],
+        second[bytes_of_the_header()..bytes_of_the_clear_part()]
     );
-    assert_ne!(first[BYTES_OF_THE_CLEAR_PART..], second[BYTES_OF_THE_CLEAR_PART..]);
+    assert_ne!(first[bytes_of_the_clear_part()..], second[bytes_of_the_clear_part()..]);
 }
 
 #[test]
@@ -100,7 +107,7 @@ fn a_report_with_a_finding_and_one_with_none_seal_to_the_same_length() {
 #[test]
 fn a_sealed_report_with_one_byte_changed_does_not_open() {
     let sealed = seal(REPORT.as_bytes(), &invitation()).unwrap();
-    for place in [0, MARKER.len(), BYTES_OF_THE_HEADER - 1, BYTES_OF_THE_CLEAR_PART, sealed.len() - 1] {
+    for place in [0, MARKER.len(), bytes_of_the_header() - 1, bytes_of_the_clear_part(), sealed.len() - 1] {
         let mut changed = sealed.clone();
         changed[place] ^= 1;
         assert_eq!(opened_as_the_interviewer_would(&changed), None, "byte {place} changed");

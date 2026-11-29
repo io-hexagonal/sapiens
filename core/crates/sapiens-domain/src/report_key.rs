@@ -10,7 +10,10 @@ const FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT: u8 = 0x04;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct ReportKey(String);
+pub struct ReportKey {
+    as_written: String,
+    bytes: Vec<u8>,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NotAReportKey;
@@ -26,7 +29,11 @@ impl fmt::Display for NotAReportKey {
 
 impl ReportKey {
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.as_written
+    }
+
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
     }
 }
 
@@ -34,20 +41,18 @@ impl TryFrom<String> for ReportKey {
     type Error = NotAReportKey;
 
     fn try_from(text: String) -> Result<Self, Self::Error> {
-        let is_an_uncompressed_point = base64url::decode(&text).is_some_and(|bytes| {
-            bytes.len() == BYTE_COUNT_OF_AN_UNCOMPRESSED_POINT && bytes[0] == FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT
-        });
-        if is_an_uncompressed_point {
-            Ok(ReportKey(text))
-        } else {
-            Err(NotAReportKey)
-        }
+        base64url::decode(&text)
+            .filter(|bytes| {
+                bytes.len() == BYTE_COUNT_OF_AN_UNCOMPRESSED_POINT && bytes[0] == FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT
+            })
+            .map(|bytes| ReportKey { as_written: text, bytes })
+            .ok_or(NotAReportKey)
     }
 }
 
 impl From<ReportKey> for String {
     fn from(key: ReportKey) -> String {
-        key.0
+        key.as_written
     }
 }
 
@@ -69,7 +74,9 @@ mod tests {
     fn sixty_five_bytes_that_start_as_an_uncompressed_point_are_a_key_kept_as_written() {
         let text = base64url::encode(&uncompressed_point());
         assert_eq!(text.len(), 87);
-        assert_eq!(ReportKey::try_from(text.clone()).unwrap().as_str(), text);
+        let key = ReportKey::try_from(text.clone()).unwrap();
+        assert_eq!(key.as_str(), text);
+        assert_eq!(key.bytes(), uncompressed_point());
     }
 
     #[test]

@@ -23,6 +23,8 @@ const MOST_MINUTES: u32 = 480;
 pub struct Invitation {
     version: FormatVersion,
     id: String,
+    #[serde(skip_serializing)]
+    id_bytes: [u8; ID_BYTE_COUNT],
     company: String,
     logo: Option<Logo>,
     interviewer: String,
@@ -79,6 +81,10 @@ impl Invitation {
         &self.id
     }
 
+    pub fn id_bytes(&self) -> [u8; ID_BYTE_COUNT] {
+        self.id_bytes
+    }
+
     pub fn company(&self) -> &str {
         &self.company
     }
@@ -120,9 +126,9 @@ impl TryFrom<InvitationFields> for Invitation {
     type Error = InvalidInvitation;
 
     fn try_from(fields: InvitationFields) -> Result<Self, Self::Error> {
-        if base64url::decode(&fields.id).is_none_or(|bytes| bytes.len() != ID_BYTE_COUNT) {
-            return Err(InvalidInvitation::Id);
-        }
+        let id_bytes = base64url::decode(&fields.id)
+            .and_then(|bytes| <[u8; ID_BYTE_COUNT]>::try_from(bytes).ok())
+            .ok_or(InvalidInvitation::Id)?;
         let shown = [("company", &fields.company), ("interviewer", &fields.interviewer), ("title", &fields.title)];
         for (field, text) in shown {
             if !(1..=MOST_CHARACTERS_SHOWN).contains(&text.chars().count()) {
@@ -135,6 +141,7 @@ impl TryFrom<InvitationFields> for Invitation {
         Ok(Invitation {
             version: fields.version,
             id: fields.id,
+            id_bytes,
             company: fields.company,
             logo: fields.logo,
             interviewer: fields.interviewer,
@@ -200,7 +207,8 @@ mod tests {
 
     #[test]
     fn the_id_is_sixteen_bytes_as_base64url_without_padding() {
-        assert!(with("id", &"q3J8m0Yw2bq1sVfXkT9cUA".into()).is_ok());
+        let invitation = with("id", &"q3J8m0Yw2bq1sVfXkT9cUA".into()).unwrap();
+        assert_eq!(invitation.id_bytes()[..], base64url::decode("q3J8m0Yw2bq1sVfXkT9cUA").unwrap()[..]);
         let refused = [
             "",
             "q3J8m0Yw2bq1sVfXkT9c",
