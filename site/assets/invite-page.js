@@ -38,6 +38,7 @@ const readingKeyStatus = document.getElementById("reading-key-status");
 const readingKeySaved = document.getElementById("reading-key-saved");
 
 let whatWasMade = null;
+let answersItWasMadeFrom = null;
 
 startDatePicker(document.getElementById("date-picker"));
 startTimeField(document.getElementById("time-field"));
@@ -48,6 +49,10 @@ form.hidden = false;
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const answers = Object.fromEntries(new FormData(form));
+  if (whatWasMade !== null && JSON.stringify(answers) === answersItWasMadeFrom) {
+    madeInvitation.showModal();
+    return;
+  }
   const madeKey = await makeReadingKey().catch(() => null);
   const { invitation, problems } = invitationFromAnswers(answers, madeKey?.reportKey);
   markAnswersWithAProblem(problems);
@@ -56,6 +61,7 @@ form.addEventListener("submit", async (event) => {
   } else {
     const keyKeptForItsReport = await keptKeyOfInvitation(invitation, madeKey.readingKey);
     showMadeInvitation(invitation, keyKeptForItsReport, keepKey(keyKeptForItsReport) === KEEPING.kept);
+    answersItWasMadeFrom = JSON.stringify(answers);
   }
 });
 
