@@ -41,6 +41,9 @@ step "Core: tests"
 step "Core: tests, optimised build"
 (cargo test --workspace --locked --quiet --release)
 
+step "Core: the thresholds the documents state are the ones the rules hold"
+sh scripts/check-thresholds-page.sh
+
 if command -v zoner >/dev/null 2>&1; then
     step "Core: zoner"
     (zoner check --format agent)

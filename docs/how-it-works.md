@@ -146,6 +146,8 @@ The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain
 
 ## The numbers, in one place
 
+`scripts/check-thresholds-page.sh`, which `scripts/check.sh` runs, reads each constant from the rules and fails when its row of this table says another number. The same numbers where they are repeated in the text above are held by review.
+
 | Rule | Value |
 |---|---|
 | Use is judged over | 60 seconds |
