@@ -98,6 +98,24 @@ if [ -n "$checking" ]; then
     exit 1
 fi
 
+step "App: reading a report as the interviewer is built for debugging only"
+names_of_the_development_mode='ReportPageLink|readAsTheInterviewer|DevelopmentBuildAction|Read it as the interviewer|Development build'
+undebugged=$(find apps/macos/Sapiens -name '*.swift' -exec awk -v names="$names_of_the_development_mode" '
+        FNR == 1 { depth = 0 }
+        /^[[:space:]]*#if[[:space:]]/ { depth += 1; isDebug[depth] = ($2 == "DEBUG"); next }
+        /^[[:space:]]*#(elseif|else)([[:space:]]|$)/ { isDebug[depth] = 0; next }
+        /^[[:space:]]*#endif/ { depth -= 1; next }
+        $0 ~ names {
+            isInsideDebug = 0
+            for (level = 1; level <= depth; level += 1) if (isDebug[level]) isInsideDebug = 1
+            if (!isInsideDebug) print FILENAME ":" FNR ":" $0
+        }' {} + || true)
+if [ -n "$undebugged" ]; then
+    echo "$undebugged"
+    echo "error: the development mode (reading a report as the interviewer) belongs inside #if DEBUG, so that a Release build does not contain it." >&2
+    exit 1
+fi
+
 step "App: build and tests"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT

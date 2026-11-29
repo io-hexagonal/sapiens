@@ -21,6 +21,7 @@ The rules contributions are held to. Each one says how it is enforced: by the co
 | On macOS, every colour, typeface, size, corner and the glass live in `UI/Design/`, with values from the design guideline (`notes/design.html`). No other view writes a colour, a system font or a numeric corner. `site/assets/sapiens.css` is the web copy of the same guideline, kept by hand. | `scripts/check.sh` |
 | On macOS, asking whether the app runs on macOS 26 is done in one place, the glass (`UI/Design/WindowGlass.swift`), and nowhere else. | `scripts/check.sh` |
 | On macOS, what the app says uses the product's words: invitation, session, getting ready, rehearsal, finding, not covered. No text in `App/`, `UI/` or `Wording/` says dashboard, clock, tracking, suspicious, warning, verified, cheating, score or breach. | `scripts/check.sh`, on the app's string literals |
+| On macOS, reading a report as the interviewer, the one development tool in the app, is inside `#if DEBUG`, so a Release build does not contain it. | `scripts/check.sh`, on the names and words of the tool |
 | The Mac app takes no third-party dependencies. | Review |
 
 Because each layer is its own crate, the dependency rules are not a lint that can be silenced: a crate cannot use what its manifest does not list.
