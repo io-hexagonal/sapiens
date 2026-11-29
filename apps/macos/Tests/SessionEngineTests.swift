@@ -410,6 +410,20 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(observation.timesStarted, 0)
     }
 
+    func testAQuestionIsAskedBeforeBeginningASessionLongBeforeItsScheduleByTheEnginesOwnClock() throws {
+        let scheduledStart = try XCTUnwrap(Invitation.example().startsAtDate)
+        XCTAssertNil(engine.questionBeforeBeginningASession(networkObserver: .on), "there is no invitation to begin under")
+        try getReady(for: .example())
+
+        timeNow = scheduledStart.addingTimeInterval(-2 * 60 * 60)
+        XCTAssertEqual(engine.questionBeforeBeginningASession(networkObserver: .on),
+                       SessionStartQuestion.before(SessionStartWording(invitation: .example(), now: timeNow), networkObserver: .on))
+        XCTAssertNotNil(engine.questionBeforeBeginningASession(networkObserver: .on))
+
+        timeNow = scheduledStart
+        XCTAssertNil(engine.questionBeforeBeginningASession(networkObserver: .on))
+    }
+
     func testTheMomentTheMinutesRunOutIsWhatEndsTheSession() throws {
         XCTAssertNil(engine.momentTheMinutesRunOut)
         try getReady(for: .example(minutes: 45))

@@ -118,6 +118,11 @@ final class SessionEngine {
         failure = nil
     }
 
+    func questionBeforeBeginningASession(networkObserver: NetworkObserverState) -> SessionStartQuestion? {
+        guard case .gettingReady(let invitation) = state else { return nil }
+        return SessionStartQuestion.before(SessionStartWording(invitation: invitation, now: now()), networkObserver: networkObserver)
+    }
+
     func beginSession() {
         let startedAt = now()
         begin(at: startedAt, isRehearsal: false) { try $0.beginSession(at: startedAt) }
