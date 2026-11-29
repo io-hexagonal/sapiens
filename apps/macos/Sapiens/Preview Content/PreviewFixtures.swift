@@ -4,14 +4,9 @@ import SwiftUI
 
 enum PreviewFixtures {
     private final class ObservationThatObservesNothing: SessionObservation {
-        func start() {}
+        func start(at level: ObservationLevel) {}
         func stop() {}
         func origin(of app: String) -> Origin { Origin() }
-    }
-
-    private final class CollectorThatCollectsNothing: Collector {
-        func start() {}
-        func stop() {}
     }
 
     private struct RemovalThatRemovesNothing: RemovingFromTheMac {
@@ -78,8 +73,7 @@ enum PreviewFixtures {
                                          app: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens moved in a preview.app"),
                                          name: "Sapiens moved in a preview", reopen: { _ in false }, quit: {})
 
-    static let engine = SessionEngine(session: CoreSession(writtenBy: PreviewFixtures.writerOfReports), observation: ObservationThatObservesNothing(),
-                                      networkCollection: CollectorThatCollectsNothing(), reports: reports,
+    static let engine = SessionEngine(session: CoreSession(writtenBy: PreviewFixtures.writerOfReports), observation: ObservationThatObservesNothing(), reports: reports,
                                       heldInvitation: HeldInvitation(folder: reports.directory))
 
     private static func decoded<Value: Decodable>(_ type: Value.Type, from path: String) -> Value {

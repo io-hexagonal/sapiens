@@ -2,9 +2,9 @@
 import Foundation
 
 final class MacObservation: SessionObservation {
-    let network = NetworkCollector()
     let monitor: EvidenceMonitor
 
+    private let network = NetworkCollector()
     private let collectors: [Collector]
 
     init(session: CoreSession) {
@@ -13,11 +13,13 @@ final class MacObservation: SessionObservation {
         collectors = [focus, monitor]
     }
 
-    func start() {
+    func start(at level: ObservationLevel) {
         collectors.forEach { $0.start() }
+        if level == .full { network.start() }
     }
 
     func stop() {
+        network.stop()
         collectors.forEach { $0.stop() }
     }
 

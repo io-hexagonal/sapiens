@@ -19,8 +19,8 @@ final class AppObjects {
         let reports = ReportFiles(directory: ApplicationFolder.url)
         observation = MacObservation(session: session)
         actions = AppActions(reports: reports)
-        engine = SessionEngine(session: session, observation: observation, networkCollection: observation.network,
-                               reports: reports, heldInvitation: HeldInvitation(folder: ApplicationFolder.url))
+        engine = SessionEngine(session: session, observation: observation, reports: reports,
+                               heldInvitation: HeldInvitation(folder: ApplicationFolder.url))
         sessionEndQuestion = SessionEndQuestion(engine: engine)
         removal = Removal(reports: reports, applicationFolder: reports.directory,
                           networkObserver: { [readiness] in readiness.facts.networkObserver }, mac: RemovalFromThisMac())

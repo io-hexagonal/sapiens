@@ -34,18 +34,16 @@ final class SessionEngine {
 
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private let observation: SessionObservation
-    @ObservationIgnored private let networkCollection: Collector
     @ObservationIgnored private let reports: ReportFiles
     @ObservationIgnored private let heldInvitation: HeldInvitation
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var scheduleTimer: Timer?
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
-    init(session: CoreSession, observation: SessionObservation, networkCollection: Collector, reports: ReportFiles,
-         heldInvitation: HeldInvitation, now: @escaping () -> Date = Date.init) {
+    init(session: CoreSession, observation: SessionObservation, reports: ReportFiles, heldInvitation: HeldInvitation,
+         now: @escaping () -> Date = Date.init) {
         self.session = session
         self.observation = observation
-        self.networkCollection = networkCollection
         self.reports = reports
         self.heldInvitation = heldInvitation
         self.now = now
@@ -192,9 +190,7 @@ final class SessionEngine {
             failure = isRehearsal ? .rehearsalNotBegun(reason: Self.reason(of: error)) : .sessionNotBegun(reason: Self.reason(of: error))
             return
         }
-        observation.start()
-        let level = begun.invitation?.level ?? Self.levelOfARehearsalWithNoInvitation
-        if level == .full { networkCollection.start() }
+        observation.start(at: begun.invitation?.level ?? Self.levelOfARehearsalWithNoInvitation)
         state = begun
         if !isRehearsal { lookAtTheScheduleEverySecond() }
     }
@@ -212,7 +208,6 @@ final class SessionEngine {
         scheduleTimer = nil
         failure = nil
         let conclusion = Result { try concludeAnsweringQuestionsAboutOrigins(endedBy: endedBy) }
-        networkCollection.stop()
         observation.stop()
         switch conclusion {
         case .success(let concluded):
