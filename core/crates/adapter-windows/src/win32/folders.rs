@@ -22,6 +22,7 @@ pub(super) fn of_this_machine() -> FoldersOfThisMachine {
 
 fn windows_folder() -> Option<String> {
     let mut folder = [0u16; MOST_UNITS_IN_A_PATH];
+    // SAFETY: the call is given the slice and writes no further than its length.
     let units_written = unsafe { GetWindowsDirectoryW(Some(&mut folder)) } as usize;
     (units_written > 0 && units_written < folder.len()).then(|| text_up_to_its_end(&folder))
 }

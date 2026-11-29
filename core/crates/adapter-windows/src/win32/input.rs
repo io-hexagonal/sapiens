@@ -51,17 +51,26 @@ fn count_until_the_program_ends() {
         dwFlags: RIDEV_INPUTSINK,
         hwndTarget: receiver,
     });
+    // SAFETY: the call is given the slice and the size of one of its records, and the window they name is this
+    // thread's own.
     if unsafe { RegisterRawInputDevices(&devices, size_of::<RAWINPUTDEVICE>() as u32) }.is_err() {
         return;
     }
+    hand_every_message_of_this_thread_to_its_window();
+}
+
+fn hand_every_message_of_this_thread_to_its_window() {
     let mut message = MSG::default();
+    // SAFETY: the message is written to, and then read from, a value that lives through both calls.
     while unsafe { GetMessageW(&raw mut message, None, 0, 0) }.0 > 0 {
+        // SAFETY: as for the call that wrote the message.
         unsafe { DispatchMessageW(&raw const message) };
     }
 }
 
 fn window_that_only_receives_messages() -> Option<HWND> {
     let class_name = w!("SapiensInputCounts");
+    // SAFETY: asked for no name, the call answers with the handle of this program, which lasts as long as it runs.
     let program = unsafe { GetModuleHandleW(None) }.ok()?;
     let class = WNDCLASSW {
         lpfnWndProc: Some(count_one_message),
@@ -69,9 +78,12 @@ fn window_that_only_receives_messages() -> Option<HWND> {
         lpszClassName: class_name,
         ..Default::default()
     };
+    // SAFETY: the class and the name it points to live until the call returns, and `count_one_message`, which
+    // it names, is part of this program for as long as it runs.
     if unsafe { RegisterClassW(&raw const class) } == 0 {
         return None;
     }
+    // SAFETY: the class was registered just above under the name given here, which ends in a zero.
     unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE::default(),
@@ -95,12 +107,14 @@ unsafe extern "system" fn count_one_message(window: HWND, message: u32, w_param:
     if message == WM_INPUT {
         count(HRAWINPUT(l_param.0 as *mut c_void));
     }
+    // SAFETY: the four values are the ones Windows gave this function, passed on unchanged.
     unsafe { DefWindowProcW(window, message, w_param, l_param) }
 }
 
 fn count(input: HRAWINPUT) {
     let mut event = RAWINPUT::default();
     let mut bytes = size_of::<RAWINPUT>() as u32;
+    // SAFETY: the call is given the size of the event it writes to and of the header, and writes no further.
     let bytes_read = unsafe {
         GetRawInputData(
             input,
@@ -114,9 +128,12 @@ fn count(input: HRAWINPUT) {
         return;
     }
     if event.header.dwType == RIM_TYPEKEYBOARD.0 {
-        let was_pressed = unsafe { event.data.keyboard.Flags } & KEY_WAS_RELEASED == 0;
+        // SAFETY: the header says the event is of a keyboard, so that is the part Windows wrote.
+        let flags = unsafe { event.data.keyboard.Flags };
+        let was_pressed = flags & KEY_WAS_RELEASED == 0;
         KEYS.fetch_add(u32::from(was_pressed), Ordering::Relaxed);
     } else if event.header.dwType == RIM_TYPEMOUSE.0 {
+        // SAFETY: the header says the event is of a mouse, so that is the part Windows wrote.
         let buttons = unsafe { event.data.mouse.Anonymous.Anonymous.usButtonFlags };
         CLICKS.fetch_add((buttons & BUTTONS_PRESSED).count_ones(), Ordering::Relaxed);
         SCROLLS.fetch_add(u32::from(buttons & WHEELS_TURNED != 0), Ordering::Relaxed);

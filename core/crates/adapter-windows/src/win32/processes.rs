@@ -154,25 +154,30 @@ fn running_programs() -> Vec<RunningProgram> {
 }
 
 fn listed_processes() -> Vec<(u32, u32)> {
+    // SAFETY: the call takes two numbers by value and answers with a handle or an error.
     let Ok(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else { return Vec::new() };
     let snapshot = OwnedHandle(snapshot);
     let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
     let mut listed = Vec::new();
+    // SAFETY: the snapshot is open until this function returns, and the entry states its own size.
     let mut has_an_entry = unsafe { Process32FirstW(snapshot.0, &raw mut entry) }.is_ok();
     while has_an_entry {
         listed.push((entry.th32ProcessID, entry.th32ParentProcessID));
+        // SAFETY: as for the first entry.
         has_an_entry = unsafe { Process32NextW(snapshot.0, &raw mut entry) }.is_ok();
     }
     listed
 }
 
 fn open(pid: u32) -> Option<OwnedHandle> {
+    // SAFETY: the call takes three values and answers with a handle, which the result then owns, or an error.
     unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok().map(OwnedHandle)
 }
 
 fn path_of_the_program(process: &OwnedHandle) -> Option<String> {
     let mut path = vec![0u16; MOST_UNITS_IN_THE_PATH_OF_A_PROGRAM];
     let mut units = path.len() as u32;
+    // SAFETY: the process is open while it is borrowed, and the call is given the length of the path it writes to.
     unsafe { QueryFullProcessImageNameW(process.0, PROCESS_NAME_WIN32, PWSTR(path.as_mut_ptr()), &raw mut units) }
         .ok()?;
     let path = text_up_to_its_end(&path[..(units as usize).min(path.len())]);
@@ -182,6 +187,8 @@ fn path_of_the_program(process: &OwnedHandle) -> Option<String> {
 fn processor_time_of(process: &OwnedHandle) -> Option<ProcessorTime> {
     let (mut created, mut exited, mut in_the_kernel, mut in_the_program) =
         (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+    // SAFETY: the process is open while it is borrowed, and the four times are written to values that live until
+    // the call returns.
     unsafe {
         GetProcessTimes(process.0, &raw mut created, &raw mut exited, &raw mut in_the_kernel, &raw mut in_the_program)
     }

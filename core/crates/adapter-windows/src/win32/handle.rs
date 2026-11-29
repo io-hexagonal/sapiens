@@ -6,6 +6,7 @@ pub(super) struct OwnedHandle(pub HANDLE);
 
 impl Drop for OwnedHandle {
     fn drop(&mut self) {
+        // SAFETY: this value owns the handle, so it is closed once and nothing uses it afterwards.
         let _ = unsafe { CloseHandle(self.0) };
     }
 }

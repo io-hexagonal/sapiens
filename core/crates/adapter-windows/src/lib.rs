@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![deny(unsafe_code, clippy::undocumented_unsafe_blocks)]
+
 mod audio_source;
 mod environment_source;
 mod focus_source;
@@ -15,6 +17,7 @@ mod program;
 #[cfg(not(windows))]
 mod nothing_observed;
 #[cfg(windows)]
+#[allow(unsafe_code)]
 mod win32;
 
 #[cfg(not(windows))]
