@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOfUtf8 } from "./utf8.js";
+
 const BASE64URL_CHARACTERS_ONLY = /^[A-Za-z0-9_-]*$/;
 
 export function bytesToBase64url(bytes) {
@@ -24,13 +26,5 @@ export function textToBase64url(text) {
 }
 
 export function base64urlToText(encoded) {
-  const bytes = base64urlToBytes(encoded);
-  if (bytes === null) {
-    return null;
-  }
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return null;
-  }
+  return textOfUtf8(base64urlToBytes(encoded));
 }
