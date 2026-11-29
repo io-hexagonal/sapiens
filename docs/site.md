@@ -37,7 +37,7 @@ Use goes one way. The modules that touch the page (`dom.js`, the two form compon
 |---|---|
 | `invitation.js` | Making, checking, encoding and decoding an invitation, and its two link forms. |
 | `logo.js` | Checking a logo as the format allows it, and the sizes and encodings a logo is tried at when it is made. |
-| `service-marks.js` | Which AI services have a mark, the file of each, the plain mark of every other, and how a line's services are said in words. The marks themselves are in `service-marks/`, with a notice of where each came from and under which licence; the macOS app's asset catalog links to the same files. |
+| `service-marks.js` | Which AI services have a mark, the file of each, the plain mark of every other, and how a line's services are said in words. The marks themselves are in `service-marks/`, with a notice of where each came from and under which licence. |
 | `invitation-form.js` | Turning the answers in the form into an invitation, or into problems said with the form's own labels. |
 | `invitation-refusal.js` | What the join page tells the candidate for each reason an invitation is refused. |
 | `report.js` | Checking and reading a report file, including that each finding is placed within or outside the policy as the table in Formats places it. |

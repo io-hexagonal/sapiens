@@ -49,6 +49,5 @@ enum LabelPadding {
 
 enum ImageSize {
     static let companyLogo: CGFloat = 28
-    static let serviceMark: CGFloat = 22
     static let markOnTheFirstScreen: CGFloat = 56
 }

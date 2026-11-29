@@ -57,9 +57,3 @@ extension View {
         modifier(StyledText(style: style))
     }
 }
-
-extension Font {
-    static func monogram(height: CGFloat) -> Font {
-        .system(size: height, weight: .semibold)
-    }
-}
