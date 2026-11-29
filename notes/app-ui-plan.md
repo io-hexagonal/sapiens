@@ -323,7 +323,7 @@ Everything lives in `UI/Design/`. No other UI file holds a colour, font, size, r
 - No `.red`, `.green` or `.accentColor` anywhere.
 - The asset catalogue gains `AccentColor` = Ember, so a stray system tint stays on palette.
 
-### 5.2 `Typeface.swift` (`enum TextStyle`, `View.textStyle(_:)`)
+### 5.2 `TextStyle.swift` (`enum TextStyle`, `View.textStyle(_:)`)
 
 Sizes are the design's macOS sizes, not the site's 15 px. The serif is New York (`design: .serif`) and the sans is SF.
 
@@ -447,7 +447,7 @@ apps/macos/Sapiens/
     FailureWording.swift
     DurationInWords.swift       replaces Support/Format.duration (W8b)
   UI/
-    Design/      Palette, Typeface, Metrics, WindowGlass, (PrimaryActionStyle if spike W1-S3 needs it)
+    Design/      Palette, TextStyle, Metrics, WindowGlass, (PrimaryActionStyle if spike W1-S3 needs it)
     Components/  §5.6
     Screens/     SessionWindow, NoInvitationScreen, InvitedScreen, DecliningSheet, GettingReadyScreen,
                  LinkRefusedScreen, RehearsalScreen, SessionScreen, EndSessionConfirmation, QuitConfirmation,
