@@ -395,7 +395,8 @@ fn only_the_biome_agent_is_part_of_the_operating_system(app: &str) -> Origin {
 }
 
 #[test]
-fn a_part_of_the_operating_system_that_was_never_in_use_and_bears_on_nothing_is_left_out_and_counted() {
+fn a_part_of_the_operating_system_that_was_never_in_active_or_passive_use_and_bears_on_nothing_is_left_out_and_counted()
+{
     let mut judge = EvidenceJudge::new();
     let snapshot = busy("BiomeAgent", busy("helperd", typing_in("Editor")));
     observe_answering(&mut judge, 30, &snapshot, only_the_biome_agent_is_part_of_the_operating_system);
@@ -405,7 +406,7 @@ fn a_part_of_the_operating_system_that_was_never_in_use_and_bears_on_nothing_is_
 }
 
 #[test]
-fn a_part_of_the_operating_system_that_was_in_use_or_bears_on_a_finding_is_listed() {
+fn a_part_of_the_operating_system_that_was_in_active_or_passive_use_or_bears_on_a_finding_is_listed() {
     let mut judge = EvidenceJudge::new();
     let snapshot = SecondSnapshot {
         connections: [(

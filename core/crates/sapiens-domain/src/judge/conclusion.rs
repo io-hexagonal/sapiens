@@ -15,7 +15,7 @@ struct AppSeen {
 
 impl AppSeen {
     fn is_left_out(&self) -> bool {
-        self.is_a_part_of_the_operating_system_with_no_evidence && self.app.was_never_in_use()
+        self.is_a_part_of_the_operating_system_with_no_evidence && self.app.was_never_in_active_or_passive_use()
     }
 }
 

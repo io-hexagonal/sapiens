@@ -157,7 +157,7 @@ The list lives in one file, [`listed_ai_tools.rs`](../core/crates/sapiens-domain
 | A floating window is "prominent" from | 100 points on both sides |
 | Hiding counts after | 10 seconds |
 | Listening counts after | 10 seconds |
-| An AI tool known by its name counts once in use for | 10 seconds |
+| An AI tool known by its name counts once it has been in use (not idle) for | 10 seconds |
 | Reacting counts after the flag has shown for | 30 seconds |
 | Hiding while following counts after | 30 seconds |
 | Hiding and AI use are "together" within | 5 minutes. Connections are only seen when they open, so a tool in steady use shows up as an occasional new connection |

@@ -63,7 +63,7 @@ impl History {
             || self.reacting_seconds > 0
     }
 
-    pub fn seconds_in_use(&self) -> u32 {
+    pub fn seconds_not_idle(&self) -> u32 {
         self.seconds_by_usage.iter().filter(|(usage, _)| **usage != Usage::Idle).map(|(_, seconds)| *seconds).sum()
     }
 

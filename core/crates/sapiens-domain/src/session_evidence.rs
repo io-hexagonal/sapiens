@@ -31,7 +31,7 @@ impl AppOverTheSession {
         self.seconds_by_usage.get(&usage).copied().unwrap_or(0)
     }
 
-    pub fn was_never_in_use(&self) -> bool {
+    pub fn was_never_in_active_or_passive_use(&self) -> bool {
         self.seconds_in(Usage::ActiveUse) == 0 && self.seconds_in(Usage::PassiveUse) == 0
     }
 }
@@ -62,9 +62,9 @@ mod tests {
 
     #[test]
     fn one_second_of_active_or_passive_use_is_use_and_background_and_idle_seconds_are_not() {
-        assert!(with_seconds(&[]).was_never_in_use());
-        assert!(with_seconds(&[(Usage::Background, 900), (Usage::Idle, 900)]).was_never_in_use());
-        assert!(!with_seconds(&[(Usage::Background, 900), (Usage::PassiveUse, 1)]).was_never_in_use());
-        assert!(!with_seconds(&[(Usage::Idle, 900), (Usage::ActiveUse, 1)]).was_never_in_use());
+        assert!(with_seconds(&[]).was_never_in_active_or_passive_use());
+        assert!(with_seconds(&[(Usage::Background, 900), (Usage::Idle, 900)]).was_never_in_active_or_passive_use());
+        assert!(!with_seconds(&[(Usage::Background, 900), (Usage::PassiveUse, 1)]).was_never_in_active_or_passive_use());
+        assert!(!with_seconds(&[(Usage::Idle, 900), (Usage::ActiveUse, 1)]).was_never_in_active_or_passive_use());
     }
 }

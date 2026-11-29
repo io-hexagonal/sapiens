@@ -13,7 +13,7 @@ const LISTENING_HOLD_SECONDS: u32 = 10;
 const REACTION_HOLD_SECONDS: u32 = 30;
 const HIDING_WHILE_FOLLOWING_HOLD_SECONDS: u32 = 30;
 const A_WHILE_AGO_SECONDS: u64 = 60;
-const AI_TOOL_IN_USE_HOLD_SECONDS: u32 = 10;
+const AI_TOOL_NOT_IDLE_HOLD_SECONDS: u32 = 10;
 
 const CARRIED_THE_NAME_OF_AN_ASSISTANT: &str = "carried the name of a known interview assistant";
 const CARRIED_THE_NAME_OF_AN_AI_TOOL: &str = "carried the name of a listed AI tool";
@@ -52,11 +52,12 @@ struct Traits {
 impl Traits {
     fn of(history: &History) -> Traits {
         let is_named_as_an_ai_tool = history.service_of_the_ai_tool_it_is_named_as.is_some();
-        let is_an_ai_tool_in_use = is_named_as_an_ai_tool && history.seconds_in_use() >= AI_TOOL_IN_USE_HOLD_SECONDS;
+        let is_an_ai_tool_that_was_not_idle =
+            is_named_as_an_ai_tool && history.seconds_not_idle() >= AI_TOOL_NOT_IDLE_HOLD_SECONDS;
         let is_ai_by_name = history.is_named_assistant || history.is_named_local_runtime;
         let hides_from_capture_on_screen = history.seconds_hidden_from_capture_on_screen >= HIDING_HOLD_SECONDS;
         Traits {
-            uses_ai: is_ai_by_name || is_an_ai_tool_in_use || !history.ai_services.is_empty(),
+            uses_ai: is_ai_by_name || is_an_ai_tool_that_was_not_idle || !history.ai_services.is_empty(),
             hides_from_capture_on_screen,
             hides_around_ai: hides_from_capture_on_screen
                 && (is_ai_by_name || is_named_as_an_ai_tool || history.has_hidden_around_ai_contact),
