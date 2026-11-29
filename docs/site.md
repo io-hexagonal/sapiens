@@ -9,7 +9,7 @@ The hiring lead and the interviewer never install anything. Everything they do h
 | [`index.html`](../site/index.html) | The hiring lead | Says what Sapiens is, what it observes, what it never reads and what it cannot see, and leads to the invitation page. |
 | [`invite/`](../site/invite/index.html) | The interviewer | Makes an invitation from a short form and shows the link to send, suggested wording to send with it, and a calendar file. Copying the link puts it on the clipboard as a short sentence that leads to it, where the app it is pasted in shows rich text, and as the address everywhere else. The policy on AI tools has no default: the form cannot be sent until one is chosen. Choosing the Full level says that it cannot be set up on candidates' Macs yet, because the app is not signed for distribution, and that their report will say network connections were not covered. The company's logo is optional: an image the interviewer chooses is cropped to a square and made small in the browser, so that it can travel inside the link. |
 | [`join/`](../site/join/index.html) | The candidate | Where the invitation link lands. Reads the invitation from the part of the link after the `#` and shows who is asking, with the company's logo when it has one, for what, when in the candidate's own time, the policy, what is observed, what is never read, how to get the app and how to say no. Its main action hands the invitation to the app; the other downloads the app. Getting the app is three steps: download it, open it once, which on a Mac that has not seen it means choosing Open Anyway in System Settings within the hour because the app is not notarised, and come back to the page. |
-| [`report/`](../site/report/index.html) | The interviewer | Opens a `.sapiens.json` report file and shows coverage, what was not covered, each finding with its evidence (the AI services an app contacted shown by their marks), how each finding compares with the policy, and which app had focus when. There is no score. A rehearsal is shown as a rehearsal that was sent to nobody. |
+| [`report/`](../site/report/index.html) | The interviewer | Opens a `.sapiens.json` report file, or a report carried in its own address after the `#`, and shows coverage, what was not covered, each finding with its evidence (the AI services an app contacted shown by their marks), how each finding compares with the policy, and which app had focus when. There is no score. A rehearsal is shown as a rehearsal that was sent to nobody. |
 | [`details/`](../site/details/index.html) | Anyone | Says in full what Sapiens observes and never reads, what it cannot see, what a finding means and what a candidate is shown. It has no script. Every other page links to it. |
 
 The invitation and the report follow [Formats](formats.md) exactly. Each page refuses anything that does not, and says what was wrong in plain words. The pages refuse what the app refuses, so the join page never shows an invitation the app would then turn away. The invitation page names a problem by the label of the answer it is about. The join page tells the candidate what is wrong and what to do, and nothing more. The report page also lists each field that broke the format, since the interviewer may pass that on.
@@ -18,13 +18,13 @@ The report page refuses a report with no invitation unless the session was a reh
 
 That the pages and the app agree is a test on both sides. [`core/fixtures/formats/`](../core/fixtures/formats) holds the invitation and the report as specified, a list of changes to each with whether the result is accepted, the policy table, and the names of the AI services the core lists. `site/tests/shared-formats.test.js` reads those files and so does a test of the core, and each asserts the same verdict for every case. The samples the other site tests use are read from the same two specified files.
 
-The report page reads a file. It does not connect to the candidate's app; a live view of a running session is not built.
+The report page reads a file, or the same bytes carried in its address after the `#`, written in base64url (the URL alphabet, no padding). The page reads what the address carries with the same reader as a file, refuses what it refuses in the same words, and shows what it shows; then it takes the report out of the address with `history.replaceState`, so it does not stay in the address bar or the history. This works in any copy of the site: what comes after the `#` is never sent to a server, and the reader refuses anything that is not a valid report. The page does not connect to the candidate's app; a live view of a running session is not built.
 
 ## Nothing is sent anywhere
 
 - The invitation is made in the interviewer's browser. Its id comes from the browser's own random number generator.
 - The invitation travels inside the link, after the `#`. A browser never sends that part of an address to a server, so the host of the pages does not learn who is interviewing whom.
-- The report file is read in the interviewer's browser and is not uploaded.
+- The report file is read in the interviewer's browser and is not uploaded. A report carried in the report page's address travels after the `#`, like an invitation, and the page removes it from the address once it has read it.
 - The pages load only their own files: one stylesheet, their own scripts, and the images in `site/assets/`. They store nothing in the browser. `site/tests/own-files-only.test.js` reads every page, script and stylesheet and fails on an address of another host, on an import from outside the site, and on any way of sending or storing. The pages other than the front page also carry a Content-Security-Policy that lets the browser load from the site itself only.
 
 ## How the code is laid out
@@ -49,7 +49,8 @@ Use goes one way. The modules that touch the page (`dom.js`, the two form compon
 | `observation.js` | The levels of observation, what is observed at each, and what is never read. |
 | `wording.js` | The suggested wording. |
 | `calendar.js`, `mail-draft.js` | The calendar file, and the link that opens a mail draft. |
-| `file-drop.js` | Whether a drag carries files, and the words of the place a report file is dropped. |
+| `file-drop.js` | Whether a drag carries files, the words of the place a report file is dropped, and the words that say where a report was read from. |
+| `report-fragment.js` | Whether the report page's address carries a report after the `#`, and reading it with the same reader as a file. |
 | `days.js`, `time-of-day.js` | Arithmetic on calendar days, and reading and listing times of day, for the two form components. |
 | `shape.js`, `base64url.js`, `local-time.js`, `repository.js` | Small helpers, one thing each. `repository.js` also lists the folders of the site, which a test compares with the folders that exist. |
 | `dom.js` | The few things every page does to its elements. Touches the page. |
