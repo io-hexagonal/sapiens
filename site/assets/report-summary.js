@@ -45,6 +45,26 @@ export function summaryOfReport(report, place = {}) {
   return `${report.invitation.company}. ${day}. ${policyInWords(report.invitation.policy)}`;
 }
 
+export function sealInWords(report, isSealed) {
+  if (isSealed) {
+    return {
+      statement: "Opened unchanged.",
+      meaning:
+        "This report was sealed for this invitation and opened with your reading key. Nothing in it has changed since it was sealed. The seal does not show which program wrote it.",
+    };
+  }
+  return {
+    statement: "Not sealed.",
+    meaning: report.session.isRehearsal
+      ? "A rehearsal is saved as plain text, so nothing shows that this one is unchanged."
+      : "The report of a session arrives sealed. This one is plain text, which anyone can write or change, so nothing shows that it is unchanged or who wrote it.",
+  };
+}
+
+export function writtenByInWords(report) {
+  return `The app that wrote it says it is Sapiens ${report.writtenBy.version}, build ${report.writtenBy.build}. That is the app's own statement, and nothing here confirms it.`;
+}
+
 export function hasNoFindings(report) {
   return report.apps.every((app) => app.finding === null);
 }
