@@ -14,7 +14,7 @@ struct SessionScreen: View {
 
     var body: some View {
         ScreenFrame(width: Width.invitationFlow, depth: .glass,
-                    actions: ActionBar(text: ScreenAction("End session…", perform: question.askToEndNow))) {
+                    actions: ActionBar(quiet: ScreenAction("End session…", perform: question.askToEndNow))) {
             HStack(spacing: Spacing.betweenRows) {
                 LiveLabel(words: "Session running")
                 Text(verbatim: wording.forWhom)
