@@ -19,13 +19,9 @@ struct ReportFiles {
     }
 
     func write(_ sealedReportOrRehearsal: Data, for report: SessionReport) throws -> URL {
-        try write(sealedReportOrRehearsal, title: Self.title(of: report), date: Self.date(of: report), isRehearsal: report.session.isRehearsal)
-    }
-
-    func write(_ sealedReportOrRehearsal: Data, title: String, date: String, isRehearsal: Bool) throws -> URL {
-        let folder = folder(isRehearsal: isRehearsal)
+        let folder = folder(isRehearsal: report.session.isRehearsal)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = folder.appendingPathComponent(Self.fileName(title: title, date: date, isRehearsal: isRehearsal), isDirectory: false)
+        let file = folder.appendingPathComponent(Self.fileName(of: report), isDirectory: false)
         try sealedReportOrRehearsal.write(to: file, options: .atomic)
         return file
     }
@@ -56,12 +52,8 @@ struct ReportFiles {
     }
 
     static func fileName(of report: SessionReport) -> String {
-        fileName(title: title(of: report), date: date(of: report), isRehearsal: report.session.isRehearsal)
-    }
-
-    static func fileName(title: String, date: String, isRehearsal: Bool) -> String {
-        let afterTheTitle = " \(date)\(isRehearsal ? endOfTheNameOfARehearsal : endOfTheNameOfASealedReport)"
-        var titleThatFits = String(title.map { isAllowedInAFileName($0) ? $0 : standInForACharacterAFileNameCannotHold })
+        let afterTheTitle = " \(date(of: report))\(report.session.isRehearsal ? endOfTheNameOfARehearsal : endOfTheNameOfASealedReport)"
+        var titleThatFits = String(title(of: report).map { isAllowedInAFileName($0) ? $0 : standInForACharacterAFileNameCannotHold })
         while !titleThatFits.isEmpty, titleThatFits.utf8.count + afterTheTitle.utf8.count > mostBytesInAFileName {
             titleThatFits.removeLast()
         }

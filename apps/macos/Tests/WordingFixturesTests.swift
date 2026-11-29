@@ -37,8 +37,6 @@ final class WordingFixturesTests: XCTestCase {
         let aTitleIsPutOnOneLine: TitleOnOneLine
     }
 
-    private static let charactersOfADate = 10
-
     private func wordsOfSendingTheReport() throws -> ReportSendingWords {
         try JSONDecoder().decode(ReportSendingWords.self, from: SharedFixtures.wording("report-sending.json"))
     }
@@ -83,8 +81,7 @@ final class WordingFixturesTests: XCTestCase {
                                           EndedBy.candidate.rawValue: CoverageWording.howItEnded(.candidate)])
         XCTAssertEqual(wording.whoCanOpenIt, words.whoCanOpenIt)
         XCTAssertEqual(wording.howToSendItByHand(.noDraftOnThisMac), words.howToSendItByHand)
-        XCTAssertEqual(ReportFiles.fileName(title: try invitation().title, date: String(words.startedAt.prefix(Self.charactersOfADate)),
-                                            isRehearsal: false), words.savedAs)
+        XCTAssertEqual(ReportFiles.fileName(of: .example(title: try invitation().title, startedAt: words.startedAt)), words.savedAs)
     }
 
     func testTheMailThatCarriesTheReportIsWordedAsTheWindowsHostWordsIt() throws {

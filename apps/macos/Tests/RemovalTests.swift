@@ -54,14 +54,14 @@ final class RemovalTests: XCTestCase {
         XCTAssertTrue(removal.isAsked)
         XCTAssertEqual(removal.progress, Removal.Progress(hasReports: false, hasTheNetworkObserver: false))
 
-        _ = try reports.write(Data("{}".utf8), title: "Interview", date: "2026-12-04", isRehearsal: false)
+        _ = try reports.write(Data("{}".utf8), for: .example())
         networkObserver = .awaitingApproval
         removal.ask()
         XCTAssertEqual(removal.progress, Removal.Progress(hasReports: true, hasTheNetworkObserver: true))
     }
 
     func testACopyIsKeptBeforeEverythingElseGoes() throws {
-        let report = try reports.write(Data("report".utf8), title: "Interview", date: "2026-12-04", isRehearsal: false)
+        let report = try reports.write(Data("report".utf8), for: .example())
         removal.ask()
         let copy = directory.appendingPathComponent("Sapiens reports", isDirectory: true)
         removal.keepACopy(to: copy)
@@ -73,7 +73,7 @@ final class RemovalTests: XCTestCase {
     }
 
     func testACopyThatCouldNotBeMadeSaysWhy() throws {
-        _ = try reports.write(Data("report".utf8), title: "Interview", date: "2026-12-04", isRehearsal: false)
+        _ = try reports.write(Data("report".utf8), for: .example())
         let fileWhereTheCopyShouldGo = directory.appendingPathComponent("occupied/Sapiens reports")
         try Data().write(to: directory.appendingPathComponent("occupied"))
         removal.keepACopy(to: fileWhereTheCopyShouldGo)
@@ -81,7 +81,7 @@ final class RemovalTests: XCTestCase {
     }
 
     func testTheNetworkObserverGoesFirstThenTheFolderThenTheAppAndSapiensQuits() throws {
-        _ = try reports.write(Data("{}".utf8), title: "Interview", date: "2026-12-04", isRehearsal: false)
+        _ = try reports.write(Data("{}".utf8), for: .example())
         removal.ask()
         removal.removeEverything()
         XCTAssertEqual(mac.whatWasAsked, ["network observer", "app, after the folder", "quit"])

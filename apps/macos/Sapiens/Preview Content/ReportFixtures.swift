@@ -28,9 +28,11 @@ extension PreviewFixtures {
     static let reportOfARehearsalWithNoInvitation = reportPlayed(under: nil, isRehearsal: true, seconds: secondsOfARehearsal,
                                                                  desk: Desk(isNetworkVisible: false, hasAHiddenAssistant: true))
 
+    static let reportFile = URL(fileURLWithPath: "/Users/candidate/Library/Application Support/Sapiens/Reports")
+        .appendingPathComponent(ReportFiles.fileName(of: reportOfASession.report))
+
     static let rehearsalFile = URL(fileURLWithPath: "/Users/candidate/Library/Application Support/Sapiens/Rehearsals")
-        .appendingPathComponent(ReportFiles.fileName(title: invitation.title, date: String(invitation.startsAt.prefix(10)),
-                                                     isRehearsal: true))
+        .appendingPathComponent(ReportFiles.fileName(of: reportOfARehearsal.report))
 
     private static func snapshot(at second: Int, on desk: Desk) -> SecondSnapshot {
         var snapshot = SecondSnapshot(isNetworkVisible: desk.isNetworkVisible)
