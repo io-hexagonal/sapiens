@@ -13,7 +13,7 @@ export const FEWEST_MINUTES = 5;
 export const MOST_MINUTES = 480;
 export const MOST_CHARACTERS_SHOWN = 120;
 
-const ID_BYTE_COUNT = 16;
+export const BYTE_COUNT_OF_AN_INVITATION_ID = 16;
 const SIXTEEN_BYTES_AS_BASE64URL = /^[A-Za-z0-9_-]{21}[AQgw]$/;
 const APP_LINK_START = "sapiens://invite/";
 const MILLISECONDS_OF_A_TIMESTAMP = /\.\d{3}Z$/;
@@ -51,7 +51,7 @@ export function createInvitation(
 ) {
   return {
     version: INVITATION_VERSION,
-    id: bytesToBase64url(fillWithRandomBytes(new Uint8Array(ID_BYTE_COUNT))),
+    id: bytesToBase64url(fillWithRandomBytes(new Uint8Array(BYTE_COUNT_OF_AN_INVITATION_ID))),
     company,
     logo,
     interviewer,

@@ -3,7 +3,7 @@ import { base64urlToBytes } from "./base64url.js";
 
 export const BYTE_COUNT_OF_A_REPORT_KEY = 65;
 const FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT = 0x04;
-const KEY_AGREEMENT_ON_P256 = { name: "ECDH", namedCurve: "P-256" };
+export const KEY_AGREEMENT_ON_P256 = { name: "ECDH", namedCurve: "P-256" };
 
 export function isReportKey(value) {
   const bytes = base64urlToBytes(value);

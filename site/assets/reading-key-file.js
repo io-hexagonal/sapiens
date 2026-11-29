@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { titleAsFileName } from "./file-name.js";
 import { keptKeyInText } from "./reading-key.js";
+import { MARKER_OF_A_SEALED_REPORT } from "./sealed-report.js";
 import { textOfUtf8 } from "./utf8.js";
 
 const LINE_ENDING = "\r\n";
 const MOST_BYTES_OF_A_READING_KEY_FILE = 8192;
-const MARKER_OF_A_SEALED_REPORT = "SAPIENS";
 
 export function readingKeyFile({ invitation, keptKey }) {
   return [

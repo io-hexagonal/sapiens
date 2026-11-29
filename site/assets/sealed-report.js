@@ -1,24 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { base64urlToBytes, bytesToBase64url } from "./base64url.js";
+import { BYTE_COUNT_OF_AN_INVITATION_ID } from "./invitation.js";
 import { digestOfInvitation, partsOfKeptKey } from "./reading-key.js";
+import { BYTE_COUNT_OF_A_REPORT_KEY, KEY_AGREEMENT_ON_P256 } from "./report-key.js";
 import { readReport } from "./report.js";
 import { textOfUtf8 } from "./utf8.js";
 
-const MARKER = Array.from("SAPIENS", (letter) => letter.charCodeAt(0));
+export const MARKER_OF_A_SEALED_REPORT = "SAPIENS";
+const BYTES_OF_THE_MARKER = Array.from(MARKER_OF_A_SEALED_REPORT, (letter) => letter.charCodeAt(0));
 const VERSION_OF_THE_SEAL = 2;
-const HEADER_BYTE_COUNT = MARKER.length + 1 + 16;
-const POINT_BYTE_COUNT = 65;
-const COORDINATE_BYTE_COUNT = 32;
-const CLEAR_BYTE_COUNT = HEADER_BYTE_COUNT + POINT_BYTE_COUNT;
-const TAG_BYTE_COUNT = 16;
+const BYTE_COUNT_OF_THE_VERSION = 1;
+const START_OF_THE_VERSION = BYTES_OF_THE_MARKER.length;
+const START_OF_THE_INVITATION_ID = START_OF_THE_VERSION + BYTE_COUNT_OF_THE_VERSION;
+const BYTE_COUNT_OF_THE_HEADER = START_OF_THE_INVITATION_ID + BYTE_COUNT_OF_AN_INVITATION_ID;
+const BYTE_COUNT_OF_THE_EPHEMERAL_KEY = BYTE_COUNT_OF_A_REPORT_KEY;
+const START_OF_THE_COORDINATES_IN_A_POINT = 1;
+const BYTE_COUNT_OF_A_COORDINATE = 32;
+const START_OF_THE_SECOND_COORDINATE = START_OF_THE_COORDINATES_IN_A_POINT + BYTE_COUNT_OF_A_COORDINATE;
+const BYTE_COUNT_OF_THE_CLEAR_PART = BYTE_COUNT_OF_THE_HEADER + BYTE_COUNT_OF_THE_EPHEMERAL_KEY;
+const BYTE_COUNT_OF_THE_TAG = 16;
 const BYTE_COUNT_OF_THE_STATED_LENGTH = 4;
 const BYTE_COUNT_OF_A_BUCKET = 16_384;
-const FEWEST_BYTES_OF_A_SEALED_REPORT = CLEAR_BYTE_COUNT + TAG_BYTE_COUNT;
-const KEY_BYTE_COUNT = 32;
-const NONCE_BYTE_COUNT = 12;
+const FEWEST_BYTES_OF_A_SEALED_REPORT = BYTE_COUNT_OF_THE_CLEAR_PART + BYTE_COUNT_OF_THE_TAG;
+const BYTE_COUNT_OF_THE_KEY = 32;
+const BYTE_COUNT_OF_THE_NONCE = 12;
 const BITS_IN_A_BYTE = 8;
 const MOST_BYTES_OF_AN_UNPACKED_REPORT = 4_194_304;
-const KEY_AGREEMENT_ON_P256 = { name: "ECDH", namedCurve: "P-256" };
 const PACKING = "deflate-raw";
 
 const PROBLEM_WITH_WHAT_WAS_SEALED = {
@@ -29,13 +36,13 @@ const PROBLEM_WITH_WHAT_WAS_SEALED = {
 };
 
 export async function openSealedReport(sealed, keptKeysHeldFor) {
-  if (sealed.length < FEWEST_BYTES_OF_A_SEALED_REPORT || !MARKER.every((byte, index) => sealed[index] === byte)) {
+  if (sealed.length < FEWEST_BYTES_OF_A_SEALED_REPORT || !BYTES_OF_THE_MARKER.every((byte, index) => sealed[index] === byte)) {
     return refused("notSealed");
   }
-  if (sealed[MARKER.length] !== VERSION_OF_THE_SEAL) {
+  if (sealed[START_OF_THE_VERSION] !== VERSION_OF_THE_SEAL) {
     return refused("unknownVersion");
   }
-  const invitationId = bytesToBase64url(sealed.subarray(MARKER.length + 1, HEADER_BYTE_COUNT));
+  const invitationId = bytesToBase64url(sealed.subarray(START_OF_THE_INVITATION_ID, BYTE_COUNT_OF_THE_HEADER));
   const keysHeld = keptKeysHeldFor(invitationId).filter((keptKey) => partsOfKeptKey(keptKey) !== null);
   if (keysHeld.length === 0) {
     return refused("noKey");
@@ -95,24 +102,24 @@ async function isTheInvitationTheKeyWasMadeWith(invitation, invitationId, held) 
 }
 
 async function openedWith({ readingKey, reportKey }, sealed) {
-  const header = sealed.subarray(0, HEADER_BYTE_COUNT);
-  const ephemeralPoint = sealed.subarray(HEADER_BYTE_COUNT, CLEAR_BYTE_COUNT);
+  const header = sealed.subarray(0, BYTE_COUNT_OF_THE_HEADER);
+  const ephemeralPoint = sealed.subarray(BYTE_COUNT_OF_THE_HEADER, BYTE_COUNT_OF_THE_CLEAR_PART);
   const reportPoint = base64urlToBytes(reportKey);
   try {
     const ephemeralKey = await crypto.subtle.importKey("raw", ephemeralPoint, KEY_AGREEMENT_ON_P256, false, []);
     const ownKey = await crypto.subtle.importKey("jwk", readingKeyAsJwk(readingKey, reportPoint), KEY_AGREEMENT_ON_P256, false, ["deriveBits"]);
-    const secret = await crypto.subtle.deriveBits({ name: "ECDH", public: ephemeralKey }, ownKey, BITS_IN_A_BYTE * COORDINATE_BYTE_COUNT);
+    const secret = await crypto.subtle.deriveBits({ name: "ECDH", public: ephemeralKey }, ownKey, BITS_IN_A_BYTE * BYTE_COUNT_OF_A_COORDINATE);
     const material = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits"]);
     const derivation = { name: "HKDF", hash: "SHA-256", salt: joined(ephemeralPoint, reportPoint), info: header };
-    const keyAndNonce = new Uint8Array(await crypto.subtle.deriveBits(derivation, material, BITS_IN_A_BYTE * (KEY_BYTE_COUNT + NONCE_BYTE_COUNT)));
-    const key = await crypto.subtle.importKey("raw", keyAndNonce.subarray(0, KEY_BYTE_COUNT), "AES-GCM", false, ["decrypt"]);
+    const keyAndNonce = new Uint8Array(await crypto.subtle.deriveBits(derivation, material, BITS_IN_A_BYTE * (BYTE_COUNT_OF_THE_KEY + BYTE_COUNT_OF_THE_NONCE)));
+    const key = await crypto.subtle.importKey("raw", keyAndNonce.subarray(0, BYTE_COUNT_OF_THE_KEY), "AES-GCM", false, ["decrypt"]);
     const opening = {
       name: "AES-GCM",
-      iv: keyAndNonce.subarray(KEY_BYTE_COUNT),
-      additionalData: sealed.subarray(0, CLEAR_BYTE_COUNT),
-      tagLength: BITS_IN_A_BYTE * TAG_BYTE_COUNT,
+      iv: keyAndNonce.subarray(BYTE_COUNT_OF_THE_KEY),
+      additionalData: sealed.subarray(0, BYTE_COUNT_OF_THE_CLEAR_PART),
+      tagLength: BITS_IN_A_BYTE * BYTE_COUNT_OF_THE_TAG,
     };
-    return new Uint8Array(await crypto.subtle.decrypt(opening, key, sealed.subarray(CLEAR_BYTE_COUNT)));
+    return new Uint8Array(await crypto.subtle.decrypt(opening, key, sealed.subarray(BYTE_COUNT_OF_THE_CLEAR_PART)));
   } catch (refusal) {
     if (refusal instanceof DOMException) {
       return null;
@@ -126,8 +133,8 @@ function readingKeyAsJwk(readingKey, reportPoint) {
     kty: "EC",
     crv: "P-256",
     d: readingKey,
-    x: bytesToBase64url(reportPoint.subarray(1, 1 + COORDINATE_BYTE_COUNT)),
-    y: bytesToBase64url(reportPoint.subarray(1 + COORDINATE_BYTE_COUNT)),
+    x: bytesToBase64url(reportPoint.subarray(START_OF_THE_COORDINATES_IN_A_POINT, START_OF_THE_SECOND_COORDINATE)),
+    y: bytesToBase64url(reportPoint.subarray(START_OF_THE_SECOND_COORDINATE)),
   };
 }
 

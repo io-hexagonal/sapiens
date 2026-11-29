@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { base64urlToBytes, bytesToBase64url } from "./base64url.js";
-import { invitationAsItsLinkCarriesIt } from "./invitation.js";
-import { isReportKey } from "./report-key.js";
+import { BYTE_COUNT_OF_AN_INVITATION_ID, invitationAsItsLinkCarriesIt } from "./invitation.js";
+import { KEY_AGREEMENT_ON_P256, isReportKey } from "./report-key.js";
 
-const KEY_AGREEMENT_ON_P256 = { name: "ECDH", namedCurve: "P-256" };
 const DIGEST_OF_AN_INVITATION = "SHA-256";
-const BYTE_COUNT_OF_AN_INVITATION_ID = 16;
 const BYTE_COUNT_OF_A_READING_KEY = 32;
 const BYTE_COUNT_OF_A_DIGEST = 32;
 const COUNT_OF_PARTS_OF_A_KEPT_KEY = 4;
