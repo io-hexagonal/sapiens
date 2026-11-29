@@ -1457,13 +1457,6 @@ dialog.glass .glass-content {
   color: var(--stone-dark);
 }
 
-.field .caution {
-  max-width: 62ch;
-  margin: 0.6rem 0 0;
-  font-size: 0.875rem;
-  color: var(--text);
-}
-
 .field .refusal {
   margin: 0;
   font-size: 0.875rem;

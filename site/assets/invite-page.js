@@ -23,7 +23,6 @@ const mailDraft = document.getElementById("open-in-mail");
 const calendarFileLink = document.getElementById("calendar-file");
 const linkStatus = document.getElementById("link-status");
 const wordingStatus = document.getElementById("wording-status");
-const fullLevelCaution = document.getElementById("full-level-caution");
 
 let whatWasMade = null;
 
@@ -31,10 +30,7 @@ startDatePicker(document.getElementById("date-picker"));
 startTimeField(document.getElementById("time-field"));
 startLogoField(document.getElementById("logo-field"));
 holdAnswersToTheLimitsOfAnInvitation();
-cautionWhenFullIsChosen();
 form.hidden = false;
-
-form.addEventListener("change", cautionWhenFullIsChosen);
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -59,10 +55,6 @@ function holdAnswersToTheLimitsOfAnInvitation() {
   }
   form.elements.minutes.min = FEWEST_MINUTES;
   form.elements.minutes.max = MOST_MINUTES;
-}
-
-function cautionWhenFullIsChosen() {
-  fullLevelCaution.hidden = form.elements.level.value !== "full";
 }
 
 function markAnswersWithAProblem(problems) {
