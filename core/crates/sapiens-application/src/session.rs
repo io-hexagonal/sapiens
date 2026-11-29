@@ -15,13 +15,13 @@ impl JudgeSession {
     pub fn new() -> Self {
         Self::default()
     }
+
+    fn forget_the_session(&mut self) {
+        *self = Self::default();
+    }
 }
 
 impl EvidenceSession for JudgeSession {
-    fn reset(&mut self) {
-        *self = Self::default();
-    }
-
     fn begin(&mut self, opening: SessionOpening) {
         let judge = EvidenceJudge::at(opening.level());
         *self = JudgeSession { opening: Some(opening), judge };
@@ -42,7 +42,7 @@ impl EvidenceSession for JudgeSession {
     fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
         let opening = self.opening.as_ref().ok_or(ConcludeRefusal::NotBegun)?;
         let report = SessionReport::of(opening, closing, self.judge.evidence_over_the_session()?);
-        self.reset();
+        self.forget_the_session();
         Ok(report)
     }
 }

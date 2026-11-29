@@ -9,7 +9,7 @@ use sapiens_domain::{
 };
 use sapiens_ffi::{
     begin_json, begin_raw, conclude_json, conclude_raw, free_session, free_string, into_raw, learn_json, learn_raw,
-    observe_json, observe_raw, reset_raw, restart_rules_raw,
+    observe_json, observe_raw, restart_rules_raw,
 };
 use sapiens_ports::driving::EvidenceSession;
 
@@ -19,17 +19,11 @@ struct Recorder {
     learned: Vec<(String, Origin)>,
     begun: Vec<SessionOpening>,
     concluded: Vec<SessionClosing>,
-    resets: u32,
     restarts_of_the_rules: u32,
     panic_on_observe: bool,
 }
 
 impl EvidenceSession for Recorder {
-    fn reset(&mut self) {
-        self.resets += 1;
-        self.panic_on_observe = false;
-    }
-
     fn begin(&mut self, opening: SessionOpening) {
         self.begun.push(opening);
     }
@@ -283,7 +277,6 @@ fn null_pointers_and_bad_bytes_are_error_replies_not_crashes() {
             .is_string());
         assert!(reply_read_then_freed(observe_raw(handle, std::ptr::null(), 0))["error"].is_string());
         assert!(reply_read_then_freed(observe_raw(handle, not_utf8.as_ptr(), not_utf8.len()))["error"].is_string());
-        reset_raw(std::ptr::null_mut());
         restart_rules_raw(std::ptr::null_mut());
         free_session(std::ptr::null_mut());
         free_string(std::ptr::null_mut());
@@ -292,20 +285,20 @@ fn null_pointers_and_bad_bytes_are_error_replies_not_crashes() {
 }
 
 #[test]
-fn a_panic_inside_the_rules_becomes_an_error_and_the_session_stays_closed_until_reset() {
+fn a_panic_inside_the_rules_becomes_an_error_and_the_session_stays_closed_until_its_rules_are_restarted() {
     let handle = into_raw(Box::new(Recorder { panic_on_observe: true, ..Recorder::default() }));
     let request = A_QUIET_SECOND.as_bytes();
     unsafe {
         assert!(reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["error"]
             .as_str()
             .unwrap()
-            .contains("reset"));
+            .contains("restart its rules"));
         let origins = br#"{"origins": {}}"#;
         assert!(
             reply_read_then_freed(learn_raw(handle, origins.as_ptr(), origins.len()))["error"].is_string(),
             "stays closed"
         );
-        reset_raw(handle);
+        restart_rules_raw(handle);
         assert!(
             reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["evidenceThisSecond"]
                 .is_object(),
@@ -351,7 +344,7 @@ fn null_pointers_to_begin_and_conclude_are_error_replies_not_crashes() {
 }
 
 #[test]
-fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_reset() {
+fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_its_rules_are_restarted() {
     let handle = into_raw(Box::new(Recorder { panic_on_observe: true, ..Recorder::default() }));
     let observe = A_QUIET_SECOND.as_bytes();
     let begin = begin_under_the_invitation();
@@ -360,9 +353,9 @@ fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_reset() {
         assert!(reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["error"]
             .as_str()
             .unwrap()
-            .contains("reset"));
+            .contains("restart its rules"));
         assert!(reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len()))["error"].is_string());
-        reset_raw(handle);
+        restart_rules_raw(handle);
         assert!(
             reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"].is_object(),
             "open again"

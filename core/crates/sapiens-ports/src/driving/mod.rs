@@ -5,8 +5,6 @@ use sapiens_domain::{
 };
 
 pub trait EvidenceSession {
-    fn reset(&mut self);
-
     fn begin(&mut self, opening: SessionOpening);
 
     fn restart_rules(&mut self);

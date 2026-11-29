@@ -135,22 +135,6 @@ fn restarting_the_rules_keeps_the_session_and_its_report_says_what_was_lost() {
 }
 
 #[test]
-fn resetting_a_session_forgets_what_it_saw_and_the_origins_it_learned() {
-    let mut session = JudgeSession::new();
-    observe_without_answering(&mut session, 15, &a_hidden_window_of("Helper"));
-    session.learn(vec![("Helper".to_string(), installed())]);
-    session.reset();
-
-    let first = session.observe(&a_hidden_window_of("Helper"), &Environment::with_nothing_out_of_view());
-    assert_eq!(first.origins_wanted, ["Helper"], "the origin learned before the reset is gone");
-    assert_eq!(
-        first.apps[0].seconds_by_usage.iter().map(|in_one_usage| in_one_usage.seconds).sum::<u32>(),
-        1,
-        "and so are its seconds"
-    );
-}
-
-#[test]
 fn a_refused_conclusion_leaves_the_session_running_until_the_origin_is_learned() {
     let mut session = JudgeSession::new();
     session.begin(invited_under("notAllowed"));

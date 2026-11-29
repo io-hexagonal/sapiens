@@ -15,8 +15,6 @@ sapiens_session *sapiens_session_new(void);
 
 void sapiens_session_free(sapiens_session *session_or_null);
 
-void sapiens_session_reset(sapiens_session *session_or_null);
-
 void sapiens_session_restart_rules(sapiens_session *session_or_null);
 
 char *sapiens_session_observe(sapiens_session *session, const uint8_t *request_utf8_json, size_t request_byte_count);

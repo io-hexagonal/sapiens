@@ -19,13 +19,6 @@ pub unsafe extern "C" fn sapiens_session_free(session: *mut SessionHandle) {
 /// # Safety
 /// `session` must be null or a live pointer from [`sapiens_session_new`] used by no other call.
 #[no_mangle]
-pub unsafe extern "C" fn sapiens_session_reset(session: *mut SessionHandle) {
-    unsafe { sapiens_ffi::reset_raw(session) }
-}
-
-/// # Safety
-/// `session` must be null or a live pointer from [`sapiens_session_new`] used by no other call.
-#[no_mangle]
 pub unsafe extern "C" fn sapiens_session_restart_rules(session: *mut SessionHandle) {
     unsafe { sapiens_ffi::restart_rules_raw(session) }
 }

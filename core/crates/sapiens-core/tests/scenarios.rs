@@ -7,7 +7,7 @@ use sapiens_application::{JudgeSession, Poller, Ports};
 use sapiens_core::{
     sapiens_core_version, sapiens_invitation_from_link, sapiens_not_covered_by_the_machine, sapiens_session_begin,
     sapiens_session_conclude, sapiens_session_free, sapiens_session_learn, sapiens_session_new,
-    sapiens_session_observe, sapiens_session_reset, sapiens_session_restart_rules, sapiens_string_free,
+    sapiens_session_observe, sapiens_session_restart_rules, sapiens_string_free,
 };
 use sapiens_domain::{EvidenceThisSecond, SessionReport};
 use sapiens_ports::driving::EvidenceSession;
@@ -391,22 +391,6 @@ fn every_scenario_checks_something() {
     for scenario in scenarios() {
         assert!(!scenario.expect.apps.is_empty(), "{} expects nothing", scenario.name);
         assert!(!scenario.description.is_empty(), "{} has no description", scenario.name);
-    }
-}
-
-#[test]
-fn a_reset_session_behaves_like_a_new_one() {
-    let scenario = scenarios().into_iter().find(|scenario| scenario.name == "hidden-overlay-assistant").unwrap();
-    let frame = &scenario.frames()[0];
-    let request = serde_json::json!({"snapshot": frame.snapshot, "environment": frame.environment});
-    let session = sapiens_session_new();
-    unsafe {
-        let first = evidence_in(ask(sapiens_session_observe, session, &request, "evidenceThisSecond"));
-        ask(sapiens_session_observe, session, &request, "evidenceThisSecond");
-        sapiens_session_reset(session);
-        let after_reset = evidence_in(ask(sapiens_session_observe, session, &request, "evidenceThisSecond"));
-        assert_eq!(first, after_reset);
-        sapiens_session_free(session);
     }
 }
 

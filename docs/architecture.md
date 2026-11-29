@@ -147,7 +147,6 @@ sequenceDiagram
 | `sapiens_invitation_from_link` | `{"link": "sapiens://invite/…" or "https://…/join/#…"}` | `{"invitation": Invitation}`, or `{"refusal": {"reason": …, "problems": […]}}` when the link carries no invitation it can read, for [the reasons the site gives](formats.md#as-a-link) |
 | `sapiens_not_covered_by_the_machine` | `{"environment": Environment}` | `{"notCovered": [BlindSpot]}`: what the machine itself will leave out of view in a session (more displays, mirroring, a virtual machine), in the words a session uses for them while they last. Keyboard focus, whether windows hide from capture, and the network are left out, because a host asks for them separately before a session |
 | any of the six that take a request, on failure | | `{"error": "what went wrong"}` |
-| `sapiens_session_reset` | a session | None. The session forgets its history and its opening |
 | `sapiens_session_restart_rules` | a session | None. The session keeps the opening it began with and starts its rules afresh; the report then says how far into the session they restarted, and covers only the seconds after |
 | `sapiens_session_free` | a session | None. The session is released |
 | `sapiens_string_free` | a reply | None. The reply is released |
@@ -165,12 +164,11 @@ Properties of the protocol worth knowing:
 - **The host says which Sapiens it is.** `writtenBy` in the conclude request is the host's own version and build, which the core holds to [the format](formats.md#which-sapiens-wrote-it) and writes into the report as stated. The core cannot check it, and the report presents it as a statement. The macOS app reads its own from its bundle in `System/ThisBuild.swift`.
 - **`begin` forgets the session before it, and `conclude` ends the session.** A session that is not a rehearsal needs an invitation. Concluding a session that was not begun is an error, and so is concluding while `originsWanted` is not empty: the host answers with `learn` and concludes again. After `conclude` the core keeps nothing of the session.
 - **Observing without `begin` still gives the evidence of each second**, as it did before sessions had a beginning. Such a session cannot be concluded.
-- **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until `sapiens_session_restart_rules` or `sapiens_session_reset` is called on it. A host that wants the session's report restarts the rules: the session goes on under its opening, and the report says what was lost. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
+- **Nothing unwinds into the host.** A failure inside the rules becomes an `{"error": …}` reply, and the session refuses further calls until `sapiens_session_restart_rules` is called on it. A host that wants the session's report restarts the rules: the session goes on under its opening, and the report says what was lost. This depends on the library being built with unwinding panics, which the workspace sets explicitly.
 
 And of the C interface:
 
 - **A session from `sapiens_session_new` is released with `sapiens_session_free`, exactly once.**
-- **`sapiens_session_reset` forgets everything the session held**: its history and the opening it began with. It is also what clears the state left by an earlier failed call.
 - **`sapiens_session_restart_rules` forgets what the rules saw and keeps the opening.** It also clears the state left by an earlier failed call, so a session can still be concluded after one.
 - **Every reply belongs to the caller**, who releases it with `sapiens_string_free`. The version string is the one exception: it is static and must not be freed.
 - **A null session or request is answered with an error reply**, never a crash. Freeing a null pointer does nothing.
