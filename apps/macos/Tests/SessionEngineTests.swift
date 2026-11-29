@@ -12,9 +12,17 @@ final class SessionEngineTests: XCTestCase {
         func start(at level: ObservationLevel) { levelsStartedAt.append(level) }
         func stop() { timesStopped += 1 }
 
-        func origin(of app: String) -> Origin {
-            appsWhoseOriginWasAsked.append(app)
-            return Origin(signature: .developer)
+        private let session: CoreSession
+
+        init(session: CoreSession) {
+            self.session = session
+        }
+
+        func answerWhatTheRulesAskAboutOrigins() throws -> Bool {
+            try session.learnTheOriginsWantedNow { app in
+                appsWhoseOriginWasAsked.append(app)
+                return Origin(signature: .developer)
+            }
         }
     }
 
@@ -39,7 +47,7 @@ final class SessionEngineTests: XCTestCase {
 
     private func makeEngine(savingReportsIn directory: URL) -> SessionEngine {
         session = CoreSession(writtenBy: .example)
-        observation = ObservationThatAnswersEveryOriginAsInstalled()
+        observation = ObservationThatAnswersEveryOriginAsInstalled(session: session)
         return SessionEngine(session: session, observation: observation,
                              reports: ReportFiles(directory: directory), heldInvitation: HeldInvitation(folder: directory),
                              now: { [unowned self] in self.timeNow })

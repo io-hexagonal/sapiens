@@ -6,7 +6,7 @@ enum PreviewFixtures {
     private final class ObservationThatObservesNothing: SessionObservation {
         func start(at level: ObservationLevel) {}
         func stop() {}
-        func origin(of app: String) -> Origin { Origin() }
+        func answerWhatTheRulesAskAboutOrigins() -> Bool { false }
     }
 
     private struct RemovalThatRemovesNothing: RemovingFromTheMac {

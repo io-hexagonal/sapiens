@@ -41,7 +41,7 @@ final class EvidenceMonitor: Collector {
         let snapshot = readSnapshot()
         do {
             let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read()),
-                                                    from: origin(of:))
+                                                    from: processes.origin(of:))
             notCovered = evidence.notCovered
             if notCoveredInTheFirstSecond == nil { notCoveredInTheFirstSecond = evidence.notCovered }
         } catch {
@@ -50,8 +50,8 @@ final class EvidenceMonitor: Collector {
         }
     }
 
-    func origin(of app: String) -> Origin {
-        processes.origin(of: app)
+    func answerWhatTheRulesAskAboutOrigins() throws -> Bool {
+        try session.learnTheOriginsWantedNow(from: processes.origin(of:))
     }
 
     private func readSnapshot() -> SecondSnapshot {

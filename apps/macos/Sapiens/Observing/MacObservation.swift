@@ -23,7 +23,7 @@ final class MacObservation: SessionObservation {
         collectors.forEach { $0.stop() }
     }
 
-    func origin(of app: String) -> Origin {
-        monitor.origin(of: app)
+    func answerWhatTheRulesAskAboutOrigins() throws -> Bool {
+        try monitor.answerWhatTheRulesAskAboutOrigins()
     }
 }

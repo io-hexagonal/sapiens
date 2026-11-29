@@ -227,8 +227,7 @@ final class SessionEngine {
         do {
             return try session.conclude(endedAt: endedAt, endedBy: endedBy)
         } catch let refusal {
-            guard let questions = try? session.learn([:]), !questions.originsWanted.isEmpty else { throw refusal }
-            _ = try session.learnOrigins(wantedIn: questions, from: observation.origin(of:))
+            guard try observation.answerWhatTheRulesAskAboutOrigins() else { throw refusal }
             return try session.conclude(endedAt: endedAt, endedBy: endedBy)
         }
     }

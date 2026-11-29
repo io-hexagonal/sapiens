@@ -79,6 +79,12 @@ final class CoreSession {
         return try learn(Dictionary(answers, uniquingKeysWith: keepingTheFirstAnswerForNamesSwiftTreatsAsEqual))
     }
 
+    func learnTheOriginsWantedNow(from origin: (String) -> Origin) throws -> Bool {
+        guard let questions = try? learn([:]), !questions.originsWanted.isEmpty else { return false }
+        _ = try learnOrigins(wantedIn: questions, from: origin)
+        return true
+    }
+
     func send(_ request: Request, json: Data) throws -> EvidenceThisSecond {
         let reply = try CoreCall.reply(to: json) { start, count in
             switch request {

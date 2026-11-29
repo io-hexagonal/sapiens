@@ -2,5 +2,5 @@
 protocol SessionObservation: AnyObject {
     func start(at level: ObservationLevel)
     func stop()
-    func origin(of app: String) -> Origin
+    func answerWhatTheRulesAskAboutOrigins() throws -> Bool
 }
