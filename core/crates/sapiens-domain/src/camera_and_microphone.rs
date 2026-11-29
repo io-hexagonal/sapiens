@@ -1,20 +1,103 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use serde::{Deserialize, Serialize};
 
-use crate::required_nullable::required_nullable;
+use crate::required_nullable::{required_nullable, FieldOfALaterVersion};
 use crate::wording::short_duration;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CameraAndMicrophone {
     pub cameras: Vec<DeviceLine>,
     pub sound_inputs: Vec<LinesOfAnApp>,
     pub programs_by_name: Vec<LinesOfAnApp>,
+    pub finding: Option<CameraAndMicrophoneFinding>,
 }
 
 impl CameraAndMicrophone {
     pub fn states_nothing(&self) -> bool {
-        self.cameras.is_empty() && self.sound_inputs.is_empty() && self.programs_by_name.is_empty()
+        self.cameras.is_empty()
+            && self.sound_inputs.is_empty()
+            && self.programs_by_name.is_empty()
+            && self.finding.is_none()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CameraAndMicrophoneLevel {
+    AlteredCameraOrVoice,
+    Suspected,
+    SoftwareDeviceUse,
+}
+
+impl CameraAndMicrophoneLevel {
+    pub fn label(self) -> &'static str {
+        match self {
+            CameraAndMicrophoneLevel::AlteredCameraOrVoice => "Likely altered camera or voice",
+            CameraAndMicrophoneLevel::Suspected => "Worth a closer look",
+            CameraAndMicrophoneLevel::SoftwareDeviceUse => "Software device in use",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SoftwareDevices {
+    Camera,
+    Microphone,
+    CameraAndMicrophone,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CameraAndMicrophoneFinding {
+    pub level: CameraAndMicrophoneLevel,
+    pub label: String,
+    pub software_devices: SoftwareDevices,
+}
+
+impl CameraAndMicrophoneFinding {
+    pub(crate) fn new(level: CameraAndMicrophoneLevel, software_devices: SoftwareDevices) -> Self {
+        CameraAndMicrophoneFinding { level, label: level.label().to_string(), software_devices }
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct CameraAndMicrophoneFields {
+    cameras: Vec<DeviceLine>,
+    sound_inputs: Vec<LinesOfAnApp>,
+    programs_by_name: Vec<LinesOfAnApp>,
+    #[serde(default, skip_serializing_if = "FieldOfALaterVersion::is_left_out")]
+    finding: FieldOfALaterVersion<CameraAndMicrophoneFinding>,
+}
+
+impl CameraAndMicrophoneFields {
+    pub(crate) fn written(part: CameraAndMicrophone, with_its_finding: bool) -> Self {
+        CameraAndMicrophoneFields {
+            cameras: part.cameras,
+            sound_inputs: part.sound_inputs,
+            programs_by_name: part.programs_by_name,
+            finding: if with_its_finding {
+                FieldOfALaterVersion::Stated(part.finding)
+            } else {
+                FieldOfALaterVersion::LeftOut
+            },
+        }
+    }
+
+    pub(crate) fn states_its_finding(&self) -> bool {
+        !self.finding.is_left_out()
+    }
+}
+
+impl From<CameraAndMicrophoneFields> for CameraAndMicrophone {
+    fn from(fields: CameraAndMicrophoneFields) -> Self {
+        CameraAndMicrophone {
+            cameras: fields.cameras,
+            sound_inputs: fields.sound_inputs,
+            programs_by_name: fields.programs_by_name,
+            finding: fields.finding.into_value(),
+        }
     }
 }
 
@@ -66,12 +149,69 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_or_unknown_field_is_refused_at_every_depth() {
-        let read = |json: &str| serde_json::from_str::<CameraAndMicrophone>(json);
+    fn labels_say_what_each_level_means_and_levels_order_from_most_to_least_serious() {
+        assert_eq!(CameraAndMicrophoneLevel::AlteredCameraOrVoice.label(), "Likely altered camera or voice");
+        assert_eq!(CameraAndMicrophoneLevel::Suspected.label(), "Worth a closer look");
+        assert_eq!(CameraAndMicrophoneLevel::SoftwareDeviceUse.label(), "Software device in use");
+        assert!(CameraAndMicrophoneLevel::AlteredCameraOrVoice < CameraAndMicrophoneLevel::Suspected);
+        assert!(CameraAndMicrophoneLevel::Suspected < CameraAndMicrophoneLevel::SoftwareDeviceUse);
+    }
+
+    #[test]
+    fn a_finding_is_written_as_its_level_its_label_and_the_software_devices_stated() {
+        let finding =
+            CameraAndMicrophoneFinding::new(CameraAndMicrophoneLevel::SoftwareDeviceUse, SoftwareDevices::Microphone);
         assert_eq!(
-            read(r#"{"cameras": [], "soundInputs": [], "programsByName": []}"#).unwrap(),
-            CameraAndMicrophone::default()
+            serde_json::to_string(&finding).unwrap(),
+            r#"{"level":"softwareDeviceUse","label":"Software device in use","softwareDevices":"microphone"}"#
         );
+        let finding = CameraAndMicrophoneFinding::new(
+            CameraAndMicrophoneLevel::AlteredCameraOrVoice,
+            SoftwareDevices::CameraAndMicrophone,
+        );
+        assert_eq!(
+            serde_json::to_string(&finding).unwrap(),
+            r#"{"level":"alteredCameraOrVoice","label":"Likely altered camera or voice","softwareDevices":"cameraAndMicrophone"}"#
+        );
+        assert_eq!(serde_json::to_string(&CameraAndMicrophoneLevel::Suspected).unwrap(), "\"suspected\"");
+        assert_eq!(serde_json::to_string(&SoftwareDevices::Camera).unwrap(), "\"camera\"");
+    }
+
+    fn read(json: &str) -> Result<CameraAndMicrophoneFields, serde_json::Error> {
+        serde_json::from_str::<CameraAndMicrophoneFields>(json)
+    }
+
+    #[test]
+    fn a_finding_that_is_left_out_a_null_and_a_level_are_three_things() {
+        let left_out = read(r#"{"cameras": [], "soundInputs": [], "programsByName": []}"#).unwrap();
+        assert!(!left_out.states_its_finding());
+        let null = read(r#"{"cameras": [], "soundInputs": [], "programsByName": [], "finding": null}"#).unwrap();
+        assert!(null.states_its_finding());
+        assert_eq!(CameraAndMicrophone::from(null), CameraAndMicrophone::default());
+        let stated = read(
+            r#"{"cameras": [], "soundInputs": [], "programsByName": [],
+                "finding": {"level": "suspected", "label": "Worth a closer look", "softwareDevices": "camera"}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            CameraAndMicrophone::from(stated).finding,
+            Some(CameraAndMicrophoneFinding::new(CameraAndMicrophoneLevel::Suspected, SoftwareDevices::Camera))
+        );
+    }
+
+    #[test]
+    fn a_part_is_written_with_its_finding_or_without_that_field() {
+        let written = |with_its_finding| {
+            serde_json::to_string(&CameraAndMicrophoneFields::written(CameraAndMicrophone::default(), with_its_finding))
+                .unwrap()
+        };
+        assert_eq!(written(true), r#"{"cameras":[],"soundInputs":[],"programsByName":[],"finding":null}"#);
+        assert_eq!(written(false), r#"{"cameras":[],"soundInputs":[],"programsByName":[]}"#);
+    }
+
+    #[test]
+    fn a_missing_or_unknown_field_is_refused_at_every_depth() {
+        assert!(read(r#"{"cameras": [], "soundInputs": [], "programsByName": []}"#).is_ok());
         assert!(read(r#"{"cameras": []}"#).is_err());
         assert!(read(r#"{"soundInputs": [], "programsByName": []}"#).is_err());
         assert!(read(r#"{"cameras": [], "soundInputs": []}"#).is_err());
@@ -88,10 +228,22 @@ mod tests {
         )
         .is_err());
         assert!(read(r#"{"cameras": [], "soundInputs": [], "programsByName": [{"app": "Voicemod"}]}"#).is_err());
+        let with_finding = |finding: &str| {
+            read(&format!(r#"{{"cameras": [], "soundInputs": [], "programsByName": [], "finding": {finding}}}"#))
+        };
+        assert!(with_finding(r#"{"level": "suspected", "label": "x", "softwareDevices": "camera"}"#).is_ok());
+        assert!(with_finding(r#"{"level": "suspected", "label": "x"}"#).is_err());
+        assert!(with_finding(r#"{"level": "suspected", "softwareDevices": "camera"}"#).is_err());
+        assert!(with_finding(r#"{"label": "x", "softwareDevices": "camera"}"#).is_err());
+        assert!(with_finding(r#"{"level": "aiUse", "label": "x", "softwareDevices": "camera"}"#).is_err());
+        assert!(with_finding(r#"{"level": "suspected", "label": "x", "softwareDevices": "speaker"}"#).is_err());
+        assert!(
+            with_finding(r#"{"level": "suspected", "label": "x", "softwareDevices": "camera", "score": 1}"#).is_err()
+        );
     }
 
     #[test]
-    fn a_part_with_no_camera_line_no_sound_input_and_no_program_by_name_states_nothing() {
+    fn a_part_with_no_camera_line_no_sound_input_no_program_by_name_and_no_finding_states_nothing() {
         assert!(CameraAndMicrophone::default().states_nothing());
         let with_a_camera =
             CameraAndMicrophone { cameras: vec![DeviceLine::stating("x")], ..CameraAndMicrophone::default() };
@@ -106,5 +258,13 @@ mod tests {
             ..CameraAndMicrophone::default()
         };
         assert!(!with_a_program_by_name.states_nothing());
+        let with_a_finding = CameraAndMicrophone {
+            finding: Some(CameraAndMicrophoneFinding::new(
+                CameraAndMicrophoneLevel::SoftwareDeviceUse,
+                SoftwareDevices::Camera,
+            )),
+            ..CameraAndMicrophone::default()
+        };
+        assert!(!with_a_finding.states_nothing());
     }
 }

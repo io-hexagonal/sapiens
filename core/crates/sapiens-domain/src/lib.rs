@@ -35,7 +35,10 @@ mod utc_timestamp;
 mod wording;
 
 pub use blind_spot::BlindSpot;
-pub use camera_and_microphone::{CameraAndMicrophone, DeviceLine, LinesOfAnApp};
+pub use camera_and_microphone::{
+    CameraAndMicrophone, CameraAndMicrophoneFinding, CameraAndMicrophoneLevel, DeviceLine, LinesOfAnApp,
+    SoftwareDevices,
+};
 pub use conclude_refusal::ConcludeRefusal;
 pub use device_facts::{Camera, DeclaredDeviceKind, DeviceProvider, SoundInput};
 pub use email_address::{EmailAddress, NotAnEmailAddress};

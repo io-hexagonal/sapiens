@@ -292,7 +292,7 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
     let scenario =
         scenarios().into_iter().find(|scenario| scenario.name == "policy-ai-allowed-hidden-assistant").unwrap();
     let report = serde_json::to_value(through_the_c_interface(&scenario).concluded).unwrap();
-    assert_eq!(report["version"], 2);
+    assert_eq!(report["version"], 3);
     let a_sound_input_of_an_unread_kind = serde_json::json!({
         "seen": "Used a microphone that could not be identified",
         "measure": "30s",
@@ -306,7 +306,8 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
                 {"app": "Helper", "lines": [a_sound_input_of_an_unread_kind.clone()]},
                 {"app": "Meeting", "lines": [a_sound_input_of_an_unread_kind]}
             ],
-            "programsByName": []
+            "programsByName": [],
+            "finding": null
         }),
         "no camera was listed, so that none was in use is not said, and no sound input was listed for an app that \
          listened"
@@ -381,7 +382,7 @@ fn a_session_cannot_be_concluded_through_the_c_interface_before_it_is_begun_or_t
         assert!(not_begun["error"].as_str().unwrap().contains("no session was begun"), "{not_begun}");
         let opening = serde_json::to_value(&scenario.opening).unwrap();
         assert!(reply_to(sapiens_session_begin, session, &opening)["opening"].is_object());
-        assert_eq!(reply_to(sapiens_session_conclude, session, &closing)["version"], 2);
+        assert_eq!(reply_to(sapiens_session_conclude, session, &closing)["version"], 3);
         assert!(reply_to(sapiens_session_conclude, session, &closing)["error"].is_string(), "it is over");
         sapiens_session_free(session);
     }
@@ -404,7 +405,7 @@ fn a_session_is_not_concluded_through_the_c_interface_while_an_origin_is_wanted(
         let origins: serde_json::Map<String, serde_json::Value> =
             evidence.origins_wanted.iter().map(|app| (app.clone(), serde_json::json!({}))).collect();
         reply_to(sapiens_session_learn, session, &serde_json::json!({"origins": origins}));
-        assert_eq!(reply_to(sapiens_session_conclude, session, &closing)["version"], 2);
+        assert_eq!(reply_to(sapiens_session_conclude, session, &closing)["version"], 3);
         sapiens_session_free(session);
     }
 }

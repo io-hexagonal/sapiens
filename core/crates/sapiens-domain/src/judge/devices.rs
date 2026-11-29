@@ -2,7 +2,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::blind_spot::BlindSpot;
-use crate::camera_and_microphone::{CameraAndMicrophone, DeviceLine, LinesOfAnApp};
+use crate::camera_and_microphone::{
+    CameraAndMicrophone, CameraAndMicrophoneFinding, CameraAndMicrophoneLevel, DeviceLine, LinesOfAnApp,
+    SoftwareDevices,
+};
 use crate::device_facts::{Camera, DeclaredDeviceKind, DeviceProvider, SoundInput};
 use crate::listed::face_and_voice_programs::is_named_as_a_program_made_to_change_a_face_or_a_voice;
 use crate::session_evidence::DevicesOverTheSession;
@@ -225,6 +228,7 @@ impl DevicesSeen {
             cameras: self.camera_lines(were_cameras_readable_in_every_second),
             sound_inputs: self.sound_inputs(),
             programs_by_name: self.programs_by_name(),
+            finding: self.finding(),
         };
         DevicesOverTheSession { camera_and_microphone, not_covered: self.not_covered() }
     }
@@ -273,6 +277,35 @@ impl DevicesSeen {
                 .noting(WHAT_A_MATCHED_NAME_DOES_NOT_SHOW)],
             })
             .collect()
+    }
+
+    fn finding(&self) -> Option<CameraAndMicrophoneFinding> {
+        let is_a_software_camera_stated =
+            stated(&self.seconds_by_camera_in_use).any(|(kind, _)| kind.is_provided_by_a_program());
+        let is_a_software_microphone_stated = self.sound_inputs_by_app.values().any(|seen| {
+            stated(&seen.seconds_by_input).any(|(input, _)| {
+                matches!(input, ListedAmongSoundInputs::AsASoundInput(kind) if kind.is_provided_by_a_program())
+            })
+        });
+        let software_devices = match (is_a_software_camera_stated, is_a_software_microphone_stated) {
+            (true, true) => SoftwareDevices::CameraAndMicrophone,
+            (true, false) => SoftwareDevices::Camera,
+            (false, true) => SoftwareDevices::Microphone,
+            (false, false) => return None,
+        };
+        let is_the_built_in_camera_stated_beside_a_software_one = self
+            .seconds_the_built_in_camera_was_in_use_beside_one_provided_by_a_program
+            >= SHORTEST_STATED_DEVICE_SECONDS;
+        let is_worth_a_closer_look = software_devices == SoftwareDevices::CameraAndMicrophone
+            || is_the_built_in_camera_stated_beside_a_software_one;
+        let is_a_program_stated_by_name =
+            stated(&self.seconds_listening_by_app_named_as_made_to_change_a_face_or_a_voice).next().is_some();
+        let level = match (is_worth_a_closer_look, is_a_program_stated_by_name) {
+            (false, _) => CameraAndMicrophoneLevel::SoftwareDeviceUse,
+            (true, false) => CameraAndMicrophoneLevel::Suspected,
+            (true, true) => CameraAndMicrophoneLevel::AlteredCameraOrVoice,
+        };
+        Some(CameraAndMicrophoneFinding::new(level, software_devices))
     }
 
     fn not_covered(&self) -> Vec<BlindSpot> {
@@ -1021,6 +1054,182 @@ mod tests {
         assert_eq!(over(&after(9, &listening), 9).camera_and_microphone.programs_by_name, []);
     }
 
+    fn level_after(seconds: u32, snapshot: &SecondSnapshot) -> Option<(CameraAndMicrophoneLevel, SoftwareDevices)> {
+        level_of(&after(seconds, snapshot), u64::from(seconds))
+    }
+
+    fn level_of(seen: &DevicesSeen, seconds: u64) -> Option<(CameraAndMicrophoneLevel, SoftwareDevices)> {
+        let finding = over(seen, seconds).camera_and_microphone.finding?;
+        assert_eq!(finding.label, finding.level.label());
+        Some((finding.level, finding.software_devices))
+    }
+
+    const IN_USE: CameraAndMicrophoneLevel = CameraAndMicrophoneLevel::SoftwareDeviceUse;
+    const CLOSER_LOOK: CameraAndMicrophoneLevel = CameraAndMicrophoneLevel::Suspected;
+    const LIKELY: CameraAndMicrophoneLevel = CameraAndMicrophoneLevel::AlteredCameraOrVoice;
+
+    #[test]
+    fn only_built_in_or_hardware_devices_or_nothing_stated_has_no_level() {
+        let built_in = second(vec![built_in_camera()], vec![built_in_microphone("Meeting")]);
+        assert_eq!(level_after(300, &built_in), None);
+        let hardware = second(
+            vec![
+                camera(DeclaredDeviceKind::External, apples("usb")),
+                camera(DeclaredDeviceKind::Phone, apples("phone")),
+            ],
+            vec![input("Meeting", DeclaredDeviceKind::External, third_party("com.example.interface", None))],
+        );
+        assert_eq!(level_after(300, &hardware), None);
+        assert_eq!(level_after(300, &second(vec![idle(built_in_camera())], vec![])), None);
+        assert_eq!(level_of(&DevicesSeen::default(), 0), None);
+    }
+
+    #[test]
+    fn one_kind_of_software_device_stated_is_a_software_device_in_use_and_says_which_kind() {
+        let camera = second(vec![camera_of_a_program()], vec![built_in_microphone("Meeting")]);
+        assert_eq!(level_after(300, &camera), Some((IN_USE, SoftwareDevices::Camera)));
+        let microphone = second(vec![idle(built_in_camera())], vec![software_microphone("Meeting")]);
+        assert_eq!(level_after(300, &microphone), Some((IN_USE, SoftwareDevices::Microphone)));
+        let two_microphones_at_once =
+            second(vec![], vec![software_microphone("Meeting"), built_in_microphone("Meeting")]);
+        assert_eq!(level_after(300, &two_microphones_at_once), Some((IN_USE, SoftwareDevices::Microphone)));
+        let finding = over(&after(300, &microphone), 300).camera_and_microphone.finding.unwrap();
+        assert_eq!(finding.label, "Software device in use");
+    }
+
+    #[test]
+    fn a_software_camera_and_a_software_microphone_in_one_session_are_worth_a_closer_look() {
+        let both = second(vec![camera_of_a_program()], vec![software_microphone("Meeting")]);
+        assert_eq!(level_after(300, &both), Some((CLOSER_LOOK, SoftwareDevices::CameraAndMicrophone)));
+        let mut one_after_the_other =
+            after(60, &second(vec![camera_of_a_program()], vec![built_in_microphone("Meeting")]));
+        watch(
+            &mut one_after_the_other,
+            60,
+            &second(vec![idle(built_in_camera())], vec![software_microphone("Meeting")]),
+        );
+        assert_eq!(level_of(&one_after_the_other, 120), Some((CLOSER_LOOK, SoftwareDevices::CameraAndMicrophone)));
+        let finding = over(&after(300, &both), 300).camera_and_microphone.finding.unwrap();
+        assert_eq!(finding.label, "Worth a closer look");
+    }
+
+    #[test]
+    fn a_software_camera_on_at_the_same_time_as_the_built_in_one_is_worth_a_closer_look() {
+        let beside = second(vec![camera_of_a_program(), built_in_camera()], vec![built_in_microphone("Meeting")]);
+        assert_eq!(level_after(300, &beside), Some((CLOSER_LOOK, SoftwareDevices::Camera)));
+    }
+
+    #[test]
+    fn either_closer_look_with_a_program_stated_by_name_is_a_likely_altered_camera_or_voice() {
+        let both_and_a_changer = second(vec![camera_of_a_program()], vec![software_microphone("Voicemod")]);
+        assert_eq!(level_after(300, &both_and_a_changer), Some((LIKELY, SoftwareDevices::CameraAndMicrophone)));
+        let beside_and_a_changer =
+            second(vec![camera_of_a_program(), built_in_camera()], vec![built_in_microphone("Voicemod")]);
+        assert_eq!(level_after(300, &beside_and_a_changer), Some((LIKELY, SoftwareDevices::Camera)));
+        let finding = over(&after(300, &both_and_a_changer), 300).camera_and_microphone.finding.unwrap();
+        assert_eq!(finding.label, "Likely altered camera or voice");
+    }
+
+    #[test]
+    fn a_program_stated_by_name_beside_one_kind_of_software_device_stays_a_software_device_in_use() {
+        let microphone_and_a_changer = second(vec![idle(built_in_camera())], vec![software_microphone("Voicemod")]);
+        assert_eq!(level_after(300, &microphone_and_a_changer), Some((IN_USE, SoftwareDevices::Microphone)));
+    }
+
+    #[test]
+    fn a_program_stated_by_name_with_no_software_device_has_no_level() {
+        let changer_on_the_built_in_devices = second(vec![built_in_camera()], vec![built_in_microphone("Voicemod")]);
+        let devices = over(&after(300, &changer_on_the_built_in_devices), 300);
+        assert_eq!(devices.camera_and_microphone.programs_by_name.len(), 1);
+        assert_eq!(devices.camera_and_microphone.finding, None);
+        let unreadable = Environment {
+            can_read_cameras: false,
+            can_read_sound_inputs: false,
+            ..Environment::with_nothing_out_of_view()
+        };
+        let mut seen = DevicesSeen::default();
+        for _ in 0..300 {
+            seen.record(&listening_with_no_sound_input_listed(&["Voicemod"]), &unreadable);
+        }
+        assert_eq!(level_of(&seen, 300), None);
+    }
+
+    #[test]
+    fn a_device_that_could_not_be_read_never_raises_the_level() {
+        let of_an_unread_provider = camera(DeclaredDeviceKind::External, None);
+        let of_an_unread_kind = camera(DeclaredDeviceKind::Unknown, apples("com.apple.cmio.continuity"));
+        let of_unknown_use_beside_the_built_in = of_unknown_use(camera_of_a_program());
+        let unread_microphone = input("Meeting", DeclaredDeviceKind::Combined, None);
+        let nothing_read = second(
+            vec![of_an_unread_provider, of_an_unread_kind, of_unknown_use_beside_the_built_in, built_in_camera()],
+            vec![unread_microphone.clone()],
+        );
+        assert_eq!(level_after(300, &nothing_read), None);
+        assert_eq!(level_after(300, &listening_with_no_sound_input_listed(&["Meeting"])), None);
+
+        let software_microphone_beside_an_unread_camera =
+            second(vec![camera(DeclaredDeviceKind::Software, None)], vec![software_microphone("Meeting")]);
+        assert_eq!(
+            level_after(300, &software_microphone_beside_an_unread_camera),
+            Some((IN_USE, SoftwareDevices::Microphone))
+        );
+        let software_camera_beside_an_unread_microphone = second(vec![camera_of_a_program()], vec![unread_microphone]);
+        assert_eq!(
+            level_after(300, &software_camera_beside_an_unread_microphone),
+            Some((IN_USE, SoftwareDevices::Camera))
+        );
+
+        let without_devices = Environment {
+            can_read_cameras: false,
+            can_read_sound_inputs: false,
+            ..Environment::with_nothing_out_of_view()
+        };
+        let mut reported_while_unreadable = DevicesSeen::default();
+        for _ in 0..300 {
+            reported_while_unreadable
+                .record(&second(vec![camera_of_a_program()], vec![software_microphone("Meeting")]), &without_devices);
+        }
+        assert_eq!(level_of(&reported_while_unreadable, 300), None);
+    }
+
+    #[test]
+    fn a_device_listed_only_as_both_a_microphone_and_a_speaker_never_raises_the_level() {
+        let playing_into_a_software_device = second(
+            vec![built_in_camera()],
+            vec![built_in_microphone("Meeting"), also_an_output(software_microphone("Meeting"))],
+        );
+        assert_eq!(level_after(300, &playing_into_a_software_device), None);
+        let with_a_software_camera = second(
+            vec![camera_of_a_program()],
+            vec![built_in_microphone("Meeting"), also_an_output(software_microphone("Meeting"))],
+        );
+        assert_eq!(level_after(300, &with_a_software_camera), Some((IN_USE, SoftwareDevices::Camera)));
+    }
+
+    #[test]
+    fn a_device_or_a_program_counts_toward_the_level_from_ten_seconds_and_not_one_below() {
+        let below = SHORTEST_STATED_DEVICE_SECONDS - 1;
+        assert_eq!(level_after(below, &second(vec![camera_of_a_program()], vec![])), None);
+        assert_eq!(level_after(below, &second(vec![], vec![software_microphone("Meeting")])), None);
+        assert_eq!(
+            level_after(SHORTEST_STATED_DEVICE_SECONDS, &second(vec![], vec![software_microphone("Meeting")])),
+            Some((IN_USE, SoftwareDevices::Microphone))
+        );
+
+        let mut beside_for_nine_seconds = after(60, &second(vec![camera_of_a_program()], vec![]));
+        watch(&mut beside_for_nine_seconds, below, &second(vec![camera_of_a_program(), built_in_camera()], vec![]));
+        assert_eq!(level_of(&beside_for_nine_seconds, 69), Some((IN_USE, SoftwareDevices::Camera)));
+        watch(&mut beside_for_nine_seconds, 1, &second(vec![camera_of_a_program(), built_in_camera()], vec![]));
+        assert_eq!(level_of(&beside_for_nine_seconds, 70), Some((CLOSER_LOOK, SoftwareDevices::Camera)));
+
+        let mut changer_for_nine_seconds =
+            after(60, &second(vec![camera_of_a_program()], vec![software_microphone("Meeting")]));
+        watch(&mut changer_for_nine_seconds, below, &listening_with_no_sound_input_listed(&["Voicemod"]));
+        assert_eq!(level_of(&changer_for_nine_seconds, 69), Some((CLOSER_LOOK, SoftwareDevices::CameraAndMicrophone)));
+        watch(&mut changer_for_nine_seconds, 1, &listening_with_no_sound_input_listed(&["Voicemod"]));
+        assert_eq!(level_of(&changer_for_nine_seconds, 70), Some((LIKELY, SoftwareDevices::CameraAndMicrophone)));
+    }
+
     #[test]
     fn no_line_says_a_word_that_reads_as_an_accusation() {
         let everything = second(
@@ -1040,8 +1249,19 @@ mod tests {
             .iter()
             .chain(part.sound_inputs.iter().flat_map(|sound_inputs| &sound_inputs.lines))
             .chain(part.programs_by_name.iter().flat_map(|program| &program.lines));
-        for line in lines {
-            let said = format!("{} {}", line.seen, line.note.clone().unwrap_or_default()).to_lowercase();
+        let labels = [
+            CameraAndMicrophoneLevel::SoftwareDeviceUse,
+            CameraAndMicrophoneLevel::Suspected,
+            CameraAndMicrophoneLevel::AlteredCameraOrVoice,
+        ]
+        .map(|level| level.label().to_string());
+        assert_eq!(
+            part.finding.as_ref().map(|finding| finding.level),
+            Some(CameraAndMicrophoneLevel::AlteredCameraOrVoice)
+        );
+        let said_in_lines = lines.map(|line| format!("{} {}", line.seen, line.note.clone().unwrap_or_default()));
+        for said in said_in_lines.chain(labels) {
+            let said = said.to_lowercase();
             for word in ["deepfake", "fake", "detected", "virtual", "not hardware", "suspicious", "its microphone"] {
                 assert!(!said.contains(word), "\"{word}\" in: {said}");
             }

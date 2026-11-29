@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::fmt::Debug;
 
-use sapiens_domain::{CameraAndMicrophone, DeviceLine, EndedBy, FocusStretch, LinesOfAnApp, SessionReport};
-use serde::{Deserialize, Serialize};
+use sapiens_domain::{
+    CameraAndMicrophone, CameraAndMicrophoneLevel, DeviceLine, EndedBy, FocusStretch, LinesOfAnApp, SessionReport,
+    SoftwareDevices,
+};
+use serde::{Deserialize, Deserializer, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -33,6 +36,23 @@ pub struct ExpectedCameraAndMicrophone {
     pub cameras: Vec<ExpectedDeviceLine>,
     pub sound_inputs: Vec<ExpectedLinesOfAnApp>,
     pub programs_by_name: Vec<ExpectedLinesOfAnApp>,
+    #[serde(deserialize_with = "stated_even_when_none")]
+    pub finding: Option<ExpectedCameraAndMicrophoneFinding>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExpectedCameraAndMicrophoneFinding {
+    pub level: CameraAndMicrophoneLevel,
+    pub software_devices: SoftwareDevices,
+}
+
+fn stated_even_when_none<'de, Reader, Value>(reader: Reader) -> Result<Option<Value>, Reader::Error>
+where
+    Reader: Deserializer<'de>,
+    Value: Deserialize<'de>,
+{
+    Option::<Value>::deserialize(reader)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,6 +97,16 @@ impl ExpectedCameraAndMicrophone {
         }
         failures.extend(unmet_lines_by_app("sound inputs", &self.sound_inputs, &found.sound_inputs));
         failures.extend(unmet_lines_by_app("programs by name", &self.programs_by_name, &found.programs_by_name));
+        let found_finding = found.finding.as_ref().map(|finding| ExpectedCameraAndMicrophoneFinding {
+            level: finding.level,
+            software_devices: finding.software_devices,
+        });
+        if found_finding != self.finding {
+            failures.push(format!(
+                "report: expected the camera and microphone finding {:?}, found {found_finding:?}",
+                self.finding
+            ));
+        }
         failures
     }
 }

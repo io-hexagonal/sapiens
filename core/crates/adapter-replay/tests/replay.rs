@@ -246,7 +246,7 @@ fn report_of(scenario: &Scenario) -> SessionReport {
 
 #[test]
 fn the_machine_replays_the_sound_inputs_and_the_cameras_of_each_second() {
-    let scenario = on_devices_expecting(r#"{"cameras": [], "soundInputs": [], "programsByName": []}"#);
+    let scenario = on_devices_expecting(r#"{"cameras": [], "soundInputs": [], "programsByName": [], "finding": null}"#);
     let mut machine = ReplayMachine::new(&scenario);
     assert_eq!(machine.cameras(), [], "nothing before the first second");
     assert_eq!(machine.activity().sound_inputs, []);
@@ -271,7 +271,8 @@ fn check_session_report_passes_camera_and_microphone_lines_that_are_as_expected_
     let scenario = on_devices_expecting(
         r#"{"cameras": [{"seen": "made by Example Cameras", "measure": "20s", "note": "the face"}],
             "soundInputs": [{"app": "Meeting", "lines": [{"seen": "made by Example Audio"}]}],
-            "programsByName": []}"#,
+            "programsByName": [],
+            "finding": {"level": "suspected", "softwareDevices": "cameraAndMicrophone"}}"#,
     );
     assert_eq!(scenario.check_session_report(&report_of(&scenario)), Vec::<String>::new());
 }
@@ -282,15 +283,22 @@ fn check_session_report_reports_camera_and_microphone_lines_that_differ_are_miss
         let scenario = on_devices_expecting(camera_and_microphone);
         scenario.check_session_report(&report_of(&scenario))
     };
-    let nothing_expected = failures_expecting(r#"{"cameras": [], "soundInputs": [], "programsByName": []}"#);
-    assert_eq!(nothing_expected.len(), 2, "{nothing_expected:?}");
+    let nothing_expected =
+        failures_expecting(r#"{"cameras": [], "soundInputs": [], "programsByName": [], "finding": null}"#);
+    assert_eq!(nothing_expected.len(), 3, "{nothing_expected:?}");
     assert!(nothing_expected[0].starts_with("report: expected camera lines [], found [DeviceLine"));
     assert_eq!(nothing_expected[1], "report: expected sound inputs of [], found those of [Meeting]");
+    assert_eq!(
+        nothing_expected[2],
+        "report: expected the camera and microphone finding None, found Some(ExpectedCameraAndMicrophoneFinding { \
+         level: Suspected, software_devices: CameraAndMicrophone })"
+    );
 
     let another_measure = failures_expecting(
         r#"{"cameras": [{"seen": "A software camera", "measure": "21s"}],
             "soundInputs": [{"app": "Meeting", "lines": [{"seen": "Took its sound from", "note": "the face"}]}],
-            "programsByName": []}"#,
+            "programsByName": [],
+            "finding": {"level": "suspected", "softwareDevices": "cameraAndMicrophone"}}"#,
     );
     assert_eq!(another_measure.len(), 2, "{another_measure:?}");
     assert!(another_measure[0].starts_with("report: expected camera lines"));
@@ -299,10 +307,12 @@ fn check_session_report_reports_camera_and_microphone_lines_that_differ_are_miss
     let one_line_more = failures_expecting(
         r#"{"cameras": [{"seen": "A software camera"}, {"seen": "The built-in camera"}],
             "soundInputs": [{"app": "Meeting", "lines": [{"seen": "Took its sound from"}]}],
-            "programsByName": [{"app": "Voicemod", "lines": []}]}"#,
+            "programsByName": [{"app": "Voicemod", "lines": []}],
+            "finding": {"level": "alteredCameraOrVoice", "softwareDevices": "camera"}}"#,
     );
-    assert_eq!(one_line_more.len(), 2, "{one_line_more:?}");
+    assert_eq!(one_line_more.len(), 3, "{one_line_more:?}");
     assert_eq!(one_line_more[1], "report: expected programs by name of [Voicemod], found those of []");
+    assert!(one_line_more[2].starts_with("report: expected the camera and microphone finding Some("));
 }
 
 #[test]
@@ -310,9 +320,18 @@ fn a_misspelt_expectation_of_the_camera_and_microphone_part_is_refused() {
     let invitation = include_str!("../../../fixtures/formats/invitation.json");
     let misspelt = ON_DEVICES.replace("INVITATION", invitation).replace(
         "EXPECTED",
-        r#"{"cameras": [{"seen": "x", "measures": "20s"}], "soundInputs": [], "programsByName": []}"#,
+        r#"{"cameras": [{"seen": "x", "measures": "20s"}], "soundInputs": [], "programsByName": [], "finding": null}"#,
     );
     assert!(Scenario::from_json(&misspelt).is_err());
+    let without_a_finding = ON_DEVICES
+        .replace("INVITATION", invitation)
+        .replace("EXPECTED", r#"{"cameras": [], "soundInputs": [], "programsByName": []}"#);
+    assert!(Scenario::from_json(&without_a_finding).unwrap_err().contains("finding"));
+    let of_a_level_not_known = ON_DEVICES.replace("INVITATION", invitation).replace(
+        "EXPECTED",
+        r#"{"cameras": [], "soundInputs": [], "programsByName": [], "finding": {"level": "aiUse", "softwareDevices": "camera"}}"#,
+    );
+    assert!(Scenario::from_json(&of_a_level_not_known).is_err());
     let without_sound_inputs = ON_DEVICES.replace("INVITATION", invitation).replace("EXPECTED", r#"{"cameras": []}"#);
     assert!(Scenario::from_json(&without_sound_inputs).is_err());
 }

@@ -2,7 +2,7 @@
 
 Two things travel between a company and a candidate: an invitation going out and a report coming back. This page is the contract for both. The app, the core and the web pages all follow it, and each refuses anything that does not.
 
-Both are JSON, with camelCase field names. Both carry a `version`: an invitation is version 1, and a report is [version 1 or 2](#the-two-versions). A reader refuses a version it does not know and any field it does not know, so a mistake is an error and never a silent default.
+Both are JSON, with camelCase field names. Both carry a `version`: an invitation is version 1, and a report is [version 1, 2 or 3](#the-three-versions). A reader refuses a version it does not know and any field it does not know, so a mistake is an error and never a silent default.
 
 The invitation travels as it is, inside a link. The report of a session travels [sealed](#the-sealed-report) to a key the invitation carries, so that only the interviewer can open it and nobody can change it on the way. Nothing signs the invitation, so the interviewer's browser keeps [a digest of it](#the-report-key-and-the-reading-key) and refuses a report whose session ran under an invitation that differs from the one that was made.
 
@@ -137,7 +137,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "interviewerEmail": "dana.okafor@northwind.example", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard", "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q" },
   "session": {
     "startedAt": "2026-12-04T10:02:11Z",
@@ -182,7 +182,8 @@ A report is what a session produced. The core assembles it and writes it; the ap
         ]
       }
     ],
-    "programsByName": []
+    "programsByName": [],
+    "finding": { "level": "softwareDeviceUse", "label": "Software device in use", "softwareDevices": "microphone" }
   },
   "partsOfTheOperatingSystemLeftOut": 14,
   "timeline": [
@@ -194,7 +195,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 
 | Field | Meaning |
 |---|---|
-| `version` | `2`, which is what the core writes. Version `1` is read as well: [its own section](#the-two-versions) says how the two differ. |
+| `version` | `3`, which is what the core writes. Versions `1` and `2` are read as well: [their own section](#the-three-versions) says how the three differ. |
 | `invitation` | The invitation this session ran under, exactly as received. Required unless the session is a rehearsal: only a rehearsal run with no invitation has `null` here. |
 | `session.endedBy` | `schedule` when the time ran out, `candidate` when the candidate ended it. |
 | `session.isRehearsal` | A rehearsal is never sent to anyone and never sealed, and its report carries no finding: the core writes `null` for the `finding` and the `icon` of every app, whatever the rules found while it ran. A rehearsal is a file the candidate can read, and one that listed findings would show a candidate what a session reports before they sit it. A report viewer shows it only as a rehearsal. |
@@ -212,20 +213,21 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `finding.isWithinPolicy` | Whether the invitation's policy allows this, by the table above. A report that places a finding differently from the table is refused. |
 | `finding.evidence` | What was seen, one line each. `seen` is the fact, in the past tense. `measure` is how much of it (a duration, a count, a list of program names) or `null`. `services` names the listed AI services the line is about, in the order they were first contacted, and is empty for every other line. A line has a measure or names services, never both: the services are its measure. |
 | `services[]` | A name from [the core's list of AI services](../core/fixtures/formats/listed-ai-services.json), exactly as written there. A reader shows each by the service's mark in place of its name, or by a plain mark of its first letter when it has none, and keeps the name as what a screen reader says and what a pointer resting on the mark shows; [Service marks](../site/assets/service-marks/NOTICE.md) says which services have one and where each came from. |
-| `cameraAndMicrophone` | Which camera and microphone devices were in use on the computer during the session, as facts and never as a finding. [Its own section](#camera-and-microphone) says what it holds. Version `1` does not have it. |
+| `cameraAndMicrophone` | Which camera and microphone devices were in use on the computer during the session, as facts, and the level those facts reach together. It never raises, changes or removes the finding of an app. [Its own section](#camera-and-microphone) says what it holds. Version `1` does not have it, and version `2` has it without its `finding`. |
 | `partsOfTheOperatingSystemLeftOut` | How many apps were left out of `apps` because the host said they are parts of the operating system, they were never in active or passive use, and they did nothing that bears on an AI finding. A whole number from 0 to 4294967295. [How it works](how-it-works.md#the-session-and-its-report) has the rule. |
 | `timeline` | Which app had focus, and when, in seconds from the start of the session. Names apps and nothing inside them. Stretches with no app in focus are left out, and so is the time before the rules were last restarted, which keeps the stretches after it in their place. Every stretch has a length: its `toSecond` is greater than its `fromSecond`. |
 
-### The two versions
+### The three versions
 
-A report is version `1` or version `2`, and every reader reads both.
+A report is version `1`, `2` or `3`, and every reader reads all three.
 
 | Version | Holds |
 |---|---|
 | `1` | Everything on this page except `cameraAndMicrophone`. A version 1 report that has the field is refused, as any unknown field is. |
-| `2` | The same, and `cameraAndMicrophone`, which is required. A version 2 report without it, or with `null` there, is refused. |
+| `2` | The same, and `cameraAndMicrophone` without its `finding`. The part is required: a version 2 report without it, or with `null` there, is refused, and so is one whose part has a `finding`, even `null`. |
+| `3` | The same, and `cameraAndMicrophone.finding`, which is required and may be `null`. A version 3 report whose part leaves it out is refused. |
 
-Nothing else differs: a version 2 report with its `cameraAndMicrophone` taken out and its `version` set to `1` is a version 1 report, and `core/fixtures/formats/report-version-1.json` is the example above written that way. The core writes version 2 only. Version 1 is still read because apps released before the camera and microphone part write it, and their reports must keep opening exactly as they did. A reader shows a version 1 report with no camera and microphone part at all: it does not say that no device was seen, because that version never looked.
+Nothing else differs. A version 3 report with `cameraAndMicrophone.finding` taken out and its `version` set to `2` is a version 2 report, and `core/fixtures/formats/report-version-2.json` is the example above written that way. A version 2 report with its `cameraAndMicrophone` taken out and its `version` set to `1` is a version 1 report, and `core/fixtures/formats/report-version-1.json` is that one written that way. The core writes version 3 only. Versions 1 and 2 are still read because apps released before the camera and microphone part, and before its level, write them, and their reports must keep opening exactly as they did. A reader shows a version 1 report with no camera and microphone part at all: it does not say that no device was seen, because that version never looked. It shows a version 2 report's part with no level and no question, and does not say that the part has none, because that version never weighed one.
 
 Any other version is refused.
 
@@ -233,20 +235,44 @@ Any other version is refused.
 
 `cameraAndMicrophone` says which camera and microphone devices were in use on the computer while the session ran, whether a program provides them, and for how long. It is read from what each device declares about itself and from who provides it. No picture and no sound is read, and neither the camera nor the microphone is opened.
 
-These are facts and not findings. A camera or a sound input provided by a program is what noise removal, a mixer, a presenter tool, a background tool and a phone used as a webcam all leave, so a line here never raises a finding, never changes one, and says beside it what else reads the same. [Limitations](limitations.md#camera-and-microphone-devices) says what the part does not show.
+The lines are facts. A camera or a sound input provided by a program is what noise removal, a mixer, a presenter tool, a background tool and a phone used as a webcam all leave, so each line says beside it what else reads the same, and no line raises, changes or removes the finding of an app. The part's own `finding` weighs the lines together, on a ladder of its own, as an app's finding weighs that app's evidence. [Limitations](limitations.md#camera-and-microphone-devices) says what the part does not show.
 
 | Field | Meaning |
 |---|---|
 | `cameras` | One line for each kind of camera that was in use for 10 seconds or more, cameras a program provides first. One more line follows when the built-in camera and a camera a program provides were in use in the same seconds, which says that this fits both readings. When no camera was in use in any second, every second of the session could be read, and a camera was listed in at least one, it holds one line that says so. It is empty when cameras could not be read, and when none was ever listed: `notCovered` then has a line whose `what` is "Cameras". A camera whose use the host could not read is on no line, and `notCovered` has a line whose `what` is "Whether a software camera was on", or "Whether a camera was on" for any other camera. A camera in use whose provider or declared kind could not be read is on no line either, and `notCovered` has "A camera in use". |
 | `soundInputs` | One entry for each app that had a sound input stated, in the order of the apps' names. `app` is the app's name, as in `apps`; `lines` are the sound inputs it had for 10 seconds or more. An input whose kind could not be read is a line that says so, and `notCovered` has a line whose `what` is "A microphone of an app"; an app that used the microphone while the host listed no sound input for it has that line too. A device that was among the app's sound outputs too, beside another input, is not stated as a sound input: its line says that it was among the devices of both. When the host could not read sound inputs at all, no app has an entry, and `notCovered` says so. |
 | `programsByName` | One entry for each app that used the microphone for 10 seconds or more under the name of a program made to change a face or a voice, in the order of the apps' names, with one line that says so. It is a match by name and nothing else, so it is kept apart from `soundInputs`, and it is stated whether or not the host could read sound inputs. |
+| `finding` | `null`, or the level the lines reach together, by [the ladder below](#the-level-of-the-camera-and-microphone-part). Version `2` does not have it. |
+| `finding.level` | `softwareDeviceUse`, `suspected` or `alteredCameraOrVoice`. |
+| `finding.label` | The level in words: "Software device in use", "Worth a closer look" or "Likely altered camera or voice". |
+| `finding.softwareDevices` | Which kinds of software device the lines state: `camera`, `microphone` or `cameraAndMicrophone`. |
 | `seen` | The fact, in the past tense. It is written in plain words ("A software camera was on, made by OBS Project"). A kind a device only reports about itself ("An external camera was on") has a note that says so. |
 | `measure` | How long it lasted, or `null`. |
 | `note` | What else reads the same, or what the line does not show, in one sentence; `null` when the line needs none. A reader shows it directly under the line. |
 
 No device is named, because the name of a device can hold a person's name and no host reads it. A device a program provides is written as "a device provided by" the maker of what provides it, or by its identifier when no maker was read. A device no program provides is written by its kind alone.
 
-The report of a rehearsal has both lists empty, whatever was in use: a rehearsal is a file the candidate can read.
+The report of a rehearsal has every list empty and `finding` `null`, whatever was in use: a rehearsal is a file the candidate can read.
+
+#### The level of the camera and microphone part
+
+Only what the lines state counts, so a device counts from 10 seconds, as a line does.
+
+| Stated | `level` |
+|---|---|
+| Only built-in or hardware devices, or nothing | none: `finding` is `null` |
+| One kind of software device: a software camera, or a software microphone, also one an app had beside another microphone | `softwareDeviceUse` |
+| A software camera and a software microphone in the same session, or a software camera on at the same time as the built-in one | `suspected` |
+| Either of those, and an app under `programsByName` | `alteredCameraOrVoice` |
+
+A device whose kind, provider or use could not be read never raises the level: it is on no line, or on a line that says it could not be identified, and `notCovered` says so. A device listed only as both a microphone and a speaker never raises it either, because it may only be where the app played its sound. An app under `programsByName` with no software device stated gives no level, because the match is by name only.
+
+The question to ask is not in the report: a reader writes it from the level, as it writes the one under an app's finding from the app's name. It shows it with the level, under "Only you see this", and the candidate never sees either.
+
+| `level` | The question |
+|---|---|
+| `softwareDeviceUse` | "Ask what the software camera is and what it was for." when `softwareDevices` is `camera`, "Ask what the software microphone is and what it was for." when it is `microphone`, and "Ask what the software camera or microphone is and what it was for." otherwise. |
+| `suspected` and `alteredCameraOrVoice` | "Ask them to switch to the built-in camera and microphone, and see whether the picture and the voice stay the same." |
 
 ### Which Sapiens wrote it
 
@@ -291,8 +317,9 @@ A report passes through the candidate's hands on its way to the interviewer. The
 - A finding's `isWithinPolicy` is not what the policy table gives for its `level` under the invitation's `policy`.
 - An app with no finding has an icon, or an icon is not what [its section](#the-icon) allows.
 - `writtenBy` is missing, or its `version` or `build` is not what [its section](#which-sapiens-wrote-it) allows.
-- `version` is `1` and the report has a `cameraAndMicrophone`, or `version` is `2` and it has none.
-- `cameraAndMicrophone` holds a camera line, a sound input or a program by name and `session.isRehearsal` is `true`.
+- `version` is `1` and the report has a `cameraAndMicrophone`, or `version` is `2` or `3` and it has none.
+- `version` is `2` and `cameraAndMicrophone` has a `finding`, or `version` is `3` and it has none.
+- `cameraAndMicrophone` holds a camera line, a sound input, a program by name or a `finding` that is not `null`, and `session.isRehearsal` is `true`.
 
 ## The sealed report
 

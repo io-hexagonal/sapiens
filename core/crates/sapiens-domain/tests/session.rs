@@ -3,9 +3,10 @@ mod common;
 
 use common::{installed, window};
 use sapiens_domain::{
-    AppReport, Camera, CameraAndMicrophone, ConnectionBurst, DeclaredDeviceKind, DeviceProvider, EndedBy, Environment,
-    EvidenceJudge, FindingLevel, InputCounts, Invitation, Origin, OriginsWanted, ReportWriter, SecondSnapshot,
-    SessionClosing, SessionOpening, SessionReport, Signature, SoundInput, Usage, UtcTimestamp, WindowFact,
+    AppReport, Camera, CameraAndMicrophone, CameraAndMicrophoneLevel, ConnectionBurst, DeclaredDeviceKind,
+    DeviceProvider, EndedBy, Environment, EvidenceJudge, FindingLevel, InputCounts, Invitation, Origin, OriginsWanted,
+    ReportWriter, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature, SoftwareDevices,
+    SoundInput, Usage, UtcTimestamp, WindowFact,
 };
 
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
@@ -100,7 +101,7 @@ fn the_report_carries_the_invitation_and_the_times_the_host_gave() {
     assert_eq!(report.session.ended_at.as_str(), "2026-12-04T10:45:00Z");
     assert_eq!(report.session.ended_by, EndedBy::Schedule);
     assert!(!report.session.is_rehearsal);
-    assert_eq!(serde_json::to_value(&report).unwrap()["version"], 2);
+    assert_eq!(serde_json::to_value(&report).unwrap()["version"], 3);
 }
 
 fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
@@ -129,7 +130,7 @@ fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
 }
 
 #[test]
-fn the_report_of_a_session_states_the_camera_and_sound_inputs_as_facts_and_raises_no_finding_from_them() {
+fn the_report_of_a_session_states_the_camera_and_sound_inputs_as_facts_with_their_level_and_no_app_finding() {
     let report = session_of(&invited_under("notAllowed"), 60, &on_a_camera_and_a_microphone_that_programs_provide());
     let stated = report.camera_and_microphone.as_ref().unwrap();
     assert_eq!(stated.cameras[0].seen, "A software camera was on, made by Example Cameras");
@@ -140,6 +141,11 @@ fn the_report_of_a_session_states_the_camera_and_sound_inputs_as_facts_and_raise
         "Took its sound from a software microphone, made by Example Audio"
     );
     assert!(report.apps.iter().all(|app| app.finding.is_none()), "{:?}", report.apps);
+    let finding = stated.finding.as_ref().unwrap();
+    assert_eq!(
+        (finding.level, finding.label.as_str(), finding.software_devices),
+        (CameraAndMicrophoneLevel::Suspected, "Worth a closer look", SoftwareDevices::CameraAndMicrophone)
+    );
 }
 
 #[test]
@@ -155,7 +161,7 @@ fn the_evidence_of_each_second_carries_no_camera_or_sound_input() {
         judge.learn([("Editor".to_string(), installed()), ("Meeting".to_string(), installed())]);
     }
     let said = serde_json::to_string(&last_second.unwrap()).unwrap();
-    for word in ["camera", "Camera", "provided by a program", "Example"] {
+    for word in ["camera", "Camera", "provided by a program", "Example", "software", "Software", "altered"] {
         assert!(!said.contains(word), "\"{word}\" in what the person running Sapiens is shown: {said}");
     }
 }
