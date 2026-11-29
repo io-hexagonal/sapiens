@@ -10,7 +10,9 @@ import {
   durationInWords,
   focusLanes,
   hasNoFindings,
+  howTheSessionDiffersFromTheSchedule,
   partsOfTheOperatingSystemLeftOutInWords,
+  scheduleInWords,
   sealInWords,
   stretchesInWords,
   summaryOfReport,
@@ -22,13 +24,14 @@ import { markOfService, servicesInWords } from "./service-marks.js";
 
 const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
 
-export function showReport(report, isSealed) {
+export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneKept }) {
   const page = document.getElementById("report");
   const findings = appsWithAFinding(report);
   const lanes = focusLanes(report);
   const quietApps = appsWithoutAFinding(report);
 
-  const seal = sealInWords(report, isSealed);
+  const seal = sealInWords(report, isSealed, isOpenedWithAnotherKeyThanTheOneKept);
+  const difference = howTheSessionDiffersFromTheSchedule(report);
 
   fillSlots(page, {
     title: titleOfReport(report),
@@ -36,10 +39,14 @@ export function showReport(report, isSealed) {
     seal: seal.statement,
     "seal-meaning": seal.meaning,
     "written-by": writtenByInWords(report),
+    "schedule-difference": difference?.statement ?? "",
+    "schedule-difference-meaning": difference?.meaning ?? "",
   });
+  document.getElementById("schedule-difference").hidden = difference === null;
   showImageOrHide(document.getElementById("company-logo"), report.invitation?.logo ?? null);
   document.getElementById("rehearsal-notice").hidden = !report.session.isRehearsal;
   document.getElementById("observed").replaceChildren(
+    ...scheduleRows(report),
     coverageRow(report),
     ...report.notCovered.map(notCoveredRow),
     ...findings.map((app) => findingSection(app, report)),
@@ -53,6 +60,15 @@ export function showReport(report, isSealed) {
   document.getElementById("focus-lanes").replaceChildren(...lanes.map(focusLaneRow));
   document.getElementById("focus").hidden = lanes.length === 0;
   page.hidden = false;
+}
+
+function scheduleRows(report) {
+  if (report.invitation === null) {
+    return [];
+  }
+  const row = observedRow({ name: "Scheduled", use: scheduleInWords(report.invitation), pill: "" });
+  row.querySelector(".pill").remove();
+  return [row];
 }
 
 function coverageRow(report) {

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { clockTime, dayInWords, timeZoneName } from "./local-time.js";
+import { clockTime, dayInWords, endOfSession, sessionTimeInWords, timeZoneName } from "./local-time.js";
 import { policyInWords } from "./policy.js";
 import { FINDING_LEVELS_LEAST_SERIOUS_FIRST } from "./report.js";
 
 const SECONDS_IN_A_MINUTE = 60;
 const SECONDS_IN_AN_HOUR = 3600;
+const SHARE_OF_THE_MINUTES_ASKED_FOR_BELOW_WHICH_A_SESSION_IS_SHORT = 0.5;
+const ONE_INVITATION_CAN_START_SEVERAL_SESSIONS = "One invitation can start more than one session, so check that this is the session you were in.";
 
 const HOW_THE_SESSION_ENDED = { schedule: "It ended on schedule.", candidate: "The candidate ended it." };
 
@@ -45,24 +47,54 @@ export function summaryOfReport(report, place = {}) {
   return `${report.invitation.company}. ${day}. ${policyInWords(report.invitation.policy)}`;
 }
 
-export function sealInWords(report, isSealed) {
+export function scheduleInWords(invitation, place = {}) {
+  return `${sessionTimeInWords(invitation.startsAt, invitation.minutes, place)}. ${invitation.minutes} minutes asked for.`;
+}
+
+export function howTheSessionDiffersFromTheSchedule(report) {
+  if (report.invitation === null || report.session.isRehearsal) {
+    return null;
+  }
+  const { startsAt, minutes } = report.invitation;
+  const scheduledStart = new Date(startsAt);
+  const scheduledEnd = endOfSession(scheduledStart, minutes);
+  const ranWithinTheSchedule = new Date(report.session.startedAt) < scheduledEnd && new Date(report.session.endedAt) > scheduledStart;
+  if (!ranWithinTheSchedule) {
+    return {
+      statement: "Not at the scheduled time.",
+      meaning: `No part of this session ran within the time the invitation set. ${ONE_INVITATION_CAN_START_SEVERAL_SESSIONS}`,
+    };
+  }
+  const secondsAskedFor = minutes * SECONDS_IN_A_MINUTE;
+  if (report.session.secondsCovered < secondsAskedFor * SHARE_OF_THE_MINUTES_ASKED_FOR_BELOW_WHICH_A_SESSION_IS_SHORT) {
+    return {
+      statement: "Much shorter than scheduled.",
+      meaning: `${durationInWords(report.session.secondsCovered)} were observed of the ${minutes} minutes the invitation asked for. ${ONE_INVITATION_CAN_START_SEVERAL_SESSIONS}`,
+    };
+  }
+  return null;
+}
+
+export function sealInWords(report, isSealed, isOpenedWithAnotherKeyThanTheOneKept = false) {
   if (isSealed) {
+    const unchanged = "Nothing in this report has changed since it was sealed for this invitation, and the invitation in it is the one you made.";
     return {
       statement: "Opened unchanged.",
-      meaning:
-        "This report was sealed for this invitation and opened with your reading key. Nothing in it has changed since it was sealed. The seal does not show which program wrote it.",
+      meaning: isOpenedWithAnotherKeyThanTheOneKept
+        ? `${unchanged} It opened with the reading key you gave on this page, which is not the one this browser kept for this invitation.`
+        : unchanged,
     };
   }
   return {
     statement: "Not sealed.",
     meaning: report.session.isRehearsal
-      ? "A rehearsal is saved as plain text, so nothing shows that this one is unchanged."
+      ? "A rehearsal is saved as plain text and carries no finding. It shows that Sapiens ran and what it did not cover, and nothing shows that it is unchanged."
       : "The report of a session arrives sealed. This one is plain text, which anyone can write or change, so nothing shows that it is unchanged or who wrote it.",
   };
 }
 
 export function writtenByInWords(report) {
-  return `The app that wrote it says it is Sapiens ${report.writtenBy.version}, build ${report.writtenBy.build}. That is the app's own statement, and nothing here confirms it.`;
+  return `Written by Sapiens ${report.writtenBy.version}, build ${report.writtenBy.build}, as the app itself states. Nothing here confirms which app wrote it.`;
 }
 
 export function hasNoFindings(report) {

@@ -8,8 +8,10 @@ import {
   durationInWords,
   focusLanes,
   hasNoFindings,
+  howTheSessionDiffersFromTheSchedule,
   offsetFromStart,
   partsOfTheOperatingSystemLeftOutInWords,
+  scheduleInWords,
   sealInWords,
   stretchesInWords,
   summaryOfReport,
@@ -171,11 +173,16 @@ test("a session with nothing in focus has no lanes", () => {
   assert.deepEqual(focusLanes(sampleReport({ session: sampleSession({ secondsCovered: 0 }), timeline: [] })), []);
 });
 
-test("a sealed report that opened is said to be unchanged, and the seal is not said to show who wrote it", () => {
+test("a sealed report that opened is said once to be unchanged, and that its invitation is the one the interviewer made", () => {
   const { statement, meaning } = sealInWords(sampleReport(), true);
   assert.equal(statement, "Opened unchanged.");
-  assert.match(meaning, /Nothing in it has changed since it was sealed/);
-  assert.match(meaning, /does not show which program wrote it/);
+  assert.equal(meaning, "Nothing in this report has changed since it was sealed for this invitation, and the invitation in it is the one you made.");
+});
+
+test("a report opened with a key given on the page, where the browser kept another for the invitation, says so", () => {
+  const { statement, meaning } = sealInWords(sampleReport(), true, true);
+  assert.equal(statement, "Opened unchanged.");
+  assert.match(meaning, /opened with the reading key you gave on this page, which is not the one this browser kept/);
 });
 
 test("a plain report of a session is said not to be sealed, and that anyone can write or change one", () => {
@@ -189,18 +196,62 @@ test("a rehearsal is said not to be sealed, without saying a session's report sh
   const rehearsal = sampleReport({ session: sampleSession({ isRehearsal: true }) });
   const { statement, meaning } = sealInWords(rehearsal, false);
   assert.equal(statement, "Not sealed.");
-  assert.match(meaning, /A rehearsal is saved as plain text/);
+  assert.match(meaning, /A rehearsal is saved as plain text and carries no finding/);
   assert.doesNotMatch(meaning, /arrives sealed/);
 });
 
 test("which Sapiens wrote the report is given as the app's own statement, and never as confirmed", () => {
   const words = writtenByInWords(sampleReport({ writtenBy: { version: "0.1", build: "1" } }));
-  assert.equal(words, "The app that wrote it says it is Sapiens 0.1, build 1. That is the app's own statement, and nothing here confirms it.");
+  assert.equal(words, "Written by Sapiens 0.1, build 1, as the app itself states. Nothing here confirms which app wrote it.");
+});
+
+test("the seal and the writer are each said once, and the writer is always called an app", () => {
+  const everythingSaid = `${sealInWords(sampleReport(), true).meaning} ${writtenByInWords(sampleReport())}`;
+  assert.doesNotMatch(everythingSaid, /program/);
+  assert.equal(everythingSaid.match(/changed/g).length, 1);
+  assert.equal(everythingSaid.match(/confirms/g).length, 1);
+});
+
+test("the schedule of the invitation is said beside when the session ran, where the reader is", () => {
+  assert.equal(scheduleInWords(sampleInvitation(), IN_LONDON), "Friday, 4 December 2026, 10:00 to 10:45 (GMT). 45 minutes asked for.");
+});
+
+test("a session that ran within the scheduled time for most of the minutes asked for differs in nothing", () => {
+  assert.equal(howTheSessionDiffersFromTheSchedule(sampleReport()), null);
+  const startingLateAndRunningOver = sampleSession({ startedAt: "2026-12-04T10:40:00Z", endedAt: "2026-12-04T11:25:00Z", secondsCovered: 2700 });
+  assert.equal(howTheSessionDiffersFromTheSchedule(sampleReport({ session: startingLateAndRunningOver })), null);
+});
+
+test("a session no part of which ran within the scheduled time is said to be outside it, the day before or the hour after", () => {
+  const theDayBefore = sampleSession({ startedAt: "2026-12-03T10:02:11Z", endedAt: "2026-12-03T10:45:00Z" });
+  const rightAfter = sampleSession({ startedAt: "2026-12-04T10:45:00Z", endedAt: "2026-12-04T11:30:00Z" });
+  for (const session of [theDayBefore, rightAfter]) {
+    const difference = howTheSessionDiffersFromTheSchedule(sampleReport({ session }));
+    assert.equal(difference.statement, "Not at the scheduled time.");
+    assert.match(difference.meaning, /No part of this session ran within the time the invitation set/);
+    assert.match(difference.meaning, /One invitation can start more than one session/);
+  }
+});
+
+test("a session observed for less than half the minutes asked for is said to be much shorter, with both lengths", () => {
+  const short = sampleSession({ endedAt: "2026-12-04T10:07:11Z", endedBy: "candidate", secondsCovered: 300 });
+  const difference = howTheSessionDiffersFromTheSchedule(sampleReport({ session: short }));
+  assert.equal(difference.statement, "Much shorter than scheduled.");
+  assert.match(difference.meaning, /^5m 00s were observed of the 45 minutes the invitation asked for\./);
+  const justHalf = sampleSession({ secondsCovered: 1350 });
+  assert.equal(howTheSessionDiffersFromTheSchedule(sampleReport({ session: justHalf })), null);
+});
+
+test("a rehearsal is held to no schedule", () => {
+  const rehearsalTheDayBefore = sampleSession({ isRehearsal: true, startedAt: "2026-12-03T10:02:11Z", endedAt: "2026-12-03T10:03:00Z", secondsCovered: 49 });
+  assert.equal(howTheSessionDiffersFromTheSchedule(sampleReport({ session: rehearsalTheDayBefore, apps: [] })), null);
+  assert.equal(howTheSessionDiffersFromTheSchedule(sampleReport({ invitation: null, session: rehearsalTheDayBefore, apps: [] })), null);
 });
 
 test("nothing said of the seal or the writer uses a word that reads as proof", () => {
   const rehearsal = sampleReport({ session: sampleSession({ isRehearsal: true }) });
-  const everythingSaid = [sealInWords(sampleReport(), true), sealInWords(sampleReport(), false), sealInWords(rehearsal, false)]
+  const outsideTheSchedule = sampleReport({ session: sampleSession({ startedAt: "2026-12-03T10:02:11Z", endedAt: "2026-12-03T10:45:00Z" }) });
+  const everythingSaid = [sealInWords(sampleReport(), true), sealInWords(sampleReport(), true, true), sealInWords(sampleReport(), false), sealInWords(rehearsal, false), howTheSessionDiffersFromTheSchedule(outsideTheSchedule)]
     .flatMap(({ statement, meaning }) => [statement, meaning])
     .concat(writtenByInWords(sampleReport()));
   for (const sentence of everythingSaid) {
