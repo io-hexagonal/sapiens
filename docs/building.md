@@ -102,7 +102,7 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 | Signing uses a development team, never ad hoc | macOS will not load a network extension that is signed ad hoc. |
 | The extension's version is part of its service name | When macOS swaps in a new version of an extension, the old one still owns its name for a moment, and a new one with the same name cannot claim it until a restart. A name that changes with the version avoids that. |
 | Script sandboxing is off for the build | The build runs `cargo`, which reads and writes outside Xcode's build folder. |
-| The test target `SapiensCoreTests` compiles `Sapiens/Core`, `Sapiens/Wording` and the few files of the engine and its states, and two value files from `Sapiens/System` | The tests exercise the bridge to the core, the session's lifecycle and the words, and build without the rest of the app. |
+| The test target `SapiensCoreTests` compiles `Sapiens/Core`, `Sapiens/Wording`, the few files of the engine and its states, the files of `Sapiens/Storage` it needs, and two value files from `Sapiens/System` | The tests exercise the bridge to the core, the session's lifecycle and the words, and build without the rest of the app. |
 | The test target `SapiensScreenTests` compiles the whole app except its entry point | It draws the screens, which need the app's views, its asset catalog and the objects the views are given. It is not hosted by the app, so testing never opens the app. |
 | `Preview Content` is a development asset path, and its Swift file is built only for debugging | The fixtures it reads come from the repository by their path on the Mac that builds, so they must never reach a release. |
 
@@ -129,7 +129,6 @@ It builds and runs on any system today, because its adapters do not read Windows
 | `target/` | Rust build output |
 | `target/apple/libsapiens_core.a` | The core, as the macOS app links it |
 | `apps/macos/build/` | Xcode build output |
-| `~/Library/Application Support/Sapiens/store.json` | The session record, on the Mac where the app runs |
 | `~/Library/Application Support/Sapiens/Reports/` | The report of each session run under an invitation, one `.sapiens.json` file each |
 | `~/Library/Application Support/Sapiens/Rehearsals/` | The report of each rehearsal |
 | `~/Library/Application Support/Sapiens/Held invitation.json` | The invitation the candidate agreed to, until its session ends or it is declined |

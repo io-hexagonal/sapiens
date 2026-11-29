@@ -220,8 +220,8 @@ apps/macos/Sapiens/
   App/        the entry point and its delegate, the objects the app runs on, the engine that begins and concludes a session, the question asked before a session ends, the states a session moves through and the screen each one shows, opening the window, the app's actions on Finder, the site and saving, and removing Sapiens from the Mac
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
   System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, …), setting up the network observer and taking it off the Mac, and the System Settings panes the app opens
-  Observing/  the collectors, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, what getting ready has found, and the session's settings
-  Storage/    the session record and its types, the report files, and the invitation held between launches
+  Observing/  the collectors of focus and connections, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, and what getting ready has found
+  Storage/    the report files, the invitation held between launches, and deleting the record earlier versions kept
   Wording/    the words and order the screens show, made from the values the other folders publish
   Support/    small helpers
   UI/         SwiftUI views: Design/ holds every colour, typeface, size and the glass; Components/ the pieces screens are made of; Screens/ one file per screen; MenuBar/ the menu bar's glyph and panel
@@ -232,7 +232,7 @@ The window shows one screen at a time. `App/Screen.swift` decides which, from th
 
 Getting ready is read by `Observing/Readiness.swift`, once a second and whenever the app comes forward, the displays change or the filter's configuration changes, for as long as its screen is shown: Accessibility, the conditions of the machine the core would note (asked of the core, so they are in its words), where the app is, and the network observer. `System/NetworkExtensionSetup.swift` asks macOS for the extension's properties and the filter's configuration, activates the extension and turns the filter on, and writes down what the system answered as `System/NetworkExtensionFacts.swift`; `Observing/NetworkObserverState.swift` turns those facts into the one state the checklist shows, as a pure function with tests. Asking for the extension's properties, rather than remembering what the app asked for, is what keeps the state right after a relaunch while macOS still waits for the candidate's approval.
 
-`Observing/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the evidence of that second to the views, together with the names of the apps seen inside an app bundle, which the evidence view uses to decide which rows to show. `App/SapiensApp.swift` creates the one `CoreSession` and gives it to the monitor and to `App/SessionEngine.swift`. The engine begins the session through the core when the candidate starts it, with the invitation and the start time, and concludes it when the candidate ends it or the invitation's minutes run out. It then hands the report, as the bytes the core answered with, to `Storage/ReportFiles.swift`, which writes them to a file unchanged.
+`Observing/EvidenceMonitor.swift` is the macOS counterpart of the Rust poller: once a second it gathers a snapshot, calls the core and publishes the evidence of that second to the views, together with the names of the apps seen inside an app bundle, from which `Wording/LiveEvidenceWording.swift` decides which rows to show. `App/SapiensApp.swift` creates the one `CoreSession` and gives it to the monitor and to `App/SessionEngine.swift`. The engine begins the session through the core when the candidate starts it, with the invitation and the start time, and concludes it when the candidate ends it or the invitation's minutes run out. It then hands the report, as the bytes the core answered with, to `Storage/ReportFiles.swift`, which writes them to a file unchanged.
 
 `Core/` is split by what a caller needs: `CoreCall.swift` makes one call to the core and reads its reply or its refusal, `CoreSession.swift` wraps a session, `CoreTypes.swift` mirrors the JSON types under the names the core gives them (with one exception: the core's `Environment` is `MachineEnvironment` in Swift, because SwiftUI already has an `Environment`), `Invitation+Link.swift` reads an invitation from its link, `CoreVersion.swift` gives the version of the rules, and `ExpressibleInJSON.swift` says which numbers can be sent at all (a size or a processor reading that is not finite is left out of the snapshot).
 
@@ -240,10 +240,10 @@ The intended direction of use between these folders:
 
 | Folder | May use |
 |---|---|
-| `UI` | what `App`, `Observing` and `Wording` publish; nothing from `System` or `Storage` directly. The views from before the design system still read `Storage` and the collectors until they are removed |
+| `UI` | what `App`, `Observing` and `Wording` publish; nothing from `System`, `Storage` or the collectors directly |
 | `App` | everything, to wire it together |
 | `Wording` | `Core` types, `Support`, and the value types that `App` and `Observing` publish (`SessionState`, `SessionEngine.Failure`, `Screen`, `LiveEvidence`, `ReadinessFacts`, `NetworkObserverState`), never their classes |
-| `Observing` | `System`, `Core`, `Storage`, `Support` |
+| `Observing` | `System`, `Core`, `Support` |
 | `Core` | nothing else in the app |
 | `System` | `Core` (for the types it fills in), `Support` |
 | `Storage` | `Core` types (the invitation it holds), `Support` |
@@ -260,12 +260,9 @@ Three readings in `System/` rest on decisions that are worth knowing before chan
 
 ### Where the macOS app does not match this yet
 
-Only the evidence path runs through the core, and the Swift side is not held to the table above by any check. The known gaps, so nobody is surprised by them:
+`scripts/check.sh` holds the views and the wording to the table above. The rest of the Swift side is held to it by review only. The known gaps, so nobody is surprised by them:
 
-- **Views reach past what they are given.** The Live screen reads idle time, audio state, the camera and the display count directly.
-- **Some readings of the Mac live in `Observing/`.** Audio and camera state are read by a collector, and the evidence monitor takes its focus and network inputs from the collectors that write the session record.
-- **Collectors are also what the views observe**, which is what lets views reach through them.
-- **The session record is not behind a port.** The timeline, the input counts and the device and network logs are written straight to the store by the collectors, and the store's collections can be changed by anything. This part predates the core.
+- **Connections are received outside `System/`.** `Observing/Collectors/NetworkCollector.swift` speaks to the network extension over XPC itself and names each connection's app through `System/AppIdentity`.
 - **The macOS app assembles the snapshot itself**, in Swift, parallel to what the Rust poller does for a Rust host.
 - **The wire format is fixed on the domain's own types.** The domain uses no JSON library, but the attributes that set the field names and refuse unknown fields sit on its types.
 
