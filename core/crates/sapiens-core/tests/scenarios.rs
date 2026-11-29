@@ -136,7 +136,7 @@ fn through_the_ports(scenario: &Scenario) -> Outcome {
 }
 
 #[test]
-fn every_scenario_gets_its_expected_verdict_through_the_c_interface() {
+fn every_scenario_gets_its_expected_evidence_through_the_c_interface() {
     for scenario in scenarios() {
         let failures = scenario.check_evidence_this_second(&through_the_c_interface(&scenario).last_second);
         assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));
@@ -144,7 +144,7 @@ fn every_scenario_gets_its_expected_verdict_through_the_c_interface() {
 }
 
 #[test]
-fn every_scenario_gets_its_expected_verdict_through_the_ports() {
+fn every_scenario_gets_its_expected_evidence_through_the_ports() {
     for scenario in scenarios() {
         let failures = scenario.check_evidence_this_second(&through_the_ports(&scenario).last_second);
         assert!(failures.is_empty(), "{}:\n  {}", scenario.name, failures.join("\n  "));

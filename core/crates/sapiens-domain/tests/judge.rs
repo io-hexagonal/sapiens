@@ -225,7 +225,7 @@ fn a_small_transparent_hidden_window_counts_once_it_has_lasted() {
 }
 
 #[test]
-fn the_verdict_survives_the_app_going_quiet_and_says_when_it_was() {
+fn the_finding_survives_the_app_going_quiet_and_says_when_it_was() {
     let mut bench = Bench::default();
     bench.run(15, |_| SecondSnapshot {
         windows: vec![hidden_overlay("Helper")],

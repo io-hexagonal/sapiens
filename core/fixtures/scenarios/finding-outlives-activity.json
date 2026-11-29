@@ -1,6 +1,6 @@
 {
-  "name": "verdict-outlives-activity",
-  "description": "The assistant shows itself for fifteen seconds and then goes completely quiet for five minutes. The verdict must still be there at the end, and must say how long ago it was.",
+  "name": "finding-outlives-activity",
+  "description": "The assistant shows itself for fifteen seconds and then goes completely quiet for five minutes. The finding must still be there at the end, and must say how long ago it was.",
   "steps": [
     {
       "repeat": 15,

@@ -93,7 +93,7 @@ impl EvidenceJudge {
         let samples = sample::per_app(snapshot, environment);
         for (app, sample) in &samples {
             let is_already_followed = self.history.contains_key(app);
-            if is_already_followed || sample.has_evidence() {
+            if is_already_followed || sample.shows_any_activity() {
                 self.history
                     .entry(app.clone())
                     .or_insert_with(|| History::of(app))

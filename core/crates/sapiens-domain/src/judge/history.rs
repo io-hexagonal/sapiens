@@ -72,7 +72,9 @@ impl History {
     }
 
     pub fn is_forgettable(&self) -> bool {
-        self.samples.len() >= HISTORY_SECONDS && !self.bears_on_ai() && !self.samples.iter().any(Sample::has_evidence)
+        self.samples.len() >= HISTORY_SECONDS
+            && !self.bears_on_ai()
+            && !self.samples.iter().any(Sample::shows_any_activity)
     }
 
     pub fn push(&mut self, sample: Sample, second: u64) {

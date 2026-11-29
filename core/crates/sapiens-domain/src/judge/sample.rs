@@ -38,7 +38,7 @@ impl Sample {
         self.is_busy() || self.connections > 0
     }
 
-    pub fn has_evidence(&self) -> bool {
+    pub fn shows_any_activity(&self) -> bool {
         self.is_focused
             || self.usable_windows > 0
             || self.on_screen_windows_hidden_from_capture > 0
@@ -216,8 +216,8 @@ mod tests {
     }
 
     #[test]
-    fn any_single_surface_is_evidence() {
-        assert!(!Sample::default().has_evidence());
+    fn any_single_surface_is_activity() {
+        assert!(!Sample::default().shows_any_activity());
         let surfaces = [
             Sample { is_focused: true, ..Sample::default() },
             Sample { usable_windows: 1, ..Sample::default() },
@@ -228,7 +228,7 @@ mod tests {
             Sample { is_playing: true, ..Sample::default() },
             Sample { is_using_microphone: true, ..Sample::default() },
         ];
-        assert!(surfaces.iter().all(Sample::has_evidence));
+        assert!(surfaces.iter().all(Sample::shows_any_activity));
     }
 
     #[test]

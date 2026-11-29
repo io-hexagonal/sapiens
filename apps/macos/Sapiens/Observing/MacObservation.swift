@@ -3,14 +3,14 @@ import Foundation
 
 final class MacObservation: SessionObservation {
     let network = NetworkCollector()
-    let evidence: EvidenceMonitor
+    let monitor: EvidenceMonitor
 
     private let collectors: [Collector]
 
     init(session: CoreSession) {
         let focus = FocusCollector()
-        evidence = EvidenceMonitor(session: session, focus: focus, network: network)
-        collectors = [focus, evidence]
+        monitor = EvidenceMonitor(session: session, focus: focus, network: network)
+        collectors = [focus, monitor]
     }
 
     func start() {
@@ -22,6 +22,6 @@ final class MacObservation: SessionObservation {
     }
 
     func origin(of app: String) -> Origin {
-        evidence.origin(of: app)
+        monitor.origin(of: app)
     }
 }

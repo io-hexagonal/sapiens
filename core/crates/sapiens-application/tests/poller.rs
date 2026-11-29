@@ -42,7 +42,7 @@ const AGENT: &str = r#"{
 }"#;
 
 #[test]
-fn a_tick_turns_what_the_ports_say_into_verdicts() {
+fn a_tick_turns_what_the_ports_say_into_evidence() {
     let report = play(AGENT, 0);
     let terminal = report.apps.iter().find(|app| app.name == "Terminal").unwrap();
     assert_eq!(terminal.usage, Usage::ActiveUse);

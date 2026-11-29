@@ -10,12 +10,13 @@ use super::{add_seconds, EvidenceJudge};
 
 struct AppSeen {
     app: AppOverTheSession,
-    is_a_part_of_the_operating_system_with_no_evidence: bool,
+    is_a_part_of_the_operating_system_that_bears_on_no_ai_finding: bool,
 }
 
 impl AppSeen {
     fn is_left_out(&self) -> bool {
-        self.is_a_part_of_the_operating_system_with_no_evidence && self.app.was_never_in_active_or_passive_use()
+        self.is_a_part_of_the_operating_system_that_bears_on_no_ai_finding
+            && self.app.was_never_in_active_or_passive_use()
     }
 }
 
@@ -64,7 +65,7 @@ impl EvidenceJudge {
                     microphone_seconds: history.microphone_seconds,
                     finding,
                 },
-                is_a_part_of_the_operating_system_with_no_evidence: is_part_of_the_operating_system
+                is_a_part_of_the_operating_system_that_bears_on_no_ai_finding: is_part_of_the_operating_system
                     && !history.bears_on_ai(),
             })
         });
@@ -78,7 +79,8 @@ impl EvidenceJudge {
                     microphone_seconds: 0,
                     finding: None,
                 },
-                is_a_part_of_the_operating_system_with_no_evidence: forgotten.is_part_of_the_operating_system,
+                is_a_part_of_the_operating_system_that_bears_on_no_ai_finding: forgotten
+                    .is_part_of_the_operating_system,
             },
         );
         still_known.chain(forgotten).collect()

@@ -84,7 +84,7 @@ final class ScenarioTests: XCTestCase {
         return isTheMeasureAsStated && areTheServicesAsStated
     }
 
-    func testEveryScenarioEndsOnItsExpectedVerdict() throws {
+    func testEveryScenarioEndsOnItsExpectedEvidence() throws {
         for scenario in try scenarios() {
             let lastSecond = try play(scenario).lastSecond
             XCTAssertEqual(lastSecond.originsWanted, [], "\(scenario.name): questions about origins were left unanswered")

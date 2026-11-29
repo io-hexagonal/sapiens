@@ -442,7 +442,7 @@ mod tests {
     }
 
     #[test]
-    fn the_verdict_outlives_the_activity_and_says_how_long_ago_it_was() {
+    fn the_finding_outlives_the_activity_and_says_how_long_ago_it_was() {
         let app = Recorder::default().contacting("api.openai.com").then(20, &hiding()).then(3900, &quiet());
         let finding = judged(&app).unwrap();
         assert_eq!(finding.level, FindingLevel::HiddenAssistant);

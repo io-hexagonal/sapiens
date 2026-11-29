@@ -135,7 +135,7 @@ sh scripts/check.sh                           # all three
 |---|---|
 | `hidden-overlay-assistant` | AI, a hidden overlay, a microphone and a speech service |
 | `split-across-programs` | A hider and the program it started are judged together |
-| `verdict-outlives-activity` | A finding survives the app going quiet, and says how long ago it was |
+| `finding-outlives-activity` | A finding survives the app going quiet, and says how long ago it was |
 | `hidden-windows-kept-off-screen` | Hidden windows that were never on screen are one level down |
 | `unsigned-program-hides-and-listens` | Hiding and listening with no listed service, from an unsigned program |
 | `reacts-to-typing-while-hidden` | Hiding and reacting, from a self-signed program |
