@@ -4,9 +4,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 enum AppIcon {
-    private static let mostBytesTheFormatAllows = 8192
     private static let sidesToTryInPixels = [64, 56, 48, 40, 32]
-    private static let dataURLStart = "data:image/png;base64,"
     private static let suffixOfAnAppBundle = ".app"
 
     static func pngDataURL(ofBundleAt root: String) -> String? {
@@ -14,8 +12,7 @@ enum AppIcon {
         guard root.hasSuffix(suffixOfAnAppBundle), FileManager.default.fileExists(atPath: root, isDirectory: &isFolder),
               isFolder.boolValue else { return nil }
         let icon = NSWorkspace.shared.icon(forFile: root)
-        let fitting = sidesToTryInPixels.lazy.compactMap { png(of: icon, side: $0) }.first { $0.count <= mostBytesTheFormatAllows }
-        return fitting.map { dataURLStart + $0.base64EncodedString() }
+        return sidesToTryInPixels.lazy.compactMap { png(of: icon, side: $0) }.compactMap(IconFormat.dataURL(ofPNG:)).first
     }
 
     private static func png(of icon: NSImage, side: Int) -> Data? {
