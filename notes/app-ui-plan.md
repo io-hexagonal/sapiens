@@ -538,7 +538,7 @@ apps/macos/Sapiens/
 
 **`Readiness` (`Observing/Readiness.swift`, new, `@Observable`):**
 - `private(set) var facts: ReadinessFacts`.
-- Actions: `askForAccessibility()`, `openAccessibilitySettings()`, `setUpNetworkObserver()`, `openNetworkExtensionSettings()`, `removeNetworkObserver()`, `startWatching()`, `stopWatching()`.
+- Actions: `askForAccessibility()`, `setUpNetworkObserver()`, `openNetworkExtensionSettings()`, `turnOnNetworkObserverAgain()`, `startWatching()`, `stopWatching()`. Taking the network observer off the Mac is `Removal`'s alone (W9), through `System/NetworkObserverRemoval.swift`.
 - Watching runs while S3 is visible:
   - a 1-second poll of AX, the machine and the observer;
   - `NSApplication.didBecomeActiveNotification`;

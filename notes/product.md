@@ -277,26 +277,26 @@ The macOS app grew out of a session recorder, and it used to record things a can
 - screenshots of every display, and optional screen recording;
 - window titles and the addresses of pages in the browser.
 
-None of this was needed for the findings, all of it was far more invasive than the evidence rules, and each item was a reason for a candidate to refuse and for a company's lawyer to object. All of it has been removed from the app entirely, not hidden behind a setting, together with the Screen Recording permission it needed. What the app keeps about activity is the app-level timeline, counts of input, a log of microphone, camera and audio use, and a log of network connections by host and port.
+None of this was needed for the findings, all of it was far more invasive than the evidence rules, and each item was a reason for a candidate to refuse and for a company's lawyer to object. All of it has been removed from the app entirely, not hidden behind a setting, together with the Screen Recording permission it needed. The record it kept beside the report has gone too: the app-level timeline, the counts of input, the log of microphone, camera and audio use, and the log of network connections. The app now writes the report and the invitation the candidate agreed to, and nothing else.
 
-**The timeline stays, at the level of apps.** Which apps were in use and when is useful to the interviewer: it gives the report its coverage line, shows what was happening around a finding, and is something the rules already work out. It names apps and nothing inside them.
+**The timeline stays in the report, at the level of apps.** Which apps were in use and when is useful to the interviewer: it gives the report its coverage line, shows what was happening around a finding, and is something the rules already work out. It names apps and nothing inside them, and the candidate sees it on the report before sending it.
 
 ## What the macOS app should become
 
-Today it is a dashboard of eight sections, with a button that starts and ends a session. As a product it has five moments, and each is one screen. None of the five is built yet:
+It was a dashboard of eight sections, with a button that starts and ends a session. As a product it has five moments, and the app is now built around them, as [the interface plan](app-ui-plan.md) describes:
 
 | Moment | Screen | Purpose |
 |---|---|---|
 | **Invited** | Who is asking, what for, when, what will be observed, the policy | Informed consent |
 | **Getting ready** | A short checklist: permissions, displays, anything that will show as a blind spot. A rehearsal that is sent to nobody | No surprises during the interview |
-| **In session** | A small menu bar status showing that the interviewer is connected. One window, opened on demand, showing what is being sent | Stay out of the way; hide nothing |
-| **Finished** | What was sent, exactly as the interviewer saw it | Nothing said about the candidate that they cannot see |
+| **In session** | The mark in the menu bar, with a small panel, and one window showing what Sapiens sees now. Nothing is sent while the session runs | Stay out of the way; hide nothing |
+| **Finished** | The report, exactly as the interviewer will read it, before the candidate sends it | Nothing said about the candidate that they cannot see |
 | **Leaving** | Keep a copy of the report; remove the app | A clean ending |
 
 Principles for the redesign:
 
 - **Calm, never accusatory.** The app is on the candidate's side of the table. Its tone is "here is what was seen", not "you were caught".
-- **The words change.** "Clock in", "work session" and "tracked today" belonged to the old product and are gone from the app, which now speaks of starting and ending a session. The words are *invitation*, *session*, *evidence*, *report*.
+- **The words change.** "Clock in", "work session" and "tracked today" belonged to the old product and are gone from the app, which now speaks of starting and ending a session. The words are *invitation*, *session*, *getting ready*, *rehearsal*, *finding*, *not covered* and *report*, and `scripts/check.sh` keeps the old ones out of the app.
 - **The brand sets the look:** the warm off-white of the hero image, near-black serif lettering, the orange of the mark used sparingly for emphasis, a lot of space.
 - **A finding is always shown with its evidence and with what it does not prove.**
 - **Blind spots are as prominent as findings.**
@@ -320,7 +320,7 @@ Notarisation is out of scope until the Apple developer account is sorted out. Wi
 1. **The report.** Decide what is in it, then its format, tied to an invitation.
 2. **The invitation and the static pages.** Invitation builder with the three policy choices, landing page, session page.
 3. **The direct connection.** A trial first: free meeting points, and how to do it from a native app. Then the real thing, with the file as the fallback.
-4. **The five screens**, replacing the dashboard, with the recorder features removed and the app-level timeline kept.
+4. **The five screens**, replacing the dashboard, with the recorder features and their record removed and the app-level timeline kept in the report. Done.
 5. **Rehearsal.**
 6. **Standard level**: what the rules can conclude without the network extension. This matters more now, since the extension is the part hardest to distribute.
 7. **Distribution**, when notarisation is available again: a signed, notarised build on a clean Mac.
