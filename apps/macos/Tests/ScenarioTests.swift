@@ -45,8 +45,8 @@ final class ScenarioTests: XCTestCase {
 
     private static let networkInViewUnlessStated: [String: Any] = ["isNetworkVisible": true]
     private static let nothingOutOfViewUnlessStated: [String: Any] =
-        ["canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "displayCount": 1, "isMirrored": false,
-         "isVirtualMachine": false]
+        ["canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadMicrophoneDevices": true,
+         "canReadCameras": true, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false]
     private static let originWhenTheScenarioGivesNone: [String: Any] = ["signature": "developer"]
     private static let rehearsalWithNoInvitation: [String: Any] =
         ["invitation": NSNull(), "startedAt": "2026-12-04T10:00:00Z", "isRehearsal": true]
@@ -82,6 +82,16 @@ final class ScenarioTests: XCTestCase {
         let isTheMeasureAsStated = (expected["measure"] as? String).map { line.measure == $0 } ?? true
         let areTheServicesAsStated = (expected["services"] as? [String]).map { line.services == $0 } ?? true
         return isTheMeasureAsStated && areTheServicesAsStated
+    }
+
+    private func areMet(_ expected: [[String: Any]], by lines: [DeviceLine]) -> Bool {
+        expected.count == lines.count && zip(expected, lines).allSatisfy { expected, line in
+            guard Set(expected.keys).isSubset(of: ["seen", "measure", "note"]),
+                  let seen = expected["seen"] as? String, line.seen.contains(seen) else { return false }
+            let isTheMeasureAsStated = (expected["measure"] as? String).map { line.measure == $0 } ?? true
+            let isTheNoteAsStated = (expected["note"] as? String).map { line.note?.contains($0) ?? false } ?? true
+            return isTheMeasureAsStated && isTheNoteAsStated
+        }
     }
 
     func testEveryScenarioEndsOnItsExpectedEvidence() throws {
@@ -153,6 +163,19 @@ final class ScenarioTests: XCTestCase {
                 }
                 XCTAssertEqual(report.timeline, stretches, "\(scenario.name)")
             }
+            if let expectedDevices = expected["cameraAndMicrophone"] as? [String: Any] {
+                XCTAssertEqual(Set(expectedDevices.keys), ["cameras", "microphones"], "\(scenario.name): the cameras and the microphones are both stated")
+                let stated = try XCTUnwrap(report.cameraAndMicrophone, "\(scenario.name): the report has no camera and microphone part")
+                XCTAssertTrue(areMet(expectedDevices["cameras"] as? [[String: Any]] ?? [], by: stated.cameras),
+                              "\(scenario.name): the camera lines are \(stated.cameras)")
+                let expectedMicrophones = expectedDevices["microphones"] as? [[String: Any]] ?? []
+                XCTAssertEqual(stated.microphones.map(\.app), expectedMicrophones.map { $0["app"] as? String ?? "" }, "\(scenario.name)")
+                for (expectedOfAnApp, microphones) in zip(expectedMicrophones, stated.microphones) {
+                    XCTAssertEqual(Set(expectedOfAnApp.keys), ["app", "lines"], "\(scenario.name): an expectation this checker does not know")
+                    XCTAssertTrue(areMet(expectedOfAnApp["lines"] as? [[String: Any]] ?? [], by: microphones.lines),
+                                  "\(scenario.name): the microphone lines of \(microphones.app) are \(microphones.lines)")
+                }
+            }
             for expectedApp in expected["apps"] as? [[String: Any]] ?? [] {
                 let name = try XCTUnwrap(expectedApp["app"] as? String)
                 XCTAssertEqual(Set(expectedApp.keys).subtracting(Self.whatAScenarioMayExpectOfAnAppInTheReport), [],
@@ -184,7 +207,7 @@ final class ScenarioTests: XCTestCase {
         ["app", "isAbsent", "finding", "usage", "evidenceContains", "flagsContain"]
     private static let whatAScenarioMayExpectOfTheReport: Set<String> =
         ["hasInvitation", "isRehearsal", "endedBy", "secondsCovered", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut",
-         "timeline"]
+         "timeline", "cameraAndMicrophone"]
     private static let whatAScenarioMayExpectOfAnAppInTheReport: Set<String> =
         ["app", "isAbsent", "hasFinding", "isWithinPolicy", "microphoneSeconds", "hasIcon"]
 }

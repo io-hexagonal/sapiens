@@ -21,6 +21,31 @@ struct ConnectionBurst: Encodable {
     var destinations: [String] = []
 }
 
+enum DeclaredDeviceKind: String, Encodable {
+    case builtIn, external, phone, software, combined, unknown
+}
+
+struct DeviceProvider: Encodable {
+    var identifier: String
+    var maker: String?
+    var isPartOfTheOperatingSystem: Bool
+}
+
+struct MicrophoneDevice: Encodable {
+    var app: String
+    var declaredKind: DeclaredDeviceKind
+    var provider: DeviceProvider?
+    var name: String?
+    var isPartOfACombinedDevice = false
+}
+
+struct Camera: Encodable {
+    var declaredKind: DeclaredDeviceKind
+    var provider: DeviceProvider?
+    var name: String?
+    var isInUse: Bool
+}
+
 struct SecondSnapshot: Encodable {
     var cpuByApp: [String: Double] = [:]
     var windows: [WindowFact] = []
@@ -30,6 +55,8 @@ struct SecondSnapshot: Encodable {
     var input = InputCounts()
     var playingApps: [String] = []
     var microphoneApps: [String] = []
+    var microphoneDevices: [MicrophoneDevice] = []
+    var cameras: [Camera] = []
     var connections: [String: ConnectionBurst] = [:]
     var isNetworkVisible: Bool
 }
@@ -37,6 +64,8 @@ struct SecondSnapshot: Encodable {
 struct MachineEnvironment: Encodable {
     var canReadKeyboardFocus: Bool
     var canReadWhetherWindowsHideFromCapture: Bool
+    var canReadMicrophoneDevices: Bool
+    var canReadCameras: Bool
     var displayCount: UInt32
     var isMirrored: Bool
     var isVirtualMachine: Bool
@@ -228,6 +257,22 @@ struct FocusStretch: Decodable, Equatable {
     let toSecond: Int
 }
 
+struct DeviceLine: Decodable, Equatable {
+    let seen: String
+    let measure: String?
+    let note: String?
+}
+
+struct MicrophonesOfAnApp: Decodable, Equatable {
+    let app: String
+    let lines: [DeviceLine]
+}
+
+struct CameraAndMicrophone: Decodable, Equatable {
+    let cameras: [DeviceLine]
+    let microphones: [MicrophonesOfAnApp]
+}
+
 struct SessionReport: Decodable {
     let version: Int
     let invitation: Invitation?
@@ -235,6 +280,7 @@ struct SessionReport: Decodable {
     let writtenBy: ReportWriter
     let notCovered: [BlindSpot]
     let apps: [AppReport]
+    let cameraAndMicrophone: CameraAndMicrophone?
     let partsOfTheOperatingSystemLeftOut: Int
     let timeline: [FocusStretch]
 }

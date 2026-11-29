@@ -9,9 +9,11 @@ enum MacEnvironment {
         return sysctlbyname("kern.hv_vmm_present", &value, &size, nil, 0) == 0 && value == 1
     }()
 
-    static func read() -> MachineEnvironment {
+    static func read(devices: CameraAndMicrophoneDevices.Reading = CameraAndMicrophoneDevices.read()) -> MachineEnvironment {
         MachineEnvironment(canReadKeyboardFocus: AXIsProcessTrusted(),
                            canReadWhetherWindowsHideFromCapture: CGPreflightScreenCaptureAccess(),
+                           canReadMicrophoneDevices: devices.canReadMicrophoneDevices,
+                           canReadCameras: devices.canReadCameras,
                            displayCount: UInt32(NSScreen.screens.count),
                            isMirrored: CGDisplayIsInMirrorSet(CGMainDisplayID()) != 0,
                            isVirtualMachine: isVirtualMachine)
