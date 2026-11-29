@@ -7,7 +7,7 @@ Sapiens observes a person's computer, so what it reads and what it leaves alone 
 1. **Nothing is observed until you start a session**, and observing stops when you end it or when the minutes of the invitation run out, whichever comes first. While a session runs, Sapiens's mark is in the menu bar, and the Sapiens window, from the Dock, shows the session.
 2. **Everything stays on your computer.** There is no server, no account and no upload. The rules run locally.
 3. **Counts and facts, never contents.** Sapiens reads that something happened, not what it was. It takes no screenshots and no recordings of the screen, and it reads no window titles, no web addresses, no text and no sound.
-4. **You can always know what is collected.** This page lists everything the rules read, and [Formats](formats.md#the-report) everything the report holds. While a session runs, the window and the menu bar show that it runs, for whom, until when, and what is not covered right now; they do not show which apps were seen or what was found, which is for the interviewer to read. The report files are ordinary files in a folder that *File › Show Reports in Finder* opens, and you delete them there.
+4. **You can always know what is collected.** This page lists everything the rules read, and [Formats](formats.md#the-report) everything the report holds. While a session runs, the window and the menu bar show that it runs, for whom, until when, and what is not covered right now; they do not show which apps were seen or what was found, which is for the interviewer to read. The report files are ordinary files in a folder that *File › Show Reports in Finder* opens, and you delete them there. The report of a session is sealed for the interviewer, so the file is yours to keep, send or delete, and not to read.
 
 ## What the evidence rules read
 
@@ -23,16 +23,20 @@ This is everything that reaches the rules, once a second. The complete definitio
 | That an app is playing audio or using the microphone | The audio. The devices are never opened |
 | Who signed an app, where it runs from, which app started it | The app's files |
 
-While a session runs, the evidence rules keep their history **in memory only**. When the session ends, the rules write one thing from it: [the report](formats.md#the-report), which the macOS app saves as a file, byte for byte as the rules wrote it. After that the rules keep nothing of the session. If the session ends without a report (the app quit unexpectedly, or the report could not be made), the history is discarded and nothing of it is written.
+While a session runs, the evidence rules keep their history **in memory only**. When the session ends, the rules write one thing from it: [the report](formats.md#the-report), which the macOS app saves as a file: sealed for the interviewer when the session ran under an invitation, and byte for byte as the rules wrote it when it was a rehearsal. After that the rules keep nothing of the session. If the session ends without a report (the app quit unexpectedly, or the report could not be made), the history is discarded and nothing of it is written.
 
 | Session | Report file |
 |---|---|
-| Under an invitation | `~/Library/Application Support/Sapiens/Reports/<title> <date>.sapiens.json` |
-| A rehearsal | `~/Library/Application Support/Sapiens/Rehearsals/<title> <date>.sapiens.json` |
+| Under an invitation | `~/Library/Application Support/Sapiens/Reports/<title> <date>.sapiens`, sealed |
+| A rehearsal | `~/Library/Application Support/Sapiens/Rehearsals/<title> <date>.sapiens.json`, not sealed |
 
-When you agree to an invitation in the app, the app keeps that invitation, and nothing else, in `~/Library/Application Support/Sapiens/Held invitation.json`, so that quitting, a restart or coming back another day does not ask you to agree again. The file holds the invitation as its link carried it: who is asking, the title, when, for how long, the policy and the level. It is deleted when a session under that invitation ends, when you decline the invitation, and when Sapiens is removed. A rehearsal leaves it in place.
+When you agree to an invitation in the app, the app keeps that invitation, and nothing else, in `~/Library/Application Support/Sapiens/Held invitation.json`, so that quitting, a restart or coming back another day does not ask you to agree again. The file holds the invitation as its link carried it: who is asking and their email address, the title, when, for how long, the policy, the level, and the public key the report will be sealed to. It is deleted when a session under that invitation ends, when you decline the invitation, and when Sapiens is removed. A rehearsal leaves it in place.
 
-The report holds what [Formats](formats.md#the-report) lists and nothing else: the invitation, when the session ran, what could not be seen, each app with its time in use and any finding with its evidence, and which app had focus when. It is not sent anywhere: you send it to the interviewer yourself. When the session ends, the app shows you when it ran, how it ended and what could not be seen, and not the findings, which the interviewer reads. A Release build, which is what candidates get, never shows the candidate the findings. Only a development build, which someone builds from the source for themselves, has an action that opens their own report on the site's report page as the interviewer would read it ([Building](building.md#reading-a-report-as-the-interviewer)); even then the report goes to the browser on the same Mac, inside the part of the address that a browser never sends. A later session with the same title on the same day replaces the earlier file.
+The report holds what [Formats](formats.md#the-report) lists and nothing else: the invitation, when the session ran, what could not be seen, which Sapiens wrote it, each app with its time in use and any finding with its evidence, and which app had focus when.
+
+The report of a session is sealed before it is saved, to a public key that came in the invitation ([Formats](formats.md#the-sealed-report)). Only the interviewer, whose browser holds the other half of that key, can open it: you cannot, Sapiens on your Mac cannot once it has sealed it, and nobody who gets hold of the file or the mail can. A change to any part of the file makes it unopenable. The report of a rehearsal is not sealed, because a rehearsal is sent to nobody.
+
+The report is not sent by Sapiens. "Send the report" opens a draft in your own mail app, addressed to the interviewer's email address from the invitation, and you press Send. The draft carries the sealed report as a link to the site's report page when it is short enough, with the report in the part of the address after the `#`, which a browser never sends to a server; otherwise it carries the sealed file as an attachment. Nothing goes to the project or to any server of its own, because there is none. A mail system that rewrites links may pass the link through its own servers, and what it then holds is sealed. When the session ends, the app shows you when it ran, how it ended and what could not be seen, and not the findings, which the interviewer reads. A Release build, which is what candidates get, never shows the candidate the findings. Only a development build, which someone builds from the source for themselves, has an action that opens their own report, not sealed, on the site's report page as the interviewer would read it ([Building](building.md#reading-a-report-as-the-interviewer)); even then the report goes to the browser on the same Mac, inside the part of the address that a browser never sends. A later session with the same title on the same day replaces the earlier file.
 
 ## What the macOS app keeps
 
@@ -63,10 +67,26 @@ To see which app opened which connection, macOS requires a system extension, whi
 
 Sapiens notices windows that exclude themselves from screenshots and screen sharing by asking the system which windows carry that setting. It does not capture them or try to see inside them. macOS answers that question truthfully only to an app with the Screen & System Audio Recording permission, which is the one reason Sapiens asks for it; without it, Sapiens takes no window to be hidden and says that it could not tell.
 
+## What the interviewer's browser keeps
+
+The site has no server and no account, so the key that opens a report has to live with the interviewer. When an invitation is made, the browser makes a key pair for it. The public half travels in the invitation. The private half, the reading key, stays in the browser that made it.
+
+Exactly one thing is stored, in the browser's local storage for the site's address, for each invitation made there:
+
+| Name | Value |
+|---|---|
+| `sapiens.readingKey.<invitation id>` | The invitation's id, the reading key and the public key it belongs to, as one line of text ([Formats](formats.md#the-report-key-and-the-reading-key)) |
+
+Nothing else is stored: not the invitation, not the candidate, not a report and not anything a report said. The entry is never sent. The pages make no request that could carry it, which a test of the site holds them to, and the browser gives local storage to no other site. It stays until the interviewer clears the site's data in the browser.
+
+The invitation page also offers the same line as a reading link, to keep as a backup. It is a link to the report page with the key after the `#`, so opening it sends the key nowhere. Whoever has that link can open the report, so it is for the interviewer to keep and not to pass on. An interviewer who loses both the browser's entry and the reading link cannot open the report, and neither can anyone else.
+
+A report opened on the report page is read in the browser and kept nowhere: closing the page forgets it.
+
 ## Being listed as a company that uses Sapiens
 
 The invitation page sends nothing. Its "Ask to be listed" only opens an email in the interviewer's own mail app, with the company and the interviewer's name and nothing about the candidate or the invitation, which they send themselves if they choose. A company is listed only after someone who can give permission replies from the company's address.
 
 ## If you are asked to run Sapiens
 
-You are entitled to know what it does before you agree. In short: it observes which apps are running and how they behave for the length of the session, on your own computer, and saves a report there that you send to the interviewer. While it runs, it shows you that the session is running and what it cannot cover; it does not show you what it finds. It never captures your screen, and it never reads a window title, a web address, or anything you type or say. What the macOS app keeps is the report files and the invitation you agreed to, stored only on your computer. The report of the session is a file on your computer until you send it.
+You are entitled to know what it does before you agree. In short: it observes which apps are running and how they behave for the length of the session, on your own computer, and saves a report there, sealed so that only the interviewer can open it, which you send from your own mail app. While it runs, it shows you that the session is running and what it cannot cover; it does not show you what it finds. It never captures your screen, and it never reads a window title, a web address, or anything you type or say. What the macOS app keeps is the report files and the invitation you agreed to, stored only on your computer. The report of the session is a file on your computer until you send it, and sending it is always your own act.

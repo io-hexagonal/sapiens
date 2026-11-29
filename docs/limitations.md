@@ -8,6 +8,28 @@ Every finding is a statement about behaviour, with the evidence listed. "Likely 
 
 No finding is not proof either. It means the rules saw nothing that met their thresholds on this computer during this session.
 
+## What the seal shows and what it does not
+
+The report of a session reaches the interviewer sealed ([Formats](formats.md#the-sealed-report)). It is worth being exact about what that gives.
+
+What it shows:
+
+- **Nobody read the report on the way.** Only the reading key in the interviewer's browser opens it. The candidate cannot read the findings in the file they send.
+- **Nobody changed the report after it was sealed.** A change to any byte makes it unopenable, and the report page says so.
+- **The report belongs to this invitation.** It is sealed under the invitation's id, and one moved under another invitation does not open.
+
+What it does not show:
+
+- **Which program wrote the report.** The key a report is sealed to is public: it travels in the invitation link, so anyone who has the link can seal anything to it. The seal stops a file from being edited, and it does not stop someone from writing a different report and sealing that. Sapiens is open source, so a person can also build an app that observes less or reports differently.
+- **That the version it states is true.** The report says which Sapiens wrote it, a version and a build, and the report page shows that as a statement. A rebuilt app can say any version it likes.
+
+Confirming that a report comes from an unmodified Sapiens needs the operating system to vouch for the app that sealed it. On macOS that is Apple's App Attest, in which Apple signs a statement that a key belongs to a genuine copy of an app. Sapiens does not do this yet; it is a later step, and until then "opened unchanged" means unchanged since it was sealed, and nothing more.
+
+Two more limits follow from having no server:
+
+- **The reading key lives in one browser.** If the interviewer clears the site's data and has not kept the reading link, the report cannot be opened by anyone.
+- **Sending is the candidate's act.** Sapiens opens a mail draft and the candidate presses Send. A report that never arrives was not sent; Sapiens cannot send it for them.
+
 ## What is outside its view
 
 Sapiens says so in the report whenever it knows its view was limited. These are the limits, in general terms:
@@ -48,5 +70,5 @@ The rules are the same on every system, but each host decides how it reads the m
 ## Using it fairly
 
 - Tell people before they run it what it observes. [Privacy](privacy.md) is written to be shared.
-- Show the person their own report. The macOS app does this by design.
+- Tell the person what the report holds, and show them what it says about their session when they ask. The macOS app shows the candidate when the session ran and what was not covered; the findings are sealed for the interviewer.
 - Treat a finding as a reason to ask a question, not as an answer.
