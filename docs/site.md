@@ -37,7 +37,8 @@ Use goes one way. The modules that touch the page (`dom.js`, the two form compon
 | Module | Holds |
 |---|---|
 | `invitation.js` | Making, checking, encoding and decoding an invitation, and its two link forms. |
-| `logo.js` | Checking a logo as the format allows it, writing PNG bytes as a logo, and the square kept of an image. |
+| `small-image.js` | Checking a small image written as a `data:` URL against a rule of media types and bytes, which the logo is held to, and writing PNG bytes as such a URL. |
+| `logo.js` | The rule a logo is held to, and the square kept of an image. |
 | `logo-ladder.js` | The sizes and numbers of colours a logo is tried at when it is made, in order, and keeping the first that fits, or a smaller WebP where the browser writes one. |
 | `palette.js` | Reducing an image to a few colours, keeping its transparent parts transparent. |
 | `indexed-png.js` | Writing a PNG with a palette, compressed with the browser's own `CompressionStream`. |

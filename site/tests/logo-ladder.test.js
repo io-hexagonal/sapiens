@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { indexedPngOf } from "../assets/indexed-png.js";
-import { MOST_LOGO_BYTES, pngDataUrlOf, problemWithLogo } from "../assets/logo.js";
+import { MOST_LOGO_BYTES, problemWithLogo } from "../assets/logo.js";
 import { COLOUR_COUNTS_TO_TRY, SIDES_TO_TRY_IN_PIXELS, firstLogoThatFits, rungsToTry } from "../assets/logo-ladder.js";
+import { pngDataUrlOf } from "../assets/small-image.js";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
