@@ -37,7 +37,7 @@ extension PreviewFixtures {
     }
 
     private static func machine(displays: UInt32) -> MachineEnvironment {
-        MachineEnvironment(canReadKeyboardFocus: true, displayCount: displays, isMirrored: false, isVirtualMachine: false)
+        MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, displayCount: displays, isMirrored: false, isVirtualMachine: false)
     }
 
     private static func played(under invitation: Invitation?, isRehearsal: Bool,
