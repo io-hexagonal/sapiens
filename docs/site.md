@@ -72,6 +72,7 @@ Use goes one way. The modules that touch the page (`dom.js`, the two form compon
 | `svg-size.js` | The size to draw an SVG at when it does not give its own. |
 | `monogram.js` | The plain mark of a name: its first letter or digit, which stands for a service with no mark and an app with no icon. |
 | `service-marks.js` | Which AI services have a mark, the file of each, the plain mark of every other, and how a line's services are said in words. The marks themselves are in `service-marks/`, with a notice of where each came from and under which licence. |
+| `listed-ai-programs.js` | The programs known to be AI tools by the name they run under, such as `claude`: the product name each is shown by, and the service whose mark stands for it when the report carries no icon. The report itself keeps the name the Mac gave. |
 | `invitation-form.js` | Turning the answers in the form into an invitation, or into problems said with the form's own labels. |
 | `invitation-refusal.js` | What the join page tells the candidate for each reason an invitation is refused. |
 | `report.js` | Checking and reading a report file, including that each finding is placed within or outside the policy as the table in Formats places it. |

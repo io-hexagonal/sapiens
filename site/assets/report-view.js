@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { copyOfTemplate, fillSlots, showImageOrHide } from "./dom.js";
 import { NOT_COVERED, NOTHING_FOUND } from "./evidence-wording.js";
+import { listedAiProgram, nameAsShown } from "./listed-ai-programs.js";
 import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { monogramOf } from "./monogram.js";
 import { readingHelp } from "./reading-help.js";
@@ -106,8 +107,8 @@ function observedRow(textBySlot) {
 
 function findingSection(app, report) {
   const section = copyOfTemplate("finding");
-  const help = readingHelp({ appName: app.name, finding: app.finding, policy: report.invitation.policy });
-  fillSlots(section, { name: app.name, use: useInWords(app), pill: app.finding.label, ...help });
+  const help = readingHelp({ appName: nameAsShown(app.name), finding: app.finding, policy: report.invitation.policy });
+  fillSlots(section, { name: nameAsShown(app.name), use: useInWords(app), pill: app.finding.label, ...help });
   section.querySelector(".pill").classList.add(PILL_STYLE_OF_LEVEL[app.finding.level]);
   section.querySelector(".app-icon-place").replaceWith(appIcon(app));
   section.querySelector(".ledger").replaceChildren(...app.finding.evidence.map(evidenceRow));
@@ -115,16 +116,28 @@ function findingSection(app, report) {
 }
 
 function appIcon({ name, icon }) {
+  const markOfItsMaker = icon === null ? markOfTheMakerOf(name) : null;
+  if (markOfItsMaker !== null) {
+    const image = copyOfTemplate("app-icon");
+    image.src = new URL(markOfItsMaker, import.meta.url).href;
+    image.alt = nameAsShown(name);
+    return image;
+  }
   if (icon === null) {
     const plainIcon = copyOfTemplate("plain-app-icon");
-    plainIcon.setAttribute("aria-label", name);
-    plainIcon.textContent = monogramOf(name);
+    plainIcon.setAttribute("aria-label", nameAsShown(name));
+    plainIcon.textContent = monogramOf(nameAsShown(name));
     return plainIcon;
   }
   const image = copyOfTemplate("app-icon");
   image.src = icon;
-  image.alt = name;
+  image.alt = nameAsShown(name);
   return image;
+}
+
+function markOfTheMakerOf(nameOfTheProgram) {
+  const program = listedAiProgram(nameOfTheProgram);
+  return program === null ? null : markOfService(program.service).file;
 }
 
 function evidenceRow(evidence) {
@@ -158,14 +171,14 @@ function serviceMark({ name, file, monogram }) {
 
 function appWithNothingFoundRow(app) {
   const row = copyOfTemplate("app-with-nothing-found");
-  fillSlots(row, { name: app.name, use: useInWords(app) });
+  fillSlots(row, { name: nameAsShown(app.name), use: useInWords(app) });
   return row;
 }
 
 function focusLaneRow(lane) {
   const row = copyOfTemplate("focus-lane");
   const track = row.querySelector(".track");
-  fillSlots(row, { app: lane.app, time: durationInWords(lane.secondsInFocus) });
+  fillSlots(row, { app: nameAsShown(lane.app), time: durationInWords(lane.secondsInFocus) });
   track.setAttribute("aria-label", stretchesInWords(lane));
   track.replaceChildren(...lane.stretches.map(stretchMark));
   return row;
