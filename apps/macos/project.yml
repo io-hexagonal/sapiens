@@ -89,6 +89,9 @@ targets:
       - Sapiens/App/Screen.swift
       - Sapiens/App/SessionEndQuestion.swift
       - Sapiens/App/ReportPageLink.swift
+      - Sapiens/App/SiteLink.swift
+      - Sapiens/App/SealedReportLink.swift
+      - Sapiens/App/ReportMail.swift
       - Sapiens/App/Removal.swift
       - Sapiens/App/RemovingFromTheMac.swift
       - Sapiens/App/MoveToApplications.swift

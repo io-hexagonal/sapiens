@@ -32,13 +32,8 @@ struct ActionBar: View {
         .textStyle(.body)
     }
 
-    @ViewBuilder private func button(for action: ScreenAction) -> some View {
-        switch action.effect {
-        case .perform(let perform):
-            Button(action.title, action: perform)
-        case .share(let file):
-            ShareLink(item: file) { Text(action.title) }
-        }
+    private func button(for action: ScreenAction) -> some View {
+        Button(action.title, action: action.perform)
     }
 }
 

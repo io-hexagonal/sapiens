@@ -22,6 +22,12 @@ final class ReportScreenRenders: XCTestCase {
                    named: "report-not-saved")
     }
 
+    func testTheReportOfASessionWhenNoEmailDraftCouldBeOpened() throws {
+        try ScreenRendering.render(ReportScreen(concluded: PreviewFixtures.reportOfASession, reportFile: PreviewFixtures.reportFile,
+                                                failure: nil, hasALinkSetAside: false, hasNoEmailDraft: true),
+                                   named: "report-without-an-email-draft")
+    }
+
     func testTheReportOfARehearsal() throws {
         try render(.rehearsalReport(PreviewFixtures.reportOfARehearsal, reportFile: PreviewFixtures.rehearsalFile, failure: nil),
                    named: "rehearsal-report")
