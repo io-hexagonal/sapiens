@@ -11,8 +11,13 @@ enum AppIdentity {
         if isSharedWebKitHelper(path: path) { return nameOfSharedWebKitHelpers }
         let components = path.split(separator: "/").map(String.init)
         let outermostAppBundle = components.first { $0.hasSuffix(".app") }.map { String($0.dropLast(4)) }
-        let executable = components.last
-        return (outermostAppBundle ?? executable).map(spelledInOneUnicodeForm)
+        let name = outermostAppBundle ?? ProgramName.outsideAnAppBundle(path: path, nameGivenByBundle: nameGivenByBundle(at:))
+        return name.map(spelledInOneUnicodeForm)
+    }
+
+    private static func nameGivenByBundle(at path: String) -> String? {
+        let info = Bundle(path: path)?.infoDictionary
+        return info?["CFBundleDisplayName"] as? String ?? info?["CFBundleName"] as? String
     }
 
     private static func isSharedWebKitHelper(path: String) -> Bool {
