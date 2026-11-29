@@ -327,6 +327,37 @@ main h1 {
   color: var(--on-glass);
 }
 
+.glass.invitation-window {
+  margin-top: 3rem;
+}
+
+.glass.invitation-window .glass-content {
+  padding: 2.25rem 2.5rem 2rem;
+}
+
+.glass.invitation-window .asker {
+  margin: 0 0 1rem;
+  color: var(--on-glass-2);
+}
+
+.glass.invitation-window h1 {
+  max-width: none;
+  margin: 0;
+  color: var(--on-glass);
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+
+.glass.invitation-window .sub {
+  margin: 0.75rem 0 1.75rem;
+  font-size: 1.0625rem;
+}
+
+.glass.invitation-window .actions {
+  justify-content: flex-end;
+  margin: 1.75rem 0 0;
+}
+
 .plain-list {
   list-style: none;
   margin: 0;
@@ -1754,6 +1785,18 @@ output.link-line {
 
   .observation > section + section {
     margin-top: 1.25rem;
+  }
+
+  .glass.invitation-window .glass-content {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .glass.invitation-window h1 {
+    font-size: 1.75rem;
+  }
+
+  .glass.invitation-window .actions {
+    justify-content: flex-start;
   }
 
   .claims,

@@ -25,12 +25,11 @@
     </noscript>
 
     <article id="invitation" hidden>
-      <p class="asker with-logo"><img class="company-logo" id="company-logo" alt="" hidden><span><span data-slot="interviewer"></span> at <span data-slot="company"></span> is asking</span></p>
-      <h1>You have been invited to a session</h1>
-      <p class="lede"><span data-slot="title"></span>. <span data-slot="when"></span>, in your local time.</p>
-
-      <section class="glass" aria-label="What Sapiens observes, what it never reads, and the policy for this interview">
+      <section class="glass invitation-window" aria-labelledby="invitation-heading">
         <div class="glass-content">
+          <p class="asker with-logo"><img class="company-logo" id="company-logo" alt="" hidden><span><span data-slot="interviewer"></span> at <span data-slot="company"></span> is asking</span></p>
+          <h1 id="invitation-heading">You have been invited to a session</h1>
+          <p class="sub"><span data-slot="title"></span>. <span data-slot="when"></span>, in your local time.</p>
           <div class="observation" id="observation">
             <section aria-labelledby="observed-heading">
               <h2 id="observed-heading">What Sapiens observes</h2>
@@ -42,13 +41,13 @@
             </section>
           </div>
           <p class="statement"><strong><span data-slot="company"></span>'s policy for this interview:</strong> <span id="policy"></span> <span data-slot="how-the-report-travels"></span></p>
+          <div class="actions">
+            <a class="btn quiet" id="download" href="#get-the-app">Download Sapiens for Mac</a>
+            <a class="btn primary" id="open-in-app">Agree and open Sapiens</a>
+          </div>
         </div>
       </section>
 
-      <div class="actions">
-        <a class="btn light" id="open-in-app">Agree and open Sapiens</a>
-        <a class="btn light-quiet" id="download" href="#get-the-app">Download Sapiens for Mac</a>
-      </div>
       <section class="section" id="get-the-app">
         <h2>How to get the app</h2>
         <p>Sapiens runs on a Mac with macOS 15 or later. If you do not have one, tell <span data-slot="interviewer"></span> before the interview.</p>
