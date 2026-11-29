@@ -4,14 +4,18 @@ set -eu
 cd "$(dirname "$0")/.."
 . scripts/look-where-rust-and-homebrew-are-installed.sh
 
+if [ "${1:-}" != while-no-other-run-builds ]; then
+    mkdir -p target/apple
+    exec lockf -k target/apple/one-run-at-a-time.lock sh scripts/build-core.sh while-no-other-run-builds
+fi
+
 if ! command -v cargo >/dev/null 2>&1; then
     echo "error: cargo was not found. Install Rust from https://rustup.rs, then build again." >&2
     exit 1
 fi
 
 join_so_that_no_build_links_half_a_library() {
-    mkdir -p target/apple
-    joining="target/apple/libsapiens_core.a.$$"
+    joining=target/apple/libsapiens_core.a.joining
     trap 'rm -f "$joining"' EXIT
     lipo -create "$@" -output "$joining"
     mv -f "$joining" target/apple/libsapiens_core.a
