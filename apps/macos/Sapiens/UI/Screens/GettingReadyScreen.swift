@@ -56,7 +56,7 @@ struct GettingReadyScreen: View {
         .sheet(item: $question) { question in
             StartSessionConfirmation(question: question)
         }
-        .onAppear(perform: readinessChecks.startWatching)
+        .onAppear { readinessChecks.startWatching(gettingReadyFor: invitation.level) }
         .onDisappear(perform: readinessChecks.stopWatching)
     }
 

@@ -14,7 +14,8 @@ final class Readiness {
 
     @ObservationIgnored private let permissions: Permissions
     @ObservationIgnored private let networkExtension: NetworkExtensionSetup
-    @ObservationIgnored private let connectionsSeenWhileGettingReady = NetworkCollector()
+    @ObservationIgnored private let networkObserverProbe = NetworkObserverProbe()
+    @ObservationIgnored private var levelBeingGotReadyFor = ObservationLevel.standard
     @ObservationIgnored private var isLookingForAConnection = false
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -63,7 +64,8 @@ final class Readiness {
         read()
     }
 
-    func startWatching() {
+    func startWatching(gettingReadyFor level: ObservationLevel) {
+        levelBeingGotReadyFor = level
         guard timer == nil else { return }
         read()
         timer = Timer.repeating(every: Self.secondsBetweenReadings) { [weak self] in self?.read() }
@@ -88,8 +90,8 @@ final class Readiness {
         readings.isVirtualMachine = machine.isVirtualMachine
         readings.notCoveredByTheMachine = (try? machine.notCoveredByTheMachine()) ?? []
         networkExtension.read()
-        lookForAConnection(while: facts.networkObserver == .on)
-        readings.hasSeenTheNetworkObserverAtWork = isLookingForAConnection && connectionsSeenWhileGettingReady.hasSeenAConnection
+        lookForAConnection(while: levelBeingGotReadyFor == .full && facts.networkObserver == .on)
+        readings.hasSeenTheNetworkObserverAtWork = isLookingForAConnection && networkObserverProbe.hasSeenAConnection
         if readings != self.readings { self.readings = readings }
     }
 
@@ -97,9 +99,9 @@ final class Readiness {
         guard isOn != isLookingForAConnection else { return }
         isLookingForAConnection = isOn
         if isOn {
-            connectionsSeenWhileGettingReady.start()
+            networkObserverProbe.start()
         } else {
-            connectionsSeenWhileGettingReady.stop()
+            networkObserverProbe.stop()
         }
     }
 }
