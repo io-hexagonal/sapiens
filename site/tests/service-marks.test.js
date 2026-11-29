@@ -69,7 +69,7 @@ test("a service with a mark is shown by its file, and every other by a plain mar
   assert.deepEqual(markOfService("OpenAI"), { name: "OpenAI", file: "service-marks/openai.svg", monogram: "O" });
   assert.deepEqual(markOfService("Rev AI"), { name: "Rev AI", file: null, monogram: "R" });
   assert.equal(markOfService("xAI").monogram, "X");
-  assert.equal(markOfService("Anthropic").file, "service-marks/anthropic.svg");
+  assert.equal(markOfService("Anthropic").file, "service-marks/claude.svg");
   assert.equal(markOfService("Google Gemini").file, null);
   assert.equal(markOfService("").monogram, "?");
 });

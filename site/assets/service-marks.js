@@ -5,7 +5,7 @@ export const FOLDER_OF_THE_MARKS = "service-marks";
 
 export const MARK_FILE_OF_SERVICE = Object.freeze({
   OpenAI: "openai.svg",
-  Anthropic: "anthropic.svg",
+  Anthropic: "claude.svg",
   "GitHub Copilot": "github-copilot.svg",
   Mistral: "mistral.svg",
   DeepSeek: "deepseek.svg",
