@@ -1,10 +1,5 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
-# Refuses a Release build of the macOS app whose SAPIENS_SITE_ADDRESS is not the address of the published site.
-# The app writes that address into the mail that carries a report, so a Release build with none, with one that is
-# not https, or with one on the Mac that built it, would send every interviewer to a page that is not there.
-#
-#   sh scripts/check-site-address.sh <configuration> <address>
 set -eu
 configuration=${1:-}
 address=${2:-}

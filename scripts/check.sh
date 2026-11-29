@@ -1,12 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
-# Runs every check this project has, in the order that fails fastest. Exits at the first failure.
-#
-#   sh scripts/check.sh          everything
-#   sh scripts/check.sh core     the Rust core only (works on any system with Rust)
 set -eu
 cd "$(dirname "$0")/.."
-PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+. scripts/look-where-rust-and-homebrew-are-installed.sh
 
 step() { printf '\n== %s\n' "$1"; }
 
@@ -23,7 +19,6 @@ else
     step "Core: lints of the Windows adapters and host, built for Windows (skipped: run rustup target add x86_64-pc-windows-msvc)"
 fi
 
-# The app links the optimised build, so the tests run against that one too.
 step "Core: tests"
 (cargo test --workspace --locked --quiet)
 step "Core: tests, optimised build"
