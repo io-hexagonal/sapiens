@@ -30,12 +30,12 @@ struct StatusLabel: View {
         .accessibilityLabel(words)
     }
 
-    private var textColour: Color {
+    private var textColour: AnyShapeStyle {
         switch kind {
-        case .finding(.aiUse), .live: Palette.onGlass
-        case .finding(.suspected), .notCovered: Palette.ember
-        case .finding(.hiddenAssistant): Palette.onMarble
-        case .nothingFound: Palette.onGlassSecondary
+        case .finding(.aiUse), .live: AnyShapeStyle(Palette.onGlass)
+        case .finding(.suspected), .notCovered: AnyShapeStyle(Palette.ember)
+        case .finding(.hiddenAssistant): AnyShapeStyle(Palette.onMarble)
+        case .nothingFound: AnyShapeStyle(Palette.onGlassSecondary)
         }
     }
 

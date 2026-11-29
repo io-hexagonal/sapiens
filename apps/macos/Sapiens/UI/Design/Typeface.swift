@@ -24,11 +24,11 @@ enum TextStyle {
         }
     }
 
-    var colour: Color? {
+    var colour: AnyShapeStyle? {
         switch self {
-        case .display, .title, .findingName, .evidence, .body, .bodyEmphasis, .listItem: Palette.onGlass
-        case .sub, .reason, .measure, .heading: Palette.onGlassSecondary
-        case .small: Palette.onGlassTertiary
+        case .display, .title, .findingName, .evidence, .body, .bodyEmphasis, .listItem: AnyShapeStyle(Palette.onGlass)
+        case .sub, .reason, .measure, .heading: AnyShapeStyle(Palette.onGlassSecondary)
+        case .small: AnyShapeStyle(Palette.onGlassTertiary)
         case .label: nil
         }
     }

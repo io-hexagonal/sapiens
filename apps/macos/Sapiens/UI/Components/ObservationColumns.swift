@@ -12,12 +12,12 @@ struct ObservationColumns: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.betweenColumns) {
-            column(observed, itemColour: Palette.onGlass)
-            column(neverRead, itemColour: Palette.onGlassSecondary)
+            column(observed, itemColour: AnyShapeStyle(Palette.onGlass))
+            column(neverRead, itemColour: AnyShapeStyle(Palette.onGlassSecondary))
         }
     }
 
-    private func column(_ column: Column, itemColour: Color) -> some View {
+    private func column(_ column: Column, itemColour: AnyShapeStyle) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: column.heading)
                 .textStyle(.heading)
