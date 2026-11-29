@@ -2,8 +2,6 @@
 import { base64urlToBytes, bytesToBase64url } from "./base64url.js";
 
 export const MOST_LOGO_BYTES = 768;
-export const SIDES_TO_TRY_IN_PIXELS = [56, 48, 40, 32];
-export const WEBP_QUALITIES_TO_TRY = [0.9, 0.8, 0.7, 0.6, 0.5];
 
 const DATA_URL_START = "data:";
 const BASE64_MARKER = ";base64,";
@@ -38,13 +36,6 @@ export function problemWithLogo(value) {
     return "tooLarge";
   }
   return SIGNATURE_OF_MEDIA_TYPE[mediaType](bytes) ? null : "notTheImageItNames";
-}
-
-export function encodingsToTry() {
-  return SIDES_TO_TRY_IN_PIXELS.flatMap((side) => [
-    ...WEBP_QUALITIES_TO_TRY.map((quality) => ({ side, mediaType: "image/webp", quality })),
-    { side, mediaType: "image/png", quality: undefined },
-  ]);
 }
 
 export function pngDataUrlOf(bytes) {

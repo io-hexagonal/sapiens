@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { partsOf, showImageOrHide } from "./dom.js";
-import { encodingsToTry, problemWithLogo, squareInTheMiddle } from "./logo.js";
+import { indexedPngOf } from "./indexed-png.js";
+import { pngDataUrlOf, squareInTheMiddle } from "./logo.js";
+import { firstLogoThatFits } from "./logo-ladder.js";
+import { paletteOf } from "./palette.js";
 
 const COULD_NOT_BE_READ = "This file could not be opened as an image. Choose a PNG, JPEG, WebP or SVG file.";
 const COULD_NOT_BE_MADE_SMALL_ENOUGH =
   "This image could not be made small enough to travel in the link, so it was left out. A simpler logo, with fewer colours and less detail, will fit.";
+const WEBP_DATA_URL_START = "data:image/webp;";
 
 export function startLogoField(logoField) {
   const { answer, preview, file, remove, refusal } = partsOf(logoField);
@@ -20,7 +24,7 @@ export function startLogoField(logoField) {
       showRefusal(COULD_NOT_BE_READ);
       return;
     }
-    const logo = smallLogoOf(image);
+    const logo = await smallLogoOf(image);
     if (logo === null) {
       showRefusal(COULD_NOT_BE_MADE_SMALL_ENOUGH);
     } else {
@@ -48,27 +52,40 @@ export function startLogoField(logoField) {
 }
 
 function smallLogoOf(image) {
-  const canvasOfSide = new Map();
-  for (const { side, mediaType, quality } of encodingsToTry()) {
-    if (!canvasOfSide.has(side)) {
-      canvasOfSide.set(side, squareDrawnFrom(image, side));
+  const squareOfSide = new Map();
+  const squareDrawnAt = (side) => {
+    if (!squareOfSide.has(side)) {
+      squareOfSide.set(side, squareDrawnFrom(image, side));
     }
-    const written = canvasOfSide.get(side).toDataURL(mediaType, quality);
-    if (written.startsWith(`data:${mediaType};`) && problemWithLogo(written) === null) {
-      return written;
-    }
-  }
-  return null;
+    return squareOfSide.get(side);
+  };
+  return firstLogoThatFits({
+    writeIndexedPng: async (side, mostColours) => {
+      const pixels = squareDrawnAt(side).getContext("2d").getImageData(0, 0, side, side).data;
+      const { colours, indexOfPixel } = paletteOf(pixels, mostColours);
+      return pngDataUrlOf(await indexedPngOf({ width: side, height: side, colours, indexOfPixel }));
+    },
+    writeWebp: canWriteWebp() ? (side, quality) => squareDrawnAt(side).toDataURL("image/webp", quality) : null,
+  });
+}
+
+function canWriteWebp() {
+  return canvasOfSide(1).toDataURL("image/webp").startsWith(WEBP_DATA_URL_START);
 }
 
 function squareDrawnFrom(image, side) {
-  const canvas = document.createElement("canvas");
-  canvas.width = side;
-  canvas.height = side;
-  const drawing = canvas.getContext("2d");
+  const canvas = canvasOfSide(side);
+  const drawing = canvas.getContext("2d", { willReadFrequently: true });
   drawing.imageSmoothingQuality = "high";
   const square = squareInTheMiddle(image.naturalWidth, image.naturalHeight);
   drawing.drawImage(image, square.x, square.y, square.side, square.side, 0, 0, side, side);
+  return canvas;
+}
+
+function canvasOfSide(side) {
+  const canvas = document.createElement("canvas");
+  canvas.width = side;
+  canvas.height = side;
   return canvas;
 }
 
