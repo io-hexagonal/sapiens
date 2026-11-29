@@ -61,8 +61,6 @@ enum PreviewFixtures {
     static let reportFile = URL(fileURLWithPath: "/Users/candidate/Library/Application Support/Sapiens/Reports")
         .appendingPathComponent(ReportFiles.fileName(title: invitation.title, date: String(invitation.startsAt.prefix(10))))
 
-    static let live = LiveEvidence()
-
     static let readiness = ReadinessFacts()
 
     static let reports = ReportFiles(directory: FileManager.default.temporaryDirectory)

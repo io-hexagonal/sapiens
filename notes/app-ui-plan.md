@@ -2,6 +2,8 @@
 
 The one plan the team follows to replace the old time-tracker dashboard with the screens the candidate needs. It starts from the experience-first plan, takes in what the foundation-first plan and the two critiques got right, and resolves every point they raised (Appendix A). It was checked against the tree at `e1090e7`. That commit includes the other agent's work: `UI/CompanyLogo.swift`, `UI/ServiceMark.swift`, `UI/ServiceMarkRow.swift`, `Core/Invitation+Logo.swift`, `Assets.xcassets/ServiceMarks/` (7 marks), `Invitation.logo` and `EvidenceLine.services`. Paths under `Sapiens/` are relative to `apps/macos/Sapiens/`. **New** marks anything that does not exist yet.
 
+**The candidate is not shown the findings (D10, reversed).** The owner decided that the interviewee must not be shown what Sapiens is capturing or finding: showing a candidate live which apps look like hidden assistants, and which behaviour counts, teaches them how to avoid it. The candidate sees a simplified view, and the interviewer reads the findings on the site. Session (S6), rehearsal (S5), the rehearsal report (S7r), the report (S7) and the menu bar panel (M1) were changed for it, and what only they used was deleted (§8). Where this plan still describes live evidence or the report body on the candidate's screens, the sections below say what replaced it.
+
 ---
 
 ## 1. Goal and principles
@@ -27,14 +29,14 @@ The one plan the team follows to replace the old time-tracker dashboard with the
 |---|---|---|
 | P1 | Candidate, first time, Standard invitation | Before the app (join page, download, Gatekeeper "Open Anyway"): the app cannot show these steps, so W3 puts them on the join page. Open the app once: **S1**. Then the join page's "Agree and open Sapiens" leads to **S2** → Agree → **S3** (Accessibility; checks of the machine) → Rehearse alone → **S5** → End → **S7r** → Back to getting ready. Close the window: the invitation is held. On the day, open Sapiens → **S3** → Start session → **S6** (the window stays open, and the menu bar glyph shows the session) → the session ends → **S7** → Send the report… → Done. |
 | P2 | Candidate, first time, Full invitation | As P1. In addition, **S3** shows "Where Sapiens is" if the app is outside /Applications, then the network observer row through each of its states. An invited rehearsal shows that connections are seen. If this Mac cannot run the extension, the row says so and becomes "Will be noted". |
-| P3 | Candidate with honest tools (password manager, dictation, editor assistant) | **S5** shows these apps in the core's words. A window hidden from capture with no finding reads "That alone is not a finding." **S7r** says where an AI service falls against the policy, before it counts. |
+| P3 | Candidate with honest tools (password manager, dictation, editor assistant) | No screen shows apps or findings (D10). **S2** says what is observed and the policy; **S5** checks that Sapiens works on this Mac. Whether an honest tool would be reported is for the interviewer, who reads the report. |
 | P4 | Candidate who would rather not | **S2** → "I would rather not use this" → a declining sheet → Close → **S1**. Nothing was observed. |
 | P5 | Candidate using VoiceOver, dictation or keyboard only | The same path. Every mark, label and glyph has a spoken label, and every screen works from the keyboard (§5.8). |
 | P6 | Candidate returning, or after an update | Open the app → **S3**, which checks everything again: a grant can be lost when the signature changes, and a new extension version can ask for approval again. Nothing from an earlier check is trusted. |
 | P7 | Anyone with no invitation (a curious candidate, a hiring lead, a contributor) | **S1** → Rehearse alone (always Standard) → **S5** → **S7r** titled "A session with no invitation" → Done → **S1**. |
 | P8 | Someone who opens a bad link | From any waiting state → **S4** → Back, which returns to the earlier invitation or to **S1**. |
 | P9 | A link opened during a session or while a report is on screen | The link is set aside. **S6**, **M1** and **S7** say so, and it opens when the candidate leaves the report. |
-| P10 | Something changes during the session (display plugged in, Accessibility revoked, rules restarted) | The core adds a not-covered line. The glyph turns Ember, and **M1** and **S6** show the new line in Ember. The report keeps it, with its duration. |
+| P10 | Something changes during the session (display plugged in, Accessibility revoked, rules restarted) | The core adds a not-covered line. The glyph turns Ember, **S6** lists it under "Not covered right now", and **M1** shows it in Ember. The report keeps it, with its duration. |
 | P11 | Failures | The session cannot begin → a panel on **S3**. The session ended without a report → a panel on **S3** or **S1**. The report was not saved → **S7** offers "Try again" and "Save it elsewhere…". |
 | P12 | Quit, close, log out during a session | Closing the window never ends the session. Quit asks first (**S6q**). Log out or shut down ends the session at once and saves the report. |
 | P13 | The minutes run out while the candidate is in another app | The window comes forward without taking focus, and the Dock bounces once, showing **S7** with "It ended on schedule." |
@@ -89,11 +91,11 @@ The one plan the team follows to replace the old time-tracker dashboard with the
 ## 3. Every screen
 
 **Common frame.**
-- **Window title:** set with `.navigationTitle`. It is "Sapiens" unless a screen says otherwise, and the system draws it with the traffic lights.
+- **Window title:** set with `.navigationTitle`. It is "Sapiens" unless a screen says otherwise ("Rehearsal. Nothing is being sent." on S5). It is drawn as the mark and the words, centred as the toolbar's principal item, in quiet text directly in the title bar: no capsule and no background. macOS 26 puts a glass capsule behind toolbar items, so the item hides it with `sharedBackgroundVisibility(.hidden)` behind the one availability check in `UI/Design/WindowGlass.swift`; macOS 15 draws no background behind it.
 - **Content:** 32 pt at the sides, 22 pt at the top, 30 pt at the bottom.
 - **`ActionBar` pinned to the bottom:** the text action leading, then a spacer, then the quiet action, then at most one primary trailing. The primary carries `.keyboardShortcut(.defaultAction)` unless it ends or destroys something.
 - **Widths:** 720 pt for the whole invitation flow (S2, S3, S5, S6, S7, S7r); 500 pt for screens that stand alone (S1, S4, S8). The height fits the content, and long content scrolls above the action bar. A row that changes state reserves the height of its longest variant, so the window does not grow mid-task.
-- **Material:** glass for decisions (S1–S4, S8, M1); deep glass where there is evidence to read (S5–S7r).
+- **Material:** glass on every screen. Deep glass was for evidence to read (S5–S7r), and no candidate screen shows evidence any more (D10).
 - **"Nothing is sent"** is said three times only: on S2 (where consent is given), in the rehearsal titles, and in one clause on S7.
 - **Raw reasons** from the core or the system never appear in running text. They go behind a "Details" disclosure with selectable text, so they can be passed on.
 
@@ -171,55 +173,45 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
 - Details: `refusal.problems`.
 - Action: primary **"Back to Northwind's invitation"** when there is an earlier invitation, otherwise **"Close"**. Both call `engine.dismissRefusedLink()`.
 
-### S5 Rehearsal (720, deep glass; title "Rehearsal. Nothing is being sent.")
-- Display: "This is what would be reported".
-- Sub: "From 3 minutes of your computer as it is now." It counts in minutes ("less than a minute" at first) and never ticks by the second.
-- `LiveEvidenceList` from `LiveEvidenceWording` (the row filter and order ported from `UI/AppEvidenceView.swift:11-14,100-105`):
-  1. Apps with a finding, most serious first. Each `AppRow` has the name, then the core's `label` in a `StatusLabel`, then an `EvidenceLedger`:
-     - `seen` in the serif on the left;
-     - `measure` on the right, or `ServiceMarkRow(services:)` with the names;
-     - under the ledger, the not-proof line *(shared)*: "It is evidence, not proof: it shows what this program did, not what the candidate did with it."
-  2. Apps with flags and no finding: the name, the flags *(core)*, then "That alone is not a finding.", and a "Nothing found" label.
-  3. Not-covered rows: the core's `what` and `detail`, with a "Not covered" label.
-  4. "3 other apps", with a "Nothing found" label, collapsed behind a text action "Show them".
-- Empty state: "The first apps appear within a few seconds."
-- `StatementPanel`: "**Northwind's policy for this interview:** AI tools are not allowed. Any AI service an app contacts during the session is in the report." With no invitation: "There was no invitation, so there is no policy to compare it with." *(shared)*.
-  - The panel makes no within or outside claim on live evidence. The live finding carries no `isWithinPolicy`, so that is said on S7r.
+### S5 Rehearsal (720, glass; title "Rehearsal. Nothing is being sent.")
+- A check that Sapiens works on this Mac before the interview. It never shows which apps would be reported or how they are judged (D10).
+- Display: "Checking Sapiens on this Mac". Sub: "This shows that a session starts and observes here, and what it would not cover."
+- `ChecklistRow`s from `RehearsalChecklist` (`Wording/`, tested). It counts in minutes and never ticks by the second.
+  - "The rehearsal started" · "At 10:02." · done, "Done".
+  - "Sapiens observes this Mac": before the first second, to do, "Reading its first second." · "Checking"; then done, "Once a second, for 3 minutes so far." · "Working".
+  - Before the first second, a placeholder "What it would not cover" · "Known after the first second." · "Checking", so the window does not grow a second in.
+  - Then each live not-covered line in the core's words · not covered, "Would be noted"; or, when there is none, "Everything is covered" · "Nothing on this Mac would be noted as not covered." · done, "Fine".
 - Action: primary **"End rehearsal"** → `engine.endSession()`.
 
-### S6 Session (720, deep glass), and S6q
+### S6 Session (720, glass), and S6q
 - It is what the window shows after "Start session". The window stays open, and closing it is the candidate's choice. A Dock click or "Open Sapiens" in M1 brings it back.
-- `StatusLabel(.live)` "Session running": a steady Ember dot with its halo, with no animation.
-- `small`: "For Dana Okafor at Northwind. Ends at 10:45." (from `engine.momentTheMinutesRunOut`).
-- Display: "What Sapiens sees now". This is truthful: live evidence is this second's view, and apps can leave it.
-- `LiveEvidenceList`, as on S5. A not-covered line that is new since the first second is shown in Ember.
+- It shows only that the session runs, for whom, when it ends, and what is not covered right now (D10):
+  - `LiveLabel` "Session running" (a steady Ember dot with its halo, with no animation), then `small` "For Dana Okafor at Northwind".
+  - Display: "The session ends at 10:45" (from `engine.momentTheMinutesRunOut`). Sub: "You can close this window. The session goes on until then, or until you end it."
+  - Only when something is not covered: `NotCoveredList` headed "Not covered right now", each line in the core's live words, then `small` "If you can, change it. The report says what was not covered, and for how long."
 - When a link is set aside: "Another invitation was opened. It opens when you leave the report."
+- No app list, no findings, no "nothing found", no evidence wording.
 - Action: text "End session…" → a sheet: "End the session now?" / "The report will say that you ended it, at 10:31." The buttons are **"Keep the session"** (default and cancel) and "End session" (plain, no shortcut). There is no primary on this screen.
 - **S6q** (a sheet raised by the delegate on Quit): "Quitting ends the session" / "The report will say that you ended it, at 10:31." The buttons are **"Keep the session"** (default and cancel) and "End session and quit".
 
 ### M1 Menu bar panel (336 pt, glass)
 - **No session:** one status line, which is one of "No session", "Invited by Dana Okafor at Northwind", "Getting ready for Dana Okafor at Northwind" or "Your report is ready to send". Actions: text "Quit Sapiens"; quiet "Open Sapiens".
-- **Session:** `StatusLabel(.live)`, then a `KeyValueGrid`:
+- **Session:** `LiveLabel` "Session running", then a `KeyValueGrid`:
   - For — Dana Okafor at Northwind
   - Ends at — 10:45
-  - Findings — "None", or "Code: Uses AI services" (the core's label)
   - Not covered — the core's `what` values, or "Nothing". Values new since the first second are in Ember.
-  
-  Actions: text "End session…" (the same confirmation inline, with "Keep the session" as the default); quiet "Open Sapiens".
+
+  Nothing about apps or findings (D10). Actions: text "End session…" (the same confirmation inline, with "Keep the session" as the default); quiet "Open Sapiens".
 - **Rehearsal:** the label reads "Rehearsal", "For" reads "Nobody", and the text action reads "End rehearsal".
 
-### S7 Report (720, deep glass)
+### S7 Report (720, glass)
+- A simplified report (D9, D10): the file is the core's bytes, unchanged; only the screen is simpler.
 - Asker line: logo, then "Dana Okafor at Northwind".
-- Display: "The session has ended". Sub: "This is the report Dana Okafor will read. It is on this Mac until you send it."
-- `ReportBody`, in the words of the site's report page *(shared)*:
-  - the title in the `title` style; the summary ("Northwind. Friday 4 December 2026. AI tools are not allowed.");
-  - "Covered": "10:02 to 10:45 (CET). 42m 49s observed. It ended on schedule." (the duration in the format decided in D7);
-  - not-covered rows in the core's report wording ("Connected throughout. What it showed is not known.");
-  - finding sections (the name in the serif, the core's label, the ledger with `ServiceMarkRow`, the not-proof line);
-  - "Which app was in front" (the focus lanes, D9);
-  - "3 other apps · Nothing found", collapsed.
-- **Never shown here:** the interviewer-only note (comparison, question) or any within/outside placement (D9).
-- File line: "Senior engineer interview 2026-12-04.sapiens.json", with a text action "Show in Finder" (`AppActions.showInFinder`).
+- Display: "The session has ended". Sub: "From 10:02 to 10:45 (CET). 42m 49s observed. It ended on schedule." (or "You ended it."), from `CoverageWording`.
+- What was not covered: `NotCoveredList` headed "Not covered", in the core's report wording ("Connected for 12m 00s. What it showed is not known."); or "Everything was covered."
+- `StatementPanel`: "Dana Okafor reads the report once you send it."
+- File line: "Saved as Senior engineer interview 2026-12-04.sapiens.json", with a text action "Show in Finder" (`AppActions.showInFinder`).
+- **Never shown here:** findings, the app list, the focus lanes, the evidence ledger, the interviewer-only note, any within/outside placement.
 - Set-aside link: "Another invitation was opened. It opens when you leave this report."
 - Actions: text "Remove Sapiens from this Mac…" → S8; quiet "Done" → `engine.leaveReport()`; primary **"Send the report…"** → `ShareLink(item: reportFile)` (Mail, Messages, AirDrop; the invitation holds no address).
 - **`.reportNotSaved`:** the file line reads "The report could not be saved on this Mac." with Details. Actions:
@@ -227,14 +219,11 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
   - primary "Save it elsewhere…" → `AppActions.askWhereToSave(suggestedName:)`, then `engine.saveReport(to:)`.
   - Send is offered once a file exists.
 
-### S7r Rehearsal report (720, deep glass; title "Rehearsal. Nothing was sent.")
-- Display: "This is what would have been reported".
-- `ReportBody` as on S7. Under each finding there is a placement line, worded by the app from the report's `isWithinPolicy`, never derived:
-  - within: "This would be within Northwind's policy.";
-  - outside, AI use: "This would be outside Northwind's policy. You may want to turn it off, or tell Dana Okafor beforehand.";
-  - outside, a tool kept out of sight: "A tool kept out of sight is never within a policy.";
-  - no line when there is no invitation (the summary already says there is no policy).
-- File line: "Saved with your rehearsals", with "Show in Finder".
+### S7r Rehearsal report (720, glass; title "Rehearsal. Nothing was sent.")
+- Only coverage (D10): how long it observed, what was not covered, and that everything worked.
+- Display: "Sapiens works on this Mac" ("The rehearsal has ended" when the report could not be saved). Sub: the coverage sentence, as on S7.
+- `NotCoveredList` headed "Not covered", or "Everything was covered."
+- No placement line and no file line. With `.reportNotSaved`: "The report could not be saved on this Mac." with Details.
 - Actions: quiet "Rehearse again" (`leaveReport()` then `beginRehearsal()`); primary **"Back to getting ready"** (with an invitation) or **"Done"** (without one) → `engine.leaveReport()`.
 
 ### S8 Remove (500, glass)
@@ -292,12 +281,12 @@ Example values: Dana Okafor, Northwind, "Senior engineer interview", Friday 4 De
   |---|---|---|
   | `MenuBarGlyphIdle` | template, 55% alpha baked in | no session |
   | `MenuBarGlyph` | template | a session or rehearsal is running |
-  | `MenuBarGlyphNeedsYou` | **not** a template, Ember `#F2702F` | a not-covered line appeared after the first second |
+  | `MenuBarGlyphNeedsYou` | **not** a template, Ember `#F2702F` | a not-covered line appeared after the first second (setup state only, never findings) |
 
   Template images for the calm states and one deliberate non-template for "needs you" settles the design's contradiction. A spike checks that the baked alpha survives templating.
 - **"Needs you":** a not-covered line that was not there in the session's first second. "The connection dropped" no longer exists. At Standard, "Network connections" is there from the first second, so it never raises the state.
   - The first second is kept by `EvidenceMonitor.notCoveredInTheFirstSecond` (new).
-  - The rule is `MenuBarGlyphState(notCoveredInTheFirstSecond:notCoveredNow:isSessionRunning:)` in `Wording/`, and it is tested.
+  - The rule is `MenuBarGlyphState(coverage:isSessionRunning:)` in `Wording/`, read from `LiveCoverage` alone, and it is tested.
 - **The menu bar cannot be relied on** (macOS 26 lets people hide items, and crowded bars hide extras). So:
   - the Dock icon stays (no `LSUIElement`), with its menu and reopen;
   - `docs/privacy.md:7` is reworded: "While a session runs, Sapiens's mark is in the menu bar, and the Sapiens window, from the Dock, shows the session."
@@ -338,12 +327,9 @@ Sizes are the design's macOS sizes, not the site's 15 px. The serif is New York 
 |---|---|---|
 | `display` | serif semibold 28, tracking −0.28 | onGlass |
 | `title` | serif semibold 20 | onGlass |
-| `findingName` | serif semibold 19 | onGlass |
-| `evidence` | serif regular 15.5, line height 1.5 | onGlass |
 | `body` / `bodyEmphasis` | sans 14 regular / semibold | onGlass |
 | `sub` | sans 14.5 | onGlassSecondary |
 | `reason` | sans 13 | onGlassSecondary |
-| `measure` | sans 13, `.monospacedDigit()` | onGlassSecondary |
 | `small` | sans 12.5 | onGlassTertiary |
 | `label` | sans semibold 12.5 | set by the status label |
 
@@ -355,7 +341,7 @@ Sizes are the design's macOS sizes, not the site's 15 px. The serif is New York 
 | `Width` | invitation flow 720, standing alone 500, menu bar panel 336, mark column 24 |
 | `Radius` | panel 14; controls are the system's (§5.5); labels use `Capsule` |
 | `Mark` | checklist mark 18, label dot 7, hollow dot 6, stroke 1.5, dash [3, 2] |
-| `Image` | company logo 28, service mark 22 (the defaults of the other agent's views), S1 mark 56 |
+| `Image` | company logo 28, S1 mark 56 |
 
 ### 5.4 Glass: `WindowGlass.swift`, the one material at two depths, with the only `#available` in the app
 - `enum GlassDepth { case glass, deep }`, used as a window `containerBackground`.
@@ -387,13 +373,11 @@ Sizes are the design's macOS sizes, not the site's 15 px. The serif is New York 
 | `DetailsDisclosure` | selectable text behind "Details" |
 | `ObservationColumns` | "observes" against "never reads", 26 pt apart, the second dimmer |
 | `ChecklistRow`, `ChecklistMark` | marks: `done` (a filled Marble circle with an `onMarble` check, SF Symbol `checkmark`), `toDo` (a 1.5 pt `onGlassTertiary` ring), `notCovered` (a dashed Ember ring). The state is `small`, or an Ember borderless button when it is the action to take. The row reserves the height of its longest reason. VoiceOver reads "subject, state, reason" |
-| `StatusLabel` | `enum Kind { case finding(FindingLevel), nothingFound, notCovered, live }`. There is no parallel level enum: `FindingLevel` is used directly. Capsule, padding 4/11, `label` style, 7 pt dot. `aiUse`: Marble text, Marble border at 30%. `suspected`: Ember text, Ember border at 55%. `hiddenAssistant`: solid Ember fill, `onMarble` text. `notCovered`: Ember text, a dashed Ember border at 60%, a hollow dashed dot. `live`: Marble text, an Ember dot with a 3 pt halo at 25%, **steady**. The text is always given (the core's label, or the wording's "Nothing found" / "Not covered" / "Session running") |
-| `AppRow` | name (`bodyEmphasis`, or `findingName` in a report), use line (`reason`), trailing `StatusLabel`; 11 pt padding; a hairline above every row except the first |
-| `EvidenceLedger` | `Grid`: `seen` (`evidence`) on the left; on the right `measure` (`measure`), or `ServiceMarkRow` with the names, or nothing; hairlines above and between rows; the not-proof line under the ledger |
+| `LiveLabel` | the live label: a capsule, padding 4/11, `label` style, Marble text, an Ember dot 7 pt with a 3 pt halo at 25%, **steady**. The finding and "Nothing found" kinds of the former `StatusLabel` were deleted with D10 |
+| `NotCoveredList` | a `heading`, then one row per not-covered line (the dashed Ember mark, the core's `what` and `detail`), hairlines between, and an optional `small` note. S6, S7 and S7r |
 | `KeyValueGrid` | `onGlassSecondary` labels, `onGlass` values; a value marked as new is Ember |
 | `FileLine` | the file name and "Show in Finder" |
-| `LiveEvidenceList`, `ReportBody` | compositions of the above for S5/S6 and S7/S7r |
-| `CompanyLogo`, `ServiceMark`, `ServiceMarkRow` | **the other agent's views, used where they are** (no move). W1 changes only their styling, onto the palette: the `.separator` / `.secondary` strokes become `glassLine`, and `.font(.system(…))` becomes a `Typeface` style. `ServiceMark` keys stay the exact names from `core/fixtures/formats/listed-ai-services.json`. Marks are rendered as templates in Marble |
+| `CompanyLogo` | **the other agent's view, used where it is** (no move), on the palette. `ServiceMark` and `ServiceMarkRow` and the app's copy of the marks were deleted with D10: the marks stay on the site's report |
 
 No watermark on glass, no `GroupBox`, no `Form`, no cards, and no SF Symbols except the two inside the marks (`checkmark`) and the disclosure chevron.
 
@@ -432,7 +416,7 @@ apps/macos/Sapiens/
     Readiness.swift             new, @Observable: facts, actions, watching
     ReadinessFacts.swift        new, Foundation only, in the test target
     NetworkObserverState.swift  new, Foundation only, in the test target: NetworkObserverState, NetworkObserverObstacle
-    EvidenceMonitor.swift       changed: restarts through the core, notCoveredInTheFirstSecond, no Swift wording
+    EvidenceMonitor.swift       changed: restarts through the core, notCoveredInTheFirstSecond, no Swift wording; publishes LiveCoverage only (D10)
     MacObservation.swift        changed (W8b): no store, no session periods
     Collectors/FocusCollector.swift    new in W8b (from ActivityCollector): focusedPID and the idle rule only
     Collectors/NetworkCollector.swift  changed: XPC collection and bursts only (no State, no label, no install, no store)
@@ -452,11 +436,10 @@ apps/macos/Sapiens/
     DeclineWording.swift        the decline advice
     LinkRefusalWording.swift
     GettingReadyChecklist.swift
-    LiveEvidenceWording.swift   row filter, order, use lines
+    RehearsalChecklist.swift    the rehearsal's setup check (D10)
     SessionPanelWording.swift
     MenuBarGlyphState.swift
-    ReportWording.swift         title, summary, coverage, finding order, focus lanes, not-proof line
-    RehearsalPlacement.swift    from isWithinPolicy, on the rehearsal report only
+    CoverageWording.swift       when the session ran, how long was observed and how it ended, said to the candidate (D10)
     FailureWording.swift
     DurationInWords.swift       replaces Support/Format.duration (W8b)
   UI/
@@ -466,7 +449,7 @@ apps/macos/Sapiens/
                  LinkRefusedScreen, RehearsalScreen, SessionScreen, EndSessionConfirmation, QuitConfirmation,
                  ReportScreen, RemovalScreen
     MenuBar/     MenuBarLabel, SessionPanel
-    CompanyLogo.swift, ServiceMark.swift, ServiceMarkRow.swift   other agent's, stay where they are
+    CompanyLogo.swift           other agent's, stays where it is
   Preview Content/
     PreviewFixtures.swift       new: #if DEBUG, decodes core/fixtures by #filePath; under DEVELOPMENT_ASSET_PATHS
   Assets.xcassets/              + Mark, MenuBarGlyph, MenuBarGlyphIdle, MenuBarGlyphNeedsYou, AccentColor
@@ -569,7 +552,7 @@ enum NetworkObserverObstacle: Equatable {
   - the `OSSystemExtensionError` code. `unsupportedParentBundleLocation` maps to `.notInApplications`; `missingEntitlement`, `validationFailed` and `codeSignatureInvalid` map to `.notPermittedOnThisMac`. The exact refusal of filter consent is checked on the device.
 - The extension and `Shared/NetworkIPC.swift` are not changed, so there is no version bump and no re-approval.
 
-**`EvidenceMonitor`:** `private(set) var notCoveredInTheFirstSecond: [BlindSpot]?`, set on the first evidence second and cleared in `start()`. After a core error it calls `CoreSession.restartRules()` (W7). Its Swift-worded "The evidence rules" note is deleted, and that line now comes from the core.
+**`EvidenceMonitor`:** `private(set) var notCoveredInTheFirstSecond: [BlindSpot]?`, set on the first evidence second and cleared in `start()`. After a core error it calls `CoreSession.restartRules()` (W7). Its Swift-worded "The evidence rules" note is deleted, and that line now comes from the core. Since D10 it publishes `Observing/LiveCoverage.swift` alone (what is not covered now and in the first second); the apps of each second go to the core and nowhere else.
 
 **`HeldInvitation` (Storage):** `Held invitation.json` in `ApplicationFolder`. It holds the invitation JSON only, and `docs/privacy.md` names it.
 
@@ -590,6 +573,16 @@ enum NetworkObserverObstacle: Equatable {
 | `Observing/SessionSettings.swift` | W8b | the constant `secondsWithoutInputBeforeIdle = 120` in `FocusCollector` (D13) |
 | `Support/Format.swift` | W8b | `Wording/DurationInWords` (the core's rule) |
 | `Charts` and `AVKit` in the `check.sh` import allow-list | W8b | nothing uses them any more |
+
+**Deleted with D10 (the candidate is not shown the findings)**
+
+| Deleted | Replaced by, or why |
+|---|---|
+| `UI/Components/LiveEvidenceList`, `ReportBody`, `AppRow`, `EvidenceLedger`, `FocusLaneRow`; `StatusLabel` (down to `LiveLabel`) | S5, S6, S7 and S7r show no app and no finding; `NotCoveredList` and `ChecklistRow` |
+| `UI/ServiceMark`, `UI/ServiceMarkRow`, `Assets.xcassets/ServiceMarks`, the site test of that catalog | no finding is shown, so no service is |
+| `Wording/LiveEvidenceWording`, `EvidenceWording`, `ReportWording`, `RehearsalPlacement`, `RehearsalWording`, `DurationInWords.offsetFromStart` | `RehearsalChecklist`, `CoverageWording` |
+| `Observing/LiveEvidence` and the monitor's `apps` and `appsSeenInsideAnAppBundle` | `LiveCoverage`; the core still receives every second for the report |
+| The text styles `findingName`, `evidence`, `measure`, and the metrics only those views used | |
 
 **Kept, and why**
 - `IdleMonitor`: idle clears the focus sent to the core.
@@ -614,7 +607,7 @@ enum NetworkObserverObstacle: Equatable {
 | Words | Owner | How drift is caught |
 |---|---|---|
 | Finding labels, usage labels, evidence `seen` / `measure` / `services`, flags, blind-spot `what` / `detail` (live and report), the machine's conditions on S3, the restart line, the Standard network line | **The core** | Shown verbatim with `Text(verbatim:)`. Rust tests and scenarios |
-| Policy in words; what is observed (by level) and never read; the decline advice; the link-refusal sentences; report title, summary, coverage, finding order, use lines, focus lanes; the not-proof line; "Nothing found" / "Not covered"; durations | **Written twice: `site/assets/*.js` and `Wording/`** | **Golden fixtures** in `core/fixtures/wording/` (new): `durations.json`, `invitation.json` (lists, policy, decline), `evidence.json` (the not-proof line, "Nothing found", "Not covered"), `report-readings.json`. The reports in `report-readings.json` are bytes the core actually wrote: a Rust test regenerates them from scenarios and fails when they are stale. They are read at a fixed `en-GB` locale and the `UTC` zone, with 24-hour clock text. The fixtures are **test oracles**, not runtime sources; the site cannot read them at runtime (`own-files-only.test.js`). Asserted by `site/tests/wording-fixtures.test.js` (new) and `Tests/WordingFixturesTests.swift` (new). Link refusals are pinned by `invitation-cases.json` |
+| Policy in words; what is observed (by level) and never read; the decline advice; the link-refusal sentences; durations | **Written twice: `site/assets/*.js` and `Wording/`** | **Golden fixtures** in `core/fixtures/wording/`: `durations.json`, `invitation.json` (lists, policy, decline), and, read by the site only since D10, `evidence.json` and `report-readings.json`. The reports in `report-readings.json` are bytes the core actually wrote: a Rust test regenerates them from scenarios and fails when they are stale. They are read at a fixed `en-GB` locale and the `UTC` zone, with 24-hour clock text. The fixtures are **test oracles**, not runtime sources; the site cannot read them at runtime (`own-files-only.test.js`). Asserted by `site/tests/wording-fixtures.test.js` and `Tests/WordingFixturesTests.swift`. Link refusals are pinned by `invitation-cases.json` |
 | Checklist rows, rehearsal placement, panel facts, failure sentences, the start-time line, the glyph rule | **`Wording/`**, app only | Unit tests per branch |
 | Headings and button titles that only one screen says | **The screen file**, as literals | They are said once. There is no `Strings` enum, and a String Catalog only if localisation is planned |
 | The interviewer-only note ("Only you see this": comparison, question) | **The site only** | A line in `docs/review.md` |
@@ -637,10 +630,10 @@ Screens show clock times in the candidate's locale; only the fixtures fix the lo
 | `ScreenTests` | Every state × failure maps to exactly one screen |
 | `GettingReadyChecklistTests` | Level × every `NetworkObserverState` × accessibility × location × machine |
 | `NetworkObserverStateTests` | Facts → state, including after a relaunch and for each error code |
-| `LiveEvidenceWordingTests` | The ported filter and order |
+| `RehearsalChecklistTests` | Before and after the first second, everything covered, a not-covered line, minutes never seconds |
 | `MenuBarGlyphStateTests` | Standard network is not "needs you"; a display plugged in is |
-| `RehearsalPlacementTests` | `isWithinPolicy` × level × no invitation |
-| `ReportWordingTests`, `WordingFixturesTests`, `DurationInWordsTests` | `testATimeOverAnHourIsWrittenAsTheCoreWritesIt` |
+| `CoverageWordingTests` | The coverage sentence, said to the candidate, from reports the core wrote |
+| `WordingFixturesTests`, `DurationInWordsTests` | `testEveryDurationIsWrittenAsTheCoreAndTheSiteWriteIt` |
 
 - **Rust:** `not_covered_by_the_machine`, typed refusals, the Standard line, `restart_rules` both ways, `durations.json`, report fixtures regenerated and pinned, `formats_page.rs`.
 - **Site:** `wording-fixtures.test.js`, refusal reasons in `shared-formats.test.js`, durations.
@@ -737,10 +730,10 @@ Commits are made only when the owner asks. A wave over about 25 changed files, d
 | D6 | Glass material, and buttons | **The material from the W1 screenshots (C if it reads right, otherwise A), with no Liquid Glass on content, no sheen; native buttons**, with a custom primary only if the spike needs one. The amendment follows the app |
 | D7 | One duration format | **The core's (`1h 05m`).** The site changes; pinned in Rust, site and Swift |
 | D8 | "Network connections" at Standard | **The core words it as a fact of the level** ("Not observed at the Standard level."); **no row on Getting ready** at Standard |
-| D9 | What the candidate's report screen shows | **The report page's facts, the not-proof line under each finding, and the focus lanes; never the interviewer note or within/outside placement.** Placement is said only on the rehearsal report, from `isWithinPolicy` |
-| D10 | Live evidence during a real session | **Yes**, titled "What Sapiens sees now", in the window and the panel, with no alerts |
-| D11 | The company logo and service marks against "only our own imagery" | **The logo in its own colours at 28 pt in the asker line (S2, S3, S7); service marks as Marble templates beside the name, never alone** |
-| D12 | The menu bar | **Keep the `.window` panel; template glyph for calm states, a non-template Ember glyph only for a blind spot new since the first second** |
+| D9 | What the candidate's report screen shows | **Superseded by D10: when the session ran and how it ended, what was not covered, the file, sending it, and that the interviewer reads it.** No findings, app list, focus lanes, evidence ledger or placement. The file is unchanged |
+| D10 | Live evidence during a real session | **Reversed by the owner: no.** The candidate is never shown what Sapiens captures or finds, live or after, because it would teach them how to avoid it. The window, the rehearsal, the reports and the panel show the session's state and what is not covered; the interviewer reads the findings on the site |
+| D11 | The company logo and service marks against "only our own imagery" | **The logo in its own colours at 28 pt in the asker line (S2, S3, S7).** The service marks are no longer in the app (D10); the site's report shows them |
+| D12 | The menu bar | **Keep the `.window` panel; template glyph for calm states, a non-template Ember glyph only for a blind spot new since the first second.** The glyph is chosen from setup state only, never from findings |
 | D13 | The idle setting and the old record | **A constant of 120 s; no Settings; delete an existing `store.json` once**, with a line in the release notes |
 | D14 | Removal, and UI tests | **Removal offers "Keep a copy" first, then removes the extension, the folder and the app. No UI or snapshot test target now** |
 
@@ -828,19 +821,18 @@ What the app does where `notes/design.html` is silent or says otherwise. It was 
 
 **Buttons (spike W1-S3): native.** The primary is `.borderedProminent` tinted Marble; on macOS 26 the system already sets its title in near-black, and `onMarble` is given explicitly for 15. The quiet action is `.bordered`. The text action is a plain button in `onGlassSecondary`, as the guideline's `btn.text` (no background, regular weight). No custom button style exists. The design's 10 pt and the site's 7 pt button corners are not used by the app: the system's controls keep their own shape.
 
-**Window.** The corner and shadow are the system's, not 22 pt. One width per flow: 720 pt for the invitation flow, 500 pt for a screen that stands alone (no invitation, a refused link, removal) and for sheets. The title bar is the system's, with the screen's title.
+**Window.** The corner and shadow are the system's, not 22 pt. One width per flow: 720 pt for the invitation flow, 500 pt for a screen that stands alone (no invitation, a refused link, removal) and for sheets. The title bar is the system's, with the screen's title centred in it as quiet text beside the mark, never in a capsule or on a background.
 
 **The mark on the first screen** is the mark in Ember, as `site/assets/mark-on-glass.png` already shows it on glass: the mark's own orange is too dark on black, by the guideline's own rule.
 
 **Two text styles taken from the designed screens.** `heading` (sans semibold 12.5, Marble at 62%) for the headings of the two columns on the invitation, and `listItem` (sans 13.5) for their items, as in the guideline's `.cols`.
 
-**Focus lanes on the report (D9)**, taken from the report page's `.lanes`: the app's name in a 176 pt column, a track 8 pt high in `glassLine` with each stretch in Marble (never narrower than 2 pt), and the time in front in an 88 pt column, set in `measure`. The columns are 26 pt apart, like the invitation's columns.
+**Focus lanes on the report (D9)** were built from the report page's `.lanes` and deleted with D10: the candidate's report shows no app. The site's report keeps them.
 
 **Increase Contrast, built with the proposed values.** Secondary text at 80% and tertiary at 62% (from 62% and 38%), and hairlines at 22% (from 10%). The owner may change the values.
 
-**Logo and service marks (D11).** The company logo in its own colours at 28 pt beside the asker line on the invitation, getting ready and the report; service marks as Marble templates at 22 pt beside the service's name in the evidence, never alone.
+**The company logo (D11)** in its own colours at 28 pt beside the asker line on the invitation, getting ready and the report. The app shows no service mark since D10.
 
-**Services in the evidence ledger** are their marks followed by their names, 8 pt apart, in the `measure` style, so a mark is never alone (D11). The site's report shows the marks with the names as their spoken label.
 
 **The menu bar glyph** is the guideline's four ridges as vector templates: 55% alpha baked in when there is no session, full when a session runs, and one non-template Ember glyph for something not covered that was not there in the first second. In the PNG the baked alpha survives templating; it is still to be checked in the real menu bar.
 

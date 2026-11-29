@@ -7,7 +7,7 @@ Sapiens observes a person's computer, so what it reads and what it leaves alone 
 1. **Nothing is observed until you start a session**, and observing stops when you end it or when the minutes of the invitation run out, whichever comes first. While a session runs, Sapiens's mark is in the menu bar, and the Sapiens window, from the Dock, shows the session.
 2. **Everything stays on your computer.** There is no server, no account and no upload. The rules run locally.
 3. **Counts and facts, never contents.** Sapiens reads that something happened, not what it was. It takes no screenshots and no recordings of the screen, and it reads no window titles, no web addresses, no text and no sound.
-4. **You can always see what is collected**: what Sapiens sees now, in its window and from the menu bar, and the report before you send it. The report files are ordinary files in a folder that *File › Show Reports in Finder* opens, and you delete them there.
+4. **You can always know what is collected.** This page lists everything the rules read, and [Formats](formats.md#the-report) everything the report holds. While a session runs, the window and the menu bar show that it runs, for whom, until when, and what is not covered right now; they do not show which apps were seen or what was found, which is for the interviewer to read. The report files are ordinary files in a folder that *File › Show Reports in Finder* opens, and you delete them there.
 
 ## What the evidence rules read
 
@@ -32,7 +32,7 @@ While a session runs, the evidence rules keep their history **in memory only**. 
 
 When you agree to an invitation in the app, the app keeps that invitation, and nothing else, in `~/Library/Application Support/Sapiens/Held invitation.json`, so that quitting, a restart or coming back another day does not ask you to agree again. The file holds the invitation as its link carried it: who is asking, the title, when, for how long, the policy and the level. It is deleted when a session under that invitation ends, when you decline the invitation, and when Sapiens is removed. A rehearsal leaves it in place.
 
-The report holds what [Formats](formats.md#the-report) lists and nothing else: the invitation, when the session ran, what could not be seen, each app with its time in use and any finding with its evidence, and which app had focus when. It is not sent anywhere. You read it first, and you send it to the interviewer yourself. A later session with the same title on the same day replaces the earlier file.
+The report holds what [Formats](formats.md#the-report) lists and nothing else: the invitation, when the session ran, what could not be seen, each app with its time in use and any finding with its evidence, and which app had focus when. It is not sent anywhere: you send it to the interviewer yourself. When the session ends, the app shows you when it ran, how it ended and what could not be seen, and not the findings, which the interviewer reads. A later session with the same title on the same day replaces the earlier file.
 
 ## What the macOS app keeps
 
@@ -65,4 +65,4 @@ Sapiens notices windows that exclude themselves from screenshots and screen shar
 
 ## If you are asked to run Sapiens
 
-You are entitled to know what it does before you agree. In short: it observes which apps are running and how they behave for the length of the session, on your own computer, and shows the result to you first. It never captures your screen, and it never reads a window title, a web address, or anything you type or say. What the macOS app keeps is the report files and the invitation you agreed to, stored only on your computer. The report of the session is a file on your computer that you read before anyone else does.
+You are entitled to know what it does before you agree. In short: it observes which apps are running and how they behave for the length of the session, on your own computer, and saves a report there that you send to the interviewer. While it runs, it shows you that the session is running and what it cannot cover; it does not show you what it finds. It never captures your screen, and it never reads a window title, a web address, or anything you type or say. What the macOS app keeps is the report files and the invitation you agreed to, stored only on your computer. The report of the session is a file on your computer until you send it.

@@ -13,12 +13,12 @@ struct SapiensApp: App {
     }
 
     private var glyph: MenuBarGlyphState {
-        MenuBarGlyphState(live: objects.observation.evidence.live, isSessionRunning: objects.engine.isSessionRunning)
+        MenuBarGlyphState(coverage: objects.observation.evidence.coverage, isSessionRunning: objects.engine.isSessionRunning)
     }
 
     var body: some Scene {
         Window("Sapiens", id: WindowRequests.idOfTheSessionWindow) {
-            SessionWindow(screen: screen, readiness: objects.readiness.facts, live: objects.observation.evidence.live)
+            SessionWindow(screen: screen, readiness: objects.readiness.facts, coverage: objects.observation.evidence.coverage)
                 .environment(objects.engine)
                 .environment(objects.sessionEndQuestion)
                 .environment(objects.readiness)
@@ -48,7 +48,7 @@ struct SapiensApp: App {
         }
 
         MenuBarExtra {
-            SessionPanel(screen: screen, live: objects.observation.evidence.live)
+            SessionPanel(screen: screen, coverage: objects.observation.evidence.coverage)
                 .environment(objects.sessionEndQuestion)
                 .environment(objects.actions)
         } label: {

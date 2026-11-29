@@ -6,7 +6,7 @@ final class MenuBarGlyphStateTests: XCTestCase {
     private let display = BlindSpot(what: "A second display", detail: "Connected. What it shows cannot be known.")
 
     private func glyph(firstSecond: [BlindSpot]?, now: [BlindSpot], isSessionRunning: Bool = true) -> MenuBarGlyphState {
-        MenuBarGlyphState(live: LiveEvidence(notCovered: now, notCoveredInTheFirstSecond: firstSecond), isSessionRunning: isSessionRunning)
+        MenuBarGlyphState(coverage: LiveCoverage(notCovered: now, notCoveredInTheFirstSecond: firstSecond), isSessionRunning: isSessionRunning)
     }
 
     func testWithNoSessionTheGlyphIsIdle() {

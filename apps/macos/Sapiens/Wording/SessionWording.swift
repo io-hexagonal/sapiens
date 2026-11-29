@@ -13,7 +13,11 @@ struct SessionWording {
     let invitation: Invitation
     let endsAt: Date
 
-    func forWhomAndWhenItEnds(locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        "For \(InvitationWording(invitation: invitation).whoIsAsking). Ends at \(TimeOfDay.inWords(endsAt, locale: locale, timeZone: timeZone))."
+    var forWhom: String {
+        "For \(InvitationWording(invitation: invitation).whoIsAsking)"
+    }
+
+    func whenItEnds(locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        "The session ends at \(TimeOfDay.inWords(endsAt, locale: locale, timeZone: timeZone))"
     }
 }

@@ -17,12 +17,6 @@ final class WordingFixturesTests: XCTestCase {
         let linkRefusals: [String: RefusalInWords]
     }
 
-    private struct EvidenceWords: Decodable, Equatable {
-        let notProofLine: String
-        let nothingFound: String
-        let notCovered: String
-    }
-
     private func words() throws -> InvitationWords {
         try JSONDecoder().decode(InvitationWords.self, from: SharedFixtures.wording("invitation.json"))
     }
@@ -61,11 +55,5 @@ final class WordingFixturesTests: XCTestCase {
             XCTAssertEqual(app.whatToDo, site.whatToDo, reason.rawValue)
             if reason != .missing { XCTAssertEqual(app.whatIsWrong, site.whatIsWrong, reason.rawValue) }
         }
-    }
-
-    func testTheNotProofLineAndTheLabelsOfAQuietAppAndOfWhatWasNotCoveredAreTheWordsTheSiteShows() throws {
-        XCTAssertEqual(try JSONDecoder().decode(EvidenceWords.self, from: SharedFixtures.wording("evidence.json")),
-                       EvidenceWords(notProofLine: EvidenceWording.notProofLine, nothingFound: EvidenceWording.nothingFound,
-                                     notCovered: EvidenceWording.notCovered))
     }
 }

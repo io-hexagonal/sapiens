@@ -6,21 +6,27 @@ struct SessionScreen: View {
     let startedAt: Date
     let endsAt: Date
     let hasALinkSetAside: Bool
-    let live: LiveEvidence
+    let coverage: LiveCoverage
 
     @Environment(SessionEndQuestion.self) private var question
 
+    private var wording: SessionWording { SessionWording(invitation: invitation, endsAt: endsAt) }
+
     var body: some View {
-        ScreenFrame(width: Width.invitationFlow, depth: .deep,
+        ScreenFrame(width: Width.invitationFlow, depth: .glass,
                     actions: ActionBar(text: ScreenAction("End session…", perform: question.askToEndNow))) {
             HStack(spacing: Spacing.betweenRows) {
-                StatusLabel(kind: .live, words: "Session running")
-                Text(verbatim: SessionWording(invitation: invitation, endsAt: endsAt).forWhomAndWhenItEnds())
+                LiveLabel(words: "Session running")
+                Text(verbatim: wording.forWhom)
                     .textStyle(.small)
             }
             .padding(.bottom, Spacing.betweenRows)
-            ScreenHeading(display: "What Sapiens sees now")
-            LiveEvidenceList(evidence: LiveEvidenceWording(live))
+            ScreenHeading(display: wording.whenItEnds(),
+                          sub: "You can close this window. The session goes on until then, or until you end it.")
+            if !coverage.notCovered.isEmpty {
+                NotCoveredList(heading: "Not covered right now", blindSpots: coverage.notCovered,
+                               note: "If you can, change it. The report says what was not covered, and for how long.")
+            }
             if hasALinkSetAside {
                 StatementPanel(statement: LinkSetAsideWording.duringTheSession)
                     .padding(.top, Spacing.insideAPanel)
@@ -40,7 +46,7 @@ struct SessionScreen: View {
 #if DEBUG
 #Preview {
     SessionScreen(invitation: PreviewFixtures.invitation(), startedAt: PreviewFixtures.startedAt, endsAt: PreviewFixtures.endsAt,
-                  hasALinkSetAside: false, live: PreviewFixtures.liveWhenASecondDisplayIsPluggedIn)
+                  hasALinkSetAside: false, coverage: PreviewFixtures.coverageWhenASecondDisplayIsPluggedIn)
         .withThePreviewsObjects()
 }
 #endif

@@ -52,3 +52,14 @@ extension View {
         modifier(WindowGlassBackground(depth: depth))
     }
 }
+
+extension ToolbarContent {
+    @ToolbarContentBuilder
+    func withoutTheSystemsGlass() -> some ToolbarContent {
+        if #available(macOS 26, *) {
+            sharedBackgroundVisibility(.hidden)
+        } else {
+            self
+        }
+    }
+}

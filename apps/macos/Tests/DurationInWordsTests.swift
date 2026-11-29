@@ -18,10 +18,4 @@ final class DurationInWordsTests: XCTestCase {
             XCTAssertEqual(DurationInWords.of(seconds: duration.seconds), duration.inWords, "\(duration.seconds) seconds")
         }
     }
-
-    func testAMomentIntoTheSessionIsWrittenAsTheSiteWritesIt() {
-        XCTAssertEqual(DurationInWords.offsetFromStart(seconds: 0), "0:00")
-        XCTAssertEqual(DurationInWords.offsetFromStart(seconds: 75), "1:15")
-        XCTAssertEqual(DurationInWords.offsetFromStart(seconds: 7206), "2:00:06")
-    }
 }

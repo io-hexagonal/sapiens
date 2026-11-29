@@ -474,34 +474,49 @@
   </div>
 
   <h3>3. Rehearsal</h3>
-  <p class="caption">A practice session that is sent to nobody. The candidate sees what their own setup would look like, including the honest tools they use, and learns before it counts that a password manager or a dictation tool is not a finding.</p>
+  <p class="caption">A practice session that is sent to nobody, to check that Sapiens works on this Mac before the interview: that a session starts and observes, and what it would not cover. <strong>It never shows which apps would be reported or how they are judged</strong>: showing a candidate what counts would teach them how to avoid it.</p>
   <div class="stage desktop">
-    <div class="glass deep window">
+    <div class="glass window">
       <div class="chrome"><i></i><i></i><i></i><span>Rehearsal. Nothing is being sent.</span></div>
       <div class="content">
-        <p class="g-display">This is what would be reported</p>
-        <p class="g-sub">From 3 minutes of your computer as it is now.</p>
-        <div class="app-row"><span class="name">Vault<span class="use">Has a window hidden from screen capture. That alone is not a finding.</span></span><span class="pill none">Nothing found</span></div>
-        <div class="app-row"><span class="name">Code<span class="use">Contacted GitHub Copilot.</span></span><span class="pill use">Uses AI services</span></div>
-        <div class="app-row"><span class="name">Meeting<span class="use">Used the microphone. Has a toolbar hidden from capture.</span></span><span class="pill none">Nothing found</span></div>
-        <div class="app-row"><span class="name">A second display<span class="use">What it shows cannot be known.</span></span><span class="pill blind">Not covered</span></div>
-        <div class="panel" style="margin-top:16px"><b>Northwind's policy for this interview:</b> AI tools are not allowed. Any AI service an app contacts during the session is in the report.</div>
+        <p class="g-display">Checking Sapiens on this Mac</p>
+        <p class="g-sub">This shows that a session starts and observes here, and what it would not cover.</p>
+        <ul class="rows">
+          <li><span class="mark done"></span><span><span class="what">The rehearsal started</span><span class="why">At 10:02.</span></span><span class="state">Done</span></li>
+          <li><span class="mark done"></span><span><span class="what">Sapiens observes this Mac</span><span class="why">Once a second, for 3 minutes so far.</span></span><span class="state">Working</span></li>
+          <li><span class="mark blind"></span><span><span class="what">A second display</span><span class="why">Connected. What it shows cannot be known.</span></span><span class="state">Would be noted</span></li>
+        </ul>
         <div class="actions"><span class="spacer"></span><button class="btn primary">End rehearsal</button></div>
       </div>
     </div>
   </div>
 
   <h3>4. In session</h3>
-  <p class="caption">During the interview the window shows what Sapiens sees now, and the mark in the menu bar opens a short panel of the same. Nothing is sent while the session runs. <strong>The candidate can end the session at any time; the report says that they did.</strong></p>
-  <div class="stage desktop" style="align-content:start; gap:10px; padding-top:1.5rem; min-height:19rem">
-    <div class="glass deep menubar"><span>Thu 4 Dec 10:22</span><span style="color:#f8ece6"><svg class="glyph"><use href="#ridge-glyph"/></svg></span></div>
+  <p class="caption">During the interview the window says that the session runs, for whom, when it ends, and what is not covered right now, so the candidate can fix their setup. It shows no app and no finding: the interviewer reads those in the report. The mark in the menu bar opens a short panel of the same. Nothing is sent while the session runs. <strong>The candidate can end the session at any time; the report says that they did.</strong></p>
+  <div class="stage desktop">
+    <div class="glass window">
+      <div class="chrome"><i></i><i></i><i></i><span>Sapiens</span></div>
+      <div class="content">
+        <p class="g-small" style="margin:0 0 10px"><span class="pill live">Session running</span>&nbsp;&nbsp;For Dana Okafor at Northwind</p>
+        <p class="g-display">The session ends at 10:45</p>
+        <p class="g-sub">You can close this window. The session goes on until then, or until you end it.</p>
+        <h5 style="margin:18px 0 0;font-size:12.5px;font-weight:600;color:var(--on-glass-2)">Not covered right now</h5>
+        <ul class="rows">
+          <li><span class="mark blind"></span><span><span class="what">A second display</span><span class="why">Connected. What it shows cannot be known.</span></span><span class="state"></span></li>
+        </ul>
+        <p class="g-small" style="margin:4px 0 0">If you can, change it. The report says what was not covered, and for how long.</p>
+        <div class="actions"><button class="btn text">End session…</button><span class="spacer"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="stage desktop" style="align-content:start; gap:10px; padding-top:1.5rem; min-height:17rem">
+    <div class="glass deep menubar"><span>Thu 4 Dec 10:22</span><span style="color:#f2702f"><svg class="glyph"><use href="#ridge-glyph"/></svg></span></div>
     <div class="glass popover">
       <div class="content">
         <span class="pill live">Session running</span>
         <div class="kv">
           <span>For</span><span>Dana Okafor at Northwind</span>
           <span>Ends at</span><span>10:45</span>
-          <span>Findings</span><span>None</span>
           <span>Not covered</span><span style="color:#f2702f">A second display</span>
         </div>
         <div class="actions" style="margin-top:14px"><button class="btn text">End session…</button><span class="spacer"></span><button class="btn quiet">Open Sapiens</button></div>
@@ -510,15 +525,20 @@
   </div>
 
   <h3>5. Finished</h3>
-  <p class="caption">When the session ends the candidate reads the report the interviewer will read, in the same words, and sends the file themselves. Removing the app and everything it stored is offered here too.</p>
+  <p class="caption">When the session ends the candidate sees a simplified report: when the session ran and how it ended, what was not covered, and the file it is saved in, which they send themselves. The findings are not on this screen; the interviewer reads them. The file is the report the core wrote, unchanged. Removing the app and everything it stored is offered here too.</p>
   <div class="stage desktop">
-    <div class="glass deep window">
+    <div class="glass window">
       <div class="chrome"><i></i><i></i><i></i><span>Sapiens</span></div>
       <div class="content">
+        <p class="g-small" style="margin:0 0 6px">Dana Okafor at Northwind</p>
         <p class="g-display">The session has ended</p>
-        <p class="g-sub">This is the report Dana Okafor will read. It is on this Mac until you send it.</p>
-        <div class="app-row"><span class="name">Covered<span class="use">10:02 to 10:45 (CET). 42m 49s observed. It ended on schedule.</span></span><span class="pill none">Nothing found</span></div>
-        <div class="app-row"><span class="name">A second display<span class="use">Connected throughout. What it showed is not known.</span></span><span class="pill blind">Not covered</span></div>
+        <p class="g-sub">From 10:02 to 10:45 (CET). 42m 49s observed. It ended on schedule.</p>
+        <h5 style="margin:18px 0 0;font-size:12.5px;font-weight:600;color:var(--on-glass-2)">Not covered</h5>
+        <ul class="rows">
+          <li><span class="mark blind"></span><span><span class="what">A second display</span><span class="why">Connected for 12m 00s. What it showed is not known.</span></span><span class="state"></span></li>
+        </ul>
+        <div class="panel">Dana Okafor reads the report once you send it.</div>
+        <p class="g-small" style="margin:10px 0 0">Saved as Senior engineer interview 2026-12-04.sapiens.json&nbsp;&nbsp;Show in Finder</p>
         <div class="actions">
           <button class="btn text">Remove Sapiens from this Mac…</button>
           <span class="spacer"></span>
@@ -625,16 +645,16 @@
   <table class="spec" style="max-width:56rem">
     <thead><tr><th>Point</th><th>What the app does, and why</th></tr></thead>
     <tbody>
-      <tr><td>The report</td><td>The report is a file the candidate reads and then sends. Nothing is sent while a session runs, so no screen speaks of sending, of being connected, or of what the interviewer sees live. "Nothing is sent" is said three times only: where consent is given, in the rehearsal's title, and once on the report.</td></tr>
+      <tr><td>What the candidate sees</td><td>The candidate is never shown what Sapiens captures or finds: not in the session, not in a rehearsal, not on the report screen. Showing a candidate which apps look like hidden assistants, and which behaviour counts, teaches them how to avoid it. They see that the session runs, for whom, until when, and what is not covered; the interviewer reads the findings on the report page. Deep glass, which was for evidence to read, is no longer used on the candidate's screens.</td></tr>
+      <tr><td>The report</td><td>The report is a file the candidate sends. Nothing is sent while a session runs, so no screen speaks of sending, of being connected, or of what the interviewer sees live. "Nothing is sent" is said three times only: where consent is given, in the rehearsal's title, and once on the report.</td></tr>
       <tr><td>Glass</td><td>One material at two depths: the system's thinnest material under the black fill, solid black under Reduce Transparency. No sheen, no painted edge, and no Liquid Glass on a surface that is read: tinted Liquid Glass let the backdrop through so strongly that text over it could not be read, and the system's dark window glass is a cold, neutral black that loses the marble's warmth. The choice was made from images drawn over this page's backdrop and is to be confirmed once over a real desktop, on macOS 26 and 15.</td></tr>
       <tr><td>Buttons</td><td>The system's own. The primary is the prominent button tinted Marble with near-black text, the quiet action is the bordered button, and the text action is plain text in secondary Marble. They keep the system's shape, so the 10 pt corner is for pages only.</td></tr>
-      <tr><td>Window</td><td>The system draws the corner, the shadow and the title bar, with the screen's title. 720 pt for the invitation flow, 500 pt for a screen that stands alone and for sheets.</td></tr>
+      <tr><td>Window</td><td>The system draws the corner, the shadow and the title bar. The screen's title is centred in it beside the mark, as quiet text, with no capsule or background behind it. 720 pt for the invitation flow, 500 pt for a screen that stands alone and for sheets.</td></tr>
       <tr><td>The mark on the first screen</td><td>In Ember, as on the site's glass, because the mark's own orange is too dark on black.</td></tr>
       <tr><td>Two more text styles</td><td>A heading (sans, 600, 12.5 pt, Marble at 62%) for the two columns on the invitation, and a list item (sans, 13.5 pt) for their lines.</td></tr>
-      <tr><td>Which app was in front</td><td>On the report, as lanes: the app's name in a 176 pt column, a track 8 pt high in the hairline colour with each stretch in Marble (never narrower than 2 pt), and the time in front in an 88 pt column. The columns are 26 pt apart, as the invitation's are.</td></tr>
       <tr><td>Increase Contrast</td><td>Secondary text at 80% and tertiary text at 62% (from 62% and 38%), and hairlines at 22% (from 10%).</td></tr>
-      <tr><td>Logo and service marks</td><td>The company's logo in its own colours, 28 pt, beside who is asking on the invitation, on getting ready and on the report. A service's mark is a Marble template, 22 pt, always followed by the service's name in the evidence, never alone.</td></tr>
-      <tr><td>The menu bar</td><td>The four ridges as templates, at 55% when no session runs and full while one does, and one Ember glyph that is not a template for something that stopped being covered after the first second. The window, from the Dock, shows the session too, because macOS can hide menu bar items.</td></tr>
+      <tr><td>Logo</td><td>The company's logo in its own colours, 28 pt, beside who is asking on the invitation, on getting ready and on the report. The app shows no service mark, since it shows no finding; the report page does.</td></tr>
+      <tr><td>The menu bar</td><td>The four ridges as templates, at 55% when no session runs and full while one does, and one Ember glyph that is not a template for something that stopped being covered after the first second. The glyph is chosen from the setup alone, never from findings. The window, from the Dock, shows the session too, because macOS can hide menu bar items.</td></tr>
       <tr><td>Return and Escape</td><td>Return presses the primary, except where it would end a session or remove the app: there the default is to keep the session, and Remove Sapiens has no key. Escape goes back.</td></tr>
     </tbody>
   </table>
@@ -647,7 +667,7 @@
       <tr><td>Declining (sheet)</td><td>"You do not have to use Sapiens", and the join page's two sentences on what to do instead.</td><td>Back · <b>Close</b></td></tr>
       <tr><td>A link that could not be opened (500, glass)</td><td>"This link could not be opened", one sentence on why and what to do, the details behind a disclosure.</td><td><b>Back to the earlier invitation</b>, or <b>Close</b></td></tr>
       <tr><td>Ending, quitting (sheets)</td><td>"End the session now?" or "Quitting ends the session", and "The report will say that you ended it, at 10:31."</td><td><b>Keep the session</b> · End session</td></tr>
-      <tr><td>Rehearsal report (720, deep glass)</td><td>"This is what would have been reported", the report in the same words, and under each finding where it would fall against the policy.</td><td>Rehearse again · <b>Back to getting ready</b></td></tr>
+      <tr><td>Rehearsal report (720, glass)</td><td>"Sapiens works on this Mac", how long it observed and how it ended, and what it did not cover. No finding and no app.</td><td>Rehearse again · <b>Back to getting ready</b></td></tr>
       <tr><td>Remove (500, glass)</td><td>"Remove Sapiens from this Mac": a copy of the reports first, then the network observer, the folder and the app, and what the candidate removes themselves.</td><td>Back · <b>Remove Sapiens</b></td></tr>
     </tbody>
   </table>

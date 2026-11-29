@@ -88,7 +88,7 @@ targets:
       - Sapiens/App/Removal.swift
       - Sapiens/App/RemovingFromTheMac.swift
       - Sapiens/Observing/SessionObservation.swift
-      - Sapiens/Observing/LiveEvidence.swift
+      - Sapiens/Observing/LiveCoverage.swift
       - Sapiens/Observing/ReadinessFacts.swift
       - Sapiens/Observing/NetworkObserverState.swift
       - Sapiens/Observing/Collectors/Collector.swift

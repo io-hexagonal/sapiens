@@ -6,7 +6,7 @@ struct SessionWindow: View {
 
     let screen: Screen
     let readiness: ReadinessFacts
-    let live: LiveEvidence
+    let coverage: LiveCoverage
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(Removal.self) private var removal
@@ -32,10 +32,10 @@ struct SessionWindow: View {
             GettingReadyScreen(invitation: invitation, failure: failure, readiness: readiness)
         case .linkRefused(let refusal, let earlierInvitation):
             LinkRefusedScreen(refusal: refusal, earlierInvitation: earlierInvitation)
-        case .rehearsal(let invitation, let startedAt):
-            RehearsalScreen(invitation: invitation, startedAt: startedAt, live: live)
+        case .rehearsal(_, let startedAt):
+            RehearsalScreen(startedAt: startedAt, coverage: coverage)
         case .session(let invitation, let startedAt, let endsAt, let hasALinkSetAside):
-            SessionScreen(invitation: invitation, startedAt: startedAt, endsAt: endsAt, hasALinkSetAside: hasALinkSetAside, live: live)
+            SessionScreen(invitation: invitation, startedAt: startedAt, endsAt: endsAt, hasALinkSetAside: hasALinkSetAside, coverage: coverage)
         case .rehearsalReport(let concluded, let reportFile, let failure):
             ReportScreen(concluded: concluded, reportFile: reportFile, failure: failure, hasALinkSetAside: false)
         case .report(let concluded, let reportFile, let failure, let hasALinkSetAside):
@@ -46,7 +46,7 @@ struct SessionWindow: View {
 
 #if DEBUG
 #Preview {
-    SessionWindow(screen: .invited(PreviewFixtures.invitation()), readiness: PreviewFixtures.readiness, live: PreviewFixtures.live)
+    SessionWindow(screen: .invited(PreviewFixtures.invitation()), readiness: PreviewFixtures.readiness, coverage: PreviewFixtures.coverageBeforeTheFirstSecond)
         .withThePreviewsObjects()
 }
 #endif

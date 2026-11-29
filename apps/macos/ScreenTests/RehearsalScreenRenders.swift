@@ -6,33 +6,28 @@ import XCTest
 final class RehearsalScreenRenders: XCTestCase {
     private static let secondsAlreadyRehearsed: TimeInterval = 200
 
-    private func render(_ invitation: Invitation?, live: LiveEvidence, named name: String) throws {
+    private func render(_ invitation: Invitation?, coverage: LiveCoverage, named name: String) throws {
         let startedAt = Date().addingTimeInterval(-Self.secondsAlreadyRehearsed)
         try ScreenRendering.render(SessionWindow(screen: .rehearsal(invitation, startedAt: startedAt), readiness: PreviewFixtures.readiness,
-                                                 live: live),
+                                                 coverage: coverage),
                                    named: name)
     }
 
-    func testRehearsalAtTheDesk() throws {
-        try render(PreviewFixtures.invitation(level: .full), live: PreviewFixtures.liveAtTheDesk, named: "rehearsal")
+    func testRehearsalWithEverythingCovered() throws {
+        try render(PreviewFixtures.invitation(level: .full), coverage: PreviewFixtures.coverageAtTheDesk, named: "rehearsal")
     }
 
-    func testRehearsalWithAHiddenAssistant() throws {
-        try render(PreviewFixtures.invitation(level: .full), live: PreviewFixtures.liveWithAHiddenAssistant,
-                   named: "rehearsal-with-a-hidden-assistant")
+    func testRehearsalWithASecondDisplay() throws {
+        try render(PreviewFixtures.invitation(level: .full), coverage: PreviewFixtures.coverageWithASecondDisplayInARehearsal,
+                   named: "rehearsal-with-a-second-display")
     }
 
     func testRehearsalWithNoInvitation() throws {
-        try render(nil, live: PreviewFixtures.liveAtTheDeskWithNoInvitation, named: "rehearsal-with-no-invitation")
+        try render(nil, coverage: PreviewFixtures.coverageAtTheDeskWithNoInvitation, named: "rehearsal-with-no-invitation")
     }
 
-    func testRehearsalBeforeTheFirstApps() throws {
-        try render(PreviewFixtures.invitation(), live: PreviewFixtures.live, named: "rehearsal-before-the-first-apps")
-    }
-
-    func testTheOtherAppsShown() throws {
-        let list = LiveEvidenceList(evidence: LiveEvidenceWording(PreviewFixtures.liveAtTheDesk), isShowingTheOtherApps: true)
-            .frame(width: Width.invitationFlow - 2 * Spacing.windowSides)
-        try ScreenRendering.render(OnGlass(depth: .deep) { list }, named: "live-evidence-with-the-other-apps-shown")
+    func testRehearsalBeforeTheFirstSecond() throws {
+        try render(PreviewFixtures.invitation(), coverage: PreviewFixtures.coverageBeforeTheFirstSecond,
+                   named: "rehearsal-before-the-first-second")
     }
 }

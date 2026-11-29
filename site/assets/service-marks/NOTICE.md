@@ -2,7 +2,7 @@
 
 The marks in this folder belong to their owners. Sapiens uses them only to name the AI service an app contacted, in the evidence of a report; their use does not mean that any owner made, endorses or is affiliated with Sapiens. The licences below cover the image files; they grant no right in the trademarks.
 
-The site shows these files as they are. The macOS app uses the same files, through links in its asset catalog, as single-tone template images.
+The site shows these files as they are.
 
 | Service | File | Source | Licence of the file | What was changed |
 |---|---|---|---|---|

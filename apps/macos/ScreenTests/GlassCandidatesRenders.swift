@@ -18,7 +18,7 @@ final class GlassCandidatesRenders: XCTestCase {
     }
 
     private func invited(on glass: some View) -> some View {
-        SessionWindow(screen: .invited(PreviewFixtures.invitation()), readiness: PreviewFixtures.readiness, live: PreviewFixtures.live)
+        SessionWindow(screen: .invited(PreviewFixtures.invitation()), readiness: PreviewFixtures.readiness, coverage: PreviewFixtures.coverageBeforeTheFirstSecond)
             .environment(\.glassIsDrawnByTheView, false)
             .background { glass }
     }

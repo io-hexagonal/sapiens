@@ -5,21 +5,21 @@ import XCTest
 @MainActor
 final class ReportScreenRenders: XCTestCase {
     private func render(_ screen: Screen, named name: String) throws {
-        try ScreenRendering.render(SessionWindow(screen: screen, readiness: PreviewFixtures.readiness, live: PreviewFixtures.live),
+        try ScreenRendering.render(SessionWindow(screen: screen, readiness: PreviewFixtures.readiness,
+                                                 coverage: PreviewFixtures.coverageBeforeTheFirstSecond),
                                    named: name)
     }
 
     func testTheReportOfASession() throws {
         let concluded = PreviewFixtures.reportOfASession
         try render(.report(concluded, reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: false), named: "report")
-        try render(.report(PreviewFixtures.reportOfASessionWithNothingFound, reportFile: PreviewFixtures.reportFile, failure: nil,
+        try render(.report(PreviewFixtures.reportOfAStandardSession, reportFile: PreviewFixtures.reportFile, failure: nil,
                            hasALinkSetAside: false),
-                   named: "report-with-nothing-found")
+                   named: "report-at-the-standard-level")
+        try render(.report(concluded, reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: true),
+                   named: "report-with-a-link-set-aside")
         try render(.report(concluded, reportFile: nil, failure: PreviewFixtures.reportNotSaved, hasALinkSetAside: true),
                    named: "report-not-saved")
-        try ScreenRendering.render(ReportScreen(concluded: concluded, reportFile: PreviewFixtures.reportFile, failure: nil,
-                                                hasALinkSetAside: true, isShowingTheOtherApps: true),
-                                   named: "report-with-the-other-apps-shown")
     }
 
     func testTheReportOfARehearsal() throws {

@@ -3,25 +3,25 @@ import SwiftUI
 
 struct SessionPanel: View {
     let screen: Screen
-    let live: LiveEvidence
+    let coverage: LiveCoverage
 
     @Environment(SessionEndQuestion.self) private var question
     @Environment(AppActions.self) private var actions
     @Environment(\.openWindow) private var openWindow
     @State private var isConfirmingTheEnd: Bool
 
-    init(screen: Screen, live: LiveEvidence, isConfirmingTheEnd: Bool = false) {
+    init(screen: Screen, coverage: LiveCoverage, isConfirmingTheEnd: Bool = false) {
         self.screen = screen
-        self.live = live
+        self.coverage = coverage
         _isConfirmingTheEnd = State(initialValue: isConfirmingTheEnd)
     }
 
-    private var wording: SessionPanelWording { SessionPanelWording(screen: screen, live: live) }
+    private var wording: SessionPanelWording { SessionPanelWording(screen: screen, coverage: coverage) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let liveLabel = wording.liveLabel {
-                StatusLabel(kind: .live, words: liveLabel)
+                LiveLabel(words: liveLabel)
                 KeyValueGrid(rows: wording.rows().map { KeyValueGrid.Row(key: $0.key, value: $0.value, isNew: $0.isNew) })
                     .padding(.top, Spacing.betweenRows)
                 if hasALinkSetAside {
@@ -95,7 +95,7 @@ struct SessionPanel: View {
 #Preview {
     SessionPanel(screen: .session(PreviewFixtures.invitation(), startedAt: PreviewFixtures.startedAt, endsAt: PreviewFixtures.endsAt,
                                   hasALinkSetAside: false),
-                 live: PreviewFixtures.liveWhenASecondDisplayIsPluggedIn)
+                 coverage: PreviewFixtures.coverageWhenASecondDisplayIsPluggedIn)
         .withThePreviewsObjects()
 }
 #endif

@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { FOLDER_OF_THE_MARKS, MARK_FILE_OF_SERVICE, markOfService, servicesInWords } from "../assets/service-marks.js";
 import { sharedFormatFixture } from "./shared-fixtures.js";
 
 const FOLDER = new URL(`../assets/${FOLDER_OF_THE_MARKS}/`, import.meta.url);
-const ASSET_CATALOG_FOLDER = new URL("../../apps/macos/Sapiens/Assets.xcassets/ServiceMarks/", import.meta.url);
 const HOME_PAGE = new URL("../index.html", import.meta.url);
 const NOTICE = "NOTICE.md";
-const IMAGE_SET = ".imageset";
 
 const TEN_PROVIDERS_A_CANDIDATE_MOST_LIKELY_USES = [
   ["OpenAI"],
@@ -65,16 +62,6 @@ test("the notice names every mark", () => {
   const notice = readFileSync(new URL(NOTICE, FOLDER), "utf8");
   for (const [name, file] of Object.entries(MARK_FILE_OF_SERVICE)) {
     assert.ok(notice.includes(`| ${name} | \`${file}\` |`), name);
-  }
-});
-
-test("the app's asset catalog holds each mark under its service's name, as a link to the same file", () => {
-  const imageSets = readdirSync(ASSET_CATALOG_FOLDER).filter((entry) => entry.endsWith(IMAGE_SET));
-  assert.deepEqual(imageSets.map((entry) => entry.slice(0, -IMAGE_SET.length)).sort(), [...servicesWithAMark].sort());
-  for (const [name, file] of Object.entries(MARK_FILE_OF_SERVICE)) {
-    const imageInTheCatalog = new URL(`${encodeURIComponent(name)}${IMAGE_SET}/${file}`, ASSET_CATALOG_FOLDER);
-    assert.ok(lstatSync(imageInTheCatalog).isSymbolicLink(), `${name} is a link, not a copy`);
-    assert.equal(realpathSync(imageInTheCatalog), realpathSync(fileURLToPath(new URL(file, FOLDER))), name);
   }
 });
 
