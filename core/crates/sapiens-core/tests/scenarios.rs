@@ -198,8 +198,10 @@ fn every_scenario_concludes_with_its_expected_report_through_the_ports() {
 }
 
 #[test]
-fn the_concluded_report_carries_every_finding_and_every_fact_of_the_last_second() {
-    for scenario in scenarios() {
+fn the_concluded_report_of_a_session_carries_every_finding_and_every_fact_of_the_last_second() {
+    let sessions: Vec<_> = scenarios().into_iter().filter(|scenario| !scenario.opening.is_rehearsal()).collect();
+    assert!(sessions.len() >= 9, "{} scenarios run as a session", sessions.len());
+    for scenario in sessions {
         let outcome = through_the_c_interface(&scenario);
         for app in &outcome.last_second.apps {
             let concluded = outcome.concluded.apps.iter().find(|concluded| concluded.name == app.name);
@@ -229,6 +231,20 @@ fn the_concluded_report_carries_every_finding_and_every_fact_of_the_last_second(
             assert_eq!(concluded.usage_at_the_end, app.usage, "{}: {}", scenario.name, app.name);
         }
     }
+}
+
+#[test]
+fn the_concluded_report_of_a_rehearsal_carries_no_finding_and_no_icon_whatever_was_found() {
+    let rehearsals: Vec<_> = scenarios().into_iter().filter(|scenario| scenario.opening.is_rehearsal()).collect();
+    let mut findings_left_out = 0;
+    for scenario in rehearsals {
+        let outcome = through_the_c_interface(&scenario);
+        findings_left_out += outcome.last_second.apps.iter().filter(|app| app.finding.is_some()).count();
+        for app in &outcome.concluded.apps {
+            assert_eq!((&app.finding, &app.icon), (&None, &None), "{}: {}", scenario.name, app.name);
+        }
+    }
+    assert!(findings_left_out > 0, "no rehearsal found anything, so nothing was left out");
 }
 
 #[test]

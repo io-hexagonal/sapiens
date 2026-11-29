@@ -1,6 +1,6 @@
 {
   "name": "rehearsal-with-no-invitation",
-  "description": "The candidate rehearses alone, with no invitation, and has a chat site open. The report is marked as a rehearsal and carries no invitation; with no policy to compare against, the finding is not within one.",
+  "description": "The candidate rehearses alone, with no invitation, and has a chat site open. The rules find the AI use while the rehearsal runs, and the report leaves it out: it is marked as a rehearsal, carries no invitation, and lists the browser with no finding, so a rehearsal does not show a candidate what a session would report.",
   "session": {
     "begin": {
       "invitation": null,
@@ -47,7 +47,7 @@
       "apps": [
         {
           "app": "Browser",
-          "isWithinPolicy": false
+          "hasFinding": false
         }
       ]
     }

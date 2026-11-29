@@ -19,7 +19,7 @@ const TWO_STEPS: &str = r#"{
   "expect": {"apps": [{"app": "Helper", "finding": "hiddenAssistant",
                        "evidenceContains": [{"seen": "Contacted listed AI services", "services": ["OpenAI"]}]}],
              "notCovered": ["Network connections"],
-             "sessionReport": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}}
+             "sessionReport": {"secondsCovered": 13, "apps": [{"app": "Helper", "hasFinding": false}]}}
 }"#;
 
 fn scenario() -> Scenario {
@@ -179,11 +179,16 @@ fn check_session_report_passes_a_report_that_meets_the_expectations() {
 
 #[test]
 fn check_session_report_reports_every_mismatch_in_words() {
-    let stricter = TWO_STEPS.replace(
-        r#""sessionReport": {"secondsCovered": 13, "apps": [{"app": "Helper", "isWithinPolicy": false}]}"#,
-        r#""sessionReport": {"secondsCovered": 14, "hasInvitation": true, "isRehearsal": false,
+    let invitation = include_str!("../../../fixtures/formats/invitation.json");
+    let session = format!(
+        r#""session": {{"begin": {{"invitation": {invitation}, "startedAt": "2026-12-04T10:02:11Z", "isRehearsal": false}}}},
+      "steps":"#
+    );
+    let stricter = TWO_STEPS.replace("\"steps\":", &session).replace(
+        r#""sessionReport": {"secondsCovered": 13, "apps": [{"app": "Helper", "hasFinding": false}]}"#,
+        r#""sessionReport": {"secondsCovered": 14, "hasInvitation": false, "isRehearsal": true,
                       "endedBy": "candidate", "notCovered": [], "timeline": [],
-                      "apps": [{"app": "Helper", "isWithinPolicy": true, "microphoneSeconds": 5},
+                      "apps": [{"app": "Helper", "hasFinding": false, "isWithinPolicy": true, "microphoneSeconds": 5},
                                {"app": "Editor", "isWithinPolicy": false}, {"app": "Nowhere"}]}"#,
     );
     let scenario = Scenario::from_json(&stricter).unwrap();
@@ -193,13 +198,15 @@ fn check_session_report_reports_every_mismatch_in_words() {
         judged(&scenario).evidence_over_the_session().unwrap(),
     );
     let failures = scenario.check_session_report(&report);
+    assert!(failures[6].starts_with("report: Helper: expected a finding: false, found Some("), "{}", failures[6]);
     let expected = [
-        "report: expected an invitation: true, found false",
-        "report: expected a rehearsal: false, found true",
+        "report: expected an invitation: false, found true",
+        "report: expected a rehearsal: true, found false",
         "report: expected ended by Candidate, found Schedule",
         "report: expected seconds covered: 14, found 13",
         "report: expected not covered: [], found [\"Network connections\"]",
         "report: expected the timeline [], found [FocusStretch { app: \"Editor\", from_second: 0, to_second: 12 }]",
+        failures[6].as_str(),
         "report: Helper: expected within policy true, found false",
         "report: Helper: expected 5 microphone seconds, found 0",
         "report: Editor: expected a finding, found none",

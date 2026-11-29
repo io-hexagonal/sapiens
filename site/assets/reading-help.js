@@ -9,18 +9,15 @@ const WITHIN_POLICY_IN_WORDS = {
 const AI_USE_OUTSIDE_POLICY = "Your policy does not allow AI tools, so this is outside it if it is what it looks like.";
 const A_TOOL_KEPT_OUT_OF_SIGHT = "A tool kept out of sight is never within policy, so this is outside yours if it is what it looks like.";
 
-export function readingHelp({ appName, finding, policy, isRehearsal }) {
+export function readingHelp({ appName, finding, policy }) {
   return {
-    comparison: comparisonWithPolicy(finding, policy, isRehearsal),
+    comparison: comparisonWithPolicy(finding, policy),
     limits: EVIDENCE_IS_NOT_PROOF,
     question: questionToAsk(appName, finding, policy),
   };
 }
 
-function comparisonWithPolicy(finding, policy, isRehearsal) {
-  if (isRehearsal) {
-    return "This was a rehearsal, sent to nobody. It shows what a session would have reported.";
-  }
+function comparisonWithPolicy(finding, policy) {
   if (finding.isWithinPolicy) {
     return WITHIN_POLICY_IN_WORDS[policy];
   }

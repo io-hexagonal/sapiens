@@ -274,13 +274,26 @@
             "usageAtTheEndLabel": "Idle"
           }
         ],
-        "invitation": null,
+        "invitation": {
+          "version": 1,
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+          "company": "Northwind",
+          "logo": null,
+          "interviewer": "Dana Okafor",
+          "interviewerEmail": "dana.okafor@northwind.example",
+          "title": "Senior engineer interview",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "minutes": 45,
+          "policy": "notAllowed",
+          "level": "standard",
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+        },
         "notCovered": [],
         "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
-          "isRehearsal": true,
+          "isRehearsal": false,
           "secondsCovered": 15,
           "startedAt": "2026-12-04T10:00:00Z"
         },
@@ -292,8 +305,8 @@
         }
       },
       "reading": {
-        "title": "A session with no invitation",
-        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
+        "title": "Senior engineer interview",
+        "summary": "Northwind. Friday, 4 December 2026. AI tools are not allowed.",
         "coverage": "10:00 to 10:45 (UTC). 15s observed. It ended on schedule.",
         "hasNoFindings": false,
         "appsWithAFinding": [
@@ -382,13 +395,26 @@
             "usageAtTheEndLabel": "Idle"
           }
         ],
-        "invitation": null,
+        "invitation": {
+          "version": 1,
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+          "company": "Northwind",
+          "logo": null,
+          "interviewer": "Dana Okafor",
+          "interviewerEmail": "dana.okafor@northwind.example",
+          "title": "Senior engineer interview",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "minutes": 45,
+          "policy": "notAllowed",
+          "level": "standard",
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+        },
         "notCovered": [],
         "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
-          "isRehearsal": true,
+          "isRehearsal": false,
           "secondsCovered": 60,
           "startedAt": "2026-12-04T10:00:00Z"
         },
@@ -400,8 +426,8 @@
         }
       },
       "reading": {
-        "title": "A session with no invitation",
-        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
+        "title": "Senior engineer interview",
+        "summary": "Northwind. Friday, 4 December 2026. AI tools are not allowed.",
         "coverage": "10:00 to 10:45 (UTC). 1m 00s observed. It ended on schedule.",
         "hasNoFindings": false,
         "appsWithAFinding": [
@@ -468,13 +494,26 @@
             "usageAtTheEndLabel": "In active use"
           }
         ],
-        "invitation": null,
+        "invitation": {
+          "version": 1,
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+          "company": "Northwind",
+          "logo": null,
+          "interviewer": "Dana Okafor",
+          "interviewerEmail": "dana.okafor@northwind.example",
+          "title": "Senior engineer interview",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "minutes": 45,
+          "policy": "notAllowed",
+          "level": "standard",
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+        },
         "notCovered": [],
         "partsOfTheOperatingSystemLeftOut": 0,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
-          "isRehearsal": true,
+          "isRehearsal": false,
           "secondsCovered": 7206,
           "startedAt": "2026-12-04T10:00:00Z"
         },
@@ -497,8 +536,8 @@
         }
       },
       "reading": {
-        "title": "A session with no invitation",
-        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
+        "title": "Senior engineer interview",
+        "summary": "Northwind. Friday, 4 December 2026. AI tools are not allowed.",
         "coverage": "10:00 to 10:45 (UTC). 2h 00m observed. It ended on schedule.",
         "hasNoFindings": false,
         "appsWithAFinding": [
@@ -904,15 +943,28 @@
             "usageAtTheEndLabel": "Background activity"
           }
         ],
-        "invitation": null,
+        "invitation": {
+          "version": 1,
+          "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+          "company": "Northwind",
+          "logo": null,
+          "interviewer": "Dana Okafor",
+          "interviewerEmail": "dana.okafor@northwind.example",
+          "title": "Senior engineer interview",
+          "startsAt": "2026-12-04T10:00:00Z",
+          "minutes": 45,
+          "policy": "notAllowed",
+          "level": "full",
+          "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+        },
         "notCovered": [],
         "partsOfTheOperatingSystemLeftOut": 3,
         "session": {
           "endedAt": "2026-12-04T10:45:00Z",
           "endedBy": "schedule",
-          "isRehearsal": true,
+          "isRehearsal": false,
           "secondsCovered": 140,
-          "startedAt": "2026-12-04T10:00:00Z"
+          "startedAt": "2026-12-04T10:02:11Z"
         },
         "timeline": [
           {
@@ -928,9 +980,9 @@
         }
       },
       "reading": {
-        "title": "A session with no invitation",
-        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
-        "coverage": "10:00 to 10:45 (UTC). 2m 20s observed. It ended on schedule.",
+        "title": "Senior engineer interview",
+        "summary": "Northwind. Friday, 4 December 2026. AI tools are not allowed.",
+        "coverage": "10:02 to 10:45 (UTC). 2m 20s observed. It ended on schedule.",
         "hasNoFindings": false,
         "appsWithAFinding": [
           {

@@ -1,6 +1,26 @@
 {
   "name": "parts-of-the-operating-system-left-out",
   "description": "The candidate types in an editor while services of the operating system work in the background. Three of them only ever run in the background and do nothing that bears on a finding, so the report leaves them out and says how many there were; one of the three goes quiet and is forgotten before the end, and is still counted. A fourth is part of the operating system too, but contacts a listed AI service, so it keeps its finding. An unsigned helper that names itself like a system service is not part of the operating system by its origin, so it stays listed.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "full",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
   "origins": {
     "BiomeAgent": {
       "location": "/System/Library/PrivateFrameworks/BiomeStreams.framework/Support/BiomeAgent",

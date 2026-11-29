@@ -163,6 +163,9 @@ final class ScenarioTests: XCTestCase {
                     continue
                 }
                 let app = try XCTUnwrap(listed, "\(scenario.name): \(name) is missing from the report")
+                if let hasFinding = expectedApp["hasFinding"] as? Bool {
+                    XCTAssertEqual(app.finding != nil, hasFinding, "\(scenario.name): \(name)")
+                }
                 if let isWithinPolicy = expectedApp["isWithinPolicy"] as? Bool {
                     XCTAssertEqual(app.finding?.isWithinPolicy, isWithinPolicy, "\(scenario.name): \(name)")
                 }
@@ -183,5 +186,5 @@ final class ScenarioTests: XCTestCase {
         ["hasInvitation", "isRehearsal", "endedBy", "secondsCovered", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut",
          "timeline"]
     private static let whatAScenarioMayExpectOfAnAppInTheReport: Set<String> =
-        ["app", "isAbsent", "isWithinPolicy", "microphoneSeconds", "hasIcon"]
+        ["app", "isAbsent", "hasFinding", "isWithinPolicy", "microphoneSeconds", "hasIcon"]
 }

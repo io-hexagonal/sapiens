@@ -77,12 +77,7 @@ function observedRow(textBySlot) {
 
 function findingSection(app, report) {
   const section = copyOfTemplate("finding");
-  const help = readingHelp({
-    appName: app.name,
-    finding: app.finding,
-    policy: report.invitation === null ? null : report.invitation.policy,
-    isRehearsal: report.session.isRehearsal,
-  });
+  const help = readingHelp({ appName: app.name, finding: app.finding, policy: report.invitation.policy });
   fillSlots(section, { name: app.name, use: useInWords(app), pill: app.finding.label, ...help });
   section.querySelector(".pill").classList.add(PILL_STYLE_OF_LEVEL[app.finding.level]);
   section.querySelector(".app-icon-place").replaceWith(appIcon(app));

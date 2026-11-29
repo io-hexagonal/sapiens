@@ -11,19 +11,30 @@
     "isAccepted": false
   },
   {
-    "case": "a rehearsal with no invitation",
+    "case": "a rehearsal with no invitation, which carries no finding",
     "set": {
       "/invitation": null,
-      "/session/isRehearsal": true
+      "/session/isRehearsal": true,
+      "/apps/0/finding": null,
+      "/apps/0/icon": null
     },
     "isAccepted": true
   },
   {
-    "case": "a rehearsal with an invitation",
+    "case": "a rehearsal with an invitation, which carries no finding",
+    "set": {
+      "/session/isRehearsal": true,
+      "/apps/0/finding": null,
+      "/apps/0/icon": null
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a rehearsal with an invitation that carries a finding",
     "set": {
       "/session/isRehearsal": true
     },
-    "isAccepted": true
+    "isAccepted": false
   },
   {
     "case": "an invitation that is not valid",
@@ -200,11 +211,10 @@
     "isAccepted": false
   },
   {
-    "case": "a finding written as within the policy in a rehearsal with no invitation",
+    "case": "a rehearsal with no invitation that carries a finding",
     "set": {
       "/invitation": null,
-      "/session/isRehearsal": true,
-      "/apps/0/finding/isWithinPolicy": true
+      "/session/isRehearsal": true
     },
     "isAccepted": false
   },

@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { readingHelp } from "../assets/reading-help.js";
 import { sampleFinding } from "./samples.js";
 
-function helpFor({ level, isWithinPolicy, policy, isRehearsal = false }) {
-  return readingHelp({ appName: "Helper", finding: sampleFinding({ level, isWithinPolicy }), policy, isRehearsal });
+function helpFor({ level, isWithinPolicy, policy }) {
+  return readingHelp({ appName: "Helper", finding: sampleFinding({ level, isWithinPolicy }), policy });
 }
 
 test("AI use outside a policy that does not allow it is said to be outside, if it is what it looks like", () => {
@@ -30,14 +30,6 @@ test("a tool kept out of sight is said to be outside every policy", () => {
       assert.match(helpFor({ level, isWithinPolicy: false, policy }).comparison, /never within policy/, `${level} ${policy}`);
     }
   }
-});
-
-test("a rehearsal is compared with nothing, because it was sent to nobody", () => {
-  assert.match(helpFor({ level: "hiddenAssistant", isWithinPolicy: false, policy: "notAllowed", isRehearsal: true }).comparison, /^This was a rehearsal, sent to nobody\./);
-});
-
-test("a rehearsal with no invitation is compared with nothing either", () => {
-  assert.match(helpFor({ level: "aiUse", isWithinPolicy: false, policy: null, isRehearsal: true }).comparison, /^This was a rehearsal, sent to nobody\./);
 });
 
 test("every reading says that a finding is evidence and not proof", () => {

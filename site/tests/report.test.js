@@ -60,8 +60,8 @@ test("a rehearsal with no invitation is accepted", () => {
   assert.deepEqual(problemsWithReport(rehearsal), []);
 });
 
-test("a rehearsal that ran under an invitation is accepted", () => {
-  assert.deepEqual(problemsWithReport(reportWithSession({ isRehearsal: true })), []);
+test("a rehearsal that ran under an invitation is accepted when it carries no finding", () => {
+  assert.deepEqual(problemsWithReport(sampleReport({ session: sampleSession({ isRehearsal: true }), apps: [sampleApp({ finding: null, icon: null })] })), []);
 });
 
 test("a session that was not a rehearsal is refused when it has no invitation", () => {
@@ -104,7 +104,7 @@ test("a session ended on schedule or by the candidate", () => {
 });
 
 test("whether a session was a rehearsal is true or false", () => {
-  assert.ok(!isRefused(reportWithSession({ isRehearsal: true })));
+  assert.ok(!isRefused(sampleReport({ session: sampleSession({ isRehearsal: true }), apps: [] })));
   assert.ok(isRefused(reportWithSession({ isRehearsal: "false" })));
   assert.ok(isRefused(reportWithSession({ isRehearsal: 0 })));
 });
@@ -324,16 +324,10 @@ for (const { level, policy, isWithinPolicy } of PLACE_IN_THE_POLICY_TABLE) {
   });
 }
 
-test("a finding in a rehearsal with no invitation is never within policy", () => {
-  for (const level of ["aiUse", "suspected", "hiddenAssistant"]) {
-    const report = (isWithinPolicy) =>
-      sampleReport({
-        invitation: null,
-        session: sampleSession({ isRehearsal: true }),
-        apps: [sampleApp({ finding: sampleFinding({ level, isWithinPolicy }) })],
-      });
-    assert.deepEqual(problemsWithReport(report(false)), [], level);
-    assert.deepEqual(problemsWithReport(report(true)), ["report.apps[0].finding.isWithinPolicy must be false, by the policy table."], level);
+test("a rehearsal that carries a finding is refused, with an invitation or with none", () => {
+  for (const invitation of [null, sampleInvitation()]) {
+    const rehearsal = sampleReport({ invitation, session: sampleSession({ isRehearsal: true }) });
+    assert.deepEqual(problemsWithReport(rehearsal), ["report.apps[0].finding must be null, because the report of a rehearsal carries no finding."]);
   }
 });
 

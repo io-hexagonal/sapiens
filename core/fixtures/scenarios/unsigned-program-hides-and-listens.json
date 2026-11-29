@@ -1,6 +1,26 @@
 {
   "name": "unsigned-program-hides-and-listens",
   "description": "An unsigned program hides a window from capture and listens for a minute, and only ever connects to a bare address. The list cannot name a service, so the verdict says what was seen and what is not known.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:00:00Z",
+      "isRehearsal": false
+    }
+  },
   "origins": {
     "Helper": {
       "signature": "unsigned"

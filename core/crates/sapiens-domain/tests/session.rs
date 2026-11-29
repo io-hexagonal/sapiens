@@ -136,20 +136,27 @@ fn a_hidden_assistant_is_outside_every_policy() {
 }
 
 #[test]
-fn a_rehearsal_with_no_invitation_has_none_in_its_report_and_no_finding_within_policy() {
+fn a_rehearsal_with_no_invitation_has_none_in_its_report_and_leaves_out_what_was_found() {
     let alone = SessionOpening::rehearsal(None, at("2026-12-03T18:00:00Z"));
     let report = session_of(&alone, 60, &chatting_in_the_open("Browser"));
     assert!(report.session.is_rehearsal);
     assert_eq!(report.invitation, None);
-    assert_eq!(is_within_policy(&report, "Browser"), Some(false));
+    assert_eq!(report.apps[0].name, "Browser");
+    assert_eq!(report.apps[0].finding, None);
 }
 
 #[test]
-fn a_rehearsal_under_an_invitation_is_held_to_its_policy() {
-    let rehearsal = SessionOpening::rehearsal(Some(invitation_with_policy("allowed")), at("2026-12-03T18:00:00Z"));
-    let report = session_of(&rehearsal, 60, &chatting_in_the_open("Browser"));
-    assert!(report.session.is_rehearsal);
-    assert_eq!(is_within_policy(&report, "Browser"), Some(true));
+fn a_rehearsal_under_an_invitation_leaves_out_what_a_session_under_it_would_report() {
+    let rehearsal = SessionOpening::rehearsal(Some(invitation_with_policy("notAllowed")), at("2026-12-03T18:00:00Z"));
+    let hiding = SecondSnapshot { ..hiding_an_assistant("Helper") };
+    let rehearsed = session_of(&rehearsal, 30, &hiding);
+    let observed = session_of(&invited_under("notAllowed"), 30, &hiding);
+    assert!(rehearsed.session.is_rehearsal);
+    assert_eq!(observed.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
+    assert_eq!((&rehearsed.apps[0].finding, &rehearsed.apps[0].icon), (&None, &None));
+    assert_eq!(rehearsed.apps[0].microphone_seconds, observed.apps[0].microphone_seconds);
+    assert_eq!(rehearsed.not_covered, observed.not_covered);
+    serde_json::from_value::<SessionReport>(serde_json::to_value(&rehearsed).unwrap()).unwrap();
 }
 
 #[test]

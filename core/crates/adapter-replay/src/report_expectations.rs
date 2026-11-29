@@ -32,6 +32,8 @@ pub struct ReportedAppExpectation {
     #[serde(default)]
     pub is_absent: bool,
     #[serde(default)]
+    pub has_finding: Option<bool>,
+    #[serde(default)]
     pub is_within_policy: Option<bool>,
     #[serde(default)]
     pub microphone_seconds: Option<u32>,
@@ -76,6 +78,11 @@ impl ReportedAppExpectation {
             return vec![format!("report: {app} is missing")];
         };
         let mut failures: Vec<String> = Vec::new();
+        if let Some(expected) = self.has_finding {
+            if found.finding.is_some() != expected {
+                failures.push(format!("report: {app}: expected a finding: {expected}, found {:?}", found.finding));
+            }
+        }
         let is_within_policy = found.finding.as_ref().map(|finding| finding.is_within_policy);
         match (self.is_within_policy, is_within_policy) {
             (Some(expected), Some(found)) if expected != found => {

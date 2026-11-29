@@ -1,6 +1,26 @@
 {
   "name": "split-across-programs",
   "description": "One program hides a window and does nothing else; the program it started talks to the model. Each looks innocent alone; they are judged together.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:00:00Z",
+      "isRehearsal": false
+    }
+  },
   "origins": {
     "engine": {
       "signature": "developer",
@@ -44,7 +64,9 @@
         "evidenceContains": [
           {
             "seen": "Started engine, which contacted listed AI services",
-            "services": ["OpenAI"]
+            "services": [
+              "OpenAI"
+            ]
           }
         ]
       },

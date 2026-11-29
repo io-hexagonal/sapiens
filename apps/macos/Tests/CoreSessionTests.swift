@@ -198,7 +198,11 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(Set(browser.keys),
                        ["name", "icon", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"])
         XCTAssertTrue(browser["icon"] is NSNull, "an icon the host did not know is written as null, not left out")
-        let evidence = try XCTUnwrap((browser["finding"] as? [String: Any])?["evidence"] as? [[String: Any]])
+        XCTAssertTrue(browser["finding"] is NSNull, "a rehearsal carries no finding, and writes that as null")
+        let ofASession = try reportOfAChatSiteInTheOpen(under: .example())
+        let inASession = try XCTUnwrap(JSONSerialization.jsonObject(with: ofASession.reportAsTheCoreWroteIt) as? [String: Any])
+        let found = try XCTUnwrap((inASession["apps"] as? [[String: Any]])?.first)
+        let evidence = try XCTUnwrap((found["finding"] as? [String: Any])?["evidence"] as? [[String: Any]])
         XCTAssertEqual(evidence.first?["seen"] as? String, "Contacted listed AI services")
         XCTAssertTrue(evidence.first?["measure"] is NSNull, "a line that names services has no measure of its own")
         XCTAssertEqual(evidence.first?["services"] as? [String], ["OpenAI"])
@@ -265,8 +269,19 @@ final class CoreSessionTests: XCTestCase {
         let report = try reportOfAChatSiteInTheOpen(under: nil, isRehearsal: true).report
         XCTAssertTrue(report.session.isRehearsal)
         XCTAssertNil(report.invitation)
-        XCTAssertEqual(report.apps.first?.finding?.isWithinPolicy, false)
         XCTAssertEqual(report.notCovered, [])
+    }
+
+    func testTheReportOfARehearsalLeavesOutWhatASessionWouldReportSoRehearsingShowsNoFinding() throws {
+        XCTAssertEqual(try reportOfAChatSiteInTheOpen(under: .example()).report.apps.first?.finding?.level, .aiUse)
+        for invitation in [nil, Invitation.example()] {
+            let rehearsal = try reportOfAChatSiteInTheOpen(under: invitation, isRehearsal: true)
+            XCTAssertEqual(rehearsal.report.apps.map(\.name), ["Browser"])
+            XCTAssertNil(rehearsal.report.apps.first?.finding)
+            XCTAssertNil(rehearsal.report.apps.first?.icon)
+            let written = String(decoding: rehearsal.reportAsTheCoreWroteIt, as: UTF8.self)
+            XCTAssertFalse(written.contains("Contacted listed AI services") || written.contains("aiUse"), written)
+        }
     }
 
     func testTheReportSaysWhenTheCandidateEndedTheSession() throws {

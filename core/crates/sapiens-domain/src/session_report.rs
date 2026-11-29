@@ -50,6 +50,7 @@ pub enum InvalidSessionReport {
     InvitationMissing(InvitationMissing),
     PlacedDifferentlyByThePolicyTable { app: String, is_within_policy: bool },
     IconWithoutAFinding { app: String },
+    FindingInARehearsal { app: String },
 }
 
 impl fmt::Display for InvalidSessionReport {
@@ -62,6 +63,9 @@ impl fmt::Display for InvalidSessionReport {
             ),
             InvalidSessionReport::IconWithoutAFinding { app } => {
                 write!(formatter, "{app} must have no icon, because only an app with a finding carries one")
+            }
+            InvalidSessionReport::FindingInARehearsal { app } => {
+                write!(formatter, "{app} must have no finding, because the report of a rehearsal carries none")
             }
         }
     }
@@ -78,6 +82,9 @@ impl TryFrom<SessionReportFields> for SessionReport {
         for app in &fields.apps {
             if app.icon.is_some() && app.finding.is_none() {
                 return Err(InvalidSessionReport::IconWithoutAFinding { app: app.name.clone() });
+            }
+            if fields.session.is_rehearsal && app.finding.is_some() {
+                return Err(InvalidSessionReport::FindingInARehearsal { app: app.name.clone() });
             }
             if let Some(finding) = &app.finding {
                 let is_within_policy = is_within(policy, finding.level);
@@ -105,6 +112,13 @@ impl TryFrom<SessionReportFields> for SessionReport {
 impl SessionReport {
     pub fn of(opening: &SessionOpening, closing: SessionClosing, evidence: SessionEvidence) -> Self {
         let policy = opening.invitation().map(Invitation::policy);
+        let app_report = |app| {
+            if opening.is_rehearsal() {
+                AppReport::without_what_was_found(app)
+            } else {
+                AppReport::of(app, policy)
+            }
+        };
         SessionReport {
             version: FormatVersion,
             invitation: opening.invitation().cloned(),
@@ -117,7 +131,7 @@ impl SessionReport {
             },
             written_by: closing.written_by,
             not_covered: evidence.not_covered,
-            apps: evidence.apps.into_iter().map(|app| AppReport::of(app, policy)).collect(),
+            apps: evidence.apps.into_iter().map(app_report).collect(),
             parts_of_the_operating_system_left_out: evidence.parts_of_the_operating_system_left_out,
             timeline: evidence.timeline,
         }
@@ -159,6 +173,10 @@ impl AppReport {
             microphone_seconds: app.microphone_seconds,
             finding: app.finding.map(|finding| SessionFinding::of(finding, policy)),
         }
+    }
+
+    fn without_what_was_found(app: AppOverTheSession) -> Self {
+        AppReport { icon: None, finding: None, ..AppReport::of(app, None) }
     }
 }
 
@@ -294,12 +312,19 @@ mod tests {
         json["apps"][0]["finding"]["isWithinPolicy"] = true.into();
         let refusal = serde_json::from_value::<SessionReport>(json).unwrap_err();
         assert!(refusal.to_string().contains("Helper must have isWithinPolicy false"), "{refusal}");
+    }
 
-        let mut rehearsal_with_no_invitation = as_specified();
-        rehearsal_with_no_invitation["invitation"] = serde_json::Value::Null;
-        rehearsal_with_no_invitation["session"]["isRehearsal"] = true.into();
-        rehearsal_with_no_invitation["apps"][0]["finding"]["isWithinPolicy"] = true.into();
-        assert!(serde_json::from_value::<SessionReport>(rehearsal_with_no_invitation).is_err());
+    #[test]
+    fn a_rehearsal_that_carries_a_finding_is_refused_with_an_invitation_or_with_none() {
+        let mut rehearsal = as_specified();
+        rehearsal["session"]["isRehearsal"] = true.into();
+        let refusal = serde_json::from_value::<SessionReport>(rehearsal.clone()).unwrap_err();
+        assert!(refusal.to_string().contains("Helper must have no finding"), "{refusal}");
+        rehearsal["invitation"] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<SessionReport>(rehearsal.clone()).is_err());
+        rehearsal["apps"][0]["finding"] = serde_json::Value::Null;
+        rehearsal["apps"][0]["icon"] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<SessionReport>(rehearsal).is_ok());
     }
 
     #[test]

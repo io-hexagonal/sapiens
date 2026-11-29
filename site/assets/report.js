@@ -89,6 +89,7 @@ export function problemsWithReport(value) {
   }
   return [
     ...invitationMissingOutsideARehearsal(value),
+    ...findingsInARehearsal(value),
     ...stretchesWithoutLength(value),
     ...findingsThePolicyTablePlacesDifferently(value),
     ...evidenceMeasuredTwice(value),
@@ -114,6 +115,14 @@ function invitationMissingOutsideARehearsal(report) {
   return report.invitation === null && !report.session.isRehearsal
     ? ["report.invitation must be an invitation, because only a rehearsal runs without one."]
     : [];
+}
+
+function findingsInARehearsal(report) {
+  return report.apps.flatMap((app, index) =>
+    report.session.isRehearsal && app.finding !== null
+      ? [`report.apps[${index}].finding must be null, because the report of a rehearsal carries no finding.`]
+      : [],
+  );
 }
 
 function stretchesWithoutLength(report) {
