@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { copyOfTemplate, fillSlots, showImageOrHide } from "./dom.js";
 import { NOT_COVERED, NOTHING_FOUND } from "./evidence-wording.js";
+import { monogramOf } from "./monogram.js";
 import { readingHelp } from "./reading-help.js";
 import {
   appsWithAFinding,
@@ -74,8 +75,22 @@ function findingSection(app, report) {
   });
   fillSlots(section, { name: app.name, use: useInWords(app), pill: app.finding.label, ...help });
   section.querySelector(".pill").classList.add(PILL_STYLE_OF_LEVEL[app.finding.level]);
+  section.querySelector(".app-icon-place").replaceWith(appIcon(app));
   section.querySelector(".ledger").replaceChildren(...app.finding.evidence.map(evidenceRow));
   return section;
+}
+
+function appIcon({ name, icon }) {
+  if (icon === null) {
+    const plainIcon = copyOfTemplate("plain-app-icon");
+    plainIcon.setAttribute("aria-label", name);
+    plainIcon.textContent = monogramOf(name);
+    return plainIcon;
+  }
+  const image = copyOfTemplate("app-icon");
+  image.src = icon;
+  image.alt = name;
+  return image;
 }
 
 function evidenceRow(evidence) {

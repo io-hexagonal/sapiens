@@ -1348,8 +1348,35 @@ dialog.glass .glass-content {
 }
 
 .finding .app-row {
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
   padding: 0;
   border-top: 0;
+}
+
+.app-icon {
+  display: block;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-button);
+  object-fit: contain;
+}
+
+.app-icon.plain {
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin: 0.1875rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(248, 236, 230, 0.16), rgba(248, 236, 230, 0.06));
+  color: var(--on-glass);
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .finding .name {
@@ -1754,6 +1781,14 @@ dialog.glass .glass-content {
   .app-row {
     grid-template-columns: 1fr;
     justify-items: start;
+  }
+
+  .finding .app-row {
+    grid-template-columns: auto 1fr;
+  }
+
+  .finding .app-row .pill {
+    grid-column: 2;
   }
 
   .ledger li {
