@@ -16,6 +16,7 @@ const WHAT_PROVIDES_SUCH_A_CAMERA_TOO: &str = "Phone-as-webcam apps, camera make
     background tools provide such a camera too; this does not show that the face was changed.";
 const WHAT_USES_SUCH_A_SOUND_INPUT_TOO: &str = "Noise removal, mixers, audio-interface software and recording tools \
     use such a device too; this does not show that the voice was changed.";
+const WHETHER_A_PROGRAM_PROVIDES_IT_IS_NOT_KNOWN: &str = "Whether a program provides it is not known.";
 const WHAT_A_CAMERA_THAT_IS_OFF_READS_AS: &str = "A call with the camera off reads the same.";
 const WHAT_A_MATCHED_NAME_DOES_NOT_SHOW: &str =
     "Matched by name. This does not show that it was applied to the call, or to anything.";
@@ -214,21 +215,21 @@ impl DevicesSeen {
                 ),
             });
         }
-        for (app, seen) in &self.microphones_by_app {
-            let unknown: u32 = stated(&seen.seconds_by_input)
-                .filter(|(input, _)| input.kind == DeviceKind::Unknown)
-                .map(|(_, seconds)| seconds)
-                .max()
-                .unwrap_or(0);
-            if unknown > 0 {
-                not_covered.push(BlindSpot {
-                    what: format!("A sound input of {app}"),
-                    detail: format!(
-                        "What it is could not be read for {}, so whether a program provides it is not known.",
-                        short_duration(unknown)
-                    ),
-                });
-            }
+        let longest_an_app_had_an_input_that_is_not_known = self
+            .microphones_by_app
+            .values()
+            .flat_map(|seen| stated(&seen.seconds_by_input))
+            .filter(|(input, _)| input.kind == DeviceKind::Unknown)
+            .map(|(_, seconds)| seconds)
+            .max();
+        if let Some(seconds) = longest_an_app_had_an_input_that_is_not_known {
+            not_covered.push(BlindSpot {
+                what: "A sound input of an app".to_string(),
+                detail: format!(
+                    "What it is could not be read for {}, so whether a program provides it is not known.",
+                    short_duration(seconds)
+                ),
+            });
         }
         let states_what_a_device_declares = stated(&self.seconds_by_camera_in_use)
             .any(|(kind, _)| kind.is_declared_by_the_device_alone())
@@ -247,9 +248,9 @@ impl DevicesSeen {
 
 impl MicrophonesSeen {
     fn lines(&self) -> Vec<DeviceLine> {
-        let of_inputs = stated(&self.seconds_by_input).filter_map(|(input, seconds)| {
+        let of_inputs = stated(&self.seconds_by_input).map(|(input, seconds)| {
             let is_beside_another = self.inputs_seen_beside_another.contains(input);
-            Some(sound_input_line(input, is_beside_another)?.lasting(seconds))
+            sound_input_line(input, is_beside_another).lasting(seconds)
         });
         let seconds_under_the_name = self.seconds_listening_under_a_name_made_to_change_a_face_or_a_voice;
         let of_the_name = (seconds_under_the_name >= SHORTEST_STATED_DEVICE_SECONDS).then(|| {
@@ -283,31 +284,26 @@ fn camera_line(kind: &DeviceKind) -> Option<DeviceLine> {
     }
 }
 
-fn sound_input_line(input: &SoundInput, is_beside_another: bool) -> Option<DeviceLine> {
+fn sound_input_line(input: &SoundInput, is_beside_another: bool) -> DeviceLine {
     let through = if input.is_part_of_a_combined_device { ", through a combined device" } else { "" };
     match &input.kind {
-        DeviceKind::ProvidedByAProgram { named } if is_beside_another => Some(
-            DeviceLine::stating(format!(
-                "Had a sound input provided by a program, alongside another sound input{through}: {named}"
-            ))
-            .noting(WHAT_USES_SUCH_A_SOUND_INPUT_TOO),
-        ),
-        DeviceKind::ProvidedByAProgram { named } => Some(
+        DeviceKind::ProvidedByAProgram { named } if is_beside_another => DeviceLine::stating(format!(
+            "Had a sound input provided by a program, alongside another sound input{through}: {named}"
+        ))
+        .noting(WHAT_USES_SUCH_A_SOUND_INPUT_TOO),
+        DeviceKind::ProvidedByAProgram { named } => {
             DeviceLine::stating(format!("Took its sound input from a device provided by a program{through}: {named}"))
-                .noting(WHAT_USES_SUCH_A_SOUND_INPUT_TOO),
-        ),
-        DeviceKind::BuiltIn => {
-            Some(DeviceLine::stating(format!("Had the built-in microphone as a sound input{through}")))
+                .noting(WHAT_USES_SUCH_A_SOUND_INPUT_TOO)
         }
-        DeviceKind::External => Some(
+        DeviceKind::BuiltIn => DeviceLine::stating(format!("Had the built-in microphone as a sound input{through}")),
+        DeviceKind::External => {
             DeviceLine::stating(format!("Had a sound input that declares itself external{through}"))
-                .noting(WHAT_THE_DEVICE_DECLARES),
-        ),
-        DeviceKind::Phone => Some(
-            DeviceLine::stating(format!("Had a sound input that declares itself a phone{through}"))
-                .noting(WHAT_THE_DEVICE_DECLARES),
-        ),
-        DeviceKind::Unknown => None,
+                .noting(WHAT_THE_DEVICE_DECLARES)
+        }
+        DeviceKind::Phone => DeviceLine::stating(format!("Had a sound input that declares itself a phone{through}"))
+            .noting(WHAT_THE_DEVICE_DECLARES),
+        DeviceKind::Unknown => DeviceLine::stating(format!("Had a sound input whose kind could not be read{through}"))
+            .noting(WHETHER_A_PROGRAM_PROVIDES_IT_IS_NOT_KNOWN),
     }
 }
 
@@ -657,12 +653,28 @@ mod tests {
         let built_in_by_another_driver =
             input("Recorder", DeclaredDeviceKind::BuiltIn, third_party("com.example.driver", Some("Example Ltd")));
         let devices = over(&after(40, &second(vec![], vec![combined_and_unresolved, built_in_by_another_driver])), 40);
-        assert_eq!(devices.camera_and_microphone.microphones, []);
-        let what: Vec<&str> = devices.not_covered.iter().map(|spot| spot.what.as_str()).collect();
-        assert_eq!(what, ["A sound input of Meeting", "A sound input of Recorder"]);
+        let microphones = &devices.camera_and_microphone.microphones;
         assert_eq!(
-            devices.not_covered[0].detail,
-            "What it is could not be read for 40s, so whether a program provides it is not known."
+            microphones.iter().map(|of_an_app| of_an_app.app.as_str()).collect::<Vec<_>>(),
+            ["Meeting", "Recorder"]
+        );
+        for of_an_app in microphones {
+            assert_eq!(
+                seen_and_measured(&of_an_app.lines),
+                [("Had a sound input whose kind could not be read", Some("40s"))]
+            );
+        }
+        assert_eq!(
+            devices.camera_and_microphone.microphones[0].lines[0].note.as_deref(),
+            Some("Whether a program provides it is not known.")
+        );
+        assert_eq!(
+            devices.not_covered,
+            [BlindSpot {
+                what: "A sound input of an app".into(),
+                detail: "What it is could not be read for 40s, so whether a program provides it is not known.".into()
+            }],
+            "what is not covered is shown to the person running Sapiens, so it names no app"
         );
     }
 

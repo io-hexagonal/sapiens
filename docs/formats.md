@@ -238,7 +238,7 @@ These are facts and not findings. A camera or a sound input provided by a progra
 | Field | Meaning |
 |---|---|
 | `cameras` | One line for each kind of camera that was in use for 10 seconds or more, cameras a program provides first. One more line follows when the built-in camera and a camera a program provides were in use in the same seconds, which says that this fits both readings. When no camera was in use in any second, and every second of the session could be read, it holds one line that says so. It is empty when cameras could not be read, and `notCovered` then has a line whose `what` is "Cameras". |
-| `microphones` | One entry for each app that had a sound input stated, in the order of the apps' names. `app` is the app's name, as in `apps`; `lines` are the sound inputs it had for 10 seconds or more. An app that used the microphone and whose inputs could not be read has no entry, and `notCovered` says so. |
+| `microphones` | One entry for each app that had a sound input stated, in the order of the apps' names. `app` is the app's name, as in `apps`; `lines` are the sound inputs it had for 10 seconds or more. An input whose kind could not be read is a line that says so, and `notCovered` has a line whose `what` is "A sound input of an app". When the host could not read sound inputs at all, no app has an entry, and `notCovered` says so. |
 | `seen` | The fact, in the past tense. A kind a device only declares about itself is written as a declaration ("declares itself external"). |
 | `measure` | How long it lasted, or `null`. |
 | `note` | What else reads the same, or what the line does not show, in one sentence; `null` when the line needs none. A reader shows it directly under the line. |

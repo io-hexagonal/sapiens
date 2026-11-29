@@ -148,7 +148,7 @@ A host reports, with every second, the sound inputs each app that uses the micro
 | the built-in camera, or a camera that declares itself external or a phone | the operating system provides it and it declares that kind |
 | not known | anything else: a provider that could not be read, a combined device that could not be told into its parts, a sound input that declares itself built in under another driver |
 
-A device that is not known is never stated as either kind. It is listed as not covered, with how long.
+A device that is not known is never stated as either kind. It is listed as not covered, with how long. What is not covered is shown to the person running Sapiens, so that entry names no app; which app had a sound input of a kind that could not be read is said on that app's own lines, which only the interviewer reads.
 
 The rules count the seconds each kind was in use and write the lines of the report's camera and microphone part when the session is concluded. A device is stated once it was in use for 10 seconds. Three things keep the lines from saying more than was read:
 
