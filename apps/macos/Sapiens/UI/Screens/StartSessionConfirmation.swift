@@ -9,16 +9,25 @@ struct StartSessionConfirmation: View {
 
     var body: some View {
         ScreenFrame(width: Width.standingAlone, depth: .glass,
-                    actions: ActionBar(quiet: ScreenAction("Start session", shortcut: .none) {
+                    actions: ActionBar(quiet: ScreenAction("Start now anyway", shortcut: .none) {
                                            dismiss()
                                            engine.beginSession()
                                        },
                                        primary: ScreenAction("Not now") { dismiss() })) {
-            Text("Start the session now?")
-                .textStyle(.title)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, Spacing.betweenRows)
-            Text(verbatim: SessionStartWording(invitation: invitation, now: .now).whatToWeighBeforeStarting)
+            let wording = SessionStartWording(invitation: invitation, now: .now)
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.besideAServiceMark) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Palette.ember)
+                    .accessibilityHidden(true)
+                Text(verbatim: wording.questionBeforeStartingEarly)
+                    .textStyle(.title)
+                    .foregroundStyle(Palette.ember)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.bottom, Spacing.betweenRows)
+            Text(verbatim: wording.whatToWeighBeforeStarting)
                 .textStyle(.body)
                 .fixedSize(horizontal: false, vertical: true)
         }

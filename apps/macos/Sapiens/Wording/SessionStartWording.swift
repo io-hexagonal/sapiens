@@ -24,8 +24,18 @@ struct SessionStartWording {
         return start.timeIntervalSince(now) > Self.secondsInAnHour
     }
 
+    var questionBeforeStartingEarly: String {
+        guard let start = invitation.startsAtDate else { return "Start the session now?" }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = locale
+        formatter.unitsStyle = .full
+        formatter.dateTimeStyle = .named
+        return "The interview starts \(formatter.localizedString(for: start, relativeTo: now))"
+    }
+
     var whatToWeighBeforeStarting: String {
-        guard let start = invitation.startsAtDate else { return "An invitation can be used once." }
-        return "The interview is on \(schedule.day(of: start)) at \(schedule.time(of: start)). An invitation can be used once."
+        let useOnce = "An invitation can be used once. If you start now, there will be no session left for the interview."
+        guard let start = invitation.startsAtDate else { return useOnce }
+        return "It is on \(schedule.day(of: start)) at \(schedule.time(of: start)), your time. \(useOnce)"
     }
 }

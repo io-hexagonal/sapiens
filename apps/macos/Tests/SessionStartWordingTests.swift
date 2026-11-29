@@ -38,8 +38,13 @@ final class SessionStartWordingTests: XCTestCase {
         XCTAssertFalse(wording(minutesFromTheStart: 3 * 60).asksBeforeStarting)
     }
 
-    func testTheConfirmationSaysWhenTheInterviewIsAndThatTheInvitationIsUsedOnce() {
+    func testTheConfirmationSaysWhenTheInterviewIsInLocalTimeAndWhatStartingNowCosts() {
         XCTAssertEqual(wording(minutesFromTheStart: -24 * 60).whatToWeighBeforeStarting,
-                       "The interview is on Friday 4 December at 10:00. An invitation can be used once.")
+                       "It is on Friday 4 December at 10:00, your time. An invitation can be used once. If you start now, there will be no session left for the interview.")
+    }
+
+    func testTheQuestionSaysHowFarAheadTheInterviewIs() {
+        XCTAssertEqual(wording(minutesFromTheStart: -3 * 60).questionBeforeStartingEarly, "The interview starts in 3 hours")
+        XCTAssertEqual(wording(minutesFromTheStart: -24 * 60).questionBeforeStartingEarly, "The interview starts tomorrow")
     }
 }
