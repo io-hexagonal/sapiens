@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mailDraftLink } from "../assets/mail-draft.js";
+import { mailDraftLink, mailtoLink } from "../assets/mail-draft.js";
 import { suggestedWording } from "../assets/wording.js";
 import { sampleInvitation } from "./samples.js";
 
@@ -48,4 +48,11 @@ test("characters that would break the address are percent-encoded", () => {
   assert.ok(draftLink.includes("a%26b%3Dc%20%23d%20%2B%20e%20%C3%BC%20https%3A%2F%2Fexample.org%2Fjoin%2F%23PAYLOAD"));
   assert.equal(draftLink.split("&").length, 2);
   assert.doesNotMatch(draftLink, /[ "#+]/);
+});
+
+test("a draft to a recipient names the recipient before its subject and body", () => {
+  const draft = partsOf(mailtoLink({ recipient: "someone@example.org", subject: "A & B", body: "one\ntwo" }));
+  assert.equal(draft.recipient, "someone@example.org");
+  assert.equal(draft.subject, "A & B");
+  assert.equal(draft.body, "one\r\ntwo");
 });

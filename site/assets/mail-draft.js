@@ -3,9 +3,12 @@ const LINE_ENDING_OF_MAIL = "\r\n";
 const ANY_LINE_ENDING = /\r\n|\r|\n/g;
 
 export function mailDraftLink({ title, wording, link }) {
-  const subject = `Sapiens for "${title}"`;
-  const body = wordingFollowedByTheLink(wording, link).replaceAll(ANY_LINE_ENDING, LINE_ENDING_OF_MAIL);
-  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return mailtoLink({ subject: `Sapiens for "${title}"`, body: wordingFollowedByTheLink(wording, link) });
+}
+
+export function mailtoLink({ recipient = "", subject, body }) {
+  const bodyWithMailLineEndings = body.replaceAll(ANY_LINE_ENDING, LINE_ENDING_OF_MAIL);
+  return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyWithMailLineEndings)}`;
 }
 
 function wordingFollowedByTheLink(wording, link) {
