@@ -25,6 +25,12 @@ extension Invitation {
 
     init(link: String) throws {
         let request = try JSONEncoder().encode(LinkRequest(link: link))
-        self = try CoreCall.reply(to: request) { sapiens_invitation_from_link($0, $1) }.read(LinkReply.self).answer.get()
+        let invitation = try CoreCall.reply(to: request) { sapiens_invitation_from_link($0, $1) }.read(LinkReply.self).answer.get()
+        do {
+            _ = try ReportKey(invitation.reportKey)
+        } catch {
+            throw LinkRefusal(reason: .invalid, problems: [error.localizedDescription])
+        }
+        self = invitation
     }
 }

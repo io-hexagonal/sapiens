@@ -29,7 +29,8 @@ extension PreviewFixtures {
                                                                  desk: Desk(isNetworkVisible: false, hasAHiddenAssistant: true))
 
     static let rehearsalFile = URL(fileURLWithPath: "/Users/candidate/Library/Application Support/Sapiens/Rehearsals")
-        .appendingPathComponent(ReportFiles.fileName(title: invitation.title, date: String(invitation.startsAt.prefix(10))))
+        .appendingPathComponent(ReportFiles.fileName(title: invitation.title, date: String(invitation.startsAt.prefix(10)),
+                                                     isRehearsal: true))
 
     private static func snapshot(at second: Int, on desk: Desk) -> SecondSnapshot {
         var snapshot = SecondSnapshot(isNetworkVisible: desk.isNetworkVisible)

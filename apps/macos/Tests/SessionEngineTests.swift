@@ -229,7 +229,7 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertNil(engine.failure)
     }
 
-    func testTheReportFileIsNamedAfterTheTitleAndDateAndHoldsExactlyTheBytesTheCoreReturned() throws {
+    func testTheReportFileIsNamedAfterTheTitleAndDateAndIsSealedAroundExactlyTheBytesTheCoreReturned() throws {
         try getReady(for: .example())
         engine.beginSession()
         _ = try session.observe(snapshotOfAWindowThatHidesFromCapture(), environment: .withNothingOutOfView())
@@ -238,18 +238,38 @@ final class SessionEngineTests: XCTestCase {
 
         let concluded = try concludedSession()
         let file = try XCTUnwrap(engine.reportFile)
-        XCTAssertEqual(file.lastPathComponent, "Senior engineer interview 1970-01-01.sapiens.json")
+        XCTAssertEqual(file.lastPathComponent, "Senior engineer interview 1970-01-01.sapiens")
         XCTAssertEqual(file.deletingLastPathComponent().lastPathComponent, "Reports")
         let saved = try Data(contentsOf: file)
-        XCTAssertEqual(saved, concluded.reportAsTheCoreWroteIt)
-        let text = try XCTUnwrap(String(data: saved, encoding: .utf8))
+        XCTAssertNotEqual(saved, concluded.reportAsTheCoreWroteIt)
+        let opened = try SealedReportOpening.open(saved, with: .example)
+        XCTAssertEqual(opened, concluded.reportAsTheCoreWroteIt)
+        let text = try XCTUnwrap(String(data: opened, encoding: .utf8))
         XCTAssertTrue(text.hasPrefix(#"{"version":1,"invitation":{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","#),
                       "the fields are in the order the core writes them, not sorted again: \(text)")
 
         engine.leaveReport()
         XCTAssertEqual(engine.state, .noInvitation, "an invitation is used once")
         XCTAssertNil(engine.reportFile)
-        XCTAssertEqual(try Data(contentsOf: file), concluded.reportAsTheCoreWroteIt, "the file stays")
+        XCTAssertEqual(try Data(contentsOf: file), saved, "the file stays")
+    }
+
+    func testASessionLeavesNoFileOnTheMacThatHoldsItsReportUnsealed() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        _ = try session.observe(snapshotOfAWindowThatHidesFromCapture(), environment: .withNothingOutOfView())
+        engine.endSession()
+
+        let sealedFile = try XCTUnwrap(engine.reportFile).standardizedFileURL
+        let everyFile = try XCTUnwrap(FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey]))
+            .compactMap { $0 as? URL }
+            .filter { try $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true }
+        XCTAssertEqual(everyFile.map(\.standardizedFileURL), [sealedFile])
+        let saved = try Data(contentsOf: sealedFile)
+        XCTAssertEqual(saved.prefix(7), Data("SAPIENS".utf8))
+        for wordOfTheReport in ["Northwind", "Helper", "notCovered"] {
+            XCTAssertNil(saved.range(of: Data(wordOfTheReport.utf8)), wordOfTheReport)
+        }
     }
 
     func testTheReportOfARehearsalIsMarkedAsOneAndKeptApartFromTheReportsOfSessions() throws {
@@ -273,7 +293,11 @@ final class SessionEngineTests: XCTestCase {
         let report = try concludedSession().report
         XCTAssertTrue(report.session.isRehearsal)
         XCTAssertEqual(report.invitation, .example())
-        XCTAssertEqual(engine.reportFile?.deletingLastPathComponent().lastPathComponent, "Rehearsals")
+        let file = try XCTUnwrap(engine.reportFile)
+        XCTAssertEqual(file.deletingLastPathComponent().lastPathComponent, "Rehearsals")
+        XCTAssertEqual(file.lastPathComponent, "Senior engineer interview 1970-01-01.sapiens.json")
+        XCTAssertEqual(try Data(contentsOf: file), try concludedSession().reportAsTheCoreWroteIt,
+                       "a rehearsal is never sent, so it is never sealed, even under an invitation")
 
         engine.leaveReport()
         XCTAssertEqual(engine.state, .gettingReady(.example()))
@@ -423,17 +447,32 @@ final class SessionEngineTests: XCTestCase {
         engine.beginSession()
         engine.endSession()
         guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
-        XCTAssertEqual(engine.nameOfTheReportFile, "Senior engineer interview 1970-01-01.sapiens.json", "the name to suggest elsewhere")
+        XCTAssertEqual(engine.nameOfTheReportFile, "Senior engineer interview 1970-01-01.sapiens", "the name to suggest elsewhere")
 
         try FileManager.default.removeItem(at: fileWhereTheFolderShouldBe)
         engine.saveReportAgain()
         XCTAssertNil(engine.failure)
-        let savedAgain = try XCTUnwrap(engine.reportFile)
-        XCTAssertEqual(try Data(contentsOf: savedAgain), try concludedSession().reportAsTheCoreWroteIt)
+        let savedAgain = try Data(contentsOf: try XCTUnwrap(engine.reportFile))
+        XCTAssertEqual(try SealedReportOpening.open(savedAgain, with: .example), try concludedSession().reportAsTheCoreWroteIt)
+
+        let elsewhere = directory.appendingPathComponent("A copy.sapiens")
+        engine.saveReport(to: elsewhere)
+        XCTAssertEqual(engine.reportFile, elsewhere)
+        XCTAssertEqual(try Data(contentsOf: elsewhere), savedAgain, "the report is sealed once, and every copy is that one")
+    }
+
+    func testARehearsalThatCouldNotBeSavedIsSavedElsewhereAsTheCoreWroteIt() throws {
+        let fileWhereTheFolderShouldBe = directory.appendingPathComponent("occupied")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data().write(to: fileWhereTheFolderShouldBe)
+        engine = makeEngine(savingReportsIn: fileWhereTheFolderShouldBe)
+        engine.beginRehearsal()
+        engine.endSession()
+        guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+        XCTAssertEqual(engine.nameOfTheReportFile, "Rehearsal 1970-01-01.sapiens.json")
 
         let elsewhere = directory.appendingPathComponent("A copy.sapiens.json")
         engine.saveReport(to: elsewhere)
-        XCTAssertEqual(engine.reportFile, elsewhere)
         XCTAssertEqual(try Data(contentsOf: elsewhere), try concludedSession().reportAsTheCoreWroteIt)
     }
 }

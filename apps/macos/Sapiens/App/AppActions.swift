@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 @Observable
 final class AppActions {
     private static let keyOfTheSiteAddress = "SapiensSiteAddress"
+    private static let sealedReport = UTType(filenameExtension: "sapiens", conformingTo: .data) ?? .data
 
     @ObservationIgnored private let siteAddress: URL?
     @ObservationIgnored private let reports: ReportFiles
@@ -31,18 +32,25 @@ final class AppActions {
 
     func open(_ link: SiteLink) {
         guard let siteAddress else { return }
-        NSWorkspace.shared.open(siteAddress.appendingPathComponent(link.pathOnTheSite, isDirectory: true))
+        NSWorkspace.shared.open(link.address(on: siteAddress))
+    }
+
+    func openAnEmailDraft(carryingTheReportSavedAs file: URL, under invitation: Invitation) -> Bool {
+        guard let siteAddress, let sealedReport = try? reports.read(file) else { return false }
+        return MailDraft.open(ReportMail(sealedReport: sealedReport, savedAs: file, under: invitation, siteAddress: siteAddress))
     }
 
 #if DEBUG
-    func readAsTheInterviewer(_ reportFile: URL) {
-        guard let siteAddress, let link = try? ReportPageLink(siteAddress: siteAddress, reportFile: reportFile) else { return }
+    func readAsTheInterviewer(_ reportAsTheCoreWroteIt: Data) {
+        guard let siteAddress, let link = ReportPageLink(siteAddress: siteAddress, reportAsTheCoreWroteIt: reportAsTheCoreWroteIt) else {
+            return
+        }
         NSWorkspace.shared.open(link.address)
     }
 #endif
 
-    func askWhereToSave(suggestedName: String) -> URL? {
-        askWhereToSave(suggestedName: suggestedName, as: .json)
+    func askWhereToSave(suggestedName: String, isSealed: Bool) -> URL? {
+        askWhereToSave(suggestedName: suggestedName, as: isSealed ? Self.sealedReport : .json)
     }
 
     func askWhereToSaveAFolder(suggestedName: String) -> URL? {

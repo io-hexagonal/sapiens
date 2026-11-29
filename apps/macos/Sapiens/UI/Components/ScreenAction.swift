@@ -6,25 +6,14 @@ struct ScreenAction {
         case usualForItsPlace, none, cancel
     }
 
-    enum Effect {
-        case perform(() -> Void)
-        case share(URL)
-    }
-
     let title: String
     let shortcut: Shortcut
-    let effect: Effect
+    let perform: () -> Void
 
     init(_ title: String, shortcut: Shortcut = .usualForItsPlace, perform: @escaping () -> Void) {
         self.title = title
         self.shortcut = shortcut
-        effect = .perform(perform)
-    }
-
-    init(_ title: String, sharing file: URL) {
-        self.title = title
-        shortcut = .none
-        effect = .share(file)
+        self.perform = perform
     }
 
     func keyboardShortcut(usual: KeyboardShortcut?) -> KeyboardShortcut? {

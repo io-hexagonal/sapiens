@@ -6,6 +6,7 @@ struct ReportScreen: View {
     let reportFile: URL?
     let failure: SessionEngine.Failure?
     let hasALinkSetAside: Bool
+    @State var hasNoEmailDraft = false
 
     @Environment(SessionEngine.self) private var engine
     @Environment(AppActions.self) private var actions
@@ -28,10 +29,10 @@ struct ReportScreen: View {
                     notSaved(failure)
                         .padding(.top, Spacing.underTheSub)
                 }
-            } else {
-                StatementPanel(statement: whoReadsIt)
+            } else if let invitation = report.invitation {
+                StatementPanel(statement: SealedReportWording(invitation: invitation).whoCanOpenIt)
                     .padding(.top, Spacing.underTheSub)
-                whereTheReportIs
+                whereTheReportIs(sealedFor: invitation)
                     .padding(.top, Spacing.betweenRows)
             }
             if hasALinkSetAside {
@@ -40,8 +41,10 @@ struct ReportScreen: View {
                     .padding(.top, Spacing.unit * 2)
             }
 #if DEBUG
-            if failure == nil, let reportFile {
-                DevelopmentBuildAction(title: "Read it as the interviewer") { actions.readAsTheInterviewer(reportFile) }
+            if failure == nil, reportFile != nil {
+                DevelopmentBuildAction(title: "Read it as the interviewer") {
+                    actions.readAsTheInterviewer(concluded.reportAsTheCoreWroteIt)
+                }
                     .padding(.top, Spacing.underTheSub)
             }
 #endif
@@ -54,11 +57,6 @@ struct ReportScreen: View {
         case (true, nil): "Sapiens works on this Mac"
         case (true, _): "The rehearsal has ended"
         }
-    }
-
-    private var whoReadsIt: String {
-        let reader = report.invitation?.interviewer ?? "The interviewer"
-        return "\(reader) reads the report once you send it."
     }
 
     @ViewBuilder private var whatWasNotCovered: some View {
@@ -77,12 +75,19 @@ struct ReportScreen: View {
         }
     }
 
-    @ViewBuilder private var whereTheReportIs: some View {
+    @ViewBuilder private func whereTheReportIs(sealedFor invitation: Invitation) -> some View {
         if let failure {
             notSaved(failure)
         } else if let reportFile {
-            FileLine(words: "Saved as \(reportFile.lastPathComponent)") {
-                actions.showInFinder(reportFile)
+            let wording = SealedReportWording(invitation: invitation)
+            VStack(alignment: .leading, spacing: Spacing.unit) {
+                FileLine(words: "Saved as \(reportFile.lastPathComponent)") {
+                    actions.showInFinder(reportFile)
+                }
+                Text(verbatim: hasNoEmailDraft ? wording.whatToDoWithoutAnEmailDraft : wording.whereItGoes)
+                    .textStyle(hasNoEmailDraft ? .reason : .small)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -91,7 +96,7 @@ struct ReportScreen: View {
         if failure != nil { return ActionBar(quiet: tryAgain, primary: saveItElsewhere) }
         return ActionBar(text: ScreenAction("Remove Sapiens from this Mac…", perform: removal.ask),
                   quiet: ScreenAction("Done", perform: engine.leaveReport),
-                  primary: reportFile.map { ScreenAction("Send the report…", sharing: $0) })
+                  primary: sendTheReport)
     }
 
     private var rehearsalActions: ActionBar {
@@ -104,13 +109,20 @@ struct ReportScreen: View {
                          primary: leave)
     }
 
+    private var sendTheReport: ScreenAction? {
+        guard let reportFile, let invitation = report.invitation else { return nil }
+        return ScreenAction("Send the report…") {
+            hasNoEmailDraft = !actions.openAnEmailDraft(carryingTheReportSavedAs: reportFile, under: invitation)
+        }
+    }
+
     private var tryAgain: ScreenAction {
         ScreenAction("Try again", perform: engine.saveReportAgain)
     }
 
     private var saveItElsewhere: ScreenAction {
         ScreenAction("Save it elsewhere…") {
-            guard let name = engine.nameOfTheReportFile, let file = actions.askWhereToSave(suggestedName: name) else { return }
+            guard let name = engine.nameOfTheReportFile, let file = actions.askWhereToSave(suggestedName: name, isSealed: !isRehearsal) else { return }
             engine.saveReport(to: file)
         }
     }

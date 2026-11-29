@@ -29,6 +29,7 @@ final class SessionEngine {
     private(set) var failure: Failure?
     private(set) var linkSetAside: URL?
     private var fileOfTheLastReport: URL?
+    @ObservationIgnored private var sealedReportOfTheLastSession: SealedReport?
     @ObservationIgnored var whenASessionEndsOnSchedule: () -> Void = {}
 
     @ObservationIgnored private let session: CoreSession
@@ -85,7 +86,8 @@ final class SessionEngine {
 
     var nameOfTheReportFile: String? {
         guard case .finished(let concluded) = state else { return nil }
-        return ReportFiles.fileName(title: Self.title(of: concluded.report), date: Self.date(of: concluded.report))
+        return ReportFiles.fileName(title: Self.title(of: concluded.report), date: Self.date(of: concluded.report),
+                                    isRehearsal: concluded.report.session.isRehearsal)
     }
 
     func receive(link: URL) {
@@ -148,7 +150,7 @@ final class SessionEngine {
     func leaveReport() {
         guard (try? state.leaveReport()) != nil else { return }
         failure = nil
-        fileOfTheLastReport = nil
+        forgetTheLastReport()
         if let link = linkSetAside {
             linkSetAside = nil
             receive(link: link)
@@ -163,7 +165,7 @@ final class SessionEngine {
     func saveReport(to file: URL) {
         guard case .finished(let concluded) = state else { return }
         do {
-            try reports.write(concluded.reportAsTheCoreWroteIt, to: file)
+            try reports.write(whatIsSaved(of: concluded), to: file)
             fileOfTheLastReport = file
             failure = nil
         } catch {
@@ -175,7 +177,7 @@ final class SessionEngine {
         var begun = state
         guard (try? transition(&begun)) != nil else { return }
         failure = nil
-        fileOfTheLastReport = nil
+        forgetTheLastReport()
         do {
             try session.begin(invitation: begun.invitation, startedAt: startedAt, isRehearsal: isRehearsal)
         } catch {
@@ -231,12 +233,26 @@ final class SessionEngine {
     private func save(_ concluded: CoreSession.ConcludedSession) {
         let report = concluded.report
         do {
-            fileOfTheLastReport = try reports.write(concluded.reportAsTheCoreWroteIt, title: Self.title(of: report),
+            fileOfTheLastReport = try reports.write(whatIsSaved(of: concluded), title: Self.title(of: report),
                                                     date: Self.date(of: report), isRehearsal: report.session.isRehearsal)
             failure = nil
         } catch {
             failure = .reportNotSaved(reason: Self.reason(of: error))
         }
+    }
+
+    private func whatIsSaved(of concluded: CoreSession.ConcludedSession) throws -> Data {
+        if concluded.report.session.isRehearsal { return concluded.reportAsTheCoreWroteIt }
+        if let sealedReportOfTheLastSession { return sealedReportOfTheLastSession.bytes }
+        guard let invitation = concluded.report.invitation else { throw SealedReport.Failure.noInvitationToSealUnder }
+        let sealed = try SealedReport(sealing: concluded.reportAsTheCoreWroteIt, under: invitation)
+        sealedReportOfTheLastSession = sealed
+        return sealed.bytes
+    }
+
+    private func forgetTheLastReport() {
+        fileOfTheLastReport = nil
+        sealedReportOfTheLastSession = nil
     }
 
     private static func title(of report: SessionReport) -> String {

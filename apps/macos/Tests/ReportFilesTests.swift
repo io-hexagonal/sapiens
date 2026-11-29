@@ -17,7 +17,7 @@ final class ReportFilesTests: XCTestCase {
     func testAReportIsWrittenByteForByteToAFileNamedAfterItsTitleAndDate() throws {
         let report = Data("{\"version\":1,  \"apps\":[]}\n".utf8)
         let file = try reports.write(report, title: "Senior engineer interview", date: "2026-12-04", isRehearsal: false)
-        XCTAssertEqual(file.lastPathComponent, "Senior engineer interview 2026-12-04.sapiens.json")
+        XCTAssertEqual(file.lastPathComponent, "Senior engineer interview 2026-12-04.sapiens")
         XCTAssertEqual(file.deletingLastPathComponent().standardizedFileURL,
                        directory.appendingPathComponent("Reports", isDirectory: true).standardizedFileURL)
         XCTAssertEqual(try Data(contentsOf: file), report)
@@ -27,7 +27,8 @@ final class ReportFilesTests: XCTestCase {
         let ofTheSession = try reports.write(Data("session".utf8), title: "Interview", date: "2026-12-04", isRehearsal: false)
         let ofTheRehearsal = try reports.write(Data("rehearsal".utf8), title: "Interview", date: "2026-12-04", isRehearsal: true)
         XCTAssertEqual(ofTheRehearsal.deletingLastPathComponent().lastPathComponent, "Rehearsals")
-        XCTAssertEqual(ofTheRehearsal.lastPathComponent, ofTheSession.lastPathComponent)
+        XCTAssertEqual(ofTheSession.lastPathComponent, "Interview 2026-12-04.sapiens", "sealed, so not named as JSON")
+        XCTAssertEqual(ofTheRehearsal.lastPathComponent, "Interview 2026-12-04.sapiens.json", "plain, as the core wrote it")
         XCTAssertEqual(try Data(contentsOf: ofTheSession), Data("session".utf8), "the rehearsal did not replace it")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: ofTheSession.deletingLastPathComponent().path),
                        [ofTheSession.lastPathComponent])
@@ -40,20 +41,33 @@ final class ReportFilesTests: XCTestCase {
     }
 
     func testWhatAFileNameCannotHoldIsReplacedInTheTitle() throws {
-        XCTAssertEqual(ReportFiles.fileName(title: "Front/back end: round 2\n", date: "2026-12-04"),
+        XCTAssertEqual(ReportFiles.fileName(title: "Front/back end: round 2\n", date: "2026-12-04", isRehearsal: false),
+                       "Front-back end- round 2- 2026-12-04.sapiens")
+        XCTAssertEqual(ReportFiles.fileName(title: "Front/back end: round 2\n", date: "2026-12-04", isRehearsal: true),
                        "Front-back end- round 2- 2026-12-04.sapiens.json")
         let file = try reports.write(Data("{}".utf8), title: "../../outside", date: "2026-12-04", isRehearsal: false)
         XCTAssertEqual(file.deletingLastPathComponent().lastPathComponent, "Reports")
-        XCTAssertEqual(file.lastPathComponent, "..-..-outside 2026-12-04.sapiens.json")
+        XCTAssertEqual(file.lastPathComponent, "..-..-outside 2026-12-04.sapiens")
     }
 
     func testATitleTooLongForAFileNameIsCutBetweenCharactersAndKeepsItsDateAndEnding() throws {
         let longestTitleAnInvitationAllows = String(repeating: "👩‍💻", count: 120)
-        let name = ReportFiles.fileName(title: longestTitleAnInvitationAllows, date: "2026-12-04")
+        let name = ReportFiles.fileName(title: longestTitleAnInvitationAllows, date: "2026-12-04", isRehearsal: true)
         XCTAssertLessThanOrEqual(name.utf8.count, 255)
         XCTAssertTrue(name.hasSuffix(" 2026-12-04.sapiens.json"), name)
         XCTAssertEqual(name.count, 21 + " 2026-12-04.sapiens.json".count, "whole characters, as many as fit")
+        let nameOfASealedReport = ReportFiles.fileName(title: longestTitleAnInvitationAllows, date: "2026-12-04", isRehearsal: false)
+        XCTAssertLessThanOrEqual(nameOfASealedReport.utf8.count, 255)
+        XCTAssertTrue(nameOfASealedReport.hasSuffix(" 2026-12-04.sapiens"), nameOfASealedReport)
         XCTAssertNoThrow(try reports.write(Data("{}".utf8), title: longestTitleAnInvitationAllows, date: "2026-12-04", isRehearsal: false))
+        XCTAssertNoThrow(try reports.write(Data("{}".utf8), title: longestTitleAnInvitationAllows, date: "2026-12-04", isRehearsal: true))
+    }
+
+    func testASavedReportIsReadBackByteForByte() throws {
+        let sealed = Data([0x53, 0x41, 0x50, 0x00, 0xFF])
+        let file = try reports.write(sealed, title: "Interview", date: "2026-12-04", isRehearsal: false)
+        XCTAssertEqual(try reports.read(file), sealed)
+        XCTAssertThrowsError(try reports.read(directory.appendingPathComponent("missing.sapiens")))
     }
 
     func testEveryReportAndRehearsalCanBeCopiedOutBeforeSapiensIsRemoved() throws {

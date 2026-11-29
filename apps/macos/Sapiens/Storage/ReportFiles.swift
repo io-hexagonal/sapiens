@@ -2,7 +2,8 @@
 import Foundation
 
 struct ReportFiles {
-    private static let endOfAFileName = ".sapiens.json"
+    private static let endOfTheNameOfASealedReport = ".sapiens"
+    private static let endOfTheNameOfARehearsal = ".sapiens.json"
     private static let mostBytesInAFileName = 255
     private static let folderOfSessions = "Reports"
     private static let folderOfRehearsals = "Rehearsals"
@@ -15,16 +16,20 @@ struct ReportFiles {
         directory.appendingPathComponent(isRehearsal ? Self.folderOfRehearsals : Self.folderOfSessions, isDirectory: true)
     }
 
-    func write(_ reportAsTheCoreWroteIt: Data, title: String, date: String, isRehearsal: Bool) throws -> URL {
+    func write(_ sealedReportOrRehearsal: Data, title: String, date: String, isRehearsal: Bool) throws -> URL {
         let folder = folder(isRehearsal: isRehearsal)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = folder.appendingPathComponent(Self.fileName(title: title, date: date), isDirectory: false)
-        try reportAsTheCoreWroteIt.write(to: file, options: .atomic)
+        let file = folder.appendingPathComponent(Self.fileName(title: title, date: date, isRehearsal: isRehearsal), isDirectory: false)
+        try sealedReportOrRehearsal.write(to: file, options: .atomic)
         return file
     }
 
-    func write(_ reportAsTheCoreWroteIt: Data, to file: URL) throws {
-        try reportAsTheCoreWroteIt.write(to: file, options: .atomic)
+    func write(_ sealedReportOrRehearsal: Data, to file: URL) throws {
+        try sealedReportOrRehearsal.write(to: file, options: .atomic)
+    }
+
+    func read(_ file: URL) throws -> Data {
+        try Data(contentsOf: file)
     }
 
     var hasAny: Bool {
@@ -44,8 +49,8 @@ struct ReportFiles {
         [folder(isRehearsal: false), folder(isRehearsal: true)]
     }
 
-    static func fileName(title: String, date: String) -> String {
-        let afterTheTitle = " \(date)\(endOfAFileName)"
+    static func fileName(title: String, date: String, isRehearsal: Bool) -> String {
+        let afterTheTitle = " \(date)\(isRehearsal ? endOfTheNameOfARehearsal : endOfTheNameOfASealedReport)"
         var titleThatFits = String(title.map { isAllowedInAFileName($0) ? $0 : standInForACharacterAFileNameCannotHold })
         while !titleThatFits.isEmpty, titleThatFits.utf8.count + afterTheTitle.utf8.count > mostBytesInAFileName {
             titleThatFits.removeLast()
