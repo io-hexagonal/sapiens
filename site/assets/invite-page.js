@@ -3,11 +3,13 @@ import { addressHoldingCalendarFile, calendarFile, calendarFileName } from "./ca
 import { copyLink, copyText } from "./clipboard.js";
 import { startDatePicker } from "./date-picker.js";
 import { listItems } from "./dom.js";
+import { MOST_CHARACTERS_OF_AN_EMAIL_ADDRESS } from "./email-address.js";
 import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, joinLink } from "./invitation.js";
 import { invitationFromAnswers } from "./invitation-form.js";
 import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { startLogoField } from "./logo-field.js";
 import { mailDraftLink } from "./mail-draft.js";
+import { keptKey, makeReadingKey, readingLink } from "./reading-key.js";
 import { startTimeField } from "./time-field.js";
 import { suggestedWording } from "./wording.js";
 
@@ -26,6 +28,8 @@ const listingOfferWords = document.getElementById("listing-offer");
 const askToBeListed = document.getElementById("ask-to-be-listed");
 const linkStatus = document.getElementById("link-status");
 const wordingStatus = document.getElementById("wording-status");
+const readingLinkLine = document.getElementById("reading-link");
+const readingLinkStatus = document.getElementById("reading-link-status");
 
 let whatWasMade = null;
 
@@ -35,18 +39,21 @@ startLogoField(document.getElementById("logo-field"));
 holdAnswersToTheLimitsOfAnInvitation();
 form.hidden = false;
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const { invitation, problems } = invitationFromAnswers(Object.fromEntries(new FormData(form)));
+  const answers = Object.fromEntries(new FormData(form));
+  const madeKey = await makeReadingKey().catch(() => null);
+  const { invitation, problems } = invitationFromAnswers(answers, madeKey?.reportKey);
   markAnswersWithAProblem(problems);
   if (invitation === null) {
     showProblems(problems);
   } else {
-    showMadeInvitation(invitation);
+    showMadeInvitation(invitation, keptKey({ invitationId: invitation.id, ...madeKey }));
   }
 });
 
 document.getElementById("copy-link").addEventListener("click", () => sayWhetherItWasCopied(copyLink(whatWasMade.link), linkStatus, "The link was copied."));
+document.getElementById("copy-reading-link").addEventListener("click", () => sayWhetherItWasCopied(copyText(readingLinkLine.textContent), readingLinkStatus, "The reading link was copied."));
 document.getElementById("copy-wording").addEventListener("click", () => sayWhetherItWasCopied(copyText(wordingBox.value), wordingStatus, "The wording was copied."));
 document.getElementById("close-made-invitation").addEventListener("click", () => madeInvitation.close());
 madeInvitation.addEventListener("close", () => makeInvitationButton.focus());
@@ -56,6 +63,7 @@ function holdAnswersToTheLimitsOfAnInvitation() {
   for (const answer of form.querySelectorAll(ANSWERS_SHOWN_TO_THE_CANDIDATE)) {
     answer.maxLength = MOST_CHARACTERS_SHOWN;
   }
+  form.elements.email.maxLength = MOST_CHARACTERS_OF_AN_EMAIL_ADDRESS;
   form.elements.minutes.min = FEWEST_MINUTES;
   form.elements.minutes.max = MOST_MINUTES;
 }
@@ -76,14 +84,16 @@ function markAnswersWithAProblem(problems) {
 function showProblems(problems) {
   problemList.replaceChildren(...listItems(problems.map((problem) => problem.message)));
   problemList.hidden = false;
-  form.querySelector("[aria-invalid]").focus({ preventScroll: true });
+  form.querySelector("[aria-invalid]")?.focus({ preventScroll: true });
   problemList.scrollIntoView({ block: "nearest" });
 }
 
-function showMadeInvitation(invitation) {
+function showMadeInvitation(invitation, keyKeptForItsReport) {
   const link = joinLink(encodeInvitation(invitation), new URL("../join/", location.href).href);
   whatWasMade = { invitation, link };
   joinLinkLine.textContent = link;
+  readingLinkLine.textContent = readingLink(keyKeptForItsReport, new URL("../report/", location.href).href);
+  readingLinkStatus.textContent = "";
   wordingBox.value = suggestedWording(invitation, link);
   offerTheWordingAsItStands();
   listingOfferWords.textContent = listingOffer(invitation.company);

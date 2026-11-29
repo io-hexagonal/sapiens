@@ -1234,6 +1234,10 @@ dialog.glass .glass-content {
   white-space: nowrap;
 }
 
+output.link-line {
+  display: block;
+}
+
 .glass .actions {
   margin: 0 0 1.5rem;
 }
