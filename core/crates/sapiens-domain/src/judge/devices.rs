@@ -18,18 +18,33 @@ const SHORTEST_STATED_DEVICE_SECONDS: u32 = 10;
 
 const WHAT_THE_CAMERA_REPORTS: &str = "This is what the camera reports about itself.";
 const WHAT_THE_MICROPHONE_REPORTS: &str = "This is what the microphone reports about itself.";
-const WHAT_A_SOFTWARE_CAMERA_IS: &str = "A software camera is a program that acts as a camera and can show any \
-    picture. Phone-as-webcam apps, presenter and background tools are software cameras too. Which app used it is not \
-    known, and this does not show that the face was changed.";
-const WHAT_A_SOFTWARE_MICROPHONE_IS: &str = "A software microphone is a program that acts as a microphone and can \
-    carry any sound. Noise removal, mixers and recording tools are software microphones too. This does not show that \
-    the voice was changed.";
+macro_rules! what_else_is_a_software_camera {
+    () => {
+        "Presenter tools, background tools and a phone used as a webcam are software cameras too."
+    };
+}
+macro_rules! what_else_is_a_software_microphone {
+    () => {
+        "Noise removal, mixers and recording tools are software microphones too."
+    };
+}
+
+const WHAT_ELSE_IS_A_SOFTWARE_CAMERA: &str = what_else_is_a_software_camera!();
+const WHAT_A_SOFTWARE_CAMERA_IS: &str = concat!(
+    "A software camera is a program that acts as a camera and can show any picture. ",
+    what_else_is_a_software_camera!(),
+    " Which app used it is not known, and this does not show that the face was changed."
+);
+const WHAT_A_SOFTWARE_MICROPHONE_IS: &str = concat!(
+    "A software microphone is a program that acts as a microphone and can carry any sound. ",
+    what_else_is_a_software_microphone!(),
+    " This does not show that the voice was changed."
+);
 const WHAT_BOTH_CAMERAS_AT_ONCE_FITS: &str = "A program that takes the real camera's picture and passes it on looks \
     like this. So does an app using the built-in camera while a software camera runs. Which of the two it was is not \
     known.";
 const WHETHER_IT_IS_A_SOFTWARE_MICROPHONE_IS_NOT_KNOWN: &str = "Whether it is a software microphone is not known.";
 const WHAT_A_CAMERA_THAT_IS_OFF_LOOKS_LIKE: &str = "A call with the camera switched off looks the same.";
-const WHAT_IS_A_SOFTWARE_CAMERA_TOO: &str = "Presenter tools and phone-as-webcam apps are software cameras too.";
 const WHAT_AN_APP_THAT_CANCELS_ECHO_LISTS: &str = "Call apps list their speaker beside their microphone to cancel \
     echo, so this does not show that it took sound in from this device.";
 const WHAT_A_MATCHED_NAME_DOES_NOT_SHOW: &str =
@@ -331,7 +346,7 @@ impl DevicesSeen {
             not_covered.push(BlindSpot {
                 what: "Whether a software camera was on".to_string(),
                 detail: format!(
-                    "Could not be read for {}. {WHAT_IS_A_SOFTWARE_CAMERA_TOO}",
+                    "Could not be read for {}. {WHAT_ELSE_IS_A_SOFTWARE_CAMERA}",
                     short_duration(seconds_not_known)
                 ),
             });
@@ -701,8 +716,8 @@ mod tests {
             devices.not_covered,
             [BlindSpot {
                 what: "Whether a software camera was on".into(),
-                detail: "Could not be read for 1m 15s. Presenter tools and phone-as-webcam apps are software cameras \
-                         too."
+                detail: "Could not be read for 1m 15s. Presenter tools, background tools and a phone used as a webcam \
+                         are software cameras too."
                     .into()
             }]
         );
@@ -719,7 +734,8 @@ mod tests {
             devices.not_covered.iter().map(|spot| (spot.what.as_str(), spot.detail.as_str())).collect::<Vec<_>>(),
             [(
                 "Whether a software camera was on",
-                "Could not be read for 1s. Presenter tools and phone-as-webcam apps are software cameras too."
+                "Could not be read for 1s. Presenter tools, background tools and a phone used as a webcam are software \
+                 cameras too."
             )]
         );
 
@@ -1288,5 +1304,21 @@ mod tests {
                 assert!(!said.contains(word), "\"{word}\" in: {said}");
             }
         }
+    }
+
+    #[test]
+    fn what_else_is_a_software_camera_or_microphone_is_the_wording_shared_with_the_site() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../fixtures/wording/software-devices.json")).unwrap();
+        let what_else = &fixture["whatElseIsASoftwareDevice"];
+        assert_eq!(what_else["camera"], what_else_is_a_software_camera!());
+        assert_eq!(what_else["microphone"], what_else_is_a_software_microphone!());
+
+        let devices = over(&after(60, &second(vec![software_camera()], vec![software_microphone("Meeting")])), 60);
+        let part = &devices.camera_and_microphone;
+        let camera_note = part.cameras[0].note.as_deref().unwrap();
+        let microphone_note = part.sound_inputs[0].lines[0].note.as_deref().unwrap();
+        assert!(camera_note.contains(what_else["camera"].as_str().unwrap()), "{camera_note}");
+        assert!(microphone_note.contains(what_else["microphone"].as_str().unwrap()), "{microphone_note}");
     }
 }

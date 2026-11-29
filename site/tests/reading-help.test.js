@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { OTHER_SOFTWARE_DEVICES, readingHelp, readingHelpOfCameraAndMicrophone } from "../assets/reading-help.js";
 import { CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST, KINDS_OF_SOFTWARE_DEVICE_STATED } from "../assets/report.js";
 import { sampleFinding, sampleReport } from "./samples.js";
+import { sharedWordingFixture } from "./shared-fixtures.js";
 import { wordsNeverSaidOfDevicesIn } from "./words-never-said-of-devices.js";
 
 function helpFor({ level, isWithinPolicy, policy }) {
@@ -64,7 +65,8 @@ test("a camera and microphone part worth a closer look, or higher, asks for the 
 });
 
 test("every level of the camera and microphone part says what else is a software device", () => {
-  assert.equal(OTHER_SOFTWARE_DEVICES, "Noise removal, presenter tools and a phone used as a webcam are software devices too.");
+  const whatElse = sharedWordingFixture("software-devices.json").whatElseIsASoftwareDevice;
+  assert.equal(OTHER_SOFTWARE_DEVICES, `${whatElse.camera} ${whatElse.microphone}`);
   for (const level of CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST) {
     assert.equal(helpOfCameraAndMicrophoneFor(level, "camera").worthKnowing, OTHER_SOFTWARE_DEVICES, level);
   }

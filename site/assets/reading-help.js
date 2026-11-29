@@ -17,7 +17,8 @@ const SOFTWARE_DEVICES_IN_WORDS = {
 
 const ASK_FOR_THE_BUILT_IN_CAMERA_AND_MICROPHONE =
   "Ask them to switch to the built-in camera and microphone, and see whether the picture and the voice stay the same.";
-export const OTHER_SOFTWARE_DEVICES = "Noise removal, presenter tools and a phone used as a webcam are software devices too.";
+export const OTHER_SOFTWARE_DEVICES =
+  "Presenter tools, background tools and a phone used as a webcam are software cameras too. Noise removal, mixers and recording tools are software microphones too.";
 
 export function readingHelp({ appName, finding, policy }) {
   return {
