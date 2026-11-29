@@ -29,7 +29,7 @@ final class FilterDataProvider: NEFilterDataProvider {
         let nameTheAppAskedFor = flow.remoteHostname
         let ipAddress = (flow.remoteEndpoint as? NWHostEndpoint)?.hostname
         let owner = owners.owner(of: flow.sourceAppAuditToken)
-        AppLink.shared.send(appID: owner.signingID,
+        RegisteredApp.shared.send(signingID: owner.signingID,
                             appPath: owner.path,
                             pid: owner.pid,
                             destination: nameTheAppAskedFor ?? ipAddress ?? "")

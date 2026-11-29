@@ -33,5 +33,5 @@ enum NetworkIPC {
 }
 
 @objc protocol NetworkExtensionClient {
-    func newConnection(appID: String, appPath: String, pid: Int32, destination: String)
+    func newConnection(signingID: String, appPath: String, pid: Int32, destination: String)
 }

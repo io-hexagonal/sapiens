@@ -2,8 +2,8 @@
 import Foundation
 import Security
 
-final class AppLink: NSObject, NSXPCListenerDelegate, NetworkExtensionService {
-    static let shared = AppLink()
+final class RegisteredApp: NSObject, NSXPCListenerDelegate, NetworkExtensionService {
+    static let shared = RegisteredApp()
 
     private var listener: NSXPCListener?
     private var connectionToRegisteredApp: NSXPCConnection?
@@ -44,16 +44,16 @@ final class AppLink: NSObject, NSXPCListenerDelegate, NetworkExtensionService {
         completion(true)
     }
 
-    func send(appID: String, appPath: String, pid: Int32, destination: String) {
+    func send(signingID: String, appPath: String, pid: Int32, destination: String) {
         lock.lock()
         let connection = connectionToRegisteredApp
         lock.unlock()
         guard let client = connection?.remoteObjectProxyWithErrorHandler({ _ in }) as? NetworkExtensionClient else { return }
-        client.newConnection(appID: appID, appPath: appPath, pid: pid, destination: destination)
+        client.newConnection(signingID: signingID, appPath: appPath, pid: pid, destination: destination)
     }
 }
 
-private extension AppLink {
+private extension RegisteredApp {
     static let signingRequirementOfTheSapiensApp: String? = {
         guard let team = teamThatSignedThisExtension, isSafeInsideARequirementString(team),
               isSafeInsideARequirementString(NetworkIPC.appBundleID) else { return nil }
