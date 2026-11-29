@@ -2,7 +2,7 @@
 import Foundation
 
 final class CoreSession {
-    enum Request {
+    enum Call {
         case observe, learn
     }
 
@@ -15,12 +15,12 @@ final class CoreSession {
         }
     }
 
-    private struct ObserveBody: Encodable {
+    private struct ObserveRequest: Encodable {
         let snapshot: SecondSnapshot
         let environment: MachineEnvironment
     }
 
-    private struct LearnBody: Encodable {
+    private struct LearnRequest: Encodable {
         let origins: [String: Origin]
     }
 
@@ -61,11 +61,11 @@ final class CoreSession {
     }
 
     func observe(_ snapshot: SecondSnapshot, environment: MachineEnvironment) throws -> EvidenceThisSecond {
-        try send(.observe, json: encoder.encode(ObserveBody(snapshot: snapshot, environment: environment)))
+        try send(.observe, json: encoder.encode(ObserveRequest(snapshot: snapshot, environment: environment)))
     }
 
     func learn(_ origins: [String: Origin]) throws -> EvidenceThisSecond {
-        try send(.learn, json: encoder.encode(LearnBody(origins: origins)))
+        try send(.learn, json: encoder.encode(LearnRequest(origins: origins)))
     }
 
     func learnOrigins(wantedIn evidence: EvidenceThisSecond, from origin: (String) -> Origin) throws -> EvidenceThisSecond {
@@ -81,9 +81,9 @@ final class CoreSession {
         return true
     }
 
-    func send(_ request: Request, json: Data) throws -> EvidenceThisSecond {
+    func send(_ call: Call, json: Data) throws -> EvidenceThisSecond {
         let reply = try CoreCall.reply(to: json) { start, count in
-            switch request {
+            switch call {
             case .observe: sapiens_session_observe(self.handle, start, count)
             case .learn: sapiens_session_learn(self.handle, start, count)
             }
