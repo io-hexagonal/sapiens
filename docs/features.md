@@ -28,14 +28,23 @@ Apps with a finding are listed first, most serious first. The interviewer reads 
 
 ## Camera and microphone
 
-Beside the findings, and never as one, the report states which camera and microphone devices were in use on the computer while the session ran:
+Beside the findings of the apps, the report states which camera and microphone devices were in use on the computer while the session ran, and the level those facts reach together:
 
 - **For each app that used the microphone**, the sound inputs it had and for how long: the built-in microphone, an input that declares itself external or a phone, or an input provided by a program, with the maker of what provides it. A combined device is stated by its parts.
 - **For the computer**, each kind of camera that was in use and for how long, and who provides a camera that a program provides. Which app read a camera is not known, and the report says so.
 - **That no camera was in use**, when every second could be read, a camera was listed, and none was in use.
 - **A program made to change a face or a voice**, when an app carrying such a name used the microphone, stated as a match by name, apart from the sound inputs, on every host.
+- **A level, shown as a chip like an app's finding**, with a question to ask under it:
 
-A device provided by a program is what noise removal, a presenter tool and a phone used as a webcam leave too, so every such line says beside it what else reads the same, and none raises or changes a finding. A device has to be in use for 10 seconds before it is stated. Sapiens reads what each device declares and who provides it, and never opens a camera or a microphone: no picture and no sound is read. The interviewer reads these lines on the report page; the app does not show them to the candidate, and the report of a rehearsal holds none. [Limitations](limitations.md#camera-and-microphone-devices) says what they do not show, a picture made on a second computer above all.
+  | Level | When | The question |
+  |---|---|---|
+  | Software device in use | One kind of software device was stated: a software camera, or a software microphone | Ask what the software camera is and what it was for, or the software microphone, whichever was stated. |
+  | Worth a closer look | A software camera and a software microphone in the same session, or a software camera on at the same time as the built-in one | Ask them to switch to the built-in camera and microphone, and see whether the picture and the voice stay the same. |
+  | Likely altered camera or voice | Either of those, and a program matched by name as made to change a face or a voice | The same as for Worth a closer look. |
+
+  Only built-in or hardware devices give no level. A device that could not be read, a device listed only as both a microphone and a speaker, and a match by name with no software device never raise it. The report page also says, under "Worth knowing", that noise removal, presenter tools and a phone used as a webcam are software devices too.
+
+A device provided by a program is what noise removal, a presenter tool and a phone used as a webcam leave too, so every such line says beside it what else reads the same, and none raises or changes the finding of an app. A device has to be in use for 10 seconds before it is stated, and before it counts toward the level. Sapiens reads what each device declares and who provides it, and never opens a camera or a microphone: no picture and no sound is read. The interviewer reads these lines and the level on the report page; the app does not show either to the candidate, and the report of a rehearsal holds no line and no level. [Limitations](limitations.md#camera-and-microphone-devices) says what they do not show, a picture made on a second computer above all.
 
 The macOS app reads them on macOS 26, with no permission of its own. It lists them as not covered on macOS 15. Whether a camera that a program provides was in use it cannot read yet, and lists that as not covered for as long as such a camera is on the Mac ([Limitations](limitations.md#camera-and-microphone-devices) says why). Windows does not read them yet.
 

@@ -125,7 +125,7 @@ Concluding a session produces [the report](formats.md#the-report). It is assembl
 - **Every app seen**, except the quiet parts of the operating system described below, most actively used over the session first, with the seconds it spent in each kind of use and the seconds it used the microphone. It also says how the app stood in the last second observed, under a name that says so (`usageAtTheEnd`), because that is one second and not a summary: an app in active use for most of an interview and quiet at the end is idle there.
 - **How many parts of the operating system were left out.** A computer runs many services of its own that do nothing a person asked for and tell the interviewer nothing: an indexer, a graphics helper, a service that stores usage data. An app is left out of the list, and counted instead, when the host says it is a part of the operating system (on macOS, an Apple-signed program in the system's own folders that is not an app people open), and it was never in active or passive use, and it did nothing that bears on an AI finding: it contacted no listed service, carried no listed name, hid no window, used no microphone and did not react to input. Any one of those keeps it in the list, with its finding if it has one. So the filter removes only background work, never evidence, and a program that only names itself like a system service is not left out, because the host judges it by where it lives and who signed it, not by its name.
 - **Each finding, held against the policy.** The rules give the same findings whatever the invitation says. The policy only decides whether a finding is within what the interviewer allowed: AI in plain view is within a policy that allows AI, and a tool kept out of sight is never within any. A rehearsal is the exception: the rules run as they would in a session, and its report leaves every finding out, with the icons that go with them, because a rehearsal is a file the candidate can read and it must not show them what a session reports.
-- **Which camera and microphone devices were in use**, as facts beside the findings. [Its own section](#camera-and-microphone-devices) says how they are told apart.
+- **Which camera and microphone devices were in use**, as facts beside the findings of the apps, and the level those facts reach together. [Its own section](#camera-and-microphone-devices) says how they are told apart and weighed.
 - **What was not covered**, at any time in the session, with how long it lasted. A second display that was connected for ten minutes of an hour is in the report even if it was unplugged before the end.
 - **The timeline**: which app had focus, in seconds from the start. Consecutive seconds in the same app are one stretch, and seconds with no app in focus are left out.
 
@@ -152,7 +152,7 @@ A device that is not known is never stated as either kind. It is listed as not c
 
 The rules count the seconds each kind was in use and write the lines of the report's camera and microphone part when the session is concluded. A device is stated once it was in use for 10 seconds. Three things keep the lines from saying more than was read:
 
-- **They are never a finding.** Nothing here reaches the three questions of [the AI finding](#the-ai-finding), and a session with these devices gives the same findings and the same flags as the same session without them, which a test holds every scenario to. A camera and a microphone both provided by programs is one honest setup, a streamer's for instance.
+- **They never change the finding of an app.** Nothing here reaches the three questions of [the AI finding](#the-ai-finding), and a session with these devices gives the same app findings and the same flags as the same session without them, which a test holds every scenario to. The lines are weighed on [a ladder of their own](#the-level-of-the-camera-and-microphone-part) instead.
 - **Each line that could be misread says what else reads the same.** The report calls a sound input provided by a program a software microphone, and a camera provided by a program a software camera, and its note says what one is: noise removal and mixers are software microphones, presenter tools and a phone used as a webcam are software cameras. When an app had such an input beside another one, the line says it "had two microphones at once, one of them software" and does not say which one it took its sound from.
 - **An output is not stated as an input.** Call apps list their speaker beside their microphone to cancel echo. A host says of each sound input whether the app also plays into it. Such a device beside another input is stated as "listed as both a microphone and a speaker", with a note that this does not show the app took sound in from it. When it is the only device listed, it is the input.
 - **An app that listened with no sound input listed is not left without a line.** A change of device leaves the list empty for a moment, so one such second is nothing. From 10 seconds, the app has the line of a microphone that could not be identified.
@@ -162,7 +162,22 @@ A host says of each camera whether it is in use, or that this is not known. A ca
 
 That no camera was in use is said only when every second of the session could be read, a camera was listed in at least one of them, none had a camera in use, and none had a camera whose use was not known. With one unreadable second, or after the rules were restarted, nothing is said. When no camera was listed in any second, "Cameras" is listed as not covered, because an empty list has not shown a camera idle.
 
-While the session runs, none of this is in the evidence of each second, which is what the app has to show: the facts are written at the end, for the interviewer. The report of a rehearsal holds none of them.
+### The level of the camera and microphone part
+
+When the session is concluded, the rules weigh the lines together and give the part a level, as they give an app a finding. Only what the lines state counts, so a device counts from 10 seconds, as a line does.
+
+| Stated | Level |
+|---|---|
+| Only built-in or hardware devices, or nothing | none |
+| One kind of software device: a software camera, or a software microphone, also one an app had beside another microphone | Software device in use |
+| A software camera and a software microphone in the same session, or a software camera on at the same time as the built-in one | Worth a closer look |
+| Either of those, and a program matched by name as made to change a face or a voice | Likely altered camera or voice |
+
+Three things never raise the level. A device that could not be read is on no line, or on a line that says it could not be identified, and is listed as not covered. A device listed only as both a microphone and a speaker may only be where the app played its sound. And a program matched by name with no software device stated gives no level, because a name alone is weak evidence. Each level leaves honest setups standing: a software camera and a software microphone together is also what a streamer or a person using audio software runs, which is why the middle level only asks for a closer look. [Limitations](limitations.md#camera-and-microphone-devices) says what each level leans on.
+
+The report carries the level and which kinds of software device were stated; the page the interviewer reads writes the question to ask from them, as it writes the one under an app's finding.
+
+While the session runs, none of this is in the evidence of each second, which is what the app has to show: the facts and the level are written at the end, for the interviewer, and the candidate never sees either. The report of a rehearsal holds no line and no level.
 
 ## The list
 
@@ -172,7 +187,7 @@ App names are matched whole. An app called "Realm Studio" is not a local model r
 
 An AI tool known by its name is named with its service, so the report shows whose it is. A listed tool that is open but idle for the whole session is not a finding, because being installed and open is not use. A name is weak evidence either way: a program can be renamed, and an AI service used in a browser tab carries the browser's name, so at the Standard level it is not seen at all.
 
-One more list names programs for [the camera and microphone part](#camera-and-microphone-devices): programs made to change a face or a voice. It holds Voicemod, and no other until its name has been read from a source. It raises no finding. It states a match by name for an app that used the microphone for 10 seconds, in a list of its own in the report (`programsByName`), apart from the sound inputs, because a name is neither what a device declares nor who provides it. Which apps use the microphone is read by every host, so the match is stated where sound inputs cannot be read too. It is matched against the names of apps only, never against the names of devices, which are not read.
+One more list names programs for [the camera and microphone part](#camera-and-microphone-devices): programs made to change a face or a voice. It holds Voicemod, and no other until its name has been read from a source. It raises no app's finding, and alone it gives the part no level: it only lifts a part that is already worth a closer look to the top of [its ladder](#the-level-of-the-camera-and-microphone-part). It states a match by name for an app that used the microphone for 10 seconds, in a list of its own in the report (`programsByName`), apart from the sound inputs, because a name is neither what a device declares nor who provides it. Which apps use the microphone is read by every host, so the match is stated where sound inputs cannot be read too. It is matched against the names of apps only, never against the names of devices, which are not read.
 
 Each list lives in a file of its own in [`listed/`](../core/crates/sapiens-domain/src/listed): [`ai_tools.rs`](../core/crates/sapiens-domain/src/listed/ai_tools.rs) and [`face_and_voice_programs.rs`](../core/crates/sapiens-domain/src/listed/face_and_voice_programs.rs). They are meant to be kept current by contributors.
 

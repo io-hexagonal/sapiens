@@ -83,7 +83,7 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/family` | Which apps started which? |
 | `judge/ai` | Does it look like AI tooling, and how sure are we? |
 | `judge/coverage` | What could not be seen, right now and over the session? |
-| `judge/devices` | Which camera and microphone devices were in use, does a program provide them, and for how long? |
+| `judge/devices` | Which camera and microphone devices were in use, does a program provide them, for how long, and what level do they reach together? |
 | `judge/timeline` | Which app had focus, and when? |
 | `judge/conclusion` | What evidence did the whole session produce? |
 | `listed` | The lists of names, one file for each: `ai_tools` (which destinations are AI services, and which names are known tools?) and `face_and_voice_programs` (which names are programs made to change a face or a voice?). A list of names lives here and nowhere else. |
