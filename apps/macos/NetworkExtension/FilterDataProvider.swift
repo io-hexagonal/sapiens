@@ -52,8 +52,8 @@ private struct ConnectionOwner {
 }
 
 private final class ConnectionOwnerLookup {
-    private static let maxCachedOwners = 500
-    private static let longestProcessPath = 4 * Int(MAXPATHLEN)
+    private static let mostOwnersKept = 500
+    private static let mostBytesInAProcessPath = 4 * Int(MAXPATHLEN)
 
     private var ownerByAuditToken: [Data: ConnectionOwner] = [:]
     private let lock = NSLock()
@@ -71,7 +71,7 @@ private final class ConnectionOwnerLookup {
         }
         if owner.path.isEmpty, let path = Self.pathFromTheProcessTable(pid: owner.pid) { owner.path = path }
 
-        if ownerByAuditToken.count > Self.maxCachedOwners { ownerByAuditToken.removeAll() }
+        if ownerByAuditToken.count > Self.mostOwnersKept { ownerByAuditToken.removeAll() }
         ownerByAuditToken[auditToken] = owner
         return owner
     }
@@ -104,7 +104,7 @@ private final class ConnectionOwnerLookup {
     }
 
     private static func pathFromTheProcessTable(pid: Int32) -> String? {
-        var buffer = [CChar](repeating: 0, count: longestProcessPath)
+        var buffer = [CChar](repeating: 0, count: mostBytesInAProcessPath)
         return proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : nil
     }
 }

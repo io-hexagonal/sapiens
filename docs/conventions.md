@@ -103,6 +103,7 @@ What a comment would have said goes where it cannot drift from the code:
 **Naming**
 
 - A boolean reads as a statement: `is_`, `has_` or `can_` in Rust, `is`, `has` or `can` in Swift. A trait the rules derive about an app may instead be a verb in the third person (`uses_ai`, `listens`, `reacts`), which reads as a statement too.
+- A limit is named by a plain superlative and what it bounds, with its unit, in all three languages: `MOST_` and `FEWEST_` for a count (`MOST_ICON_BYTES`, `mostProcessesListed`), `LONGEST_` and `SHORTEST_` for a length (`SHORTEST_USABLE_SIDE_POINTS`), `LEAST_` for a share or a ratio (`LEAST_ACTIVE_SHARE_AFTER_INPUT`). Never `MAX`, `MIN`, `MAXIMUM` or `MINIMUM`, so that a search for the superlatives finds every limit.
 - One concept has one name, in Rust, in Swift, in JavaScript and on the wire. A wire name is the camelCase form of the Rust field, written by the `rename_all` attribute and never by a rename of one field.
 - A file holds one thing and is named after it.
 - A test is named as a sentence that states the behaviour: `a_call_app_with_a_hidden_toolbar_and_a_microphone_gets_privacy_flags_and_no_ai_finding`.

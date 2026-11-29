@@ -6,8 +6,8 @@ use crate::listed_ai_tools::{is_bare_address, service_for_destination};
 use crate::snapshot::{Environment, SecondSnapshot, WindowFact};
 
 const BUSY_FROM_PERCENT_OF_ONE_CORE: f64 = 2.0;
-const MINIMUM_USABLE_SIDE_POINTS: f64 = 40.0;
-const MINIMUM_PROMINENT_SIDE_POINTS: f64 = 100.0;
+const SHORTEST_USABLE_SIDE_POINTS: f64 = 40.0;
+const SHORTEST_PROMINENT_SIDE_POINTS: f64 = 100.0;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Sample {
@@ -61,7 +61,7 @@ impl Sample {
         self.usable_windows += 1;
         if window.is_normal_level {
             self.is_in_front |= is_in_front_of_every_other;
-        } else if window.width >= MINIMUM_PROMINENT_SIDE_POINTS && window.height >= MINIMUM_PROMINENT_SIDE_POINTS {
+        } else if window.width >= SHORTEST_PROMINENT_SIDE_POINTS && window.height >= SHORTEST_PROMINENT_SIDE_POINTS {
             self.is_floating = true;
         }
     }
@@ -112,7 +112,7 @@ pub(super) fn per_app(snapshot: &SecondSnapshot, environment: &Environment) -> B
 }
 
 fn is_usable(window: &WindowFact) -> bool {
-    window.alpha > 0.0 && window.width >= MINIMUM_USABLE_SIDE_POINTS && window.height >= MINIMUM_USABLE_SIDE_POINTS
+    window.alpha > 0.0 && window.width >= SHORTEST_USABLE_SIDE_POINTS && window.height >= SHORTEST_USABLE_SIDE_POINTS
 }
 
 struct Samples {

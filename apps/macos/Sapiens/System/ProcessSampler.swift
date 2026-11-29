@@ -4,8 +4,8 @@ import Foundation
 
 final class ProcessSampler {
     private static let foldersWhereAppsAreNormallyInstalled = ["/Applications/", "/System/", "/Library/", "/usr/", "/opt/", "/bin/", "/sbin/"]
-    private static let maxAncestorsSearchedForALauncher = 6
-    private static let maxProcessesListed = 8192
+    private static let mostAncestorsSearchedForALauncher = 6
+    private static let mostProcessesListed = 8192
 
     private var appByPID: [pid_t: String] = [:]
     private var cpuNanosecondsByPID: [pid_t: UInt64] = [:]
@@ -63,7 +63,7 @@ final class ProcessSampler {
 
     private func nearestAncestorThatIsAnotherApp(of pid: pid_t, named name: String) -> String? {
         var current = pid
-        for _ in 0..<Self.maxAncestorsSearchedForALauncher {
+        for _ in 0..<Self.mostAncestorsSearchedForALauncher {
             guard let parent = AppIdentity.parent(pid: current), parent > 1 else { return nil }
             let path = AppIdentity.path(pid: parent)
             if AppIdentity.isAppBundle(path: path), let parentName = AppIdentity.name(forPath: path), parentName != name {
@@ -87,7 +87,7 @@ final class ProcessSampler {
     }
 
     func cpuPercentOfOneCoreByAppSinceLastCall() -> [String: Double] {
-        var pids = [pid_t](repeating: 0, count: Self.maxProcessesListed)
+        var pids = [pid_t](repeating: 0, count: Self.mostProcessesListed)
         let found = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
         let now = DispatchTime.now().uptimeNanoseconds
         let elapsedNanoseconds = Double(max(now - lastSampleAt, 1))

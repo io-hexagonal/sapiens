@@ -4,7 +4,7 @@ import Foundation
 
 enum AppIdentity {
     static let nameOfSharedWebKitHelpers = "Web content (Safari / WebKit)"
-    private static let longestProcessPath = 4 * Int(MAXPATHLEN)
+    private static let mostBytesInAProcessPath = 4 * Int(MAXPATHLEN)
 
     static func name(forPath path: String) -> String? {
         guard !path.isEmpty else { return nil }
@@ -33,7 +33,7 @@ enum AppIdentity {
     }
 
     static func path(pid: pid_t) -> String {
-        var buffer = [CChar](repeating: 0, count: longestProcessPath)
+        var buffer = [CChar](repeating: 0, count: mostBytesInAProcessPath)
         return proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : ""
     }
 

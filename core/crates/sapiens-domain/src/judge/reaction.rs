@@ -5,8 +5,8 @@ use super::sample::Sample;
 const SECONDS_JUST_AFTER_INPUT: usize = 3;
 const ENOUGH_ANSWERED_BURSTS: u32 = 4;
 const ENOUGH_SECONDS_OF_EACH_KIND: u32 = 15;
-const MINIMUM_ACTIVE_SHARE_AFTER_INPUT: f64 = 0.5;
-const MINIMUM_RATIO_TO_THE_SHARE_OTHERWISE: f64 = 3.0;
+const LEAST_ACTIVE_SHARE_AFTER_INPUT: f64 = 0.5;
+const LEAST_RATIO_TO_THE_SHARE_OTHERWISE: f64 = 3.0;
 
 #[derive(Default)]
 struct ActiveShare {
@@ -63,7 +63,7 @@ pub(super) fn describe(app: &str, samples: &[Sample], input: &[InputSecond]) -> 
         return None;
     }
     let (rate, baseline) = (after_input.rate(), otherwise.rate());
-    if rate < MINIMUM_ACTIVE_SHARE_AFTER_INPUT || rate < baseline * MINIMUM_RATIO_TO_THE_SHARE_OTHERWISE {
+    if rate < LEAST_ACTIVE_SHARE_AFTER_INPUT || rate < baseline * LEAST_RATIO_TO_THE_SHARE_OTHERWISE {
         return None;
     }
     Some(format!(
