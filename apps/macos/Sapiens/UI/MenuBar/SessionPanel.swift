@@ -39,7 +39,7 @@ struct SessionPanel: View {
                 if isConfirmingTheEnd && isInASession {
                     confirmation
                 } else {
-                    ActionBar(text: textAction, quiet: ScreenAction("Open Sapiens", shortcut: .none, perform: openSapiens))
+                    ActionBar(text: textAction, quiet: ScreenAction(AppMenuWording.open, shortcut: .none, perform: openSapiens))
                 }
             }
             .padding(.top, Spacing.aboveAPanelsText)
@@ -60,26 +60,27 @@ struct SessionPanel: View {
 
     private var textAction: ScreenAction {
         switch screen {
-        case .session: ScreenAction("End session…") { isConfirmingTheEnd = true }
-        case .rehearsal: ScreenAction("End rehearsal", perform: question.endTheSession)
-        case .noInvitation, .invited, .gettingReady, .linkRefused, .rehearsalReport, .report: ScreenAction("Quit Sapiens", perform: actions.quit)
+        case .session: ScreenAction(SessionEndWording.ask) { isConfirmingTheEnd = true }
+        case .rehearsal: ScreenAction(SessionEndWording.endTheRehearsal, perform: question.endTheSession)
+        case .noInvitation, .invited, .gettingReady, .linkRefused, .rehearsalReport, .report: ScreenAction(AppMenuWording.quit, perform: actions.quit)
         }
     }
 
     private var confirmation: some View {
-        VStack(alignment: .leading, spacing: Spacing.unit) {
+        let endWording = SessionEndWording(occasion: .endingNow)
+        return VStack(alignment: .leading, spacing: Spacing.unit) {
             Hairline().padding(.bottom, Spacing.betweenRows)
-            Text("End the session now?").textStyle(.bodyEmphasis)
+            Text(verbatim: endWording.question).textStyle(.bodyEmphasis)
             TimelineView(.everyMinute) { context in
                 Text(verbatim: SessionWording.whatTheReportWillSay(endingAt: context.date))
                     .textStyle(.reason)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ActionBar(quiet: ScreenAction("End session", shortcut: .none) {
+            ActionBar(quiet: ScreenAction(endWording.end, shortcut: .none) {
                           isConfirmingTheEnd = false
                           question.endTheSession()
                       },
-                      primary: ScreenAction("Keep the session") { isConfirmingTheEnd = false })
+                      primary: ScreenAction(endWording.keep) { isConfirmingTheEnd = false })
                 .padding(.top, Spacing.betweenRows)
         }
         .onExitCommand { isConfirmingTheEnd = false }

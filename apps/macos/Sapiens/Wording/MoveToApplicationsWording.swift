@@ -38,7 +38,7 @@ struct MoveToApplicationsWording: Equatable {
         case .failed(.notCopied(let reason)):
             self.init(sentence: Self.notCopied, state: .offer("Show in Finder", .showInFinder), details: [reason])
         case .movedButNotReopened:
-            self.init(sentence: Self.movedButNotReopened, state: .offer("Quit Sapiens", .quit), details: [])
+            self.init(sentence: Self.movedButNotReopened, state: .offer(AppMenuWording.quit, .quit), details: [])
         }
     }
 

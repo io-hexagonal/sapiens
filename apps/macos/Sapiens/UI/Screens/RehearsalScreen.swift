@@ -11,7 +11,7 @@ struct RehearsalScreen: View {
 
     var body: some View {
         ScreenFrame(width: Width.invitationFlow, depth: .glass, title: "Rehearsal. Nothing is being sent.",
-                    actions: ActionBar(primary: ScreenAction("End rehearsal", shortcut: .none, perform: engine.endSession))) {
+                    actions: ActionBar(primary: ScreenAction(SessionEndWording.endTheRehearsal, shortcut: .none, perform: engine.endSession))) {
             ScreenHeading(display: "Checking Sapiens on this Mac",
                           sub: "This shows that a session starts and observes here, and what it would not cover.")
             TimelineView(.periodic(from: startedAt, by: Self.secondsInAMinute)) { context in

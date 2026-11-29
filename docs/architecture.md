@@ -255,7 +255,7 @@ The intended direction of use between these folders:
 |---|---|
 | `UI` | what `App`, `Observing` and `Wording` publish; nothing from `System`, `Storage` or the collectors directly |
 | `App` | everything, to wire it together |
-| `Wording` | `Core` types, `Support`, and the value types that `App` and `Observing` publish (`SessionState`, `SessionEngine.Failure`, `Screen`, `LiveCoverage`, `ReadinessFacts`, `NetworkObserverState`, `MoveToApplications.Progress` with the `Replacement`, `Version` and `Failure` it carries, `Removal.Progress`, `Removal.Copy`, `Removal.Leftover`, `ReportSending`), never their classes and nothing from `System`, `Storage` or the collectors |
+| `Wording` | `Core` types, `Support`, and the value types that `App` and `Observing` publish (`SessionState`, `SessionEngine.Failure`, `Screen`, `LiveCoverage`, `ReadinessFacts`, `NetworkObserverState`, `MoveToApplications.Progress` with the `Replacement`, `Version` and `Failure` it carries, `Removal.Progress`, `Removal.Copy`, `Removal.Leftover`, `ReportSending`, `SessionEndQuestion.Occasion`), never their classes and nothing from `System`, `Storage` or the collectors |
 | `Observing` | `System`, `Core`, `Support` |
 | `Core` | `Sealing`, to have the report key of an invitation read |
 | `Sealing` | `Core` types (the invitation), `Support` |

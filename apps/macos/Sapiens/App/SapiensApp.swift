@@ -34,7 +34,7 @@ struct SapiensApp: App {
         .defaultWindowPlacement { _, _ in WindowPlacement(.center) }
         .commands {
             CommandGroup(after: .appInfo) {
-                Button("Remove Sapiens from this Mac…") {
+                Button(AppMenuWording.removeFromThisMac) {
                     objects.windowRequests.open()
                     objects.removal.ask()
                 }
@@ -45,7 +45,7 @@ struct SapiensApp: App {
                 Button("Show Reports in Finder", action: objects.actions.showReportsInFinder)
             }
             CommandGroup(replacing: .help) {
-                Button("Read how it works") { objects.actions.open(.howItWorks) }
+                Button(AppMenuWording.readHowItWorks) { objects.actions.open(.howItWorks) }
             }
         }
 

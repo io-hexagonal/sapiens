@@ -32,7 +32,7 @@ struct RemovalScreen: View {
     }
 
     private var actionBar: ActionBar {
-        if hasRemoved { return ActionBar(primary: ScreenAction("Quit Sapiens", perform: actions.quit)) }
+        if hasRemoved { return ActionBar(primary: ScreenAction(AppMenuWording.quit, perform: actions.quit)) }
         return ActionBar(text: ScreenAction("Back", shortcut: .cancel) { dismiss() },
                          primary: ScreenAction("Remove Sapiens", shortcut: .none, perform: removal.removeEverything))
     }
