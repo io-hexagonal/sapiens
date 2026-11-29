@@ -125,7 +125,8 @@ FNR == 1 {
     last_significant = ""
     last_character = ""
     is_in_a_required_section = 0
-    is_in_a_block_comment = 0
+    is_in_a_reason_for_unsafe = 0
+    may_hold_unsafe = (FILENAME ~ /(^|\/)adapter-windows\/src\/win32\/[^\/]+\.rs$/)
 }
 
 { lines_read = FNR }
@@ -175,6 +176,18 @@ kind == "rust" && text == "" {
     if (trimmed == "/// # Errors" || trimmed == "/// # Safety") { is_in_a_required_section = 1; next }
     if (is_in_a_required_section && trimmed ~ /^\/\/\/( |$)/ && trimmed !~ /^\/\/\/ [#] /) next
     is_in_a_required_section = 0
+    if (may_hold_unsafe) {
+        if (trimmed ~ /^\/\/ SAFETY: [^ ]/) { is_in_a_reason_for_unsafe = 1; is_under_a_reason_for_unsafe = 0; next }
+        if (is_in_a_reason_for_unsafe && !is_under_a_reason_for_unsafe && trimmed ~ /^\/\/ [^ ]/) next
+        if (is_in_a_reason_for_unsafe) {
+            is_under_a_reason_for_unsafe = 1
+            if ($0 ~ /(^|[^A-Za-z0-9_])unsafe[ \t]*\{/) is_in_a_reason_for_unsafe = 0
+            else if ($0 ~ /[;{}][ \t]*$/) {
+                refuse("the statement under a SAFETY reason must open the unsafe block it speaks for")
+                is_in_a_reason_for_unsafe = 0
+            }
+        }
+    } else is_in_a_reason_for_unsafe = 0
 }
 
 {

@@ -3,7 +3,8 @@
 set -eu
 check="$(dirname "$0")/check-comments.sh"
 samples=${1:?"usage: sh scripts/try-the-comment-check.sh <an empty folder to write samples into>"}
-mkdir -p "$samples/accepted" "$samples/refused"
+where_unsafe_is_allowed=adapter-windows/src/win32
+mkdir -p "$samples/accepted/$where_unsafe_is_allowed" "$samples/refused/$where_unsafe_is_allowed"
 
 licence='SPDX-License-Identifier: AGPL-3.0-only'
 quote="'"
@@ -16,6 +17,7 @@ sample() {
 
 sample accepted/licence-only.swift "// $licence"
 sample accepted/required-sections.rs "// $licence" '/// # Errors' '/// When the request is not JSON.' 'pub fn read() {}' '    /// # Safety' '    /// The pointer is valid.' 'pub fn free() {}'
+sample "accepted/$where_unsafe_is_allowed/reason-for-unsafe.rs" "// $licence" 'fn read() -> u32 {' '    // SAFETY: the call takes a value and answers with one,' '    // and writes nothing.' '    let count =' '        unsafe { GetTickCount() };' '    count' '}'
 sample accepted/slashes-in-text.rs "// $licence" 'const ADDRESS: &str = "https://sapiens.example";' "const QUOTE: char = $quote\"$quote; const SLASHES: &${quote}static str = r#\"a \"// b\"#;" 'const LINES: &str = "one' '    // two";'
 sample accepted/slashes-in-text.swift "// $licence" 'let lines = """' '    https://sapiens.example // text' '    """' 'let said = "\(name("x")) //"'
 sample accepted/slashes-in-text.js "// $licence" "const ADDRESS = /^https?:\\/\\/[\"$quote]+[/]x/g;" 'const lines = `a // ${ADDRESS}' '// text`;' "const slashes = $quote//$quote;" 'const share = lines / 2 / 3;'
@@ -34,6 +36,10 @@ sample refused/explanation.rs "// $licence" '// Reads the request.' 'pub fn read
 sample refused/documentation.rs "// $licence" '/// Reads the request.' 'pub fn read() {}'
 sample refused/documentation-before-a-required-section.rs "// $licence" '/// Reads the request.' '/// # Errors' '/// When the request is not JSON.' 'pub fn read() {}'
 sample refused/documentation-after-a-required-section.rs "// $licence" '/// # Errors' '/// When the request is not JSON.' 'pub fn read() {}' '/// Frees the reply.' 'pub fn free() {}'
+sample refused/reason-for-unsafe-outside-win32.rs "// $licence" 'fn read() -> u32 {' '    // SAFETY: the call takes a value and answers with one.' '    unsafe { GetTickCount() }' '}'
+sample "refused/$where_unsafe_is_allowed/reason-with-no-unsafe-block.rs" "// $licence" 'fn read() -> u32 {' '    // SAFETY: the call takes a value and answers with one.' '    count()' '}'
+sample "refused/$where_unsafe_is_allowed/explanation-inside-the-statement.rs" "// $licence" 'fn read() -> u32 {' '    // SAFETY: the call takes a value and answers with one.' '    let count =' '        // Reads the count.' '        unsafe { GetTickCount() };' '    count' '}'
+sample "refused/$where_unsafe_is_allowed/explanation.rs" "// $licence" 'fn read() -> u32 {' '    // Reads the count.' '    unsafe { GetTickCount() }' '}'
 sample refused/at-the-end-of-a-line.rs "// $licence" 'pub fn read() {} // for the host'
 sample refused/block.rs "// $licence" 'const NAME: &str = "x"; /* for now */'
 sample refused/divider.swift "// $licence" '// MARK: - Findings'
@@ -55,13 +61,13 @@ sample refused/no-licence.yml 'name: Sapiens'
 sample refused/explanation.toml '[package]' '# The name of the crate.'
 sample refused/heading.gitignore '# Build output' 'target/'
 
-for sample in "$samples"/accepted/*; do
+find "$samples/accepted" -type f | while IFS= read -r sample; do
     if ! sh "$check" "$sample"; then
         echo "error: scripts/check-comments.sh refused ${sample#"$samples"/}, which holds no comment but the licence line and what a tool requires." >&2
         exit 1
     fi
 done
-for sample in "$samples"/refused/*; do
+find "$samples/refused" -type f | while IFS= read -r sample; do
     if sh "$check" "$sample" >/dev/null; then
         echo "error: scripts/check-comments.sh accepted ${sample#"$samples"/}." >&2
         exit 1
