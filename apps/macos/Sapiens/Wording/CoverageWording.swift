@@ -2,11 +2,11 @@
 import Foundation
 
 struct CoverageWording {
-    let report: SessionReport
+    let session: SessionSummary
 
     func inWords(locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        let observed = "\(DurationInWords.of(seconds: report.session.secondsCovered)) observed. \(Self.howItEnded(report.session.endedBy))"
-        guard let start = report.session.startedAtDate, let end = report.session.endedAtDate else { return observed }
+        let observed = "\(DurationInWords.of(seconds: session.secondsCovered)) observed. \(Self.howItEnded(session.endedBy))"
+        guard let start = session.startedAtDate, let end = session.endedAtDate else { return observed }
         let zone = DateFormatter()
         zone.locale = locale
         zone.timeZone = timeZone

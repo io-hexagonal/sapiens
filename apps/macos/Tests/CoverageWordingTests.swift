@@ -17,8 +17,8 @@ final class CoverageWordingTests: XCTestCase {
     }
 
     private func coverage(of scenario: String) throws -> String {
-        CoverageWording(report: try report(of: scenario)).inWords(locale: Locale(identifier: "en_GB"),
-                                                                  timeZone: TimeZone(identifier: "Etc/UTC") ?? .gmt)
+        CoverageWording(session: try report(of: scenario).session).inWords(locale: Locale(identifier: "en_GB"),
+                                                                           timeZone: TimeZone(identifier: "Etc/UTC") ?? .gmt)
     }
 
     func testTheCoverageSaysFromWhenToWhenHowLongWasObservedAndThatItEndedOnSchedule() throws {

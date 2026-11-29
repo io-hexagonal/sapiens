@@ -234,7 +234,7 @@ struct SessionClosing: Encodable {
     let writtenBy: ReportWriter
 }
 
-struct SessionSummary: Decodable {
+struct SessionSummary: Decodable, Equatable {
     let startedAt: String
     let endedAt: String
     let endedBy: EndedBy
@@ -277,7 +277,7 @@ struct LinesOfAnApp: Decodable, Equatable {
     let lines: [DeviceLine]
 }
 
-enum CameraAndMicrophoneLevel: String, Decodable, CaseIterable {
+enum CameraAndMicrophoneLevel: String, Decodable {
     case alteredCameraOrVoice
     case suspected
     case softwareDeviceUse

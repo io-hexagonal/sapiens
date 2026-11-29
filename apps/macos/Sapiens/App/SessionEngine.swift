@@ -80,6 +80,13 @@ final class SessionEngine {
         return ReportFiles.fileName(of: concluded.report)
     }
 
+#if DEBUG
+    var reportAsTheCoreWroteIt: Data? {
+        guard case .finished(let concluded) = state else { return nil }
+        return concluded.reportAsTheCoreWroteIt
+    }
+#endif
+
     func receive(link: URL) {
         guard state.takesALink else {
             linkSetAside = link

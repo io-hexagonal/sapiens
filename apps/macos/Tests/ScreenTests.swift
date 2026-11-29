@@ -62,6 +62,6 @@ final class ScreenTests: XCTestCase {
 
         let rehearsal = try concluded(isRehearsal: true)
         XCTAssertEqual(Screen(state: .finished(rehearsal), failure: .reportNotSaved(reason: "c"), reportFile: file, linkSetAside: nil),
-                       .rehearsalReport(rehearsal, reportFile: file, failure: .reportNotSaved(reason: "c")))
+                       .rehearsalReport(ReportTheCandidateSees(of: rehearsal), reportFile: file, failure: .reportNotSaved(reason: "c")))
     }
 }

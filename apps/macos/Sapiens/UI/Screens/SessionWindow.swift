@@ -45,10 +45,10 @@ struct SessionWindow: View {
             RehearsalScreen(startedAt: startedAt, coverage: coverage)
         case .session(let invitation, let startedAt, let endsAt, let hasALinkSetAside):
             SessionScreen(invitation: invitation, startedAt: startedAt, endsAt: endsAt, hasALinkSetAside: hasALinkSetAside, coverage: coverage)
-        case .rehearsalReport(let concluded, let reportFile, let failure):
-            ReportScreen(concluded: concluded, reportFile: reportFile, failure: failure, hasALinkSetAside: false)
-        case .report(let concluded, let reportFile, let failure, let hasALinkSetAside):
-            ReportScreen(concluded: concluded, reportFile: reportFile, failure: failure, hasALinkSetAside: hasALinkSetAside)
+        case .rehearsalReport(let report, let reportFile, let failure):
+            ReportScreen(report: report, reportFile: reportFile, failure: failure, hasALinkSetAside: false)
+        case .report(let report, let reportFile, let failure, let hasALinkSetAside):
+            ReportScreen(report: report, reportFile: reportFile, failure: failure, hasALinkSetAside: hasALinkSetAside)
         }
     }
 }

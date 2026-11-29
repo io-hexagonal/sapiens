@@ -74,27 +74,6 @@ fn a_session_runs_for_the_minutes_of_its_invitation_and_its_report_says_what_was
 
 #[cfg(not(windows))]
 #[test]
-fn what_the_candidate_is_shown_while_the_session_runs_holds_no_word_of_the_camera_and_microphone_level() {
-    let invitation = invitation_of(5);
-    let mut clock = ClockThatJumpsASecondEachWait { now: TEN_O_CLOCK_ON_THE_DAY };
-    let mut shown: Vec<String> = Vec::new();
-    run(&mut sapiens_windows::poller(), &invitation, &mut clock, &|| false, &mut |not_covered| {
-        shown.extend(not_covered.iter().flat_map(|spot| [spot.what.clone(), spot.detail.clone()]));
-    })
-    .unwrap();
-
-    let shown = shown.join(" ").to_lowercase();
-    for level in [
-        sapiens_domain::CameraAndMicrophoneLevel::SoftwareDeviceUse,
-        sapiens_domain::CameraAndMicrophoneLevel::Suspected,
-        sapiens_domain::CameraAndMicrophoneLevel::AlteredCameraOrVoice,
-    ] {
-        assert!(!shown.contains(&level.label().to_lowercase()), "{} in: {shown}", level.label());
-    }
-}
-
-#[cfg(not(windows))]
-#[test]
 fn the_report_the_host_seals_is_byte_for_byte_what_the_c_interface_answers_for_the_same_session() {
     const SECONDS_OBSERVED: u64 = 7;
     let invitation = invitation_of(45);

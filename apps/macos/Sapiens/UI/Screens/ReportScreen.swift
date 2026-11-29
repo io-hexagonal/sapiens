@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct ReportScreen: View {
-    let concluded: CoreSession.ConcludedSession
+    let report: ReportTheCandidateSees
     let reportFile: URL?
     let failure: SessionEngine.Failure?
     let hasALinkSetAside: Bool
@@ -12,7 +12,6 @@ struct ReportScreen: View {
     @Environment(AppActions.self) private var actions
     @Environment(Removal.self) private var removal
 
-    private var report: SessionReport { concluded.report }
     private var isRehearsal: Bool { report.session.isRehearsal }
 
     var body: some View {
@@ -22,7 +21,7 @@ struct ReportScreen: View {
                 AskerLine(logo: invitation.logoImageData, words: InvitationWording(invitation: invitation).whoIsAsking)
                     .padding(.bottom, Spacing.betweenRows)
             }
-            ScreenHeading(display: display, sub: CoverageWording(report: report).inWords())
+            ScreenHeading(display: display, sub: CoverageWording(session: report.session).inWords())
             whatWasNotCovered
             if isRehearsal {
                 if let failure {
@@ -43,7 +42,7 @@ struct ReportScreen: View {
 #if DEBUG
             if failure == nil, reportFile != nil {
                 DevelopmentBuildAction(title: "Read it as the interviewer") {
-                    actions.readAsTheInterviewer(concluded.reportAsTheCoreWroteIt)
+                    engine.reportAsTheCoreWroteIt.map(actions.readAsTheInterviewer)
                 }
                     .padding(.top, Spacing.underTheSub)
             }
@@ -136,12 +135,12 @@ struct ReportScreen: View {
 
 #if DEBUG
 #Preview("Report") {
-    ReportScreen(concluded: PreviewFixtures.reportOfASession, reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: false)
+    ReportScreen(report: ReportTheCandidateSees(of: PreviewFixtures.reportOfASession), reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: false)
         .withThePreviewsObjects()
 }
 
 #Preview("Rehearsal report") {
-    ReportScreen(concluded: PreviewFixtures.reportOfARehearsal, reportFile: PreviewFixtures.rehearsalFile, failure: nil,
+    ReportScreen(report: ReportTheCandidateSees(of: PreviewFixtures.reportOfARehearsal), reportFile: PreviewFixtures.rehearsalFile, failure: nil,
                  hasALinkSetAside: false)
         .withThePreviewsObjects()
 }
