@@ -153,6 +153,7 @@
             "use": "In passive use for 30s. Used the microphone for 30s. In passive use when the session ended"
           }
         ],
+        "partsOfTheOperatingSystemLeftOut": null,
         "focusLanes": [
           {
             "app": "Editor",
@@ -295,6 +296,7 @@
             "use": "Idle for 15s. Idle when the session ended"
           }
         ],
+        "partsOfTheOperatingSystemLeftOut": null,
         "focusLanes": []
       }
     },
@@ -392,6 +394,7 @@
             "use": "Idle for 1m 00s. Idle when the session ended"
           }
         ],
+        "partsOfTheOperatingSystemLeftOut": null,
         "focusLanes": []
       }
     },
@@ -478,6 +481,7 @@
           }
         ],
         "appsWithNothingFound": [],
+        "partsOfTheOperatingSystemLeftOut": null,
         "focusLanes": [
           {
             "app": "Browser",
@@ -591,6 +595,7 @@
             "use": "In active use for 55s. Idle for 20s. In active use when the session ended"
           }
         ],
+        "partsOfTheOperatingSystemLeftOut": null,
         "focusLanes": [
           {
             "app": "Meeting",
@@ -700,6 +705,7 @@
             "use": "Idle for 20s. Idle when the session ended"
           }
         ],
+        "partsOfTheOperatingSystemLeftOut": null,
         "focusLanes": [
           {
             "app": "Editor",
@@ -768,7 +774,139 @@
             "use": "Idle for 5s. Idle when the session ended"
           }
         ],
+        "partsOfTheOperatingSystemLeftOut": null,
         "focusLanes": []
+      }
+    },
+    {
+      "scenario": "parts-of-the-operating-system-left-out",
+      "report": {
+        "apps": [
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "Editor",
+            "secondsByUsage": [
+              {
+                "label": "In active use",
+                "seconds": 140,
+                "usage": "activeUse"
+              }
+            ],
+            "usageAtTheEnd": "activeUse",
+            "usageAtTheEndLabel": "In active use"
+          },
+          {
+            "finding": {
+              "evidence": [
+                {
+                  "measure": null,
+                  "seen": "Contacted listed AI services",
+                  "services": [
+                    "OpenAI"
+                  ]
+                },
+                {
+                  "measure": "10",
+                  "seen": "Opened connections to listed AI services",
+                  "services": []
+                },
+                {
+                  "measure": null,
+                  "seen": "Had no window of its own on screen that screen capture can see",
+                  "services": []
+                }
+              ],
+              "isWithinPolicy": false,
+              "label": "Uses AI services",
+              "level": "aiUse"
+            },
+            "microphoneSeconds": 0,
+            "name": "assistantd",
+            "secondsByUsage": [
+              {
+                "label": "Background activity",
+                "seconds": 140,
+                "usage": "background"
+              }
+            ],
+            "usageAtTheEnd": "background",
+            "usageAtTheEndLabel": "Background activity"
+          },
+          {
+            "finding": null,
+            "microphoneSeconds": 0,
+            "name": "com.apple.siri.helper",
+            "secondsByUsage": [
+              {
+                "label": "Background activity",
+                "seconds": 136,
+                "usage": "background"
+              },
+              {
+                "label": "Idle",
+                "seconds": 4,
+                "usage": "idle"
+              }
+            ],
+            "usageAtTheEnd": "background",
+            "usageAtTheEndLabel": "Background activity"
+          }
+        ],
+        "invitation": null,
+        "notCovered": [],
+        "partsOfTheOperatingSystemLeftOut": 3,
+        "session": {
+          "endedAt": "2026-12-04T10:45:00Z",
+          "endedBy": "schedule",
+          "isRehearsal": true,
+          "secondsCovered": 140,
+          "startedAt": "2026-12-04T10:00:00Z"
+        },
+        "timeline": [
+          {
+            "app": "Editor",
+            "fromSecond": 0,
+            "toSecond": 140
+          }
+        ],
+        "version": 1
+      },
+      "reading": {
+        "title": "A session with no invitation",
+        "summary": "Friday, 4 December 2026. There was no invitation, so there is no policy to compare it with.",
+        "coverage": "10:00 to 10:45 (UTC). 2m 20s observed. It ended on schedule.",
+        "hasNoFindings": false,
+        "appsWithAFinding": [
+          {
+            "name": "assistantd",
+            "use": "Background activity for 2m 20s. Background activity when the session ended"
+          }
+        ],
+        "appsWithNothingFound": [
+          {
+            "name": "Editor",
+            "use": "In active use for 2m 20s. In active use when the session ended"
+          },
+          {
+            "name": "com.apple.siri.helper",
+            "use": "Background activity for 2m 16s. Idle for 4s. Background activity when the session ended"
+          }
+        ],
+        "partsOfTheOperatingSystemLeftOut": "Not listed: 3 parts of the operating system that only ran in the background and did nothing that bears on a finding.",
+        "focusLanes": [
+          {
+            "app": "Editor",
+            "timeInFront": "2m 20s",
+            "inWords": "Editor was in front from 0:00 to 2:20.",
+            "stretches": [
+              {
+                "startShare": 0,
+                "widthShare": 1
+              }
+            ]
+          }
+        ]
       }
     }
   ]

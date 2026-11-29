@@ -9,6 +9,7 @@ import {
   durationInWords,
   focusLanes,
   hasNoFindings,
+  partsOfTheOperatingSystemLeftOutInWords,
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
@@ -32,8 +33,12 @@ export function showReport(report) {
     ...report.notCovered.map(notCoveredRow),
     ...findings.map((app) => findingSection(app, report)),
   );
+  const leftOut = partsOfTheOperatingSystemLeftOutInWords(report);
+  const leftOutNote = document.getElementById("parts-of-the-operating-system-left-out");
   document.getElementById("apps-with-nothing-found-rows").replaceChildren(...quietApps.map(appWithNothingFoundRow));
-  document.getElementById("apps-with-nothing-found").hidden = quietApps.length === 0;
+  leftOutNote.textContent = leftOut ?? "";
+  leftOutNote.hidden = leftOut === null;
+  document.getElementById("apps-with-nothing-found").hidden = quietApps.length === 0 && leftOut === null;
   document.getElementById("focus-lanes").replaceChildren(...lanes.map(focusLaneRow));
   document.getElementById("focus").hidden = lanes.length === 0;
   page.hidden = false;

@@ -9,6 +9,7 @@ import {
   focusLanes,
   hasNoFindings,
   offsetFromStart,
+  partsOfTheOperatingSystemLeftOutInWords,
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
@@ -70,6 +71,18 @@ test("nothing was found only when no app has a finding", () => {
   assert.equal(hasNoFindings(sampleReport({ apps: [] })), true);
   assert.equal(hasNoFindings(sampleReport({ apps: [sampleApp({ finding: null }), sampleApp({ finding: null })] })), true);
   assert.equal(hasNoFindings(sampleReport({ apps: [sampleApp({ finding: null }), sampleApp()] })), false);
+});
+
+test("the parts of the operating system left out are said as a count, and not at all when there were none", () => {
+  assert.equal(partsOfTheOperatingSystemLeftOutInWords(sampleReport({ partsOfTheOperatingSystemLeftOut: 0 })), null);
+  assert.equal(
+    partsOfTheOperatingSystemLeftOutInWords(sampleReport({ partsOfTheOperatingSystemLeftOut: 1 })),
+    "Not listed: 1 part of the operating system that only ran in the background and did nothing that bears on a finding.",
+  );
+  assert.equal(
+    partsOfTheOperatingSystemLeftOutInWords(sampleReport({ partsOfTheOperatingSystemLeftOut: 14 })),
+    "Not listed: 14 parts of the operating system that only ran in the background and did nothing that bears on a finding.",
+  );
 });
 
 test("an app's use over the session is the time in each kind of use, then the time it used the microphone", () => {
