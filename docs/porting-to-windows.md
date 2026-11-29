@@ -12,7 +12,7 @@ This page is for whoever runs it first. The same steps apply to any other system
 | The ports | `core/crates/sapiens-ports` | Done. This is the contract an adapter fulfils. |
 | Windows adapters | `core/crates/adapter-windows` | Six of seven written, in `src/win32/`, behind `#[cfg(windows)]`. On any other system each answers "nothing could be observed", from `src/nothing_observed.rs` |
 | Windows host | `apps/windows` | A console program: reads an invitation link, asks for agreement, runs the session, seals the report and saves it |
-| A window, an installer, the `sapiens://` link | | Not started |
+| A window, an installer, the `sapiens://` link | | Not started. The host is not opened by the link, and cannot attach the file to the email draft it opens |
 
 ## What each adapter reads, and what to check first
 

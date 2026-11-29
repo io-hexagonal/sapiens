@@ -294,8 +294,8 @@ An app is a part of macOS only when every program the host has seen under its na
 
 ### Where the Windows host does not match this yet
 
-- **Nobody has run it on Windows.** The adapters and the host were written on a Mac and are held to compile and pass the lints for Windows; what each adapter reads has never been compared with a real machine. [Porting to Windows](porting-to-windows.md) says how to do that, one port at a time.
-- **Connections are not read.** `WindowsNetworkFeed` answers that it cannot observe, so every session on Windows reports connections as not covered and finds an AI tool only by its name.
-- **It misses some name twins.** `hasNameTwin` means the same on every system, [a name carried by more than one installed copy](#what-a-host-must-respect-in-what-it-sends). The Windows adapter cannot tell which programs belong to one copy, so it says a twin only when the name ran from both a usual and an unusual place. Two copies that are both in usual places, or both in unusual ones, are a twin on macOS and are not said on Windows.
-- **It has no window of its own.** `sapiens-windows` is a console program: it reads an invitation link, asks for agreement, runs the session, seals the report and saves it. It is not yet opened by the `sapiens://` link, and it cannot attach the file to the email draft it opens.
+The state of the Windows port is kept on one page, [Porting to Windows](porting-to-windows.md): what is written, that none of it has been run on Windows, what each adapter reads and what was decided. It is not repeated here. Three things said there are departures from this page:
+
+- **Connections are not read**, so a session on Windows reports them as not covered ([Connections](porting-to-windows.md#connections)).
+- **It misses some name twins.** `hasNameTwin` means the same on every system, [a name carried by more than one installed copy](#what-a-host-must-respect-in-what-it-sends), and the Windows adapter says it for fewer cases ([What was decided](porting-to-windows.md#what-was-decided-and-may-be-wrong)).
 - **It seals with libraries, where the Mac app and the site use the platform's own cryptography.** [Formats](formats.md#the-sealed-report) says which and why.
