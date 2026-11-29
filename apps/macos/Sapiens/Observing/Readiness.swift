@@ -12,7 +12,6 @@ final class Readiness {
 
     private var readings = ReadinessFacts()
 
-    @ObservationIgnored private let permissions: Permissions
     @ObservationIgnored private let networkExtension: NetworkExtensionSetup
     @ObservationIgnored private let networkObserverProbe = NetworkObserverProbe()
     @ObservationIgnored private var levelBeingGotReadyFor = ObservationLevel.standard
@@ -20,8 +19,7 @@ final class Readiness {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
-    init(permissions: Permissions = Permissions(), networkExtension: NetworkExtensionSetup = NetworkExtensionSetup()) {
-        self.permissions = permissions
+    init(networkExtension: NetworkExtensionSetup = NetworkExtensionSetup()) {
         self.networkExtension = networkExtension
     }
 
@@ -39,12 +37,12 @@ final class Readiness {
     }
 
     func askForAccessibility() {
-        permissions.askForAccessibility()
+        Permissions.askForAccessibility()
         readings.hasAskedForAccessibility = true
     }
 
     func askForScreenRecording() {
-        permissions.askForScreenRecording()
+        Permissions.askForScreenRecording()
         readings.hasAskedForScreenRecording = true
     }
 
