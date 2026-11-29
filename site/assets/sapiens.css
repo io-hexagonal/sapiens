@@ -354,7 +354,7 @@ main h1 {
 }
 
 .glass.invitation-window .actions {
-  justify-content: flex-end;
+  justify-content: center;
   margin: 1.75rem 0 0;
 }
 
@@ -1793,10 +1793,6 @@ output.link-line {
 
   .glass.invitation-window h1 {
     font-size: 1.75rem;
-  }
-
-  .glass.invitation-window .actions {
-    justify-content: flex-start;
   }
 
   .claims,
