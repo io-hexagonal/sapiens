@@ -76,7 +76,7 @@ pub(super) fn describe(app: &str, samples: &[Sample], input: &[InputSecond]) -> 
 }
 
 fn percent(rate: f64) -> u32 {
-    #[expect(clippy::cast_sign_loss)]
+    #[expect(clippy::cast_sign_loss, reason = "a rate is a share of seconds, which is never below zero")]
     let percent = (rate * 100.0).floor() as u32;
     percent
 }

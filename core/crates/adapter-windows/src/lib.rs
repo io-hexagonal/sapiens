@@ -17,7 +17,7 @@ mod program;
 #[cfg(not(windows))]
 mod nothing_observed;
 #[cfg(windows)]
-#[allow(unsafe_code)]
+#[allow(unsafe_code, reason = "the calls to Windows are unsafe, and this module is the one place that makes them")]
 mod win32;
 
 #[cfg(not(windows))]

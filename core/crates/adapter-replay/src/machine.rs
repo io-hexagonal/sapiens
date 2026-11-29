@@ -14,7 +14,7 @@ use crate::scenario::{origin_as_told, Frame, Scenario};
 const FIRST_PROCESS_ID: usize = 1;
 
 #[derive(Clone)]
-#[expect(missing_debug_implementations)]
+#[expect(missing_debug_implementations, reason = "its state is every frame of a scenario, which nothing prints")]
 pub struct ReplayMachine {
     state: Rc<RefCell<State>>,
 }

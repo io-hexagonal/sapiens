@@ -12,15 +12,15 @@ pub(crate) mod processes {
             Processes
         }
 
-        #[allow(clippy::unused_self)]
+        #[expect(clippy::unused_self, reason = "the same method reads the machine on Windows, where it uses self")]
         pub fn reset(&mut self) {}
 
-        #[allow(clippy::unused_self)]
+        #[expect(clippy::unused_self, reason = "the same method reads the machine on Windows, where it uses self")]
         pub fn cpu_by_app(&mut self) -> BTreeMap<String, f64> {
             BTreeMap::new()
         }
 
-        #[allow(clippy::unused_self)]
+        #[expect(clippy::unused_self, reason = "the same method reads the machine on Windows, where it uses self")]
         pub fn origin_of(&mut self, _app: &str) -> Origin {
             Origin::default()
         }
