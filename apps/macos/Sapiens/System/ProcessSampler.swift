@@ -3,9 +3,9 @@ import Darwin
 import Foundation
 
 final class ProcessSampler {
-    private static let foldersWhereAppsAreNormallyInstalled = ["/Applications/", "/System/", "/Library/", "/usr/", "/opt/", "/bin/", "/sbin/"]
     private static let mostAncestorsSearchedForALauncher = 6
     private static let mostProcessesListed = 8192
+    private static let pidOfLaunchd: pid_t = 1
 
     private var appByPID: [pid_t: String] = [:]
     private var cpuNanosecondsByPID: [pid_t: UInt64] = [:]
@@ -39,8 +39,7 @@ final class ProcessSampler {
             && OperatingSystemPart.isAmong(roots: roots, isSignedByApple: isSignedByApple(root:))
         guard let root = roots.sorted().first, !root.isEmpty else { return result }
         result.location = (root as NSString).abbreviatingWithTildeInPath
-        result.isInUnusualPlace = !Self.foldersWhereAppsAreNormallyInstalled.contains { root.hasPrefix($0) }
-            && !root.contains("/Applications/")
+        result.isInUnusualPlace = InstallPlace.isUnusual(root: root)
         if signatureByRoot[root] == nil { signatureByRoot[root] = CodeSignature.read(root: root) }
         result.signature = signatureByRoot[root] ?? .unknown
         result.icon = isWorkForTheAppsThatShowWebContent ? nil : icon(ofBundleAt: root)
@@ -64,7 +63,7 @@ final class ProcessSampler {
     private func nearestAncestorThatIsAnotherApp(of pid: pid_t, named name: String) -> String? {
         var current = pid
         for _ in 0..<Self.mostAncestorsSearchedForALauncher {
-            guard let parent = AppIdentity.parent(pid: current), parent > 1 else { return nil }
+            guard let parent = AppIdentity.parent(pid: current), parent > Self.pidOfLaunchd else { return nil }
             let path = AppIdentity.path(pid: parent)
             if AppIdentity.isAppBundle(path: path), let parentName = AppIdentity.name(forPath: path), parentName != name {
                 return parentName

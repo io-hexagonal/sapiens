@@ -77,6 +77,7 @@ targets:
       - Sapiens/System/WindowSharingState.swift
       - Sapiens/System/ProgramName.swift
       - Sapiens/System/OperatingSystemPart.swift
+      - Sapiens/System/InstallPlace.swift
       - Sapiens/System/NetworkExtensionFacts.swift
       - Sapiens/System/ApplicationsFolderCopy.swift
       - Sapiens/App/SessionEngine.swift
