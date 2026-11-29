@@ -7,6 +7,21 @@ mod network_feed;
 mod process_source;
 mod window_source;
 
+#[cfg(any(windows, test))]
+mod firmware;
+#[cfg(any(windows, test))]
+mod program;
+
+#[cfg(not(windows))]
+mod nothing_observed;
+#[cfg(windows)]
+mod win32;
+
+#[cfg(not(windows))]
+use nothing_observed as machine;
+#[cfg(windows)]
+use win32 as machine;
+
 pub use audio_source::WindowsAudioSource;
 pub use environment_source::WindowsEnvironmentSource;
 pub use focus_source::WindowsFocusSource;

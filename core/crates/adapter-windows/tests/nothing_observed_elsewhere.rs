@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![cfg(not(windows))]
 use adapter_windows::{
     WindowsAudioSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsInputSource, WindowsNetworkFeed,
     WindowsProcessSource, WindowsWindowSource,
@@ -17,7 +18,7 @@ fn until_its_reading_is_written_the_network_feed_says_it_is_not_receiving() {
 }
 
 #[test]
-fn until_its_reading_is_written_the_environment_says_keyboard_focus_and_capture_exclusion_cannot_be_read() {
+fn on_another_system_the_environment_says_keyboard_focus_and_capture_exclusion_cannot_be_read() {
     let facts = WindowsEnvironmentSource::new().facts();
     assert!(!facts.can_read_keyboard_focus);
     assert!(!facts.can_read_whether_windows_hide_from_capture);
@@ -26,7 +27,7 @@ fn until_its_reading_is_written_the_environment_says_keyboard_focus_and_capture_
 }
 
 #[test]
-fn until_their_readings_are_written_nothing_is_invented_about_windows_processes_input_audio_or_focus() {
+fn on_another_system_nothing_is_invented_about_windows_processes_input_audio_or_focus() {
     let mut windows = WindowsWindowSource::new();
     assert_eq!(windows.on_screen(), []);
     assert_eq!(windows.hidden_from_capture_off_screen(), []);

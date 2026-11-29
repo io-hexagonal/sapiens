@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const REVIEWED_THIRD_PARTY_CRATES: &[&str] = &["serde", "serde_json"];
+const REVIEWED_THIRD_PARTY_CRATES: &[&str] = &["serde", "serde_json", "windows"];
 
 fn allowed_for(name: &str) -> Option<&'static [&'static str]> {
     Some(match name {

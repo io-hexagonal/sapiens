@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use sapiens_ports::driven::{AudioActivity, AudioSource};
 
+use crate::machine::audio;
+
 #[derive(Debug, Default)]
 pub struct WindowsAudioSource;
 
@@ -12,6 +14,6 @@ impl WindowsAudioSource {
 
 impl AudioSource for WindowsAudioSource {
     fn activity(&mut self) -> AudioActivity {
-        AudioActivity::default()
+        audio::activity()
     }
 }

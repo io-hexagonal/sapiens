@@ -3,11 +3,35 @@ name = "adapter-windows"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "The Windows adapters for Sapiens' driven ports. Inception: the structure is in place, the readings are not."
+description = "The Windows adapters for Sapiens' driven ports. They read windows, processes, audio, focus, input and the machine. Connections are not read yet."
 
 [dependencies]
 sapiens-domain.workspace = true
 sapiens-ports.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Devices_Display",
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Security_WinTrust",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [lints]
 workspace = true

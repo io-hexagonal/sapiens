@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Once;
+
+use sapiens_ports::driven::InputTotals;
+use windows::core::w;
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::Input::{
+    GetRawInputData, RegisterRawInputDevices, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE, RAWINPUTHEADER, RIDEV_INPUTSINK,
+    RID_INPUT, RIM_TYPEKEYBOARD, RIM_TYPEMOUSE,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, HWND_MESSAGE, MSG, WINDOW_EX_STYLE,
+    WINDOW_STYLE, WM_INPUT, WNDCLASSW,
+};
+
+const PAGE_OF_GENERIC_DESKTOP_DEVICES: u16 = 0x01;
+const USAGE_OF_A_MOUSE: u16 = 0x02;
+const USAGE_OF_A_KEYBOARD: u16 = 0x06;
+const KEY_WAS_RELEASED: u16 = 0x0001;
+const BUTTONS_PRESSED: u16 = 0x0001 | 0x0004 | 0x0010 | 0x0040 | 0x0100;
+const WHEELS_TURNED: u16 = 0x0400 | 0x0800;
+
+static KEYS: AtomicU32 = AtomicU32::new(0);
+static CLICKS: AtomicU32 = AtomicU32::new(0);
+static SCROLLS: AtomicU32 = AtomicU32::new(0);
+
+pub(crate) fn start_counting() {
+    static STARTED: Once = Once::new();
+    STARTED.call_once(|| {
+        let _ =
+            std::thread::Builder::new().name("sapiens-input-counts".to_string()).spawn(count_until_the_program_ends);
+    });
+}
+
+pub(crate) fn totals() -> InputTotals {
+    InputTotals {
+        keys: KEYS.load(Ordering::Relaxed),
+        clicks: CLICKS.load(Ordering::Relaxed),
+        scrolls: SCROLLS.load(Ordering::Relaxed),
+    }
+}
+
+fn count_until_the_program_ends() {
+    let Some(receiver) = window_that_only_receives_messages() else { return };
+    let devices = [USAGE_OF_A_KEYBOARD, USAGE_OF_A_MOUSE].map(|usage| RAWINPUTDEVICE {
+        usUsagePage: PAGE_OF_GENERIC_DESKTOP_DEVICES,
+        usUsage: usage,
+        dwFlags: RIDEV_INPUTSINK,
+        hwndTarget: receiver,
+    });
+    if unsafe { RegisterRawInputDevices(&devices, size_of::<RAWINPUTDEVICE>() as u32) }.is_err() {
+        return;
+    }
+    let mut message = MSG::default();
+    while unsafe { GetMessageW(&raw mut message, None, 0, 0) }.0 > 0 {
+        unsafe { DispatchMessageW(&raw const message) };
+    }
+}
+
+fn window_that_only_receives_messages() -> Option<HWND> {
+    let class_name = w!("SapiensInputCounts");
+    let program = unsafe { GetModuleHandleW(None) }.ok()?;
+    let class = WNDCLASSW {
+        lpfnWndProc: Some(count_one_message),
+        hInstance: program.into(),
+        lpszClassName: class_name,
+        ..Default::default()
+    };
+    if unsafe { RegisterClassW(&raw const class) } == 0 {
+        return None;
+    }
+    unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE::default(),
+            class_name,
+            class_name,
+            WINDOW_STYLE::default(),
+            0,
+            0,
+            0,
+            0,
+            Some(HWND_MESSAGE),
+            None,
+            Some(program.into()),
+            None,
+        )
+    }
+    .ok()
+}
+
+unsafe extern "system" fn count_one_message(window: HWND, message: u32, w_param: WPARAM, l_param: LPARAM) -> LRESULT {
+    if message == WM_INPUT {
+        count(HRAWINPUT(l_param.0 as *mut c_void));
+    }
+    unsafe { DefWindowProcW(window, message, w_param, l_param) }
+}
+
+fn count(input: HRAWINPUT) {
+    let mut event = RAWINPUT::default();
+    let mut bytes = size_of::<RAWINPUT>() as u32;
+    let bytes_read = unsafe {
+        GetRawInputData(
+            input,
+            RID_INPUT,
+            Some(std::ptr::from_mut(&mut event).cast::<c_void>()),
+            &raw mut bytes,
+            size_of::<RAWINPUTHEADER>() as u32,
+        )
+    };
+    if bytes_read == u32::MAX || bytes_read == 0 {
+        return;
+    }
+    if event.header.dwType == RIM_TYPEKEYBOARD.0 {
+        let was_pressed = unsafe { event.data.keyboard.Flags } & KEY_WAS_RELEASED == 0;
+        KEYS.fetch_add(u32::from(was_pressed), Ordering::Relaxed);
+    } else if event.header.dwType == RIM_TYPEMOUSE.0 {
+        let buttons = unsafe { event.data.mouse.Anonymous.Anonymous.usButtonFlags };
+        CLICKS.fetch_add((buttons & BUTTONS_PRESSED).count_ones(), Ordering::Relaxed);
+        SCROLLS.fetch_add(u32::from(buttons & WHEELS_TURNED != 0), Ordering::Relaxed);
+    }
+}
