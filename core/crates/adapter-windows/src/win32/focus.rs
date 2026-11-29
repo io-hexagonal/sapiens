@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use sapiens_ports::driven::{Focus, Pid};
+use windows::Win32::Foundation::HWND;
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
-use windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, GUITHREADINFO,
-};
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetGUIThreadInfo, GUITHREADINFO};
+
+use super::windows::thread_and_pid_of;
 
 const MILLISECONDS_IN_A_SECOND: u32 = 1000;
 
@@ -14,27 +15,38 @@ pub(crate) fn focus() -> Focus {
 }
 
 fn focused_pid() -> Option<Pid> {
+    let in_front = window_in_front()?;
+    let (thread, pid_of_the_window_in_front) = thread_and_pid_of(in_front);
+    let pid = window_that_takes_the_keys_in(thread)
+        .map(|window| thread_and_pid_of(window).1)
+        .filter(|pid| *pid != 0)
+        .unwrap_or(pid_of_the_window_in_front);
+    (pid != 0).then(|| Pid::from(pid))
+}
+
+fn window_in_front() -> Option<HWND> {
+    // SAFETY: the call takes nothing and answers with a handle, which may be empty.
     let in_front = unsafe { GetForegroundWindow() };
-    if in_front.is_invalid() {
-        return None;
-    }
-    let mut pid_of_the_window_in_front = 0u32;
-    let thread = unsafe { GetWindowThreadProcessId(in_front, Some(&raw mut pid_of_the_window_in_front)) };
+    (!in_front.is_invalid()).then_some(in_front)
+}
+
+fn window_that_takes_the_keys_in(thread: u32) -> Option<HWND> {
     let mut input_of_the_thread = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
-    let window_that_takes_the_keys = unsafe { GetGUIThreadInfo(thread, &raw mut input_of_the_thread) }
+    // SAFETY: the record states its own size and lives until the call returns; a thread that is gone is an error.
+    unsafe { GetGUIThreadInfo(thread, &raw mut input_of_the_thread) }
         .ok()
         .map(|()| input_of_the_thread.hwndFocus)
-        .filter(|window| !window.is_invalid());
-    let mut pid = pid_of_the_window_in_front;
-    if let Some(window) = window_that_takes_the_keys {
-        unsafe { GetWindowThreadProcessId(window, Some(&raw mut pid)) };
-    }
-    (pid != 0).then(|| Pid::from(pid))
+        .filter(|window| !window.is_invalid())
 }
 
 fn milliseconds_since_the_last_input() -> Option<u32> {
     let mut last_input = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
-    unsafe { GetLastInputInfo(&raw mut last_input) }
-        .as_bool()
-        .then(|| unsafe { GetTickCount() }.wrapping_sub(last_input.dwTime))
+    // SAFETY: the record states its own size and lives until the call returns.
+    let was_read = unsafe { GetLastInputInfo(&raw mut last_input) }.as_bool();
+    was_read.then(|| milliseconds_since_the_machine_started().wrapping_sub(last_input.dwTime))
+}
+
+fn milliseconds_since_the_machine_started() -> u32 {
+    // SAFETY: the call takes nothing and reads a counter.
+    unsafe { GetTickCount() }
 }

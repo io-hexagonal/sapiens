@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::small_image::{ImageType, InvalidSmallImage, SmallImageRule};
 
-pub const MOST_ICON_BYTES: usize = 8192;
+const MOST_ICON_BYTES: usize = 8192;
 
 static RULE_OF_AN_ICON: SmallImageRule =
     SmallImageRule { what: "icon", types: &[ImageType::Png], most_bytes: MOST_ICON_BYTES };

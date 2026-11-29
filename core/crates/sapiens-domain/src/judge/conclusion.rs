@@ -47,19 +47,20 @@ impl EvidenceJudge {
 
     fn apps_over_the_session(&self) -> Vec<AppSeen> {
         let mut findings = self.ai_findings(Moment::AfterTheSessionEnded);
-        let still_known = self.history.iter().filter_map(|(name, history)| {
+        let still_known = self.followed_apps.iter().filter_map(|(name, followed)| {
+            let history = &followed.history;
             let mut seconds_by_usage = history.seconds_by_usage.clone();
             let forgotten_before = self.forgotten_apps.get(name);
             if let Some(forgotten_before) = forgotten_before {
                 add_seconds(&mut seconds_by_usage, &forgotten_before.seconds_by_usage);
             }
-            let is_part_of_the_operating_system = self.is_part_of_the_operating_system(name)
+            let is_part_of_the_operating_system = followed.is_part_of_the_operating_system()
                 && forgotten_before.is_none_or(|forgotten| forgotten.is_part_of_the_operating_system);
             let finding = findings.remove(name.as_str());
             Some(AppSeen {
                 app: AppOverTheSession {
                     name: name.clone(),
-                    icon: finding.as_ref().and_then(|_| self.origins.get(name)?.icon.clone()),
+                    icon: finding.as_ref().and_then(|_| followed.origin()?.icon.clone()),
                     usage_at_the_end: history.standing.as_ref()?.usage,
                     seconds_by_usage,
                     microphone_seconds: history.microphone_seconds,
@@ -69,7 +70,7 @@ impl EvidenceJudge {
                     && !history.bears_on_ai(),
             })
         });
-        let forgotten = self.forgotten_apps.iter().filter(|(name, _)| !self.history.contains_key(*name)).map(
+        let forgotten = self.forgotten_apps.iter().filter(|(name, _)| !self.followed_apps.contains_key(*name)).map(
             |(name, forgotten)| AppSeen {
                 app: AppOverTheSession {
                     name: name.clone(),

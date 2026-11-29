@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::small_image::{ImageType, InvalidSmallImage, SmallImageRule};
 
-pub const MOST_LOGO_BYTES: usize = 768;
+const MOST_LOGO_BYTES: usize = 768;
 
 static RULE_OF_A_LOGO: SmallImageRule =
     SmallImageRule { what: "logo", types: &[ImageType::Png, ImageType::Webp], most_bytes: MOST_LOGO_BYTES };

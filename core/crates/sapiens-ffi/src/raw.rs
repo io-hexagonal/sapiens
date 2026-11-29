@@ -11,7 +11,7 @@ use crate::json::{
 
 const REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE: &CStr = c"{\"error\":\"the reply contained a NUL byte\"}";
 
-#[expect(missing_debug_implementations)]
+#[expect(missing_debug_implementations, reason = "the session is a trait object, which is not asked to be printable")]
 pub struct SessionHandle {
     session: Box<dyn EvidenceSession>,
     has_panicked_since_its_rules_were_renewed: bool,

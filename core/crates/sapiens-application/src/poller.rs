@@ -8,7 +8,7 @@ use sapiens_ports::driven::{
 };
 use sapiens_ports::driving::EvidenceSession;
 
-#[expect(missing_debug_implementations)]
+#[expect(missing_debug_implementations, reason = "a port is a trait object, which is not asked to be printable")]
 pub struct Ports {
     pub processes: Box<dyn ProcessSource>,
     pub windows: Box<dyn WindowSource>,
@@ -19,7 +19,7 @@ pub struct Ports {
     pub environment: Box<dyn EnvironmentSource>,
 }
 
-#[expect(missing_debug_implementations)]
+#[expect(missing_debug_implementations, reason = "it holds ports, which are not printable")]
 pub struct Poller {
     session: Box<dyn EvidenceSession>,
     ports: Ports,

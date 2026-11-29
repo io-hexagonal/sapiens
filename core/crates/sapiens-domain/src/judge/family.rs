@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use crate::origin::Origin;
-
+use super::followed_app::FollowedApp;
 use super::history::History;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,45 +16,45 @@ pub(super) struct Relative<'a> {
     pub history: &'a History,
 }
 
-pub(super) fn relatives_of<'a>(
-    app: &str,
-    origins: &'a BTreeMap<String, Origin>,
-    history: &'a BTreeMap<String, History>,
-) -> Vec<Relative<'a>> {
+pub(super) fn relatives_of<'a>(app: &str, followed_apps: &'a BTreeMap<String, FollowedApp>) -> Vec<Relative<'a>> {
     let mut relatives: Vec<Relative<'a>> = Vec::new();
-    let launcher = origins.get(app).and_then(|origin| origin.launcher.as_deref()).filter(|launcher| *launcher != app);
-    if let Some((name, history)) = launcher.and_then(|launcher| history.get_key_value(launcher)) {
-        relatives.push(Relative { name, tie: Tie::StartedIt, history });
+    let launcher = launcher_of(followed_apps.get(app)).filter(|launcher| *launcher != app);
+    if let Some((name, followed)) = launcher.and_then(|launcher| followed_apps.get_key_value(launcher)) {
+        relatives.push(Relative { name, tie: Tie::StartedIt, history: &followed.history });
     }
-    for (name, origin) in origins {
-        let is_child = name != app && origin.launcher.as_deref() == Some(app);
-        if let Some(history) = history.get(name).filter(|_| is_child) {
-            relatives.push(Relative { name, tie: Tie::StartedByIt, history });
+    for (name, followed) in followed_apps {
+        let is_child = name != app && launcher_of(Some(followed)) == Some(app);
+        if is_child {
+            relatives.push(Relative { name, tie: Tie::StartedByIt, history: &followed.history });
         }
     }
     relatives
 }
 
+fn launcher_of(followed: Option<&FollowedApp>) -> Option<&str> {
+    followed?.origin()?.launcher.as_deref()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::origin::Origin;
 
     fn started_by(launcher: &str) -> Origin {
         Origin { launcher: Some(launcher.to_string()), ..Origin::default() }
     }
 
-    fn world() -> (BTreeMap<String, Origin>, BTreeMap<String, History>) {
-        let origins = BTreeMap::from([
-            ("Overlay".to_string(), Origin::default()),
-            ("engine".to_string(), started_by("Overlay")),
-            ("ears".to_string(), started_by("Overlay")),
-            ("orphan".to_string(), started_by("Gone")),
-            ("loop".to_string(), started_by("loop")),
-        ]);
-        let history = ["Overlay", "engine", "ears", "orphan", "loop", "Bystander"]
-            .map(|name| (name.to_string(), History::default()))
-            .into();
-        (origins, history)
+    fn world() -> BTreeMap<String, FollowedApp> {
+        [
+            ("Overlay", Some(Origin::default())),
+            ("engine", Some(started_by("Overlay"))),
+            ("ears", Some(started_by("Overlay"))),
+            ("orphan", Some(started_by("Gone"))),
+            ("loop", Some(started_by("loop"))),
+            ("Bystander", None),
+        ]
+        .map(|(name, origin)| (name.to_string(), FollowedApp::of_origin(origin)))
+        .into()
     }
 
     fn names(relatives: &[Relative]) -> Vec<(String, Tie)> {
@@ -64,25 +63,25 @@ mod tests {
 
     #[test]
     fn a_launcher_and_what_it_started_are_relatives_in_both_directions() {
-        let (origins, history) = world();
+        let followed_apps = world();
         assert_eq!(
-            names(&relatives_of("Overlay", &origins, &history)),
+            names(&relatives_of("Overlay", &followed_apps)),
             [("ears".to_string(), Tie::StartedByIt), ("engine".to_string(), Tie::StartedByIt)]
         );
-        assert_eq!(names(&relatives_of("engine", &origins, &history)), [("Overlay".to_string(), Tie::StartedIt)]);
+        assert_eq!(names(&relatives_of("engine", &followed_apps)), [("Overlay".to_string(), Tie::StartedIt)]);
     }
 
     #[test]
     fn apps_started_by_the_same_launcher_are_not_relatives_of_each_other() {
-        let (origins, history) = world();
-        assert!(!names(&relatives_of("engine", &origins, &history)).iter().any(|(name, _)| name == "ears"));
+        let followed_apps = world();
+        assert!(!names(&relatives_of("engine", &followed_apps)).iter().any(|(name, _)| name == "ears"));
     }
 
     #[test]
     fn a_launcher_with_no_history_an_app_that_names_itself_and_a_stranger_have_no_relatives() {
-        let (origins, history) = world();
-        assert_eq!(names(&relatives_of("orphan", &origins, &history)), []);
-        assert_eq!(names(&relatives_of("loop", &origins, &history)), []);
-        assert_eq!(names(&relatives_of("Bystander", &origins, &history)), []);
+        let followed_apps = world();
+        assert_eq!(names(&relatives_of("orphan", &followed_apps)), []);
+        assert_eq!(names(&relatives_of("loop", &followed_apps)), []);
+        assert_eq!(names(&relatives_of("Bystander", &followed_apps)), []);
     }
 }

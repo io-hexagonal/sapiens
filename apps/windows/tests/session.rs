@@ -124,7 +124,7 @@ fn a_session_the_candidate_ends_says_so_and_its_report_is_sealed_under_its_invit
     assert_eq!(report_of(&concluded)["session"]["endedBy"], "candidate");
     assert_eq!(report_of(&concluded)["session"]["endedAt"], "2026-12-04T10:00:20Z");
     let sealed = sealed_report::seal(&concluded.report_as_the_core_wrote_it, &invitation).unwrap();
-    assert_eq!(&sealed[..sealed_report::MARKER.len()], sealed_report::MARKER);
+    assert_eq!(&sealed[..sealed_report::MARKER_OF_A_SEALED_REPORT.len()], sealed_report::MARKER_OF_A_SEALED_REPORT);
     assert_eq!(
         report_file::name(invitation.title(), &concluded.started_at),
         "Senior engineer interview 2026-12-04.sapiens"

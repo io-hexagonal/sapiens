@@ -65,6 +65,8 @@ pub(super) fn in_the_file(path: &str) -> SignatureInTheFile {
 
 fn ask_windows(question: &mut WINTRUST_DATA) -> HRESULT {
     let mut what_is_asked = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    // SAFETY: the question, and the file record and path it points to, are borrowed from `in_the_file` and live
+    // until the call returns; each record states its own size.
     let answer = unsafe {
         WinVerifyTrust(HWND::default(), &raw mut what_is_asked, std::ptr::from_mut(question).cast::<c_void>())
     };

@@ -299,6 +299,26 @@ mod tests {
     use super::super::sample::Sample;
     use super::*;
 
+    const THE_PAGE_THAT_EXPLAINS_FINDINGS: &str = include_str!("../../../../../docs/how-it-works.md");
+
+    #[test]
+    fn the_page_that_explains_findings_states_each_hold_as_the_rules_have_it() {
+        let rows = [
+            format!("| Hiding counts after | {HIDING_HOLD_SECONDS} seconds |"),
+            format!("| Listening counts after | {LISTENING_HOLD_SECONDS} seconds |"),
+            format!(
+                "| An AI tool known by its name counts once it has been in use (not idle) for | \
+                 {AI_TOOL_NOT_IDLE_HOLD_SECONDS} seconds |"
+            ),
+            format!("| Reacting counts after the flag has shown for | {REACTION_HOLD_SECONDS} seconds |"),
+            format!("| Hiding while following counts after | {HIDING_WHILE_FOLLOWING_HOLD_SECONDS} seconds |"),
+            format!("was in use (not idle) for {AI_TOOL_NOT_IDLE_HOLD_SECONDS} seconds or more"),
+        ];
+        for row in rows {
+            assert!(THE_PAGE_THAT_EXPLAINS_FINDINGS.contains(&row), "{row}");
+        }
+    }
+
     #[derive(Default)]
     struct Recorder {
         history: History,
