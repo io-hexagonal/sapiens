@@ -3,7 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const REVIEWED_THIRD_PARTY_CRATES: &[&str] = &["serde", "serde_json", "windows"];
+const REVIEWED_THIRD_PARTY_CRATES: &[&str] =
+    &["serde", "serde_json", "windows", "aes-gcm", "hkdf", "miniz_oxide", "p256", "sha2"];
 
 fn allowed_for(name: &str) -> Option<&'static [&'static str]> {
     Some(match name {
@@ -11,7 +12,7 @@ fn allowed_for(name: &str) -> Option<&'static [&'static str]> {
         "sapiens-ports" => &["sapiens-domain"],
         "sapiens-application" => &["sapiens-domain", "sapiens-ports"],
         "sapiens-core" => &["sapiens-application", "sapiens-ffi"],
-        "sapiens-windows" => &["sapiens-application", "adapter-windows"],
+        "sapiens-windows" => &["sapiens-domain", "sapiens-application", "sapiens-ffi", "adapter-windows"],
         adapter if adapter == "sapiens-ffi" || adapter.starts_with("adapter-") => &["sapiens-domain", "sapiens-ports"],
         _ => return None,
     })

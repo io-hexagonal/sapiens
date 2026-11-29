@@ -75,6 +75,38 @@ impl fmt::Display for InvalidInvitation {
 }
 
 impl Invitation {
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn company(&self) -> &str {
+        &self.company
+    }
+
+    pub fn interviewer(&self) -> &str {
+        &self.interviewer
+    }
+
+    pub fn interviewer_email(&self) -> &EmailAddress {
+        &self.interviewer_email
+    }
+
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    pub fn starts_at(&self) -> &UtcTimestamp {
+        &self.starts_at
+    }
+
+    pub fn minutes(&self) -> u32 {
+        self.minutes
+    }
+
+    pub fn report_key(&self) -> &ReportKey {
+        &self.report_key
+    }
+
     pub fn policy(&self) -> Policy {
         self.policy
     }

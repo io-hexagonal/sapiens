@@ -7,6 +7,8 @@ use adapter_windows::{
 };
 use sapiens_application::{JudgeSession, Poller, Ports};
 
+pub mod sealed_report;
+
 pub fn poller() -> Poller {
     let ports = Ports {
         processes: Box::new(WindowsProcessSource::new()),
