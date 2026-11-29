@@ -40,7 +40,7 @@ final class RemovalTests: XCTestCase {
         applicationSupportFolder = directory.appendingPathComponent("Sapiens", isDirectory: true)
         reports = ReportFiles(folder: applicationSupportFolder)
         mac = MacThatRecordsWhatIsRemoved(applicationSupportFolder: applicationSupportFolder)
-        removal = Removal(reports: reports, applicationSupportFolder: applicationSupportFolder, networkObserver: { [unowned self] in networkObserver },
+        removal = Removal(applicationSupportFolder: applicationSupportFolder, networkObserver: { [unowned self] in networkObserver },
                           mac: mac)
     }
 

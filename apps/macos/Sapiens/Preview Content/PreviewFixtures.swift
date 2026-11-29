@@ -64,8 +64,7 @@ enum PreviewFixtures {
 
     static let reports = ReportFiles(folder: FileManager.default.temporaryDirectory)
 
-    static let removal = Removal(reports: reports,
-                                 applicationSupportFolder: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens removed in a preview"),
+    static let removal = Removal(applicationSupportFolder: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens removed in a preview"),
                                  networkObserver: { .on },
                                  mac: RemovalThatRemovesNothing())
 

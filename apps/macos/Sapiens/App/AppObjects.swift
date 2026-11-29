@@ -22,7 +22,7 @@ final class AppObjects {
         engine = SessionEngine(session: session, observation: observation, reports: reports,
                                heldInvitation: HeldInvitation(folder: ApplicationSupportFolder.url))
         sessionEndQuestion = SessionEndQuestion(engine: engine)
-        removal = Removal(reports: reports, applicationSupportFolder: reports.folder,
+        removal = Removal(applicationSupportFolder: ApplicationSupportFolder.url,
                           networkObserver: { [readiness] in readiness.facts.networkObserver }, mac: RemovalFromThisMac())
         move = MoveToApplications(copy: ApplicationsFolderCopy(applicationsFolder: ApplicationsFolderCopy.applicationsFolderOfThisMac),
                                   app: Bundle.main.bundleURL, name: Self.nameOfTheApp, reopen: AppReopening.openOnceThisCopyHasQuit,
