@@ -24,6 +24,10 @@ enum Spacing {
     static let besideAServiceMark: CGFloat = 8
 }
 
+enum Height {
+    static let tallestContentBeforeItScrolls: CGFloat = 640
+}
+
 enum Width {
     static let invitationFlow: CGFloat = 720
     static let standingAlone: CGFloat = 500
@@ -34,6 +38,7 @@ enum Width {
 }
 
 enum MarkSize {
+    static let windowTitle: CGFloat = 14
     static let checklist: CGFloat = 18
     static let labelDot: CGFloat = 7
     static let hollowDot: CGFloat = 6

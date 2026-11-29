@@ -10,9 +10,11 @@ struct ScreenFrame<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ViewThatFits(in: .vertical) {
-                paddedContent
-                ScrollView { paddedContent }
+            HeightUpToALimit(limit: Height.tallestContentBeforeItScrolls) {
+                ViewThatFits(in: .vertical) {
+                    paddedContent
+                    ScrollView { paddedContent }
+                }
             }
             actions
                 .padding(.horizontal, Spacing.windowSides)
@@ -21,6 +23,10 @@ struct ScreenFrame<Content: View>: View {
         }
         .frame(width: width)
         .navigationTitle(title)
+        .toolbar(removing: .title)
+        .toolbar {
+            ToolbarItem(placement: .principal) { WindowTitle(title: title) }
+        }
         .windowGlass(depth)
     }
 
