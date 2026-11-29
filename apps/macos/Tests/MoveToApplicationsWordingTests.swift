@@ -4,12 +4,9 @@ import XCTest
 final class MoveToApplicationsWordingTests: XCTestCase {
     private typealias Wording = MoveToApplicationsWording
 
-    private let downloads = URL(fileURLWithPath: "/Users/candidate/Downloads/Sapiens.app")
-    private let applications = URL(fileURLWithPath: "/Applications/Sapiens.app")
-
-    private func plan(replacing replaced: ApplicationsFolderCopy.Version?,
-                      with source: ApplicationsFolderCopy.Version = .init(short: "0.1", build: "5")) -> ApplicationsFolderCopy.Plan {
-        ApplicationsFolderCopy.Plan(source: downloads, destination: applications, sourceVersion: source, replacedVersion: replaced)
+    private func replacement(of replaced: MoveToApplications.Version,
+                             by thisCopy: MoveToApplications.Version = .init(short: "0.1", build: "5")) -> MoveToApplications.Replacement {
+        MoveToApplications.Replacement(versionInApplications: replaced, versionOfThisCopy: thisCopy)
     }
 
     func testBeforeMovingItSaysWhyAndOffersTheMove() {
@@ -50,12 +47,12 @@ final class MoveToApplicationsWordingTests: XCTestCase {
     }
 
     func testTheReplacementNamesBothVersions() {
-        XCTAssertEqual(Wording.whatIsReplaced(by: plan(replacing: .init(short: "0.1", build: "4"))),
+        XCTAssertEqual(Wording.whatIsReplaced(in: replacement(of: .init(short: "0.1", build: "4"))),
                        "Applications already has Sapiens 0.1 (4). This copy, 0.1 (5), will take its place.")
     }
 
     func testAReplacementWhoseVersionIsUnknownIsStillNamed() {
-        XCTAssertEqual(Wording.whatIsReplaced(by: plan(replacing: .init(short: nil, build: nil))),
+        XCTAssertEqual(Wording.whatIsReplaced(in: replacement(of: .init(short: nil, build: nil))),
                        "Applications already has a copy of Sapiens. This copy will take its place.")
     }
 

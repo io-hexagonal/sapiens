@@ -4,15 +4,32 @@ import Observation
 
 @Observable
 final class MoveToApplications {
+    struct Version: Equatable {
+        let short: String?
+        let build: String?
+    }
+
+    struct Replacement: Equatable {
+        let versionInApplications: Version
+        let versionOfThisCopy: Version
+    }
+
+    enum Failure: Equatable {
+        case notPermitted(reason: String)
+        case notCopied(reason: String)
+    }
+
     enum Progress: Equatable {
         case notStarted
-        case confirmingReplacement(ApplicationsFolderCopy.Plan)
+        case confirmingReplacement(Replacement)
         case moving
-        case failed(ApplicationsFolderCopy.Failure)
+        case failed(Failure)
         case movedButNotReopened
     }
 
     private(set) var progress = Progress.notStarted
+
+    @ObservationIgnored private var planAwaitingConfirmation: ApplicationsFolderCopy.Plan?
 
     @ObservationIgnored private let copy: ApplicationsFolderCopy
     @ObservationIgnored private let app: URL
@@ -39,21 +56,26 @@ final class MoveToApplications {
             if case .confirmingReplacement = progress { true } else { false }
         }
         set {
-            if !newValue, isConfirmingReplacement { progress = .notStarted }
+            guard !newValue, isConfirmingReplacement else { return }
+            planAwaitingConfirmation = nil
+            progress = .notStarted
         }
     }
 
     func start() {
         guard progress != .moving, let plan = copy.plan(for: app, named: name) else { return }
-        if plan.replacesAnotherCopy {
-            progress = .confirmingReplacement(plan)
+        if let replaced = plan.replacedVersion {
+            planAwaitingConfirmation = plan
+            progress = .confirmingReplacement(Replacement(versionInApplications: Self.published(replaced),
+                                                          versionOfThisCopy: Self.published(plan.sourceVersion)))
         } else {
             move(plan)
         }
     }
 
     func replaceTheOtherCopy() {
-        guard case .confirmingReplacement(let plan) = progress else { return }
+        guard isConfirmingReplacement, let plan = planAwaitingConfirmation else { return }
+        planAwaitingConfirmation = nil
         move(plan)
     }
 
@@ -77,11 +99,22 @@ final class MoveToApplications {
 
     private func finish(_ plan: ApplicationsFolderCopy.Plan, failure: ApplicationsFolderCopy.Failure?) {
         if let failure {
-            progress = .failed(failure)
+            progress = .failed(Self.published(failure))
         } else if reopen(plan.destination) {
             quit()
         } else {
             progress = .movedButNotReopened
+        }
+    }
+
+    private static func published(_ version: ApplicationsFolderCopy.Version) -> Version {
+        Version(short: version.short, build: version.build)
+    }
+
+    private static func published(_ failure: ApplicationsFolderCopy.Failure) -> Failure {
+        switch failure {
+        case .notPermitted(let reason): .notPermitted(reason: reason)
+        case .notCopied(let reason): .notCopied(reason: reason)
         }
     }
 }

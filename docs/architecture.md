@@ -255,7 +255,7 @@ The intended direction of use between these folders:
 |---|---|
 | `UI` | what `App`, `Observing` and `Wording` publish; nothing from `System`, `Storage` or the collectors directly |
 | `App` | everything, to wire it together |
-| `Wording` | `Core` types, `Support`, and the value types that `App` and `Observing` publish (`SessionState`, `SessionEngine.Failure`, `Screen`, `LiveCoverage`, `ReadinessFacts`, `NetworkObserverState`), never their classes |
+| `Wording` | `Core` types, `Support`, and the value types that `App` and `Observing` publish (`SessionState`, `SessionEngine.Failure`, `Screen`, `LiveCoverage`, `ReadinessFacts`, `NetworkObserverState`, `MoveToApplications.Progress` with the `Replacement`, `Version` and `Failure` it carries, `Removal.Progress`, `Removal.Copy`, `Removal.Leftover`, `ReportSending`), never their classes and nothing from `System`, `Storage` or the collectors |
 | `Observing` | `System`, `Core`, `Support` |
 | `Core` | `Sealing`, to have the report key of an invitation read |
 | `Sealing` | `Core` types (the invitation), `Support` |
@@ -284,7 +284,7 @@ An app is a part of macOS only when every program the host has seen under its na
 
 ### Where the macOS app does not match this yet
 
-`scripts/check.sh` holds the views and the wording to the table above. The rest of the Swift side is held to it by review only. The known gaps, so nobody is surprised by them:
+`scripts/check.sh` holds the views and the wording to the table above in what it can see: what each imports, and that neither names a type declared in `System/`, `Storage/` or `Observing/Collectors/`. The rest of the Swift side is held to it by review only. The known gaps, so nobody is surprised by them:
 
 - **Connections are received outside `System/`.** `Observing/Collectors/NetworkObserverRegistration.swift` speaks to the network extension over XPC itself, and `NetworkCollector.swift` beside it names each connection's app through `System/AppIdentity`.
 - **The macOS app assembles the snapshot itself**, in Swift, parallel to what the Rust poller does for a Rust host.

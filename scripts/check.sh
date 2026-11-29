@@ -77,6 +77,14 @@ if [ -n "$importing" ]; then
     exit 1
 fi
 
+step "App: wording names nothing that reads the Mac or writes files"
+naming=$(grep -rnowE "($types_that_read_the_mac_or_write_files)" apps/macos/Sapiens/Wording --include='*.swift' || true)
+if [ -n "$naming" ]; then
+    echo "$naming"
+    echo "error: a file in apps/macos/Sapiens/Wording names a type from System/, Storage/ or Observing/Collectors/." >&2
+    exit 1
+fi
+
 step "App: colours, fonts and corners come from the design system"
 untokened=$(grep -rnE 'Color\(red:|\.(red|green|accentColor)([^A-Za-z0-9_]|$)|\.font\(\.system\(|cornerRadius:[[:space:]]*[0-9]' \
         apps/macos/Sapiens/UI --include='*.swift' \
