@@ -2,6 +2,10 @@
 
 The hiring lead and the interviewer never install anything. Everything they do happens on five static pages in [`site/`](../site), which are also the first thing a candidate sees. The pages are plain HTML, CSS and JavaScript modules: no server, no build step, no dependencies, and no request to any other host.
 
+## Where it is published
+
+The site is served at `https://sapiens.hexagonal.io` from a repository of its own, `io-hexagonal/sapiens-site`, which holds the files of `site/` without its tests and nothing else. This repository is private, and GitHub Pages serves only public repositories on a free plan. `sh scripts/publish-site.sh` runs the site's tests, copies `site/` into that repository and pushes it. The workflow in `.github/workflows/pages.yml` only runs the site's tests.
+
 ## The pages
 
 | Page | For | What it does |

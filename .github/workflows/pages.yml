@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-name: Publish the site
+name: Test the site
 
 on:
   push:
@@ -12,31 +12,12 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  publish:
+  test:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Run the site tests
         working-directory: site
         run: node --test
-      - uses: actions/configure-pages@v5
-      - name: Gather the site without its tests
-        run: |
-          cp -R site published
-          rm -R published/tests published/package.json
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: published
-      - id: deployment
-        uses: actions/deploy-pages@v4
