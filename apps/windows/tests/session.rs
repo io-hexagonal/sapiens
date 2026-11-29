@@ -92,7 +92,7 @@ fn the_report_the_host_seals_is_byte_for_byte_what_the_c_interface_answers_for_t
     let a_second_with_nothing_in_view = serde_json::json!({
         "snapshot": {"isNetworkVisible": false},
         "environment": {"canReadKeyboardFocus": false, "canReadWhetherWindowsHideFromCapture": false,
-                        "displayCount": 1, "isMirrored": false, "isVirtualMachine": false},
+                        "canReadMicrophoneDevices": false, "canReadCameras": false, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false},
     });
     for _ in 0..SECONDS_OBSERVED {
         sapiens_ffi::observe_json(&mut session, &a_second_with_nothing_in_view.to_string());

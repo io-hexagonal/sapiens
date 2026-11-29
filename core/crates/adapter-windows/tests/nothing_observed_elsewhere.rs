@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #![cfg(not(windows))]
 use adapter_windows::{
-    WindowsAudioSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsInputSource, WindowsNetworkFeed,
-    WindowsProcessSource, WindowsWindowSource,
+    WindowsAudioSource, WindowsCameraSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsInputSource,
+    WindowsNetworkFeed, WindowsProcessSource, WindowsWindowSource,
 };
 use sapiens_domain::Origin;
 use sapiens_ports::driven::{
-    AudioActivity, AudioSource, EnvironmentSource, Focus, FocusSource, InputSource, InputTotals, NetworkFeed,
-    ProcessSource, WindowSource,
+    AudioActivity, AudioSource, CameraSource, EnvironmentSource, Focus, FocusSource, InputSource, InputTotals,
+    NetworkFeed, ProcessSource, WindowSource,
 };
 
 #[test]
@@ -24,6 +24,15 @@ fn on_another_system_the_environment_says_keyboard_focus_and_capture_exclusion_c
     assert!(!facts.can_read_whether_windows_hide_from_capture);
     assert_eq!(facts.display_count, 1);
     assert!(!facts.is_mirrored && !facts.is_virtual_machine);
+}
+
+#[test]
+fn until_their_reading_is_written_microphone_devices_and_cameras_are_said_to_be_unreadable_and_none_is_invented() {
+    let facts = WindowsEnvironmentSource::new().facts();
+    assert!(!facts.can_read_microphone_devices, "the rules report this as not covered");
+    assert!(!facts.can_read_cameras, "the rules report this as not covered");
+    assert_eq!(WindowsCameraSource::new().cameras(), []);
+    assert_eq!(WindowsAudioSource::new().activity().microphone_devices, []);
 }
 
 #[test]

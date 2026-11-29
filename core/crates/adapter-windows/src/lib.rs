@@ -2,6 +2,7 @@
 #![deny(unsafe_code, clippy::undocumented_unsafe_blocks)]
 
 mod audio_source;
+mod camera_source;
 mod environment_source;
 mod focus_source;
 mod input_source;
@@ -26,6 +27,7 @@ use nothing_observed as machine;
 use win32 as machine;
 
 pub use audio_source::WindowsAudioSource;
+pub use camera_source::WindowsCameraSource;
 pub use environment_source::WindowsEnvironmentSource;
 pub use focus_source::WindowsFocusSource;
 pub use input_source::WindowsInputSource;

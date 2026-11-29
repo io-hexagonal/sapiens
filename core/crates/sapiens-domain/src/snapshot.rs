@@ -3,6 +3,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::device_facts::{Camera, MicrophoneDevice};
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct WindowFact {
@@ -62,6 +64,10 @@ pub struct SecondSnapshot {
     #[serde(default)]
     pub microphone_apps: Vec<String>,
     #[serde(default)]
+    pub microphone_devices: Vec<MicrophoneDevice>,
+    #[serde(default)]
+    pub cameras: Vec<Camera>,
+    #[serde(default)]
     pub connections: BTreeMap<String, ConnectionBurst>,
     pub is_network_visible: bool,
 }
@@ -77,6 +83,8 @@ impl SecondSnapshot {
             input: InputCounts::default(),
             playing_apps: Vec::new(),
             microphone_apps: Vec::new(),
+            microphone_devices: Vec::new(),
+            cameras: Vec::new(),
             connections: BTreeMap::new(),
             is_network_visible: true,
         }
@@ -88,6 +96,8 @@ impl SecondSnapshot {
 pub struct Environment {
     pub can_read_keyboard_focus: bool,
     pub can_read_whether_windows_hide_from_capture: bool,
+    pub can_read_microphone_devices: bool,
+    pub can_read_cameras: bool,
     pub display_count: u32,
     pub is_mirrored: bool,
     pub is_virtual_machine: bool,
@@ -98,6 +108,8 @@ impl Environment {
         Environment {
             can_read_keyboard_focus: true,
             can_read_whether_windows_hide_from_capture: true,
+            can_read_microphone_devices: true,
+            can_read_cameras: true,
             display_count: 1,
             is_mirrored: false,
             is_virtual_machine: false,
@@ -110,7 +122,7 @@ mod tests {
     use super::*;
 
     const NOTHING_OUT_OF_VIEW: &str = r#"{"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true,
-        "displayCount": 1, "isMirrored": false, "isVirtualMachine": false}"#;
+        "canReadMicrophoneDevices": true, "canReadCameras": true, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false}"#;
 
     #[test]
     fn a_snapshot_that_states_only_its_coverage_is_a_quiet_second() {
@@ -134,6 +146,8 @@ mod tests {
         for fact in [
             "canReadKeyboardFocus",
             "canReadWhetherWindowsHideFromCapture",
+            "canReadMicrophoneDevices",
+            "canReadCameras",
             "displayCount",
             "isMirrored",
             "isVirtualMachine",
@@ -143,6 +157,19 @@ mod tests {
             let refusal = serde_json::from_value::<Environment>(without_it).unwrap_err();
             assert!(refusal.to_string().contains(fact), "{refusal}");
         }
+    }
+
+    #[test]
+    fn a_snapshot_carries_the_microphone_devices_of_each_listening_app_and_the_cameras() {
+        let snapshot: SecondSnapshot = serde_json::from_str(
+            r#"{"isNetworkVisible": true,
+                "microphoneDevices": [{"app": "Meeting", "declaredKind": "software", "name": "Loopback",
+                    "provider": {"identifier": "com.example.audio", "maker": "Example", "isPartOfTheOperatingSystem": false}}],
+                "cameras": [{"declaredKind": "builtIn", "isInUse": true}]}"#,
+        )
+        .unwrap();
+        assert_eq!(snapshot.microphone_devices[0].app, "Meeting");
+        assert!(snapshot.cameras[0].is_in_use);
     }
 
     #[test]

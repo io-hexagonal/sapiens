@@ -16,7 +16,11 @@
       "/invitation": null,
       "/session/isRehearsal": true,
       "/apps/0/finding": null,
-      "/apps/0/icon": null
+      "/apps/0/icon": null,
+      "/cameraAndMicrophone": {
+        "cameras": [],
+        "microphones": []
+      }
     },
     "isAccepted": true
   },
@@ -25,7 +29,11 @@
     "set": {
       "/session/isRehearsal": true,
       "/apps/0/finding": null,
-      "/apps/0/icon": null
+      "/apps/0/icon": null,
+      "/cameraAndMicrophone": {
+        "cameras": [],
+        "microphones": []
+      }
     },
     "isAccepted": true
   },
@@ -298,10 +306,149 @@
     "isAccepted": false
   },
   {
-    "case": "version 2",
+    "case": "version 3",
     "set": {
-      "/version": 2
+      "/version": 3
     },
+    "isAccepted": false
+  },
+  {
+    "case": "version 0",
+    "set": {
+      "/version": 0
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "version 1, which has no camera and microphone part",
+    "set": {
+      "/version": 1
+    },
+    "remove": [
+      "/cameraAndMicrophone"
+    ],
+    "isAccepted": true
+  },
+  {
+    "case": "version 1 with a camera and microphone part",
+    "set": {
+      "/version": 1
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "version 2 with no camera and microphone part",
+    "remove": [
+      "/cameraAndMicrophone"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "a camera and microphone part that is null",
+    "set": {
+      "/cameraAndMicrophone": null
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "no camera line and no microphone",
+    "set": {
+      "/cameraAndMicrophone": {
+        "cameras": [],
+        "microphones": []
+      }
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a rehearsal that carries a camera line",
+    "set": {
+      "/session/isRehearsal": true,
+      "/apps/0/finding": null,
+      "/apps/0/icon": null,
+      "/cameraAndMicrophone/microphones": []
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a rehearsal that carries a microphone line",
+    "set": {
+      "/session/isRehearsal": true,
+      "/apps/0/finding": null,
+      "/apps/0/icon": null,
+      "/cameraAndMicrophone/cameras": []
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a camera line whose measure is left out",
+    "remove": [
+      "/cameraAndMicrophone/cameras/0/measure"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "a camera line whose note is left out",
+    "remove": [
+      "/cameraAndMicrophone/cameras/1/note"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "a camera line with no measure and no note",
+    "set": {
+      "/cameraAndMicrophone/cameras/0/measure": null,
+      "/cameraAndMicrophone/cameras/0/note": null
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a camera line with a field the format does not have",
+    "set": {
+      "/cameraAndMicrophone/cameras/0/frames": 3
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a camera line that states nothing",
+    "remove": [
+      "/cameraAndMicrophone/cameras/0/seen"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "the microphones of an app that is not named",
+    "remove": [
+      "/cameraAndMicrophone/microphones/0/app"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "the microphones of an app with no lines",
+    "remove": [
+      "/cameraAndMicrophone/microphones/0/lines"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "a microphone line with a field the format does not have",
+    "set": {
+      "/cameraAndMicrophone/microphones/0/lines/0/heard": "x"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a camera and microphone part with a field the format does not have",
+    "set": {
+      "/cameraAndMicrophone/screens": []
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a camera and microphone part with no cameras",
+    "remove": [
+      "/cameraAndMicrophone/cameras"
+    ],
     "isAccepted": false
   },
   {

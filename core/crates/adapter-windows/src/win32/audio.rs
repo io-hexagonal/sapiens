@@ -16,6 +16,7 @@ pub(crate) fn activity() -> AudioActivity {
     prepare_this_thread_for_the_audio_service();
     AudioActivity {
         using_microphone: apps_with_an_active_session(eCapture),
+        microphone_devices: Vec::new(),
         playing: apps_with_an_active_session(eRender),
     }
 }

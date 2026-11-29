@@ -1,0 +1,123 @@
+{
+  "name": "call-with-a-software-microphone",
+  "description": "A video call for five minutes whose only sound input is a device a program provides, on the built-in camera. Noise removal, a mixer and a recording tool leave exactly this, so the report states the device, the maker of what provides it and how long, says beside it what else reads the same, and raises no finding and no flag. The device's own name is not on the rules' lists, so it is not written.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "microphoneDevices": [
+          {
+            "app": "Meeting",
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "audio.existential.BlackHole2ch",
+              "maker": "Existential Audio Inc.",
+              "isPartOfTheOperatingSystem": false
+            },
+            "name": "BlackHole 2ch"
+          }
+        ],
+        "cameras": [
+          {
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.cmio.DAL.AppleCamera",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            },
+            "name": "FaceTime HD Camera",
+            "isInUse": true
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [
+          {
+            "seen": "The built-in camera was in use on this computer",
+            "measure": "5m 00s"
+          }
+        ],
+        "microphones": [
+          {
+            "app": "Meeting",
+            "lines": [
+              {
+                "seen": "Took its sound input from a device provided by a program: a device provided by Existential Audio Inc.",
+                "measure": "5m 00s",
+                "note": "this does not show that the voice was changed"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

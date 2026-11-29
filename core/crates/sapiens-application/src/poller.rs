@@ -3,8 +3,8 @@ use sapiens_domain::{
     ConcludeRefusal, EvidenceThisSecond, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, WindowFact,
 };
 use sapiens_ports::driven::{
-    AudioSource, EnvironmentSource, FocusSource, InputSource, InputTotals, NetworkFeed, ObservedWindow, ProcessSource,
-    WindowSource,
+    AudioSource, CameraSource, EnvironmentSource, FocusSource, InputSource, InputTotals, NetworkFeed, ObservedWindow,
+    ProcessSource, WindowSource,
 };
 use sapiens_ports::driving::EvidenceSession;
 
@@ -14,6 +14,7 @@ pub struct Ports {
     pub windows: Box<dyn WindowSource>,
     pub input: Box<dyn InputSource>,
     pub audio: Box<dyn AudioSource>,
+    pub cameras: Box<dyn CameraSource>,
     pub focus: Box<dyn FocusSource>,
     pub network: Box<dyn NetworkFeed>,
     pub environment: Box<dyn EnvironmentSource>,
@@ -65,6 +66,7 @@ impl Poller {
         let focus = ports.focus.focus();
         let focused_app = focus.pid.and_then(|pid| ports.processes.app_of(pid));
         let sound = ports.audio.activity();
+        let cameras = ports.cameras.cameras();
 
         let connections = ports.network.drain();
         let snapshot = SecondSnapshot {
@@ -76,6 +78,8 @@ impl Poller {
             input,
             playing_apps: sound.playing,
             microphone_apps: sound.using_microphone,
+            microphone_devices: sound.microphone_devices,
+            cameras,
             connections,
             is_network_visible,
         };

@@ -3,10 +3,10 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use sapiens_domain::{ConnectionBurst, Environment, Origin};
+use sapiens_domain::{Camera, ConnectionBurst, Environment, Origin};
 use sapiens_ports::driven::{
-    AudioActivity, AudioSource, EnvironmentSource, Focus, FocusSource, InputSource, InputTotals, NetworkFeed,
-    ObservedWindow, Pid, ProcessSource, WindowSource,
+    AudioActivity, AudioSource, CameraSource, EnvironmentSource, Focus, FocusSource, InputSource, InputTotals,
+    NetworkFeed, ObservedWindow, Pid, ProcessSource, WindowSource,
 };
 
 use crate::scenario::{origin_as_told, Frame, Scenario};
@@ -146,9 +146,16 @@ impl AudioSource for ReplayMachine {
             .frame()
             .map(|frame| AudioActivity {
                 using_microphone: frame.snapshot.microphone_apps.clone(),
+                microphone_devices: frame.snapshot.microphone_devices.clone(),
                 playing: frame.snapshot.playing_apps.clone(),
             })
             .unwrap_or_default()
+    }
+}
+
+impl CameraSource for ReplayMachine {
+    fn cameras(&mut self) -> Vec<Camera> {
+        self.state.borrow().frame().map(|frame| frame.snapshot.cameras.clone()).unwrap_or_default()
     }
 }
 

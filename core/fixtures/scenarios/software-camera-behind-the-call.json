@@ -1,0 +1,141 @@
+{
+  "name": "software-camera-behind-the-call",
+  "description": "A video call for five minutes while a camera a program provides is in use, and the built-in camera with it. A presenter tool, a background tool and a phone-as-webcam app leave exactly this, and which app read which camera cannot be told. The report states the camera and the maker of what provides it, says what else reads the same, states that the built-in camera ran at the same time and that this fits both readings, and raises no finding.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "microphoneDevices": [
+          {
+            "app": "Meeting",
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.audio.CoreAudio",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            },
+            "name": "MacBook Pro Microphone"
+          }
+        ],
+        "cameras": [
+          {
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "com.obsproject.obs-studio.mac-camera-extension",
+              "maker": "OBS Project",
+              "isPartOfTheOperatingSystem": false
+            },
+            "name": "OBS Virtual Camera",
+            "isInUse": true
+          },
+          {
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.cmio.DAL.AppleCamera",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            },
+            "name": "FaceTime HD Camera",
+            "isInUse": true
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [
+          {
+            "seen": "A camera provided by a program was in use on this computer during the session: a device provided by OBS Project. Which app read it is not known.",
+            "measure": "5m 00s",
+            "note": "this does not show that the face was changed"
+          },
+          {
+            "seen": "The built-in camera was in use on this computer",
+            "measure": "5m 00s"
+          },
+          {
+            "seen": "The built-in camera was in use at the same time as a camera provided by a program.",
+            "measure": "5m 00s"
+          }
+        ],
+        "microphones": [
+          {
+            "app": "Meeting",
+            "lines": [
+              {
+                "seen": "Had the built-in microphone as a sound input",
+                "measure": "5m 00s"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

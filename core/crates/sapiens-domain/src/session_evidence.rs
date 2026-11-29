@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use crate::blind_spot::BlindSpot;
+use crate::camera_and_microphone::CameraAndMicrophone;
 use crate::evidence::{AiFinding, Usage};
 use crate::focus_stretch::FocusStretch;
 use crate::icon::Icon;
@@ -14,6 +15,13 @@ pub struct SessionEvidence {
     pub apps: Vec<AppOverTheSession>,
     pub parts_of_the_operating_system_left_out: u32,
     pub timeline: Vec<FocusStretch>,
+    pub devices: DevicesOverTheSession,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DevicesOverTheSession {
+    pub camera_and_microphone: CameraAndMicrophone,
+    pub not_covered: Vec<BlindSpot>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
