@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 mod ai;
-mod blind_spots;
 mod conclusion;
+mod coverage;
 #[cfg(test)]
 mod examples;
 mod family;
@@ -23,8 +23,8 @@ use crate::observation_level::ObservationLevel;
 use crate::origin::Origin;
 use crate::snapshot::{Environment, SecondSnapshot};
 
-pub use blind_spots::not_covered_by_the_machine;
-use blind_spots::BlindSpots;
+pub use coverage::not_covered_by_the_machine;
+use coverage::Coverage;
 
 use followed_app::FollowedApp;
 use forgotten::ForgottenApp;
@@ -38,7 +38,7 @@ pub struct EvidenceJudge {
     followed_apps: BTreeMap<String, FollowedApp>,
     recent_input: Vec<InputSecond>,
     seconds_observed: u64,
-    blind_spots: BlindSpots,
+    coverage: Coverage,
     timeline: FocusTimeline,
     forgotten_apps: BTreeMap<String, ForgottenApp>,
     seconds_before_the_rules_restarted: Option<u64>,
@@ -50,20 +50,20 @@ impl EvidenceJudge {
     }
 
     pub fn at(level: ObservationLevel) -> Self {
-        EvidenceJudge { blind_spots: BlindSpots::at(level), ..Self::default() }
+        EvidenceJudge { coverage: Coverage::at(level), ..Self::default() }
     }
 
     #[must_use]
     pub fn restarted(&self) -> Self {
         EvidenceJudge {
             seconds_before_the_rules_restarted: Some(self.seconds_since_the_session_began()),
-            blind_spots: self.blind_spots.restarted(),
+            coverage: self.coverage.restarted(),
             ..Self::new()
         }
     }
 
     pub fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
-        self.blind_spots.record(environment, snapshot.is_network_visible);
+        self.coverage.record(environment, snapshot.is_network_visible);
         self.timeline.record(focus::app_in_focus(snapshot), self.seconds_since_the_session_began());
         self.seconds_observed = self.seconds_observed.saturating_add(1);
         self.record(snapshot, environment);
@@ -158,8 +158,8 @@ impl EvidenceJudge {
             })
             .collect();
         apps.sort_by_cached_key(|app| (app.usage, app.name.to_lowercase()));
-        let rules_restarted = self.seconds_before_the_rules_restarted.map(blind_spots::the_rules_restarted_right_now);
-        let not_covered = rules_restarted.into_iter().chain(self.blind_spots.right_now()).collect();
+        let rules_restarted = self.seconds_before_the_rules_restarted.map(coverage::the_rules_restarted_right_now);
+        let not_covered = rules_restarted.into_iter().chain(self.coverage.right_now()).collect();
         EvidenceThisSecond { apps, not_covered, origins_wanted }
     }
 

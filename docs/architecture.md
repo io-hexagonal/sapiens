@@ -82,7 +82,7 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/reaction` | Does its activity follow the user's input? |
 | `judge/family` | Which apps started which? |
 | `judge/ai` | Does it look like AI tooling, and how sure are we? |
-| `judge/blind_spots` | What could not be seen, right now and over the session? |
+| `judge/coverage` | What could not be seen, right now and over the session? |
 | `judge/timeline` | Which app had focus, and when? |
 | `judge/conclusion` | What evidence did the whole session produce? |
 | `listed_ai_tools` | Which destinations are AI services, and which names are known tools? |

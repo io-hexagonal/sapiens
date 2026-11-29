@@ -5,7 +5,7 @@ use crate::evidence::Usage;
 use crate::session_evidence::{AppOverTheSession, OriginsWanted, SessionEvidence};
 
 use super::ai::Moment;
-use super::blind_spots::the_rules_restarted_over_the_session;
+use super::coverage::the_rules_restarted_over_the_session;
 use super::{add_seconds, EvidenceJudge};
 
 struct AppSeen {
@@ -37,7 +37,7 @@ impl EvidenceJudge {
             seconds_covered: self.seconds_observed,
             not_covered: rules_restarted
                 .into_iter()
-                .chain(self.blind_spots.over_the_session(self.seconds_observed))
+                .chain(self.coverage.over_the_session(self.seconds_observed))
                 .collect(),
             apps,
             parts_of_the_operating_system_left_out: u32::try_from(left_out.len()).unwrap_or(u32::MAX),

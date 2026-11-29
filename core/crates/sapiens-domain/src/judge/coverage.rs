@@ -20,7 +20,7 @@ enum Kind {
 }
 
 #[derive(Debug, Default)]
-pub(super) struct BlindSpots {
+pub(super) struct Coverage {
     is_network_left_out_by_the_level: bool,
     in_the_latest_second: Vec<Kind>,
     seconds_by_kind: BTreeMap<Kind, u32>,
@@ -28,13 +28,13 @@ pub(super) struct BlindSpots {
     most_displays_at_once: u32,
 }
 
-impl BlindSpots {
+impl Coverage {
     pub fn at(level: ObservationLevel) -> Self {
-        BlindSpots { is_network_left_out_by_the_level: level == ObservationLevel::Standard, ..Self::default() }
+        Coverage { is_network_left_out_by_the_level: level == ObservationLevel::Standard, ..Self::default() }
     }
 
     pub fn restarted(&self) -> Self {
-        BlindSpots { is_network_left_out_by_the_level: self.is_network_left_out_by_the_level, ..Self::default() }
+        Coverage { is_network_left_out_by_the_level: self.is_network_left_out_by_the_level, ..Self::default() }
     }
 
     pub fn record(&mut self, environment: &Environment, is_network_visible: bool) {
@@ -131,9 +131,9 @@ pub fn not_covered_by_the_machine(environment: &Environment) -> Vec<BlindSpot> {
         ..environment.clone()
     };
     let is_network_visible = true;
-    let mut blind_spots = BlindSpots::default();
-    blind_spots.record(&with_permissions_given, is_network_visible);
-    blind_spots.right_now()
+    let mut coverage = Coverage::default();
+    coverage.record(&with_permissions_given, is_network_visible);
+    coverage.right_now()
 }
 
 pub(super) fn the_rules_restarted_right_now(seconds_before: u64) -> BlindSpot {
@@ -187,12 +187,12 @@ mod tests {
         Environment::with_nothing_out_of_view()
     }
 
-    fn after(seconds: u32, environment: &Environment, is_network_visible: bool) -> BlindSpots {
-        let mut blind_spots = BlindSpots::default();
+    fn after(seconds: u32, environment: &Environment, is_network_visible: bool) -> Coverage {
+        let mut coverage = Coverage::default();
         for _ in 0..seconds {
-            blind_spots.record(environment, is_network_visible);
+            coverage.record(environment, is_network_visible);
         }
-        blind_spots
+        coverage
     }
 
     fn the_only(blind_spots: Vec<BlindSpot>) -> BlindSpot {
@@ -202,9 +202,9 @@ mod tests {
 
     #[test]
     fn nothing_is_listed_when_everything_is_in_view() {
-        let blind_spots = after(5, &everything_in_view(), true);
-        assert_eq!(blind_spots.right_now(), []);
-        assert_eq!(blind_spots.over_the_session(5), []);
+        let coverage = after(5, &everything_in_view(), true);
+        assert_eq!(coverage.right_now(), []);
+        assert_eq!(coverage.over_the_session(5), []);
     }
 
     #[test]
@@ -271,12 +271,12 @@ mod tests {
 
     #[test]
     fn a_blind_spot_that_has_passed_is_no_longer_listed_right_now_and_stays_in_the_session() {
-        let mut blind_spots = after(90, &everything_in_view(), false);
+        let mut coverage = after(90, &everything_in_view(), false);
         for _ in 0..30 {
-            blind_spots.record(&everything_in_view(), true);
+            coverage.record(&everything_in_view(), true);
         }
-        assert_eq!(blind_spots.right_now(), []);
-        let spot = the_only(blind_spots.over_the_session(120));
+        assert_eq!(coverage.right_now(), []);
+        let spot = the_only(coverage.over_the_session(120));
         assert_eq!(spot.what, "Network connections");
         assert_eq!(
             spot.detail,
@@ -288,9 +288,9 @@ mod tests {
     fn a_blind_spot_that_lasted_every_second_is_described_as_throughout() {
         let two_displays = Environment { display_count: 2, ..everything_in_view() };
         let all_but_one_second = {
-            let mut blind_spots = after(59, &two_displays, true);
-            blind_spots.record(&everything_in_view(), true);
-            blind_spots
+            let mut coverage = after(59, &two_displays, true);
+            coverage.record(&everything_in_view(), true);
+            coverage
         };
         assert_eq!(
             the_only(all_but_one_second.over_the_session(60)).detail,
@@ -374,22 +374,22 @@ mod tests {
 
     #[test]
     fn at_the_standard_level_the_network_is_said_to_be_left_out_by_the_level_live_and_over_the_session() {
-        let mut blind_spots = BlindSpots::at(ObservationLevel::Standard);
+        let mut coverage = Coverage::at(ObservationLevel::Standard);
         for _ in 0..10 {
-            blind_spots.record(&everything_in_view(), false);
+            coverage.record(&everything_in_view(), false);
         }
-        let live = the_only(blind_spots.right_now());
+        let live = the_only(coverage.right_now());
         assert_eq!(
             (live.what.as_str(), live.detail.as_str()),
             ("Network connections", "Not observed at the Standard level.")
         );
-        let over_the_session = the_only(blind_spots.over_the_session(10));
+        let over_the_session = the_only(coverage.over_the_session(10));
         assert_eq!(over_the_session, live);
     }
 
     #[test]
     fn a_restart_still_says_the_network_is_left_out_by_the_standard_level_and_forgets_what_was_seen() {
-        let mut before = BlindSpots::at(ObservationLevel::Standard);
+        let mut before = Coverage::at(ObservationLevel::Standard);
         before.record(&Environment { display_count: 2, ..everything_in_view() }, false);
         let mut after = before.restarted();
         assert_eq!(after.right_now(), []);
@@ -399,12 +399,12 @@ mod tests {
 
     #[test]
     fn at_the_full_level_a_network_out_of_view_is_a_loss_said_with_how_long_it_lasted() {
-        let mut blind_spots = BlindSpots::at(ObservationLevel::Full);
+        let mut coverage = Coverage::at(ObservationLevel::Full);
         for _ in 0..10 {
-            blind_spots.record(&everything_in_view(), false);
+            coverage.record(&everything_in_view(), false);
         }
         assert_eq!(
-            the_only(blind_spots.over_the_session(10)).detail,
+            the_only(coverage.over_the_session(10)).detail,
             "Connections could not be observed throughout, so contact with AI services in that time was not seen."
         );
     }
@@ -422,12 +422,12 @@ mod tests {
     #[test]
     fn capture_exclusion_that_could_not_be_read_for_part_of_the_session_says_for_how_long() {
         let unreadable = Environment { can_read_whether_windows_hide_from_capture: false, ..everything_in_view() };
-        let mut blind_spots = after(75, &unreadable, true);
+        let mut coverage = after(75, &unreadable, true);
         for _ in 0..45 {
-            blind_spots.record(&everything_in_view(), true);
+            coverage.record(&everything_in_view(), true);
         }
-        assert_eq!(blind_spots.right_now(), []);
-        let spot = the_only(blind_spots.over_the_session(120));
+        assert_eq!(coverage.right_now(), []);
+        let spot = the_only(coverage.over_the_session(120));
         assert_eq!(spot.what, "Windows hidden from screen sharing");
         assert_eq!(
             spot.detail,
@@ -437,9 +437,9 @@ mod tests {
 
     #[test]
     fn the_session_names_the_most_displays_that_were_connected_at_once() {
-        let mut blind_spots = after(5, &Environment { display_count: 3, ..everything_in_view() }, true);
-        blind_spots.record(&Environment { display_count: 2, ..everything_in_view() }, true);
-        assert_eq!(the_only(blind_spots.right_now()).what, "A second display");
-        assert_eq!(the_only(blind_spots.over_the_session(6)).what, "2 more displays");
+        let mut coverage = after(5, &Environment { display_count: 3, ..everything_in_view() }, true);
+        coverage.record(&Environment { display_count: 2, ..everything_in_view() }, true);
+        assert_eq!(the_only(coverage.right_now()).what, "A second display");
+        assert_eq!(the_only(coverage.over_the_session(6)).what, "2 more displays");
     }
 }
