@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 enum CameraAndMicrophoneDevices {
+    static let firstMacOSTheReadingsWereSeenWorkingOn = 26
+
     struct Reading {
         let microphoneDevices: [MicrophoneDevice]?
         let cameras: [Camera]?
@@ -10,7 +12,7 @@ enum CameraAndMicrophoneDevices {
         var canReadCameras: Bool { cameras != nil }
     }
 
-    static func read() -> Reading {
-        .ofADeviceListThatCannotBeRead
+    static func wereSeenWorking(onMacOS majorVersion: Int) -> Bool {
+        majorVersion >= firstMacOSTheReadingsWereSeenWorkingOn
     }
 }

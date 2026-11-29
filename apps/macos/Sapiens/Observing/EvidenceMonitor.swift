@@ -33,8 +33,9 @@ final class EvidenceMonitor {
     }
 
     private func observeOneSecond() {
-        let devices = CameraAndMicrophoneDevices.read()
-        let snapshot = readSnapshot(devices: devices)
+        let audio = AudioActivity.read()
+        let devices = CameraAndMicrophoneDevices.read(audio: audio)
+        let snapshot = readSnapshot(audio: audio, devices: devices)
         do {
             let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read(devices: devices)),
                                                     from: processes.origin(of:))
@@ -49,7 +50,7 @@ final class EvidenceMonitor {
         try session.learnTheOriginsWantedNow(from: processes.origin(of:))
     }
 
-    private func readSnapshot(devices: CameraAndMicrophoneDevices.Reading) -> SecondSnapshot {
+    private func readSnapshot(audio: AudioActivity.Reading, devices: CameraAndMicrophoneDevices.Reading) -> SecondSnapshot {
         var snapshot = SecondSnapshot(isNetworkVisible: network.isReceivingReports)
         snapshot.cpuByApp = processes.cpuPercentOfOneCoreByAppSinceLastCall().filter { $0.value.isExpressibleInJSON }
         snapshot.windows = WindowList.onScreenWithoutTheMenuBarAndDock().map { window in
@@ -64,7 +65,6 @@ final class EvidenceMonitor {
         snapshot.focusedApp = focus.focusedPID.flatMap { processes.app(pid: $0) }
         snapshot.secondsSinceTheLastInput = focus.secondsSinceTheLastInput
 
-        let audio = AudioActivity.read()
         snapshot.playingApps = audio.playing
         snapshot.microphoneApps = audio.usingMicrophone
         snapshot.microphoneDevices = devices.microphoneDevices ?? []

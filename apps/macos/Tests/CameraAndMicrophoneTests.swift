@@ -85,8 +85,15 @@ final class CameraAndMicrophoneTests: XCTestCase {
         XCTAssertEqual(try machine.notCoveredByTheMachine().map(\.what), ["Where each app's sound input comes from", "Cameras"])
     }
 
-    func testUntilItsReadingsAreWrittenTheMacSaysItCannotReadMicrophoneDevicesOrCamerasAndInventsNone() {
-        let reading = CameraAndMicrophoneDevices.read()
+    func testTheReadingsAreTakenOnlyOnTheMacOSTheyWereSeenWorkingOn() {
+        XCTAssertFalse(CameraAndMicrophoneDevices.wereSeenWorking(onMacOS: 15))
+        XCTAssertFalse(CameraAndMicrophoneDevices.wereSeenWorking(onMacOS: CameraAndMicrophoneDevices.firstMacOSTheReadingsWereSeenWorkingOn - 1))
+        XCTAssertTrue(CameraAndMicrophoneDevices.wereSeenWorking(onMacOS: CameraAndMicrophoneDevices.firstMacOSTheReadingsWereSeenWorkingOn))
+        XCTAssertEqual(CameraAndMicrophoneDevices.firstMacOSTheReadingsWereSeenWorkingOn, 26)
+    }
+
+    func testADeviceListThatCannotBeReadSaysSoForBothAndInventsNoDevice() {
+        let reading = CameraAndMicrophoneDevices.Reading.ofADeviceListThatCannotBeRead
         XCTAssertNil(reading.microphoneDevices)
         XCTAssertNil(reading.cameras)
         XCTAssertFalse(reading.canReadMicrophoneDevices)

@@ -81,6 +81,9 @@ targets:
       - Sapiens/System/NetworkExtensionFacts.swift
       - Sapiens/System/ApplicationsFolderCopy.swift
       - Sapiens/System/CameraAndMicrophoneDevices.swift
+      - Sapiens/System/DeviceTransport.swift
+      - Sapiens/System/MicrophoneDevicesOfAnApp.swift
+      - Sapiens/System/CamerasInUse.swift
       - Sapiens/App/SessionEngine.swift
       - Sapiens/App/SessionState.swift
       - Sapiens/App/Screen.swift
