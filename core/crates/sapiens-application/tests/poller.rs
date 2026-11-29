@@ -17,9 +17,10 @@ fn poller_for(machine: &ReplayMachine) -> Poller {
 }
 
 fn play(scenario: &str, totals_start: u32) -> EvidenceThisSecond {
-    let machine = ReplayMachine::new(&Scenario::from_json(scenario).unwrap()).with_totals_starting_at(totals_start);
+    let scenario = Scenario::from_json(scenario).unwrap();
+    let machine = ReplayMachine::new(&scenario).with_totals_starting_at(totals_start);
     let mut poller = poller_for(&machine);
-    poller.start_without_an_opening();
+    poller.begin(scenario.opening.clone());
     let mut report = EvidenceThisSecond::default();
     while machine.advance() {
         report = poller.tick();

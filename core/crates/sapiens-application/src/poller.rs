@@ -31,11 +31,6 @@ impl Poller {
         Poller { session, ports, last_totals: InputTotals::default() }
     }
 
-    pub fn start_without_an_opening(&mut self) {
-        self.session.reset();
-        self.take_the_starting_readings();
-    }
-
     pub fn begin(&mut self, opening: SessionOpening) {
         self.session.begin(opening);
         self.take_the_starting_readings();

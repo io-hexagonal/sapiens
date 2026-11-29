@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #![cfg(not(windows))]
+use sapiens_domain::{SessionOpening, UtcTimestamp};
 
 #[test]
 fn on_another_system_the_host_says_it_cannot_see_instead_of_reporting_a_clean_machine() {
     let mut poller = sapiens_windows::poller();
-    poller.start_without_an_opening();
+    let started_at = UtcTimestamp::try_from("2026-12-04T10:00:00Z").unwrap();
+    poller.begin(SessionOpening::rehearsal(None, started_at));
     let report = poller.tick();
     assert_eq!(report.apps.len(), 0);
     assert_eq!(report.origins_wanted, Vec::<String>::new());
