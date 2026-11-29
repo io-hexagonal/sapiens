@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "invitation": { "version": 1, "id": "q3J8m0Yw2bq1sVfXkT9cUA", "company": "Northwind", "logo": null, "interviewer": "Dana Okafor", "interviewerEmail": "dana.okafor@northwind.example", "title": "Senior engineer interview", "startsAt": "2026-12-04T10:00:00Z", "minutes": 45, "policy": "notAllowed", "level": "standard", "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q" },
+  "session": {
+    "startedAt": "2026-12-04T10:02:11Z",
+    "endedAt": "2026-12-04T10:45:00Z",
+    "endedBy": "schedule",
+    "isRehearsal": false,
+    "secondsCovered": 2569
+  },
+  "writtenBy": { "version": "0.1", "build": "1" },
+  "notCovered": [
+    { "what": "A second display", "detail": "Connected. What it shows cannot be known." }
+  ],
+  "apps": [
+    {
+      "name": "Helper",
+      "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+      "usageAtTheEnd": "background",
+      "usageAtTheEndLabel": "Background activity",
+      "secondsByUsage": [ { "usage": "background", "label": "Background activity", "seconds": 1860 } ],
+      "microphoneSeconds": 1802,
+      "finding": {
+        "level": "hiddenAssistant",
+        "label": "Likely hidden AI assistant",
+        "isWithinPolicy": false,
+        "evidence": [
+          { "seen": "Contacted listed AI services", "measure": null, "services": ["OpenAI", "Deepgram"] },
+          { "seen": "Had windows that screen capture cannot see", "measure": "28m 10s", "services": [] },
+          { "seen": "Not signed by any developer", "measure": null, "services": [] }
+        ]
+      }
+    }
+  ],
+  "cameraAndMicrophone": {
+    "cameras": [
+      { "seen": "The built-in camera was on", "measure": "30m 58s", "note": null }
+    ],
+    "soundInputs": [
+      {
+        "app": "Meeting",
+        "lines": [
+          { "seen": "Took its sound from a software microphone, made by Existential Audio Inc.", "measure": "42m 40s", "note": "A software microphone is a program that acts as a microphone and can carry any sound. Noise removal, mixers and recording tools are software microphones too. This does not show that the voice was changed." }
+        ]
+      }
+    ],
+    "programsByName": []
+  },
+  "partsOfTheOperatingSystemLeftOut": 14,
+  "timeline": [
+    { "app": "Meeting", "fromSecond": 0, "toSecond": 131 },
+    { "app": "Editor", "fromSecond": 131, "toSecond": 2569 }
+  ]
+}

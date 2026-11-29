@@ -1,0 +1,127 @@
+{
+  "name": "call-on-a-software-camera-and-a-software-microphone",
+  "description": "A video call for five minutes whose camera and whose only sound input are both devices that programs provide. Each on its own is what a presenter tool or noise removal leaves, so each line says what else reads the same. Both in one session give the camera and microphone part the level Worth a closer look, and no finding or flag on any app, so the interviewer can ask the candidate to switch to the built-in camera and microphone.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "audio.existential.BlackHole2ch",
+              "maker": "Existential Audio Inc.",
+              "isPartOfTheOperatingSystem": false
+            }
+          }
+        ],
+        "cameras": [
+          {
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "com.obsproject.obs-studio.mac-camera-extension",
+              "maker": "OBS Project",
+              "isPartOfTheOperatingSystem": false
+            },
+            "isInUse": true
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [
+          {
+            "seen": "A software camera was on, made by OBS Project",
+            "measure": "5m 00s",
+            "note": "this does not show that the face was changed"
+          }
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "lines": [
+              {
+                "seen": "Took its sound from a software microphone, made by Existential Audio Inc.",
+                "measure": "5m 00s",
+                "note": "This does not show that the voice was changed"
+              }
+            ]
+          }
+        ],
+        "programsByName": [],
+        "finding": {
+          "level": "suspected",
+          "softwareDevices": "cameraAndMicrophone"
+        }
+      }
+    }
+  }
+}

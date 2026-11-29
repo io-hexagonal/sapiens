@@ -101,7 +101,8 @@
             ]
           }
         ],
-        "programsByName": []
+        "programsByName": [],
+        "finding": null
       }
     }
   }

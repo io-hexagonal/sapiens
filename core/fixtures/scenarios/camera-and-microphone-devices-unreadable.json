@@ -87,7 +87,8 @@
       "cameraAndMicrophone": {
         "cameras": [],
         "soundInputs": [],
-        "programsByName": []
+        "programsByName": [],
+        "finding": null
       }
     }
   }

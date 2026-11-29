@@ -1,6 +1,6 @@
 {
   "name": "voice-changer-holding-the-microphone",
-  "description": "A video call for five minutes while a program named Voicemod uses the microphone, on a computer whose host cannot read sound inputs or cameras, as the Windows host and the Mac app before macOS 26 cannot. Which apps use the microphone is read everywhere, so the match by name is stated all the same: apart from the sound inputs, as a match by name, with how long the program used the microphone and with what the match does not show. It raises no finding. Nothing is stated about a sound input or a camera, and both are listed as not covered.",
+  "description": "A video call for five minutes while a program named Voicemod uses the microphone, on a computer whose host cannot read sound inputs or cameras, as the Windows host and the Mac app before macOS 26 cannot. Which apps use the microphone is read everywhere, so the match by name is stated all the same: apart from the sound inputs, as a match by name, with how long the program used the microphone and with what the match does not show. It raises no finding, and the camera and microphone part has no level: a match by name with no software device stated gives none. Nothing is stated about a sound input or a camera, and both are listed as not covered.",
   "session": {
     "begin": {
       "invitation": {
@@ -114,7 +114,8 @@
               }
             ]
           }
-        ]
+        ],
+        "finding": null
       }
     }
   }

@@ -1,6 +1,6 @@
 {
   "name": "rehearsal-with-a-software-camera",
-  "description": "The candidate rehearses alone for a minute with a camera and a sound input that programs provide. A rehearsal is saved on the candidate's own computer as plain text, so its report carries no camera line and no microphone line, as it carries no finding: a rehearsal does not show what a session would state.",
+  "description": "The candidate rehearses alone for a minute with a camera and a sound input that programs provide. A rehearsal is saved on the candidate's own computer as plain text, so its report carries no camera line, no microphone line and no level for them, as it carries no finding: a rehearsal does not show what a session would state.",
   "session": {
     "begin": {
       "invitation": null,
@@ -87,7 +87,8 @@
       "cameraAndMicrophone": {
         "cameras": [],
         "soundInputs": [],
-        "programsByName": []
+        "programsByName": [],
+        "finding": null
       }
     }
   }

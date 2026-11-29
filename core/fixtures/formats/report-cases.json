@@ -20,7 +20,8 @@
       "/cameraAndMicrophone": {
         "cameras": [],
         "soundInputs": [],
-        "programsByName": []
+        "programsByName": [],
+        "finding": null
       }
     },
     "isAccepted": true
@@ -34,7 +35,8 @@
       "/cameraAndMicrophone": {
         "cameras": [],
         "soundInputs": [],
-        "programsByName": []
+        "programsByName": [],
+        "finding": null
       }
     },
     "isAccepted": true
@@ -308,9 +310,9 @@
     "isAccepted": false
   },
   {
-    "case": "version 3",
+    "case": "version 4",
     "set": {
-      "/version": 3
+      "/version": 4
     },
     "isAccepted": false
   },
@@ -339,9 +341,51 @@
     "isAccepted": false
   },
   {
-    "case": "version 2 with no camera and microphone part",
+    "case": "version 3 with no camera and microphone part",
     "remove": [
       "/cameraAndMicrophone"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "version 2 with no camera and microphone part",
+    "set": {
+      "/version": 2
+    },
+    "remove": [
+      "/cameraAndMicrophone"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "version 2, whose camera and microphone part has no finding",
+    "set": {
+      "/version": 2
+    },
+    "remove": [
+      "/cameraAndMicrophone/finding"
+    ],
+    "isAccepted": true
+  },
+  {
+    "case": "version 2 with a camera and microphone finding",
+    "set": {
+      "/version": 2
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "version 2 with a camera and microphone finding that is null",
+    "set": {
+      "/version": 2,
+      "/cameraAndMicrophone/finding": null
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "version 3 whose camera and microphone finding is left out",
+    "remove": [
+      "/cameraAndMicrophone/finding"
     ],
     "isAccepted": false
   },
@@ -358,7 +402,8 @@
       "/cameraAndMicrophone": {
         "cameras": [],
         "soundInputs": [],
-        "programsByName": []
+        "programsByName": [],
+        "finding": null
       }
     },
     "isAccepted": true
@@ -369,7 +414,8 @@
       "/session/isRehearsal": true,
       "/apps/0/finding": null,
       "/apps/0/icon": null,
-      "/cameraAndMicrophone/soundInputs": []
+      "/cameraAndMicrophone/soundInputs": [],
+      "/cameraAndMicrophone/finding": null
     },
     "isAccepted": false
   },
@@ -379,7 +425,8 @@
       "/session/isRehearsal": true,
       "/apps/0/finding": null,
       "/apps/0/icon": null,
-      "/cameraAndMicrophone/cameras": []
+      "/cameraAndMicrophone/cameras": [],
+      "/cameraAndMicrophone/finding": null
     },
     "isAccepted": false
   },
@@ -452,6 +499,81 @@
     "remove": [
       "/cameraAndMicrophone/cameras"
     ],
+    "isAccepted": false
+  },
+  {
+    "case": "a camera and microphone part with no level",
+    "set": {
+      "/cameraAndMicrophone/finding": null
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a camera and microphone finding worth a closer look",
+    "set": {
+      "/cameraAndMicrophone/finding": {
+        "level": "suspected",
+        "label": "Worth a closer look",
+        "softwareDevices": "cameraAndMicrophone"
+      }
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a camera and microphone finding of a likely altered camera or voice",
+    "set": {
+      "/cameraAndMicrophone/finding": {
+        "level": "alteredCameraOrVoice",
+        "label": "Likely altered camera or voice",
+        "softwareDevices": "camera"
+      }
+    },
+    "isAccepted": true
+  },
+  {
+    "case": "a camera and microphone finding of a level the format does not have",
+    "set": {
+      "/cameraAndMicrophone/finding/level": "hiddenAssistant"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a camera and microphone finding of software devices the format does not have",
+    "set": {
+      "/cameraAndMicrophone/finding/softwareDevices": "speaker"
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a camera and microphone finding whose label is left out",
+    "remove": [
+      "/cameraAndMicrophone/finding/label"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "a camera and microphone finding whose software devices are left out",
+    "remove": [
+      "/cameraAndMicrophone/finding/softwareDevices"
+    ],
+    "isAccepted": false
+  },
+  {
+    "case": "a camera and microphone finding with a field the format does not have",
+    "set": {
+      "/cameraAndMicrophone/finding/score": 80
+    },
+    "isAccepted": false
+  },
+  {
+    "case": "a rehearsal that carries a camera and microphone finding",
+    "set": {
+      "/session/isRehearsal": true,
+      "/apps/0/finding": null,
+      "/apps/0/icon": null,
+      "/cameraAndMicrophone/cameras": [],
+      "/cameraAndMicrophone/soundInputs": []
+    },
     "isAccepted": false
   },
   {

@@ -1,6 +1,6 @@
 {
   "name": "call-app-that-plays-into-a-software-device",
-  "description": "A video call for five minutes on the built-in microphone, in a call app that cancels echo and plays its sound into a device a program provides, as a person who records the call or routes it to a mixer does. Such an app lists its sound output among its sound inputs, and a device that takes sound in both ways passes for an input there. The host says that the device is among the app's sound outputs too, so the report does not state it as a sound input of the app: it states the built-in microphone, and says of the other device that it was among the devices of the sound input and of the sound output, and that this does not show the app took sound in from it. This was not seen on a Mac with an app that cancels echo playing into such a device; it follows from what was seen with the speakers.",
+  "description": "A video call for five minutes on the built-in microphone, in a call app that cancels echo and plays its sound into a device a program provides, as a person who records the call or routes it to a mixer does. Such an app lists its sound output among its sound inputs, and a device that takes sound in both ways passes for an input there. The host says that the device is among the app's sound outputs too, so the report does not state it as a sound input of the app: it states the built-in microphone, and says of the other device that it was among the devices of the sound input and of the sound output, and that this does not show the app took sound in from it. This was not seen on a Mac with an app that cancels echo playing into such a device; it follows from what was seen with the speakers. A device listed as both a microphone and a speaker gives the camera and microphone part no level.",
   "session": {
     "begin": {
       "invitation": {
@@ -129,7 +129,8 @@
             ]
           }
         ],
-        "programsByName": []
+        "programsByName": [],
+        "finding": null
       }
     }
   }

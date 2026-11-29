@@ -1,6 +1,6 @@
 {
   "name": "call-with-a-software-microphone",
-  "description": "A video call for five minutes whose only sound input is a device a program provides, on the built-in camera. Noise removal, a mixer and a recording tool leave exactly this, so the report states the device, the maker of what provides it and how long, says beside it what else reads the same, and raises no finding and no flag.",
+  "description": "A video call for five minutes whose only sound input is a device a program provides, on the built-in camera. Noise removal, a mixer and a recording tool leave exactly this, so the report states the device, the maker of what provides it and how long, and says beside it what else reads the same. It raises no finding and no flag on any app. The camera and microphone part has the lowest level, Software device in use, and says that the software device is a microphone, so the interviewer can ask what it is and what it was for.",
   "session": {
     "begin": {
       "invitation": {
@@ -115,7 +115,11 @@
             ]
           }
         ],
-        "programsByName": []
+        "programsByName": [],
+        "finding": {
+          "level": "softwareDeviceUse",
+          "softwareDevices": "microphone"
+        }
       }
     }
   }

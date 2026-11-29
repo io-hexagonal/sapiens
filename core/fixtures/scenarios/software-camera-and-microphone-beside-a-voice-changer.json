@@ -1,0 +1,170 @@
+{
+  "name": "software-camera-and-microphone-beside-a-voice-changer",
+  "description": "A video call for five minutes on a camera and a sound input that programs provide, while a program named Voicemod uses the built-in microphone. A software camera and a software microphone in one session are worth a closer look, and an app stated by the name of a known face or voice changer beside them gives the camera and microphone part its highest level, Likely altered camera or voice. Every line still says what it does not show, and no app gets a finding or a flag from a device or a name.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Voicemod",
+            "width": 600,
+            "height": 400
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting",
+          "Voicemod"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "audio.existential.BlackHole2ch",
+              "maker": "Existential Audio Inc.",
+              "isPartOfTheOperatingSystem": false
+            }
+          },
+          {
+            "app": "Voicemod",
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.audio.CoreAudio",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            }
+          }
+        ],
+        "cameras": [
+          {
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "com.obsproject.obs-studio.mac-camera-extension",
+              "maker": "OBS Project",
+              "isPartOfTheOperatingSystem": false
+            },
+            "isInUse": true
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      },
+      {
+        "app": "Voicemod",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        },
+        {
+          "app": "Voicemod",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [
+          {
+            "seen": "A software camera was on, made by OBS Project",
+            "measure": "5m 00s",
+            "note": "this does not show that the face was changed"
+          }
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "lines": [
+              {
+                "seen": "Took its sound from a software microphone, made by Existential Audio Inc.",
+                "measure": "5m 00s",
+                "note": "This does not show that the voice was changed"
+              }
+            ]
+          },
+          {
+            "app": "Voicemod",
+            "lines": [
+              {
+                "seen": "Used the built-in microphone",
+                "measure": "5m 00s"
+              }
+            ]
+          }
+        ],
+        "programsByName": [
+          {
+            "app": "Voicemod",
+            "lines": [
+              {
+                "seen": "Used the microphone, and has the name of a known face or voice changer",
+                "measure": "5m 00s",
+                "note": "Matched by name only. This does not show that it was used on the call, or on anything."
+              }
+            ]
+          }
+        ],
+        "finding": {
+          "level": "alteredCameraOrVoice",
+          "softwareDevices": "cameraAndMicrophone"
+        }
+      }
+    }
+  }
+}
