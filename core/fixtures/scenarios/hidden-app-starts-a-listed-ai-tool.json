@@ -1,0 +1,85 @@
+{
+  "name": "hidden-app-starts-a-listed-ai-tool",
+  "description": "At the Standard level, a program with a window that screen capture cannot see starts a listed AI tool that has no window of its own. Twenty seconds are enough: hiding next to an AI tool is a hidden assistant, with no connection seen.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:00:00Z",
+      "isRehearsal": false
+    }
+  },
+  "origins": {
+    "Helper": {
+      "signature": "unsigned"
+    },
+    "claude": {
+      "signature": "developer",
+      "launcher": "Helper"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 20,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Helper",
+            "width": 480,
+            "height": 320,
+            "isNormalLevel": false,
+            "isHiddenFromCapture": true
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 5
+        },
+        "microphoneApps": [
+          "Helper"
+        ],
+        "cpuByApp": {
+          "claude": 20.0
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Helper",
+        "finding": "hiddenAssistant",
+        "evidenceContains": [
+          {
+            "seen": "Started claude, which carried the name of a listed AI tool"
+          }
+        ]
+      },
+      {
+        "app": "claude",
+        "finding": "hiddenAssistant"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ]
+  }
+}

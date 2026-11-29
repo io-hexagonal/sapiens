@@ -2,7 +2,9 @@
 use std::collections::BTreeMap;
 
 use crate::evidence::Usage;
-use crate::listed_ai_tools::{is_known_assistant, is_local_model_runtime, service_for_destination, Service};
+use crate::listed_ai_tools::{
+    is_known_assistant, is_local_model_runtime, service_for_destination, service_of_ai_tool_named, Service,
+};
 
 use super::sample::Sample;
 use super::standing::Standing;
@@ -21,6 +23,7 @@ pub(super) struct History {
     pub standing: Option<Standing>,
     pub is_named_assistant: bool,
     pub is_named_local_runtime: bool,
+    pub service_of_the_ai_tool_it_is_named_as: Option<&'static str>,
 
     pub hidden_on_screen_seconds: u32,
     pub hidden_off_screen_seconds: u32,
@@ -41,6 +44,7 @@ impl History {
         History {
             is_named_assistant: is_known_assistant(app),
             is_named_local_runtime: is_local_model_runtime(app),
+            service_of_the_ai_tool_it_is_named_as: service_of_ai_tool_named(app),
             ..History::default()
         }
     }
@@ -52,10 +56,15 @@ impl History {
     pub fn bears_on_ai(&self) -> bool {
         self.is_named_assistant
             || self.is_named_local_runtime
+            || self.service_of_the_ai_tool_it_is_named_as.is_some()
             || !self.ai_services.is_empty()
             || self.hides_from_capture()
             || self.microphone_seconds > 0
             || self.reacting_seconds > 0
+    }
+
+    pub fn seconds_in_use(&self) -> u32 {
+        self.seconds_by_usage.iter().filter(|(usage, _)| **usage != Usage::Idle).map(|(_, seconds)| *seconds).sum()
     }
 
     pub fn the_last_minute(&self) -> &[Sample] {

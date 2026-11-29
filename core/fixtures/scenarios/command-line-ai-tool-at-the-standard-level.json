@@ -1,0 +1,98 @@
+{
+  "name": "command-line-ai-tool-at-the-standard-level",
+  "description": "Twenty-two seconds at the Standard level: a command-line AI tool works in a terminal, another app listens with the microphone, and an AI code editor sits open and idle. No connection is seen, so the tool is known by its name, and that it was at work. The idle editor and the listening app give no finding in so short a time.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:00:00Z",
+      "isRehearsal": false
+    }
+  },
+  "origins": {
+    "claude": {
+      "signature": "developer",
+      "launcher": "Terminal"
+    },
+    "Cursor": {
+      "signature": "developer"
+    },
+    "Recorder": {
+      "signature": "developer"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 22,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Terminal",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Cursor",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Recorder",
+            "width": 600,
+            "height": 400
+          }
+        ],
+        "focusedApp": "Terminal",
+        "input": {
+          "keys": 5
+        },
+        "microphoneApps": [
+          "Recorder"
+        ],
+        "cpuByApp": {
+          "claude": 20.0
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "claude",
+        "finding": "aiUse",
+        "evidenceContains": [
+          {
+            "seen": "Carried the name of a listed AI tool"
+          },
+          {
+            "seen": "Was started by Terminal"
+          }
+        ]
+      },
+      {
+        "app": "Cursor",
+        "finding": "none"
+      },
+      {
+        "app": "Recorder",
+        "finding": "none"
+      },
+      {
+        "app": "Terminal",
+        "finding": "none"
+      }
+    ]
+  }
+}

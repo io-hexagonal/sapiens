@@ -1,0 +1,81 @@
+{
+  "name": "listed-ai-tool-at-the-standard-level",
+  "description": "At the Standard level no connection is seen, so an AI tool is known only by its name. A listed tool that is typed into is AI use. Another listed tool that is open but never used is not a finding.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:00:00Z",
+      "isRehearsal": false
+    }
+  },
+  "origins": {
+    "Claude": {
+      "signature": "developer"
+    },
+    "ChatGPT": {
+      "signature": "developer"
+    }
+  },
+  "steps": [
+    {
+      "repeat": 30,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Claude",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "ChatGPT",
+            "width": 900,
+            "height": 700
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Claude",
+        "input": {
+          "keys": 5
+        }
+      }
+    }
+  ],
+  "expect": {
+    "apps": [
+      {
+        "app": "Claude",
+        "finding": "aiUse",
+        "evidenceContains": [
+          {
+            "seen": "Carried the name of a listed AI tool"
+          }
+        ]
+      },
+      {
+        "app": "ChatGPT",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ]
+  }
+}

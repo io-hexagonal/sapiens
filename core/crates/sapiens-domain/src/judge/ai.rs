@@ -13,8 +13,10 @@ const LISTENING_HOLD_SECONDS: u32 = 10;
 const REACTION_HOLD_SECONDS: u32 = 30;
 const HIDING_WHILE_FOLLOWING_HOLD_SECONDS: u32 = 30;
 const A_WHILE_AGO_SECONDS: u64 = 60;
+const AI_TOOL_IN_USE_HOLD_SECONDS: u32 = 10;
 
 const CARRIED_THE_NAME_OF_AN_ASSISTANT: &str = "carried the name of a known interview assistant";
+const CARRIED_THE_NAME_OF_AN_AI_TOOL: &str = "carried the name of a listed AI tool";
 const CONTACTED_AI_SERVICES: &str = "contacted listed AI services";
 const HAD_WINDOWS_HIDDEN_FROM_CAPTURE: &str = "had windows that screen capture cannot see";
 
@@ -49,12 +51,15 @@ struct Traits {
 
 impl Traits {
     fn of(history: &History) -> Traits {
+        let is_named_as_an_ai_tool = history.service_of_the_ai_tool_it_is_named_as.is_some();
+        let is_an_ai_tool_in_use = is_named_as_an_ai_tool && history.seconds_in_use() >= AI_TOOL_IN_USE_HOLD_SECONDS;
         let is_ai_by_name = history.is_named_assistant || history.is_named_local_runtime;
         let hides_on_screen = history.hidden_on_screen_seconds >= HIDING_HOLD_SECONDS;
         Traits {
-            uses_ai: is_ai_by_name || !history.ai_services.is_empty(),
+            uses_ai: is_ai_by_name || is_an_ai_tool_in_use || !history.ai_services.is_empty(),
             hides_on_screen,
-            hides_around_ai: hides_on_screen && (is_ai_by_name || history.has_hidden_around_ai_contact),
+            hides_around_ai: hides_on_screen
+                && (is_ai_by_name || is_named_as_an_ai_tool || history.has_hidden_around_ai_contact),
             keeps_hidden_windows_off_screen: history.hidden_off_screen_seconds >= HIDING_HOLD_SECONDS,
             was_never_seen: history.shown_seconds == 0 && history.unseen_ai_seconds > 0,
             listens: history.microphone_seconds >= LISTENING_HOLD_SECONDS,
@@ -129,6 +134,10 @@ fn what_was_seen(history: &History, surroundings: &Surroundings) -> Vec<Evidence
             "Carried the name of a program that runs AI models on this computer, where answers need no connection \
              to a listed service",
         ));
+    }
+    if let Some(service) = history.service_of_the_ai_tool_it_is_named_as {
+        let line = EvidenceLine::stating(as_a_sentence(CARRIED_THE_NAME_OF_AN_AI_TOOL));
+        lines.push(line.naming_services(vec![service.to_string()]));
     }
     if !history.ai_services.is_empty() {
         lines.push(
@@ -217,6 +226,9 @@ fn what_bears_on_ai_in(history: &History) -> Vec<EvidenceLine> {
     }
     if history.is_named_local_runtime {
         deeds.push(EvidenceLine::stating("carried the name of a program that runs AI models on this computer"));
+    }
+    if let Some(service) = history.service_of_the_ai_tool_it_is_named_as {
+        deeds.push(EvidenceLine::stating(CARRIED_THE_NAME_OF_AN_AI_TOOL).naming_services(vec![service.to_string()]));
     }
     if !history.ai_services.is_empty() {
         deeds.push(EvidenceLine::stating(CONTACTED_AI_SERVICES).naming_services(service_names(history, |_| true)));

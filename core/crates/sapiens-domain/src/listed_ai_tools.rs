@@ -83,6 +83,24 @@ const NORMALIZED_INTERVIEW_ASSISTANT_NAMES: &[&str] =
 const NORMALIZED_LOCAL_MODEL_RUNTIME_NAMES: &[&str] =
     &["ollama", "lmstudio", "llamaserver", "llamacpp", "gpt4all", "koboldcpp"];
 
+const NORMALIZED_NAMES_OF_AI_TOOLS_AND_THE_SERVICE_OF_EACH: &[(&str, &str)] = &[
+    ("claude", "Anthropic"),
+    ("claudecode", "Anthropic"),
+    ("chatgpt", "OpenAI"),
+    ("chatgptatlas", "OpenAI"),
+    ("codex", "OpenAI"),
+    ("gemini", "Google Gemini"),
+    ("copilot", "Microsoft Copilot"),
+    ("microsoftcopilot", "Microsoft Copilot"),
+    ("perplexity", "Perplexity"),
+    ("comet", "Perplexity"),
+    ("grok", "xAI"),
+    ("deepseek", "DeepSeek"),
+    ("lechat", "Mistral"),
+    ("cursor", "Cursor"),
+    ("windsurf", "Codeium"),
+];
+
 pub(crate) fn service_for_destination(destination: &str) -> Option<Service> {
     let destination = destination.to_lowercase();
     let destination = destination.strip_suffix('.').unwrap_or(&destination);
@@ -107,6 +125,14 @@ impl Listing {
 
 pub(crate) fn is_known_assistant(app_name: &str) -> bool {
     NORMALIZED_INTERVIEW_ASSISTANT_NAMES.contains(&normalized(app_name).as_str())
+}
+
+pub(crate) fn service_of_ai_tool_named(app_name: &str) -> Option<&'static str> {
+    let name = normalized(app_name);
+    NORMALIZED_NAMES_OF_AI_TOOLS_AND_THE_SERVICE_OF_EACH
+        .iter()
+        .find(|(tool, _)| *tool == name)
+        .map(|(_, service)| *service)
 }
 
 pub(crate) fn is_local_model_runtime(app_name: &str) -> bool {
@@ -219,6 +245,26 @@ mod tests {
         assert!(!is_known_assistant("Semifinal Rounds"));
         assert!(!is_known_assistant("Cluely Detector"));
         assert!(!is_known_assistant("Notes"));
+    }
+
+    #[test]
+    fn an_ai_tool_is_recognised_by_its_whole_name_and_names_its_service() {
+        assert_eq!(service_of_ai_tool_named("Claude"), Some("Anthropic"));
+        assert_eq!(service_of_ai_tool_named("claude"), Some("Anthropic"));
+        assert_eq!(service_of_ai_tool_named("ChatGPT"), Some("OpenAI"));
+        assert_eq!(service_of_ai_tool_named("Le Chat"), Some("Mistral"));
+        assert_eq!(service_of_ai_tool_named("Cursor"), Some("Cursor"));
+        assert_eq!(service_of_ai_tool_named("Cursor Blinker"), None);
+        assert_eq!(service_of_ai_tool_named("Claudette"), None);
+        assert_eq!(service_of_ai_tool_named("Editor"), None);
+    }
+
+    #[test]
+    fn every_ai_tool_known_by_name_is_of_a_listed_service() {
+        for (tool, service) in NORMALIZED_NAMES_OF_AI_TOOLS_AND_THE_SERVICE_OF_EACH {
+            assert_eq!(*tool, normalized(tool), "{tool} is written as it is compared");
+            assert!(LISTINGS.iter().any(|listing| listing.service.name == *service), "{service} is not listed");
+        }
     }
 
     #[test]
