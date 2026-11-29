@@ -34,6 +34,8 @@ flowchart TB
     CORE --> FFI
     CORE --> APP
     WIN --> APP
+    WIN --> FFI
+    WIN --> DOM
     WIN --> AW
     FFI --> PORTS
     FFI --> DOM
@@ -193,7 +195,7 @@ In a snapshot ([`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs)
 
 In an environment ([`Environment`](../core/crates/sapiens-domain/src/snapshot.rs)), which is a reading of the machine sent with every `observe`, not a fact about the session:
 
-- **All five fields are required**: `canReadKeyboardFocus`, `canReadWhetherWindowsHideFromCapture`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as the Windows adapter does for keyboard focus and for capture exclusion.
+- **All five fields are required**: `canReadKeyboardFocus`, `canReadWhetherWindowsHideFromCapture`, `displayCount`, `isMirrored` and `isVirtualMachine`. A host that cannot read one says the value that reports a blind spot, as `adapter-windows` does for keyboard focus and for whether windows hide from capture on every system that is not Windows, where it reads nothing.
 - **`canReadWhetherWindowsHideFromCapture` is whether the host could tell, this second, which windows hide from capture.** When it is `false`, the rules ignore every window's `isHiddenFromCapture` and every entry of `appsOfOffScreenWindowsHiddenFromCapture` that second, so a window said to hide is counted as an ordinary window and is never evidence, and the report lists "Windows hidden from screen sharing" as not covered, with how long. A host sends `false` whenever the system may answer for windows it cannot read: macOS says every window of another app hides from capture to a process without the Screen Recording permission.
 
 In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
