@@ -3,7 +3,7 @@ import { problemWithLogo } from "./logo.js";
 
 export const SIDES_TO_TRY_IN_PIXELS = [56, 48, 40, 32];
 export const COLOUR_COUNTS_TO_TRY = [16, 8, 4];
-export const WEBP_QUALITIES_TO_TRY = [0.9, 0.8, 0.7, 0.6, 0.5];
+const WEBP_QUALITIES_TO_TRY = [0.9, 0.8, 0.7, 0.6, 0.5];
 
 export function rungsToTry() {
   return COLOUR_COUNTS_TO_TRY.flatMap((mostColours) => SIDES_TO_TRY_IN_PIXELS.map((side) => ({ side, mostColours })));

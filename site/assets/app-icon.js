@@ -10,6 +10,6 @@ export function iconDataUrl() {
     problemWithIcon(value) === null ? [] : [`${path} must be a PNG image of at most ${MOST_ICON_BYTES} bytes, written as a data: URL in base64.`];
 }
 
-export function problemWithIcon(value) {
+function problemWithIcon(value) {
   return problemWithSmallImage(value, RULE_OF_AN_ICON);
 }
