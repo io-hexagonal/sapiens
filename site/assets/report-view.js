@@ -11,22 +11,32 @@ import {
   focusLanes,
   hasNoFindings,
   partsOfTheOperatingSystemLeftOutInWords,
+  sealInWords,
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
   useInWords,
+  writtenByInWords,
 } from "./report-summary.js";
 import { markOfService, servicesInWords } from "./service-marks.js";
 
 const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
 
-export function showReport(report) {
+export function showReport(report, isSealed) {
   const page = document.getElementById("report");
   const findings = appsWithAFinding(report);
   const lanes = focusLanes(report);
   const quietApps = appsWithoutAFinding(report);
 
-  fillSlots(page, { title: titleOfReport(report), summary: summaryOfReport(report) });
+  const seal = sealInWords(report, isSealed);
+
+  fillSlots(page, {
+    title: titleOfReport(report),
+    summary: summaryOfReport(report),
+    seal: seal.statement,
+    "seal-meaning": seal.meaning,
+    "written-by": writtenByInWords(report),
+  });
   showImageOrHide(document.getElementById("company-logo"), report.invitation?.logo ?? null);
   document.getElementById("rehearsal-notice").hidden = !report.session.isRehearsal;
   document.getElementById("observed").replaceChildren(

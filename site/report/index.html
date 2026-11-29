@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
 <title>Read a report. Sapiens</title>
-<meta name="description" content="Open a Sapiens report in your browser. The file is read here and never uploaded.">
+<meta name="description" content="Open a sealed Sapiens report in your browser, with the reading key your browser keeps. It is read here and never uploaded.">
 <link rel="icon" href="../assets/mark.png">
 <link rel="stylesheet" href="../assets/sapiens.css">
 <script type="module" src="../assets/report-page.js"></script>
@@ -25,20 +25,30 @@
   <main class="wrap reading">
     <section id="chooser">
       <h1>Read a report</h1>
-      <p class="lede">Open the report file the candidate's session produced. It is read here, in your browser, and never uploaded.</p>
+      <p class="lede">Open the report the candidate sent you: the link in their email, or the file attached to it. It is opened here, in your browser, with the reading key this browser keeps, and never uploaded.</p>
       <noscript>
         <p class="statement">This page reads the report in your browser, so it needs JavaScript to be switched on. Nothing is uploaded either way.</p>
       </noscript>
+      <p class="statement" id="key-taken" role="status" hidden></p>
       <label class="drop" id="drop">
         <span class="drop-prompt" id="drop-prompt"></span>
         <span class="note" id="drop-alternative"></span>
         <span class="btn light">Choose a report</span>
-        <input class="visually-hidden" id="report-file" type="file" accept=".json,application/json">
+        <input class="visually-hidden" id="report-file" type="file" accept=".sapiens,.json,application/json">
       </label>
       <div id="refusal" role="alert" hidden>
         <p class="statement"><strong data-slot="what-is-wrong"></strong> <span data-slot="what-to-do"></span></p>
         <p class="note" id="refusal-problems-note" hidden>What did not follow the format. You do not need to understand these lines; pass them on if anyone asks.</p>
         <ul class="plain-list quiet note" id="refusal-problems" hidden></ul>
+        <form class="field reading-link-request" id="reading-link-form" hidden>
+          <label for="reading-link">Your reading link</label>
+          <p class="hint" id="reading-link-hint">You saved it when you made the invitation. It is used here, in your browser, kept by it for next time, and sent nowhere.</p>
+          <input id="reading-link" name="reading-link" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="reading-link-hint reading-link-problem" required>
+          <p class="refusal" id="reading-link-problem" role="alert" hidden></p>
+          <div class="actions">
+            <button class="btn light" type="submit">Open the report</button>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -46,6 +56,8 @@
       <p class="rehearsal-notice" id="rehearsal-notice" hidden>This is a rehearsal. It was sent to nobody.</p>
       <h1 data-slot="title" tabindex="-1"></h1>
       <p class="lede with-logo"><img class="company-logo" id="company-logo" alt="" hidden><span data-slot="summary"></span></p>
+      <p class="statement" id="seal"><strong data-slot="seal"></strong> <span data-slot="seal-meaning"></span></p>
+      <p class="note" data-slot="written-by"></p>
 
       <section class="glass" aria-labelledby="observed-heading">
         <h2 class="visually-hidden" id="observed-heading">What was observed</h2>
