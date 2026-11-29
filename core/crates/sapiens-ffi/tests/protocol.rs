@@ -20,7 +20,7 @@ struct Recorder {
     begun: Vec<SessionOpening>,
     concluded: Vec<SessionClosing>,
     restarts_of_the_rules: u32,
-    panic_on_observe: bool,
+    panics_on_observe: bool,
 }
 
 impl EvidenceSession for Recorder {
@@ -30,11 +30,11 @@ impl EvidenceSession for Recorder {
 
     fn restart_rules(&mut self) {
         self.restarts_of_the_rules += 1;
-        self.panic_on_observe = false;
+        self.panics_on_observe = false;
     }
 
     fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
-        assert!(!self.panic_on_observe, "told to fail");
+        assert!(!self.panics_on_observe, "told to fail");
         self.observed.push((snapshot.clone(), environment.clone()));
         let seen = BlindSpot { what: format!("seen {}", self.observed.len()), detail: String::new() };
         EvidenceThisSecond { not_covered: vec![seen], ..EvidenceThisSecond::default() }
@@ -286,7 +286,7 @@ fn null_pointers_and_bad_bytes_are_error_replies_not_crashes() {
 
 #[test]
 fn a_panic_inside_the_rules_becomes_an_error_and_the_session_stays_closed_until_its_rules_are_restarted() {
-    let handle = into_raw(Box::new(Recorder { panic_on_observe: true, ..Recorder::default() }));
+    let handle = into_raw(Box::new(Recorder { panics_on_observe: true, ..Recorder::default() }));
     let request = A_QUIET_SECOND.as_bytes();
     unsafe {
         assert!(reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["error"]
@@ -345,7 +345,7 @@ fn null_pointers_to_begin_and_conclude_are_error_replies_not_crashes() {
 
 #[test]
 fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_its_rules_are_restarted() {
-    let handle = into_raw(Box::new(Recorder { panic_on_observe: true, ..Recorder::default() }));
+    let handle = into_raw(Box::new(Recorder { panics_on_observe: true, ..Recorder::default() }));
     let observe = A_QUIET_SECOND.as_bytes();
     let begin = begin_under_the_invitation();
     unsafe {
@@ -366,7 +366,7 @@ fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_its_rules_ar
 
 #[test]
 fn restarting_the_rules_after_a_failure_opens_the_session_again_and_keeps_what_it_began_with() {
-    let handle = into_raw(Box::new(Recorder { panic_on_observe: true, ..Recorder::default() }));
+    let handle = into_raw(Box::new(Recorder { panics_on_observe: true, ..Recorder::default() }));
     let observe = A_QUIET_SECOND.as_bytes();
     let begin = begin_under_the_invitation();
     unsafe {
