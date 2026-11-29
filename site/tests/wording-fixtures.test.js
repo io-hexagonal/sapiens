@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { declineAdvice, howTheReportTravels } from "../assets/consent.js";
+import { howTheReportTravels } from "../assets/consent.js";
 import { EVIDENCE_IS_NOT_PROOF, NOT_COVERED, NOTHING_FOUND } from "../assets/evidence-wording.js";
 import { invitationRefusalInWords } from "../assets/invitation-refusal.js";
 import { OBSERVATION_LEVELS, WHAT_IS_NEVER_READ, whatIsObserved } from "../assets/observation.js";
@@ -24,9 +24,8 @@ test("every policy is put in the words the app shows", () => {
   assert.deepEqual(Object.fromEntries(POLICIES.map((policy) => [policy, policyInWords(policy)])), words.policyInWords);
 });
 
-test("how the report travels and how to decline are the sentences the app shows", () => {
+test("how the report travels is the sentence the app shows", () => {
   assert.equal(howTheReportTravels(invitation), words.howTheReportTravels);
-  assert.equal(declineAdvice(invitation), words.declineAdvice);
 });
 
 test("every refused link is put in the words the app shows", () => {

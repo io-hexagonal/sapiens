@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { declineAdvice, howTheReportTravels } from "./consent.js";
+import { howTheReportTravels } from "./consent.js";
 import { fillSlots, fillWithEmphasis, listItems, show, showImageOrHide } from "./dom.js";
 import { appLink, decodeInvitationTheAppWouldTake, payloadFromFragment } from "./invitation.js";
 import { invitationRefusalInWords } from "./invitation-refusal.js";
@@ -27,7 +27,6 @@ function showInvitation(invitation) {
     title: invitation.title,
     when: sessionTimeInWords(invitation.startsAt, invitation.minutes),
     "how-the-report-travels": howTheReportTravels(invitation),
-    "decline-advice": declineAdvice(invitation),
   });
   fillWithEmphasis(document.getElementById("policy"), policyWithEmphasis(invitation.policy));
   showImageOrHide(document.getElementById("company-logo"), invitation.logo);
