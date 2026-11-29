@@ -7,7 +7,7 @@ const CHARACTERS_A_FILE_NAME_CANNOT_HOLD: &str = "<>:\"/\\|?*";
 const MOST_UNITS_IN_A_FILE_NAME: usize = 255;
 const CHARACTERS_OF_A_DATE: usize = 10;
 const VARIABLE_NAMING_WHERE_AN_APP_KEEPS_ITS_FILES: &str = "LOCALAPPDATA";
-const FOLDERS_OF_THE_REPORTS: [&str; 2] = ["Sapiens", "Sessions"];
+const FOLDERS_OF_THE_REPORTS: [&str; 2] = ["Sapiens", "Reports"];
 
 pub fn name(title: &str, started_at: &str) -> String {
     let date: String = started_at.chars().take(CHARACTERS_OF_A_DATE).collect();
@@ -81,7 +81,7 @@ mod tests {
 
     #[test]
     fn a_report_is_written_into_its_folder_which_is_made_if_it_is_missing() {
-        let folder = std::env::temp_dir().join(format!("sapiens-report-file-{}", std::process::id())).join("Sessions");
+        let folder = std::env::temp_dir().join(format!("sapiens-report-file-{}", std::process::id())).join("Reports");
         let file = save(&[1, 2, 3], &folder, "Interview 2026-12-04.sapiens").unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), [1, 2, 3]);
         std::fs::remove_dir_all(folder.parent().unwrap()).unwrap();

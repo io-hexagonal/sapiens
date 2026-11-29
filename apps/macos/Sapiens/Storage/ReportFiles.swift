@@ -5,7 +5,7 @@ struct ReportFiles {
     private static let endOfTheNameOfASealedReport = ".sapiens"
     private static let endOfTheNameOfARehearsal = ".sapiens.json"
     private static let mostBytesInAFileName = 255
-    private static let folderOfSessions = "Reports"
+    private static let folderOfSealedReports = "Reports"
     private static let folderOfRehearsals = "Rehearsals"
     private static let separatorsOfAPath: Set<Unicode.Scalar> = ["/", ":"]
     private static let standInForACharacterAFileNameCannotHold: Character = "-"
@@ -13,7 +13,7 @@ struct ReportFiles {
     let directory: URL
 
     func folder(isRehearsal: Bool) -> URL {
-        directory.appendingPathComponent(isRehearsal ? Self.folderOfRehearsals : Self.folderOfSessions, isDirectory: true)
+        directory.appendingPathComponent(isRehearsal ? Self.folderOfRehearsals : Self.folderOfSealedReports, isDirectory: true)
     }
 
     func write(_ sealedReportOrRehearsal: Data, title: String, date: String, isRehearsal: Bool) throws -> URL {
@@ -33,19 +33,19 @@ struct ReportFiles {
     }
 
     var hasAny: Bool {
-        foldersOfReports.contains { !((try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? []).isEmpty }
+        foldersOfReportsAndRehearsals.contains { !((try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? []).isEmpty }
     }
 
     func copyAll(to destination: URL) throws {
         let files = FileManager.default
         if files.fileExists(atPath: destination.path) { try files.removeItem(at: destination) }
         try files.createDirectory(at: destination, withIntermediateDirectories: true)
-        for folder in foldersOfReports where files.fileExists(atPath: folder.path) {
+        for folder in foldersOfReportsAndRehearsals where files.fileExists(atPath: folder.path) {
             try files.copyItem(at: folder, to: destination.appendingPathComponent(folder.lastPathComponent, isDirectory: true))
         }
     }
 
-    private var foldersOfReports: [URL] {
+    private var foldersOfReportsAndRehearsals: [URL] {
         [folder(isRehearsal: false), folder(isRehearsal: true)]
     }
 
