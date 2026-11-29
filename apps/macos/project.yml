@@ -76,6 +76,7 @@ targets:
     sources:
       - Tests
       - Sapiens/Core
+      - Sapiens/Sealing
       - Sapiens/Wording
       - Sapiens/System/InputCounters.swift
       - Sapiens/System/WindowSharingState.swift
@@ -100,6 +101,7 @@ targets:
       - Sapiens/Storage/HeldInvitation.swift
       - Sapiens/Storage/RecordFromEarlierVersions.swift
       - Sapiens/Support/Timer+Repeating.swift
+      - Sapiens/Support/Data+Base64url.swift
     preBuildScripts:
       - name: Build the Rust core
         script: sh "$SRCROOT/../../scripts/build-core.sh"

@@ -30,9 +30,7 @@ final class InvitationCasesTests: XCTestCase {
         var document = asSpecified
         for (pointer, value) in sharedCase.set ?? [:] { document[String(pointer.dropFirst())] = value.value }
         for pointer in sharedCase.remove ?? [] { document[String(pointer.dropFirst())] = nil }
-        let payload = try JSONSerialization.data(withJSONObject: document).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-        return "sapiens://invite/" + payload
+        return try "sapiens://invite/" + JSONSerialization.data(withJSONObject: document).base64url
     }
 
     func testEverySharedInvitationCaseIsRefusedForTheReasonTheCoreAndTheSiteGive() throws {
@@ -49,5 +47,13 @@ final class InvitationCasesTests: XCTestCase {
             }
             XCTAssertEqual(reason, sharedCase.refusal, sharedCase.case)
         }
+    }
+
+    func testAnInvitationWhoseReportKeyIsNoPointOnTheCurveIsRefusedAsInvalidThoughTheCoreAcceptsIt() throws {
+        let offTheCurve = (Data([4]) + Data(repeating: 1, count: 64)).base64url
+        XCTAssertThrowsError(try Invitation(link: Invitation.example(reportKey: offTheCurve).asLink())) { error in
+            XCTAssertEqual(error as? LinkRefusal, LinkRefusal(reason: .invalid, problems: ["reportKey is not a point on the curve P-256"]))
+        }
+        XCTAssertNoThrow(try Invitation(link: Invitation.example().asLink()))
     }
 }
