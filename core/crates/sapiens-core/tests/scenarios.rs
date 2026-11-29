@@ -167,7 +167,7 @@ fn the_reply_to_conclude_is_the_report_itself_in_the_bytes_the_core_writes_a_rep
         let native = through_the_ports(&scenario);
         assert_eq!(
             foreign.report_as_the_core_wrote_it,
-            serde_json::to_string(&native.concluded).unwrap(),
+            sapiens_ffi::session_report_document(&native.concluded).unwrap(),
             "{}",
             scenario.name
         );

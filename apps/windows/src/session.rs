@@ -3,6 +3,7 @@ use std::fmt;
 
 use sapiens_application::Poller;
 use sapiens_domain::{BlindSpot, EndedBy, Invitation, ReportWriter, SessionClosing, SessionOpening, UtcTimestamp};
+use sapiens_ffi::session_report_document;
 
 use crate::utc::timestamp;
 
@@ -82,7 +83,7 @@ pub fn run(
     };
     let report = poller.conclude(closing).map_err(|refusal| SessionRefusal::NotConcluded(refusal.to_string()))?;
     let report_as_the_core_wrote_it =
-        serde_json::to_vec(&report).map_err(|refusal| SessionRefusal::ReportNotWritten(refusal.to_string()))?;
+        session_report_document(&report).map_err(SessionRefusal::ReportNotWritten)?.into_bytes();
     Ok(ConcludedSession { report_as_the_core_wrote_it, started_at, ended_by })
 }
 

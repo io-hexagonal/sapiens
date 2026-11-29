@@ -54,8 +54,10 @@ impl Reply {
     }
 }
 
-fn session_report_document(report: &SessionReport) -> String {
-    serde_json::to_string(report).unwrap_or_else(|_| REPLY_WHEN_A_REPLY_CANNOT_BE_WRITTEN_AS_JSON.to_string())
+/// # Errors
+/// Says why the report could not be written as JSON.
+pub fn session_report_document(report: &SessionReport) -> Result<String, String> {
+    serde_json::to_string(report).map_err(|refusal| refusal.to_string())
 }
 
 pub(crate) fn error_json(message: impl Into<String>) -> String {
@@ -89,7 +91,8 @@ pub fn begin_json(session: &mut dyn EvidenceSession, request: &str) -> String {
 pub fn conclude_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<SessionClosing>(request) {
         Ok(closing) => match session.conclude(closing) {
-            Ok(report) => session_report_document(&report),
+            Ok(report) => session_report_document(&report)
+                .unwrap_or_else(|_| REPLY_WHEN_A_REPLY_CANNOT_BE_WRITTEN_AS_JSON.to_string()),
             Err(refusal) => error_json(format!("the session was not concluded: {refusal}")),
         },
         Err(refusal) => error_json(format!("the conclude request is not valid: {refusal}")),

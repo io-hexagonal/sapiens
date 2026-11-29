@@ -57,7 +57,7 @@ A word on "core": in this project it means the Rust library a host links, and by
 | `sapiens-domain` | The rules. One second of observations in, the evidence for every app that second out; at the end, the evidence of the whole session, which together with the invitation makes the report. Reads nothing. | nothing of ours |
 | `sapiens-ports` | The two sides of the rules, as traits: what a host may ask (driving) and what the rules need from a machine (driven). | domain |
 | `sapiens-application` | The session that runs the rules, and the poller that fills a snapshot from the driven ports. | domain, ports |
-| `sapiens-ffi` | Driving adapter: a session as JSON over a C interface, for hosts not written in Rust. | domain, ports |
+| `sapiens-ffi` | Driving adapter: a session as JSON over a C interface, for hosts not written in Rust. It holds every JSON step, so a Rust host takes two of them from it: reading an invitation link and writing the report document. | domain, ports |
 | `adapter-replay` | Driven adapter: plays a recorded session back through the ports. Used by tests. | domain, ports |
 | `adapter-windows` | Driven adapter: Windows. Reads windows, processes, audio, focus, input and the machine through the Win32 interface; [not yet run on Windows](porting-to-windows.md), and connections are not read. | domain, ports |
 | `sapiens-core` | Composition root for foreign hosts: the static library the macOS app links. It is also built as an ordinary Rust library, so that its tests call the same functions a foreign host does. | application, ffi |
@@ -112,7 +112,7 @@ An adapter reads the machine and translates what it finds into the facts a port 
 
 A host reaches the rules in one of two ways.
 
-**A host written in Rust** implements the driven ports and hands them to a `Poller`. `begin()` begins a session under its opening, each `tick()` reads every port, builds the snapshot and returns the evidence of that second, and `conclude()` returns the report of the session. The poller has a second way to start, `start_without_an_opening()`: it takes the same starting readings and observes, but the session it leaves has no invitation and no start time, so it cannot be concluded and produces no report. The Windows host uses that one today: it starts without an opening and prints the evidence of each second. It does not yet begin or conclude a session.
+**A host written in Rust** implements the driven ports and hands them to a `Poller`. `begin()` begins a session under its opening and takes the starting readings, each `tick()` reads every port, builds the snapshot and returns the evidence of that second, and `conclude()` returns the report of the session. There is no other way to start: a session that was not begun cannot be concluded. This is how the Windows host works. A Rust host uses the JSON adapter (`sapiens-ffi`) for the two steps that are JSON and nothing else: `invitation_from_link` reads an invitation from a link, and `session_report_document` writes the concluded report as the document a host seals and saves, the same bytes the reply to `sapiens_session_conclude` holds. It writes no JSON of its own and does not drive a session through the adapter's JSON functions.
 
 **A host written in anything else** links `sapiens-core` and speaks JSON through the C functions in [`sapiens_core.h`](../core/crates/sapiens-core/include/sapiens_core.h). It builds the snapshot itself. This is how the macOS app works, from Swift.
 

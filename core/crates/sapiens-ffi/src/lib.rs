@@ -9,6 +9,7 @@ pub use invitation_link::{
 };
 pub use json::{
     begin_json, conclude_json, invitation_from_link_json, learn_json, not_covered_by_the_machine_json, observe_json,
+    session_report_document,
 };
 pub use raw::{
     begin_raw, conclude_raw, free_session, free_string, into_raw, invitation_from_link_raw, learn_raw,

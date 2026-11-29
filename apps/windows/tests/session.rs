@@ -63,6 +63,44 @@ fn a_session_runs_for_the_minutes_of_its_invitation_and_its_report_says_what_was
     assert!(report["notCovered"].as_array().unwrap().iter().any(|spot| spot["what"] == "Network connections"));
 }
 
+#[cfg(not(windows))]
+#[test]
+fn the_report_the_host_seals_is_byte_for_byte_what_the_c_interface_answers_for_the_same_session() {
+    const SECONDS_OBSERVED: u64 = 7;
+    let invitation = invitation_of(45);
+    let mut clock = ClockThatJumpsASecondEachWait { now: TEN_O_CLOCK_ON_THE_DAY };
+    let seconds_asked_about = Cell::new(0);
+    let ended_after_the_seconds_observed = || {
+        seconds_asked_about.set(seconds_asked_about.get() + 1);
+        seconds_asked_about.get() >= SECONDS_OBSERVED
+    };
+    let concluded =
+        run(&mut sapiens_windows::poller(), &invitation, &mut clock, &ended_after_the_seconds_observed, &mut |_| {})
+            .unwrap();
+
+    let mut session = sapiens_application::JudgeSession::new();
+    let opening =
+        serde_json::json!({"invitation": invitation, "startedAt": "2026-12-04T10:00:00Z", "isRehearsal": false});
+    sapiens_ffi::begin_json(&mut session, &opening.to_string());
+    let a_second_with_nothing_in_view = serde_json::json!({
+        "snapshot": {"isNetworkVisible": false},
+        "environment": {"canReadKeyboardFocus": false, "canReadWhetherWindowsHideFromCapture": false,
+                        "displayCount": 1, "isMirrored": false, "isVirtualMachine": false},
+    });
+    for _ in 0..SECONDS_OBSERVED {
+        sapiens_ffi::observe_json(&mut session, &a_second_with_nothing_in_view.to_string());
+    }
+    let closing = serde_json::json!({
+        "endedAt": "2026-12-04T10:00:07Z",
+        "endedBy": "candidate",
+        "writtenBy": {"version": env!("CARGO_PKG_VERSION"), "build": "windows"},
+    });
+    let answered = sapiens_ffi::conclude_json(&mut session, &closing.to_string());
+
+    assert!(answered.contains(r#""secondsCovered":7"#), "{answered}");
+    assert_eq!(String::from_utf8(concluded.report_as_the_core_wrote_it).unwrap(), answered);
+}
+
 #[test]
 fn a_session_the_candidate_ends_says_so_and_its_report_is_sealed_under_its_invitation() {
     let invitation = invitation_of(45);
