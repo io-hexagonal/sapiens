@@ -88,6 +88,17 @@ fn seconds_in_every_use(app: &AppReport) -> u32 {
     app.seconds_by_usage.iter().map(|total| total.seconds).sum()
 }
 
+fn quiet_seconds_until_forgotten(judge: &mut EvidenceJudge, app: &str) -> u32 {
+    const LONGER_THAN_AN_APP_IS_REMEMBERED: u32 = 300;
+    (0..LONGER_THAN_AN_APP_IS_REMEMBERED)
+        .find(|_| {
+            let live = judge.observe(&typing_in("Editor"), &Environment::with_nothing_out_of_view());
+            judge.learn(live.origins_wanted.into_iter().map(|wanted| (wanted, installed())));
+            live.apps.iter().all(|known| known.name != app)
+        })
+        .expect("forgotten while the session runs")
+}
+
 fn is_within_policy(report: &SessionReport, app: &str) -> Option<bool> {
     let app = report.apps.iter().find(|found| found.name == app).unwrap();
     app.finding.as_ref().map(|finding| finding.is_within_policy)
@@ -327,15 +338,17 @@ fn apps_are_listed_most_actively_used_over_the_session_first() {
 fn an_app_forgotten_after_going_quiet_is_still_in_the_report_with_its_seconds() {
     let mut judge = EvidenceJudge::new();
     observe(&mut judge, 30, &typing_in("Notes"), &Environment::with_nothing_out_of_view());
-    observe(&mut judge, 300, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
-    let live = judge.observe(&typing_in("Editor"), &Environment::with_nothing_out_of_view());
-    assert!(live.apps.iter().all(|app| app.name != "Notes"), "forgotten while the session runs");
+    let known_while_quiet = quiet_seconds_until_forgotten(&mut judge, "Notes");
 
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     let notes = report.apps.iter().find(|app| app.name == "Notes").unwrap();
     assert_eq!(notes.usage_at_the_end, Usage::Idle);
     assert!(seconds_in(notes, Usage::ActiveUse) >= 30);
-    assert_eq!(seconds_in_every_use(notes), 149, "every second it was known for, until it was forgotten");
+    assert_eq!(
+        seconds_in_every_use(notes),
+        30 + known_while_quiet,
+        "every second it was known for, until it was forgotten"
+    );
     assert_eq!(notes.finding, None);
 }
 
@@ -343,12 +356,12 @@ fn an_app_forgotten_after_going_quiet_is_still_in_the_report_with_its_seconds() 
 fn an_app_that_comes_back_after_being_forgotten_keeps_the_seconds_from_before() {
     let mut judge = EvidenceJudge::new();
     observe(&mut judge, 30, &typing_in("Notes"), &Environment::with_nothing_out_of_view());
-    observe(&mut judge, 300, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
+    let known_while_quiet = quiet_seconds_until_forgotten(&mut judge, "Notes");
     observe(&mut judge, 20, &typing_in("Notes"), &Environment::with_nothing_out_of_view());
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     let all_named_notes: Vec<_> = report.apps.iter().filter(|app| app.name == "Notes").collect();
     assert_eq!(all_named_notes.len(), 1);
-    assert_eq!(seconds_in_every_use(all_named_notes[0]), 149 + 20);
+    assert_eq!(seconds_in_every_use(all_named_notes[0]), 30 + known_while_quiet + 20);
     assert_eq!(all_named_notes[0].usage_at_the_end, Usage::ActiveUse);
 }
 

@@ -40,6 +40,22 @@ impl State {
         });
         Pid::try_from(place + FIRST_PROCESS_ID).unwrap_or(Pid::MAX)
     }
+
+    fn place_of(pid: Pid) -> Option<usize> {
+        usize::try_from(pid).ok()?.checked_sub(FIRST_PROCESS_ID)
+    }
+}
+
+fn window_known_only_by_its_app(pid: Pid) -> ObservedWindow {
+    ObservedWindow {
+        pid,
+        owner_name: String::new(),
+        width: 400.0,
+        height: 300.0,
+        alpha: 1.0,
+        is_normal_level: false,
+        is_hidden_from_capture: true,
+    }
 }
 
 impl ReplayMachine {
@@ -101,17 +117,7 @@ impl WindowSource for ReplayMachine {
             .frame()
             .map(|frame| frame.snapshot.apps_of_off_screen_windows_hidden_from_capture.clone())
             .unwrap_or_default();
-        apps.into_iter()
-            .map(|app| ObservedWindow {
-                pid: state.pid_of(&app),
-                owner_name: String::new(),
-                width: 400.0,
-                height: 300.0,
-                alpha: 1.0,
-                is_normal_level: false,
-                is_hidden_from_capture: true,
-            })
-            .collect()
+        apps.into_iter().map(|app| window_known_only_by_its_app(state.pid_of(&app))).collect()
     }
 }
 
@@ -123,9 +129,7 @@ impl ProcessSource for ReplayMachine {
     }
 
     fn app_of(&mut self, pid: Pid) -> Option<String> {
-        let state = self.state.borrow();
-        let place = usize::try_from(pid.checked_sub(1)?).ok()?;
-        state.apps_in_order_first_seen.get(place).cloned()
+        self.state.borrow().apps_in_order_first_seen.get(State::place_of(pid)?).cloned()
     }
 
     fn origin_of(&mut self, app: &str) -> Origin {

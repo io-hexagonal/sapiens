@@ -16,6 +16,7 @@ const SEALED_CASES: &str = include_str!("../../../core/fixtures/formats/sealed-r
 const BYTE_COUNT_OF_A_POINT: usize = 65;
 const BYTE_COUNT_OF_THE_TAG: usize = 16;
 const BYTE_COUNT_OF_THE_VERSION: usize = 1;
+const FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT: u8 = 4;
 
 fn invitation() -> Invitation {
     serde_json::from_str(INVITATION).unwrap()
@@ -77,11 +78,11 @@ fn a_sealed_report_is_the_marker_the_version_the_id_a_point_whole_buckets_and_a_
     assert_eq!(&sealed[..MARKER_OF_A_SEALED_REPORT.len()], MARKER_OF_A_SEALED_REPORT);
     assert_eq!(sealed[MARKER_OF_A_SEALED_REPORT.len()], VERSION_OF_THE_SEAL);
     assert_eq!(
-        sealed[MARKER_OF_A_SEALED_REPORT.len() + 1..byte_count_of_the_header()],
+        sealed[MARKER_OF_A_SEALED_REPORT.len() + BYTE_COUNT_OF_THE_VERSION..byte_count_of_the_header()],
         invitation().id_bytes()[..],
         "the id of the invitation"
     );
-    assert_eq!(sealed[byte_count_of_the_header()], 4, "an uncompressed point");
+    assert_eq!(sealed[byte_count_of_the_header()], FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT);
 }
 
 #[test]
@@ -122,7 +123,8 @@ fn a_sealed_report_with_one_byte_changed_does_not_open() {
 
 #[test]
 fn a_report_key_that_is_no_point_on_the_curve_is_refused() {
-    let off_the_curve = base64url::encode(&[&[4u8][..], &[1u8; 64]].concat());
+    let off_the_curve =
+        base64url::encode(&[&[FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT][..], &[1u8; BYTE_COUNT_OF_A_POINT - 1]].concat());
     assert_eq!(
         seal(REPORT.as_bytes(), &invitation_with("reportKey", &off_the_curve)),
         Err(SealRefusal::ReportKeyIsNoPointOnTheCurve)
