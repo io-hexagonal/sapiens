@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SAMPLE_ON_THE_PAGE, sampleAfter, saidOfSample } from "./home-page-samples.js";
+import { SAMPLE_ON_THE_PAGE, SAMPLES, saidOfSample } from "./home-page-samples.js";
 import { monogramOf } from "./monogram.js";
+import { markOfService, servicesInWords } from "./service-marks.js";
 
-const MILLISECONDS_A_SAMPLE_IS_SHOWN = 6000;
-const MILLISECONDS_BY_WHICH_THE_SLIDE_HAS_ENDED = 1000;
+const MILLISECONDS_A_SAMPLE_IS_ON_TOP = 7500;
+const PLACES_IN_THE_DECK = ["is-on-top", "is-second", "is-third"];
+const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
 
 const stage = document.querySelector(".specimen-stage");
 const windowOnThePage = stage.querySelector(".glass");
@@ -16,28 +18,31 @@ plainLogo.className = "company-logo plain";
 plainLogo.hidden = true;
 windowOnThePage.querySelector(".sub .company-logo").after(plainLogo);
 
-let shown = SAMPLE_ON_THE_PAGE;
-let windowShown = windowOnThePage;
+const deck = SAMPLES.map((sample) => {
+  const sampleWindow = sample === SAMPLE_ON_THE_PAGE ? windowOnThePage : windowOnThePage.cloneNode(true);
+  write(sample, sampleWindow);
+  return sampleWindow;
+});
+stage.classList.add("is-a-deck");
+stage.append(...deck);
+let placesDealt = 0;
+lay();
 
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  setInterval(() => slideIn(sampleAfter(shown)), MILLISECONDS_A_SAMPLE_IS_SHOWN);
+  setInterval(() => {
+    placesDealt += 1;
+    lay();
+  }, MILLISECONDS_A_SAMPLE_IS_ON_TOP);
 }
 
-function slideIn(sample) {
-  const leaving = windowShown;
-  const arriving = leaving.cloneNode(true);
-  write(sample, arriving);
-  arriving.classList.add("is-arriving");
-  stage.append(arriving);
-  arriving.getBoundingClientRect();
-  arriving.classList.add("is-settling");
-  leaving.classList.add("is-leaving");
-  setTimeout(() => {
-    leaving.remove();
-    arriving.classList.remove("is-arriving", "is-settling");
-  }, MILLISECONDS_BY_WHICH_THE_SLIDE_HAS_ENDED);
-  shown = sample;
-  windowShown = arriving;
+function lay() {
+  deck.forEach((sampleWindow, index) => {
+    const place = (index - placesDealt + placesDealt * deck.length) % deck.length;
+    sampleWindow.classList.remove(...PLACES_IN_THE_DECK);
+    sampleWindow.classList.add(PLACES_IN_THE_DECK[place]);
+    sampleWindow.toggleAttribute("inert", place !== 0);
+    sampleWindow.setAttribute("aria-hidden", place === 0 ? "false" : "true");
+  });
 }
 
 function write(sample, sampleWindow) {
@@ -53,6 +58,63 @@ function write(sample, sampleWindow) {
   logoOnThePage.hidden = !isTheSampleOnThePage;
   logoOfItsFirstLetter.hidden = isTheSampleOnThePage;
   logoOfItsFirstLetter.textContent = monogramOf(sample.company);
+  if (!isTheSampleOnThePage) {
+    logoOfItsFirstLetter.style.background = sample.colourOfItsLogo;
+    writeWhatWasFound(sample, sampleWindow);
+  }
+}
+
+function writeWhatWasFound(sample, sampleWindow) {
+  const pill = sampleWindow.querySelector(".finding .pill");
+  const [evidence, appsWithNothingFound] = sampleWindow.querySelectorAll(".ledger");
+  sampleWindow.querySelector(".app-row .use").textContent = sample.covered;
+  sampleWindow.querySelector(".finding .use").textContent = sample.use;
+  pill.textContent = sample.finding.label;
+  pill.className = `pill ${PILL_STYLE_OF_LEVEL[sample.finding.level]}`;
+  evidence.replaceChildren(...sample.evidence.map(evidenceLine));
+  appsWithNothingFound.replaceChildren(...sample.appsWithNothingFound.map(({ name, use }) => line(name, textMeasure(use))));
+}
+
+function evidenceLine({ seen, measure = "", services = [] }) {
+  return line(seen, services.length > 0 ? servicesMeasure(services) : textMeasure(measure));
+}
+
+function line(seen, measure) {
+  const item = document.createElement("li");
+  const said = document.createElement("span");
+  said.className = "seen";
+  said.textContent = seen;
+  item.append(said, measure);
+  return item;
+}
+
+function textMeasure(text) {
+  const measure = document.createElement("span");
+  measure.className = "measure";
+  measure.textContent = text;
+  return measure;
+}
+
+function servicesMeasure(services) {
+  const measure = document.createElement("span");
+  measure.className = "measure services";
+  measure.setAttribute("role", "img");
+  measure.setAttribute("aria-label", servicesInWords(services));
+  measure.append(...services.map((name) => serviceMark(markOfService(name))));
+  return measure;
+}
+
+function serviceMark({ name, file, monogram }) {
+  const mark = document.createElement(file === null ? "span" : "img");
+  mark.className = file === null ? "service-mark plain" : "service-mark";
+  mark.title = name;
+  if (file === null) {
+    mark.textContent = monogram;
+  } else {
+    mark.src = new URL(file, import.meta.url).href;
+    mark.alt = "";
+  }
+  return mark;
 }
 
 function summaryOf(sampleWindow) {

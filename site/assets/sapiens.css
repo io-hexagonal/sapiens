@@ -1635,22 +1635,30 @@ output.link-line {
   display: none;
 }
 
-.specimen .glass.is-arriving {
-  position: absolute;
-  inset: var(--stage-padding) 0 auto 0;
+.specimen-stage.is-a-deck {
+  display: grid;
+}
+
+.specimen-stage.is-a-deck .glass {
+  grid-area: 1 / 1;
+  transform-origin: left center;
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.35s ease, filter 0.35s ease;
+}
+
+.specimen-stage.is-a-deck .glass.is-on-top {
+  z-index: 3;
+}
+
+.specimen-stage.is-a-deck .glass.is-second {
   z-index: 2;
-  transform: translateX(calc(-100% - 1.25rem));
-  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateX(-1.125rem) scale(0.965);
+  filter: brightness(0.82);
 }
 
-.specimen .glass.is-arriving.is-settling {
-  transform: none;
-}
-
-.specimen .glass.is-leaving {
-  opacity: 0;
-  transform: translateX(2.5rem);
-  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out;
+.specimen-stage.is-a-deck .glass.is-third {
+  z-index: 1;
+  transform: translateX(-2.25rem) scale(0.93);
+  filter: brightness(0.66);
 }
 
 .logo-row {
