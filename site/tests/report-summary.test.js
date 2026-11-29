@@ -28,6 +28,7 @@ import { NO_PICTURE_AND_NO_SOUND_READ } from "../assets/evidence-wording.js";
 import { OTHER_SOFTWARE_DEVICES } from "../assets/reading-help.js";
 import { NO_CAMERA_OR_MICROPHONE_LINE, sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession } from "./samples.js";
 import { sharedFormatFixture, sharedWordingFixture } from "./shared-fixtures.js";
+import { wordsNeverSaidOfDevicesIn } from "./words-never-said-of-devices.js";
 
 const IN_LONDON = { locale: "en-GB", timeZone: "Europe/London" };
 
@@ -76,11 +77,11 @@ test("the day in the summary is the day where the reader is", () => {
   assert.match(summaryOfReport(lateInUtc, { locale: "en-GB", timeZone: "Asia/Tokyo" }), /Saturday,? 5 December 2026/);
 });
 
-test("nothing was found only when no app has a finding and the camera and microphone part has no level", () => {
-  const withNoLevel = (changes) => sampleReport({ cameraAndMicrophone: { ...sampleReport().cameraAndMicrophone, finding: null }, ...changes });
-  assert.equal(hasNoFindings(withNoLevel({ apps: [] })), true);
-  assert.equal(hasNoFindings(withNoLevel({ apps: [sampleApp({ finding: null }), sampleApp({ finding: null })] })), true);
-  assert.equal(hasNoFindings(withNoLevel({ apps: [sampleApp({ finding: null }), sampleApp()] })), false);
+test("nothing was found only when no app has a finding and the camera and microphone part has no finding", () => {
+  const withNoFinding = (changes) => sampleReport({ cameraAndMicrophone: { ...sampleReport().cameraAndMicrophone, finding: null }, ...changes });
+  assert.equal(hasNoFindings(withNoFinding({ apps: [] })), true);
+  assert.equal(hasNoFindings(withNoFinding({ apps: [sampleApp({ finding: null }), sampleApp({ finding: null })] })), true);
+  assert.equal(hasNoFindings(withNoFinding({ apps: [sampleApp({ finding: null }), sampleApp()] })), false);
   assert.equal(hasNoFindings(sampleReport({ apps: [] })), false);
   assert.equal(hasNoFindings(sharedFormatFixture("report-version-2.json")), false);
   assert.equal(hasNoFindings({ ...sharedFormatFixture("report-version-2.json"), apps: [] }), true);
@@ -337,7 +338,7 @@ test("the lines of the camera and microphone part are given one after another, e
   assert.deepEqual(cameraAndMicrophoneLines(sharedFormatFixture("report-version-1.json")), []);
 });
 
-test("the report page shows a camera and microphone part with a level as an app's finding is shown: a chip, the lines, the question and what is worth knowing", () => {
+test("the report page shows a camera and microphone part with a finding as an app's finding is shown: a chip, the lines, the question and what is worth knowing", () => {
   const page = readFileSync(new URL("../report/index.html", import.meta.url), "utf8");
   const templateOf = (id) => page.match(new RegExp(`<template id="${id}">(.*?)</template>`, "s"))[1];
   const ofAnApp = templateOf("finding");
@@ -348,7 +349,7 @@ test("the report page shows a camera and microphone part with a level as an app'
   }
   assert.ok(ofCameraAndMicrophone.indexOf("Only you see this") < ofCameraAndMicrophone.indexOf("Worth knowing"));
   assert.match(ofCameraAndMicrophone, /<span class="who">Worth knowing<\/span>/);
-  assert.match(templateOf("camera-or-microphone-evidence"), /data-slot="of".*data-slot="seen".*data-slot="note".*data-slot="measure"/s);
+  assert.match(templateOf("device-line-with-its-group"), /data-slot="of".*data-slot="seen".*data-slot="note".*data-slot="measure"/s);
 });
 
 test("the report page shows the camera and microphone part after the findings and says it holds facts and not findings", () => {
@@ -367,9 +368,7 @@ test("the report page shows the camera and microphone part after the findings an
   assert.ok(section.includes(NO_PICTURE_AND_NO_SOUND_READ));
   assert.ok(section.includes(OTHER_SOFTWARE_DEVICES));
   assert.match(section, /a second computer/);
-  for (const word of ["deepfake", "fake", "detected", "virtual camera", "suspicious"]) {
-    assert.ok(!section.toLowerCase().includes(word), word);
-  }
+  assert.deepEqual(wordsNeverSaidOfDevicesIn(section), []);
   for (const template of ["device-group", "device-line"]) {
     placeOf(`<template id="${template}">`);
   }

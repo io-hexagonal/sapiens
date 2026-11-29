@@ -51,12 +51,16 @@ function turnTheDeck() {
 
 function lay() {
   deck.forEach((sampleWindow, index) => {
-    const place = (index - placesDealt + placesDealt * deck.length) % deck.length;
+    const place = remainderNeverBelowZero(index - placesDealt, deck.length);
     sampleWindow.classList.remove(...PLACES_IN_THE_DECK);
     sampleWindow.classList.add(PLACES_IN_THE_DECK[place]);
     sampleWindow.toggleAttribute("inert", place !== 0);
     sampleWindow.setAttribute("aria-hidden", place === 0 ? "false" : "true");
   });
+}
+
+function remainderNeverBelowZero(dividend, divisor) {
+  return ((dividend % divisor) + divisor) % divisor;
 }
 
 function write(sample, sampleWindow) {

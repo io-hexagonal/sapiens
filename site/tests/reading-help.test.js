@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { OTHER_SOFTWARE_DEVICES, readingHelp, readingHelpOfCameraAndMicrophone } from "../assets/reading-help.js";
 import { CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST, KINDS_OF_SOFTWARE_DEVICE_STATED } from "../assets/report.js";
 import { sampleFinding, sampleReport } from "./samples.js";
+import { wordsNeverSaidOfDevicesIn } from "./words-never-said-of-devices.js";
 
 function helpFor({ level, isWithinPolicy, policy }) {
   return readingHelp({ appName: "Helper", finding: sampleFinding({ level, isWithinPolicy }), policy });
@@ -51,7 +52,7 @@ test("a software device in use is asked about by the kind of device the lines st
 });
 
 test("a camera and microphone part worth a closer look, or higher, asks for the built-in camera and microphone, whatever the devices stated", () => {
-  for (const level of ["suspected", "alteredCameraOrVoice"]) {
+  for (const level of CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST.filter((level) => level !== "softwareDeviceUse")) {
     for (const softwareDevices of KINDS_OF_SOFTWARE_DEVICE_STATED) {
       assert.equal(
         helpOfCameraAndMicrophoneFor(level, softwareDevices).question,
@@ -74,6 +75,6 @@ test("what is said under the camera and microphone part uses none of the words t
     KINDS_OF_SOFTWARE_DEVICE_STATED.flatMap((softwareDevices) => Object.values(helpOfCameraAndMicrophoneFor(level, softwareDevices))),
   );
   for (const sentence of everythingSaid) {
-    assert.doesNotMatch(sentence, /deepfake|fake|detected|virtual|suspicious|its microphone/i);
+    assert.deepEqual(wordsNeverSaidOfDevicesIn(sentence), [], sentence);
   }
 });

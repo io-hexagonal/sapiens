@@ -7,8 +7,8 @@ import { countOfSeconds, exactly, isJsonObject, listOf, nullOr, objectWith, oneO
 
 const FIRST_REPORT_VERSION = 1;
 const REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE = 2;
-const REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE = 3;
-const REPORT_VERSIONS_THIS_PAGE_READS = [FIRST_REPORT_VERSION, REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE, REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE];
+const REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE_FINDING = 3;
+const REPORT_VERSIONS_THIS_PAGE_READS = [FIRST_REPORT_VERSION, REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE, REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE_FINDING];
 const MOST_SECONDS_THIS_PAGE_COUNTS_EXACTLY = Number.MAX_SAFE_INTEGER;
 const MOST_SECONDS_OF_ONE_APP = 2 ** 32 - 1;
 const MOST_APPS_COUNTED = 2 ** 32 - 1;
@@ -127,8 +127,8 @@ const reportShapeWithCameraAndMicrophone = objectWith({
   cameraAndMicrophone: cameraAndMicrophoneShape,
 });
 
-const reportShapeWithTheLevelOfCameraAndMicrophone = objectWith({
-  version: exactly(REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE),
+const reportShapeWithCameraAndMicrophoneFinding = objectWith({
+  version: exactly(REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE_FINDING),
   ...fieldsOfEveryVersion,
   cameraAndMicrophone: cameraAndMicrophoneShapeWithItsFinding,
 });
@@ -136,12 +136,12 @@ const reportShapeWithTheLevelOfCameraAndMicrophone = objectWith({
 const REPORT_SHAPE_OF_VERSION = new Map([
   [FIRST_REPORT_VERSION, firstReportShape],
   [REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE, reportShapeWithCameraAndMicrophone],
-  [REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE, reportShapeWithTheLevelOfCameraAndMicrophone],
+  [REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE_FINDING, reportShapeWithCameraAndMicrophoneFinding],
 ]);
 
 function reportShape(value, path) {
   const shapeOfItsVersion = isJsonObject(value) ? REPORT_SHAPE_OF_VERSION.get(value.version) : undefined;
-  return (shapeOfItsVersion ?? reportShapeWithTheLevelOfCameraAndMicrophone)(value, path);
+  return (shapeOfItsVersion ?? reportShapeWithCameraAndMicrophoneFinding)(value, path);
 }
 
 export function problemsWithReport(value) {
@@ -156,7 +156,7 @@ export function problemsWithReport(value) {
     ...findingsThePolicyTablePlacesDifferently(value),
     ...evidenceMeasuredTwice(value),
     ...iconsWithoutAFinding(value),
-    ...cameraOrMicrophoneLinesInARehearsal(value),
+    ...cameraAndMicrophoneStatedInARehearsal(value),
   ];
 }
 
@@ -223,7 +223,7 @@ function iconsWithoutAFinding(report) {
   );
 }
 
-function cameraOrMicrophoneLinesInARehearsal(report) {
+function cameraAndMicrophoneStatedInARehearsal(report) {
   const stated = cameraAndMicrophoneOf(report);
   const statesSomething =
     stated !== null &&
@@ -234,11 +234,11 @@ function cameraOrMicrophoneLinesInARehearsal(report) {
 }
 
 export function cameraAndMicrophoneOf(report) {
-  return report.version === FIRST_REPORT_VERSION ? null : report.cameraAndMicrophone;
+  return report.cameraAndMicrophone ?? null;
 }
 
 export function cameraAndMicrophoneFindingOf(report) {
-  return report.version === REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE ? report.cameraAndMicrophone.finding : null;
+  return report.cameraAndMicrophone?.finding ?? null;
 }
 
 function refused(reason, problems = []) {

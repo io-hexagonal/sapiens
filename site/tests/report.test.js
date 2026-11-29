@@ -86,7 +86,7 @@ test("the report of version 2 is the one of version 3 without the finding of its
   );
 });
 
-test("a report of version 2 is accepted as it was written, with its camera and microphone part and no level", () => {
+test("a report of version 2 is accepted as it was written, with its camera and microphone part and no finding", () => {
   const reportOfVersionTwo = sharedFormatFixture("report-version-2.json");
   assert.deepEqual(problemsWithReport(reportOfVersionTwo), []);
   assert.deepEqual(readReport(JSON.stringify(reportOfVersionTwo)), { report: reportOfVersionTwo, refusal: null });
@@ -176,7 +176,7 @@ test("each field of the camera and microphone part is required and no other is k
   ]);
 });
 
-test("a rehearsal that carries a camera line, a sound input, a program by name or a level is refused", () => {
+test("a rehearsal that carries a camera line, a sound input, a program by name or a finding is refused", () => {
   const refusal = [
     "report.cameraAndMicrophone must have no camera line, no sound input, no program by name and no finding, because the report of a rehearsal carries none.",
   ];

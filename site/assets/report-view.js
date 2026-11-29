@@ -170,13 +170,13 @@ function cameraAndMicrophoneFindingSection(finding, report) {
   const { question, worthKnowing } = readingHelpOfCameraAndMicrophone(finding);
   fillSlots(section, { use: NO_PICTURE_AND_NO_SOUND_READ, pill: finding.label, question, "worth-knowing": worthKnowing });
   section.querySelector(".pill").classList.add(PILL_STYLE_OF_LEVEL[finding.level]);
-  section.querySelector(".ledger").replaceChildren(...cameraAndMicrophoneLines(report).map(cameraOrMicrophoneEvidenceRow));
+  section.querySelector(".ledger").replaceChildren(...cameraAndMicrophoneLines(report).map(deviceLineWithItsGroupRow));
   askForAStarOnceAFindingIsOpened(section);
   return section;
 }
 
-function cameraOrMicrophoneEvidenceRow(line) {
-  const row = copyOfTemplate("camera-or-microphone-evidence");
+function deviceLineWithItsGroupRow(line) {
+  const row = copyOfTemplate("device-line-with-its-group");
   fillSlots(row, { of: line.of, seen: line.seen, note: line.note ?? "", measure: line.measure ?? "" });
   return row;
 }

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { SAMPLE_ON_THE_PAGE, SAMPLES, saidOfSample } from "../assets/home-page-samples.js";
 import { PILL_STYLE_OF_LEVEL } from "../assets/evidence-wording.js";
 import { readingHelp } from "../assets/reading-help.js";
+import { cameraAndMicrophoneGroups } from "../assets/report-summary.js";
 import { sharedFormatFixture, sharedWordingFixture } from "./shared-fixtures.js";
 
 const HOME_PAGE = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -58,9 +59,11 @@ test("the sample of camera and microphone states them in lines the core writes, 
     for (const words of ["Camera and microphone", "Only you see this", "Worth knowing"]) {
       assert.ok(cameraAndMicrophoneFinding.includes(`>${words}<`), words);
     }
+    const stated = { cameraAndMicrophone: { cameras: cameraAndMicrophone.lines, soundInputs: [{ app: appName, lines: cameraAndMicrophone.lines }], programsByName: [] } };
+    const headingsOfTheReportPage = cameraAndMicrophoneGroups(stated).map((group) => group.of);
     for (const { of, seen } of cameraAndMicrophone.lines) {
       assert.ok(scenarios.some((scenario) => scenario.includes(JSON.stringify(seen))), seen);
-      assert.ok(["Cameras on this computer", `Microphone of ${appName}`].includes(of), of);
+      assert.ok(headingsOfTheReportPage.includes(of), of);
     }
   }
 });
