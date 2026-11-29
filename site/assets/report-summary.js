@@ -2,7 +2,7 @@
 import { nameAsShown } from "./listed-ai-tools.js";
 import { clockTime, dayInWords, endOfSession, sessionTimeInWords, timeZoneName } from "./local-time.js";
 import { policyInWords } from "./policy.js";
-import { FINDING_LEVELS_LEAST_SERIOUS_FIRST, cameraAndMicrophoneOf } from "./report.js";
+import { FINDING_LEVELS_LEAST_SERIOUS_FIRST, cameraAndMicrophoneFindingOf, cameraAndMicrophoneOf } from "./report.js";
 
 const SECONDS_IN_A_MINUTE = 60;
 const SECONDS_IN_AN_HOUR = 3600;
@@ -99,7 +99,7 @@ export function writtenByInWords(report) {
 }
 
 export function hasNoFindings(report) {
-  return report.apps.every((app) => app.finding === null);
+  return report.apps.every((app) => app.finding === null) && cameraAndMicrophoneFindingOf(report) === null;
 }
 
 export function useInWords(app) {
@@ -137,6 +137,10 @@ export function cameraAndMicrophoneGroups(report) {
   const soundInputs = stated.soundInputs.map(({ app, lines }) => ({ of: `Microphone of ${nameAsShown(app)}`, lines }));
   const programsByName = stated.programsByName.map(({ app, lines }) => ({ of: `Programs by name: ${nameAsShown(app)}`, lines }));
   return [...cameras, ...soundInputs, ...programsByName];
+}
+
+export function cameraAndMicrophoneLines(report) {
+  return cameraAndMicrophoneGroups(report).flatMap(({ of, lines }) => lines.map((line) => ({ of, ...line })));
 }
 
 export function partsOfTheOperatingSystemLeftOutInWords(report) {

@@ -165,6 +165,32 @@
   </details>
 </template>
 
+<template id="camera-and-microphone-finding">
+  <details class="finding camera-and-microphone">
+    <summary class="app-row">
+      <h3 class="name">Camera and microphone<span class="use" data-slot="use"></span></h3>
+      <span class="pill" data-slot="pill"></span>
+    </summary>
+    <ul class="ledger"></ul>
+    <div class="reading-help">
+      <span class="who">Only you see this</span>
+      <div>
+        <p class="ask" data-slot="question"></p>
+      </div>
+    </div>
+    <div class="reading-help">
+      <span class="who">Worth knowing</span>
+      <div>
+        <p data-slot="worth-knowing"></p>
+      </div>
+    </div>
+  </details>
+</template>
+
+<template id="camera-or-microphone-evidence">
+  <li><span class="seen"><span class="of" data-slot="of"></span><span data-slot="seen"></span><span class="note" data-slot="note"></span></span><span class="measure" data-slot="measure"></span></li>
+</template>
+
 <template id="evidence">
   <li><span class="seen" data-slot="seen"></span><span class="measure" data-slot="measure"></span></li>
 </template>

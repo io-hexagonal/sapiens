@@ -5,6 +5,7 @@ import {
   appsWithAFinding,
   appsWithoutAFinding,
   cameraAndMicrophoneGroups,
+  cameraAndMicrophoneLines,
   coverageInWords,
   durationInWords,
   focusLanes,
@@ -23,6 +24,8 @@ import {
   writtenByInWords,
 } from "../assets/report-summary.js";
 import { readFileSync } from "node:fs";
+import { NO_PICTURE_AND_NO_SOUND_READ } from "../assets/evidence-wording.js";
+import { OTHER_SOFTWARE_DEVICES } from "../assets/reading-help.js";
 import { NO_CAMERA_OR_MICROPHONE_LINE, sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession } from "./samples.js";
 import { sharedFormatFixture, sharedWordingFixture } from "./shared-fixtures.js";
 
@@ -73,10 +76,14 @@ test("the day in the summary is the day where the reader is", () => {
   assert.match(summaryOfReport(lateInUtc, { locale: "en-GB", timeZone: "Asia/Tokyo" }), /Saturday,? 5 December 2026/);
 });
 
-test("nothing was found only when no app has a finding", () => {
-  assert.equal(hasNoFindings(sampleReport({ apps: [] })), true);
-  assert.equal(hasNoFindings(sampleReport({ apps: [sampleApp({ finding: null }), sampleApp({ finding: null })] })), true);
-  assert.equal(hasNoFindings(sampleReport({ apps: [sampleApp({ finding: null }), sampleApp()] })), false);
+test("nothing was found only when no app has a finding and the camera and microphone part has no level", () => {
+  const withNoLevel = (changes) => sampleReport({ cameraAndMicrophone: { ...sampleReport().cameraAndMicrophone, finding: null }, ...changes });
+  assert.equal(hasNoFindings(withNoLevel({ apps: [] })), true);
+  assert.equal(hasNoFindings(withNoLevel({ apps: [sampleApp({ finding: null }), sampleApp({ finding: null })] })), true);
+  assert.equal(hasNoFindings(withNoLevel({ apps: [sampleApp({ finding: null }), sampleApp()] })), false);
+  assert.equal(hasNoFindings(sampleReport({ apps: [] })), false);
+  assert.equal(hasNoFindings(sharedFormatFixture("report-version-2.json")), false);
+  assert.equal(hasNoFindings({ ...sharedFormatFixture("report-version-2.json"), apps: [] }), true);
 });
 
 test("the parts of the operating system left out are said as a count, and not at all when there were none", () => {
@@ -311,6 +318,39 @@ test("a program matched by its name has a group of its own, after the sound inpu
   assert.doesNotMatch(onlyTheName[0].of, /sound input/i);
 });
 
+test("the lines of the camera and microphone part are given one after another, each with the group it is under", () => {
+  const stated = {
+    cameras: [{ seen: "A software camera was on, made by OBS Project", measure: "5m 00s", note: "this does not show that the face was changed" }],
+    soundInputs: [{ app: "Meeting", lines: [{ seen: "Used the built-in microphone", measure: "5m 00s", note: null }] }],
+    programsByName: [{ app: "Voicemod", lines: [{ seen: "Used the microphone, and has the name of a known face or voice changer", measure: "5m 00s", note: null }] }],
+    finding: null,
+  };
+  assert.deepEqual(
+    cameraAndMicrophoneLines(sampleReport({ cameraAndMicrophone: stated })).map(({ of, seen }) => [of, seen]),
+    [
+      ["Cameras on this computer", "A software camera was on, made by OBS Project"],
+      ["Microphone of Meeting", "Used the built-in microphone"],
+      ["Programs by name: Voicemod", "Used the microphone, and has the name of a known face or voice changer"],
+    ],
+  );
+  assert.equal(cameraAndMicrophoneLines(sampleReport({ cameraAndMicrophone: stated }))[0].note, "this does not show that the face was changed");
+  assert.deepEqual(cameraAndMicrophoneLines(sharedFormatFixture("report-version-1.json")), []);
+});
+
+test("the report page shows a camera and microphone part with a level as an app's finding is shown: a chip, the lines, the question and what is worth knowing", () => {
+  const page = readFileSync(new URL("../report/index.html", import.meta.url), "utf8");
+  const templateOf = (id) => page.match(new RegExp(`<template id="${id}">(.*?)</template>`, "s"))[1];
+  const ofAnApp = templateOf("finding");
+  const ofCameraAndMicrophone = templateOf("camera-and-microphone-finding");
+  for (const part of ['<details class="finding', '<summary class="app-row">', '<span class="pill" data-slot="pill">', '<ul class="ledger">', '<span class="who">Only you see this</span>', '<p class="ask" data-slot="question">']) {
+    assert.ok(ofAnApp.includes(part), part);
+    assert.ok(ofCameraAndMicrophone.includes(part), part);
+  }
+  assert.ok(ofCameraAndMicrophone.indexOf("Only you see this") < ofCameraAndMicrophone.indexOf("Worth knowing"));
+  assert.match(ofCameraAndMicrophone, /<span class="who">Worth knowing<\/span>/);
+  assert.match(templateOf("camera-or-microphone-evidence"), /data-slot="of".*data-slot="seen".*data-slot="note".*data-slot="measure"/s);
+});
+
 test("the report page shows the camera and microphone part after the findings and says it holds facts and not findings", () => {
   const page = readFileSync(new URL("../report/index.html", import.meta.url), "utf8");
   const placeOf = (text) => {
@@ -324,7 +364,8 @@ test("the report page shows the camera and microphone part after the findings an
   const section = page.slice(placeOf('id="camera-and-microphone"'), placeOf('id="apps-with-nothing-found"'));
   assert.match(section, /<h2>Camera and microphone<\/h2>/);
   assert.match(section, /These are facts and not findings\./);
-  assert.match(section, /No picture and no sound was read\./);
+  assert.ok(section.includes(NO_PICTURE_AND_NO_SOUND_READ));
+  assert.ok(section.includes(OTHER_SOFTWARE_DEVICES));
   assert.match(section, /a second computer/);
   for (const word of ["deepfake", "fake", "detected", "virtual camera", "suspicious"]) {
     assert.ok(!section.toLowerCase().includes(word), word);

@@ -30,7 +30,7 @@ export const SAMPLES = Object.freeze([
     appName: "Video Call",
     covered: "14:30 to 14:56 (UTC). 26m 02s observed. It ended on schedule.",
     cameraAndMicrophone: Object.freeze({
-      said: "No picture and no sound was read.",
+      finding: Object.freeze({ level: "suspected", label: "Worth a closer look", softwareDevices: "cameraAndMicrophone" }),
       lines: Object.freeze([
         Object.freeze({
           of: "Cameras on this computer",
@@ -48,7 +48,6 @@ export const SAMPLES = Object.freeze([
           measure: "26m 02s",
         }),
       ]),
-      toWeighItBy: "Noise removal, presenter tools and a phone used as a webcam are software devices too.",
     }),
     appsWithNothingFound: Object.freeze([
       Object.freeze({ name: "Video Call", use: "In passive use for 26m 02s" }),

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readingHelp } from "../assets/reading-help.js";
-import { sampleFinding } from "./samples.js";
+import { OTHER_SOFTWARE_DEVICES, readingHelp, readingHelpOfCameraAndMicrophone } from "../assets/reading-help.js";
+import { CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST, KINDS_OF_SOFTWARE_DEVICE_STATED } from "../assets/report.js";
+import { sampleFinding, sampleReport } from "./samples.js";
 
 function helpFor({ level, isWithinPolicy, policy }) {
   return readingHelp({ appName: "Helper", finding: sampleFinding({ level, isWithinPolicy }), policy });
@@ -34,4 +35,45 @@ test("a tool kept out of sight is said to be outside every policy", () => {
 
 test("every reading says that a finding is evidence and not proof", () => {
   assert.match(helpFor({ level: "aiUse", isWithinPolicy: true, policy: "allowed" }).limits, /^It is evidence, not proof/);
+});
+
+function helpOfCameraAndMicrophoneFor(level, softwareDevices) {
+  return readingHelpOfCameraAndMicrophone({ ...sampleReport().cameraAndMicrophone.finding, level, softwareDevices });
+}
+
+test("a software device in use is asked about by the kind of device the lines state", () => {
+  assert.equal(helpOfCameraAndMicrophoneFor("softwareDeviceUse", "camera").question, "Ask what the software camera is and what it was for.");
+  assert.equal(helpOfCameraAndMicrophoneFor("softwareDeviceUse", "microphone").question, "Ask what the software microphone is and what it was for.");
+  assert.equal(
+    helpOfCameraAndMicrophoneFor("softwareDeviceUse", "cameraAndMicrophone").question,
+    "Ask what the software camera or microphone is and what it was for.",
+  );
+});
+
+test("a camera and microphone part worth a closer look, or higher, asks for the built-in camera and microphone, whatever the devices stated", () => {
+  for (const level of ["suspected", "alteredCameraOrVoice"]) {
+    for (const softwareDevices of KINDS_OF_SOFTWARE_DEVICE_STATED) {
+      assert.equal(
+        helpOfCameraAndMicrophoneFor(level, softwareDevices).question,
+        "Ask them to switch to the built-in camera and microphone, and see whether the picture and the voice stay the same.",
+        `${level} ${softwareDevices}`,
+      );
+    }
+  }
+});
+
+test("every level of the camera and microphone part says what else is a software device", () => {
+  assert.equal(OTHER_SOFTWARE_DEVICES, "Noise removal, presenter tools and a phone used as a webcam are software devices too.");
+  for (const level of CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST) {
+    assert.equal(helpOfCameraAndMicrophoneFor(level, "camera").worthKnowing, OTHER_SOFTWARE_DEVICES, level);
+  }
+});
+
+test("what is said under the camera and microphone part uses none of the words this project keeps out", () => {
+  const everythingSaid = CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST.flatMap((level) =>
+    KINDS_OF_SOFTWARE_DEVICE_STATED.flatMap((softwareDevices) => Object.values(helpOfCameraAndMicrophoneFor(level, softwareDevices))),
+  );
+  for (const sentence of everythingSaid) {
+    assert.doesNotMatch(sentence, /deepfake|fake|detected|virtual|suspicious|its microphone/i);
+  }
 });

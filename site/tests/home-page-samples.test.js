@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { SAMPLE_ON_THE_PAGE, SAMPLES, saidOfSample } from "../assets/home-page-samples.js";
+import { PILL_STYLE_OF_LEVEL } from "../assets/evidence-wording.js";
 import { readingHelp } from "../assets/reading-help.js";
 import { sharedFormatFixture, sharedWordingFixture } from "./shared-fixtures.js";
 
@@ -50,16 +51,43 @@ test("what the other samples found is said in lines, labels, uses and services t
 test("the sample of camera and microphone states them in lines the core writes, under the headings and the words of the report page", () => {
   const scenarios = readdirSync(SCENARIOS).map((file) => readFileSync(new URL(file, SCENARIOS), "utf8"));
   const reportPage = readFileSync(new URL("../report/index.html", import.meta.url), "utf8");
+  const cameraAndMicrophoneFinding = reportPage.match(/<template id="camera-and-microphone-finding">(.*?)<\/template>/s)[1];
   assert.equal(samplesOfCameraAndMicrophone.length, 1);
   for (const { appName, cameraAndMicrophone, finding } of samplesOfCameraAndMicrophone) {
-    assert.equal(finding, undefined, "what a device declares is a fact and no finding");
-    assert.ok(reportPage.includes(cameraAndMicrophone.said));
-    assert.ok(reportPage.includes(cameraAndMicrophone.toWeighItBy.replace(/\.$/, "")));
+    assert.equal(finding, undefined, "the level of the camera and microphone part is no finding of an app");
+    for (const words of ["Camera and microphone", "Only you see this", "Worth knowing"]) {
+      assert.ok(cameraAndMicrophoneFinding.includes(`>${words}<`), words);
+    }
     for (const { of, seen } of cameraAndMicrophone.lines) {
       assert.ok(scenarios.some((scenario) => scenario.includes(JSON.stringify(seen))), seen);
       assert.ok(["Cameras on this computer", `Microphone of ${appName}`].includes(of), of);
     }
   }
+});
+
+test("the sample of camera and microphone is at the level the core gives what its lines state, in the label the core writes", () => {
+  const stated = readdirSync(SCENARIOS)
+    .map((file) => JSON.parse(readFileSync(new URL(file, SCENARIOS), "utf8")).expect.sessionReport?.cameraAndMicrophone)
+    .filter((part) => part !== undefined && part.programsByName.length === 0);
+  const [{ cameraAndMicrophone }] = samplesOfCameraAndMicrophone;
+  const [softwareCamera, cameraBesideTheBuiltInOne, softwareMicrophone] = cameraAndMicrophone.lines.map(({ seen }) => seen);
+  const states = (part, seen) => [...part.cameras, ...part.soundInputs.flatMap(({ lines }) => lines)].some((line) => line.seen === seen);
+  const forEachConditionOfTheSample = [
+    stated.filter((part) => states(part, softwareCamera) && states(part, softwareMicrophone)),
+    stated.filter((part) => states(part, cameraBesideTheBuiltInOne)),
+  ];
+  for (const scenarios of forEachConditionOfTheSample) {
+    assert.ok(scenarios.length > 0);
+    for (const part of scenarios) {
+      assert.equal(part.finding.level, cameraAndMicrophone.finding.level);
+    }
+  }
+  assert.equal(forEachConditionOfTheSample[0][0].finding.softwareDevices, cameraAndMicrophone.finding.softwareDevices);
+  const labelsOfTheCore = sharedFormatFixture("report-cases.json")
+    .map((one) => one.set?.["/cameraAndMicrophone/finding"])
+    .filter((finding) => finding !== undefined && finding !== null);
+  assert.ok(labelsOfTheCore.some(({ level, label }) => level === cameraAndMicrophone.finding.level && label === cameraAndMicrophone.finding.label));
+  assert.equal(PILL_STYLE_OF_LEVEL[cameraAndMicrophone.finding.level], "look");
 });
 
 test("the apps a sample found nothing of are three, in uses the core writes", () => {

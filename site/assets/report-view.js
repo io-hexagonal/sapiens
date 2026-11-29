@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { copyOfTemplate, fillSlots, showImageOrHide } from "./dom.js";
-import { NOT_COVERED, NOTHING_FOUND } from "./evidence-wording.js";
+import { NO_PICTURE_AND_NO_SOUND_READ, NOT_COVERED, NOTHING_FOUND, PILL_STYLE_OF_LEVEL } from "./evidence-wording.js";
 import { listedAiTool, nameAsShown } from "./listed-ai-tools.js";
 import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { monogramOf } from "./monogram.js";
-import { readingHelp } from "./reading-help.js";
+import { readingHelp, readingHelpOfCameraAndMicrophone } from "./reading-help.js";
+import { cameraAndMicrophoneFindingOf } from "./report.js";
 import { repositoryAddressOfPagesSite } from "./repository.js";
 import {
   appsWithAFinding,
   appsWithoutAFinding,
   cameraAndMicrophoneGroups,
+  cameraAndMicrophoneLines,
   coverageInWords,
   durationInWords,
   focusLanes,
@@ -26,8 +28,6 @@ import {
 } from "./report-summary.js";
 import { markOfService, servicesInWords } from "./service-marks.js";
 
-const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
-
 let hasAskedForAStar = false;
 let isListingOffered = false;
 
@@ -41,6 +41,7 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   const findings = appsWithAFinding(report);
   const lanes = focusLanes(report);
   const quietApps = appsWithoutAFinding(report);
+  const cameraAndMicrophoneFinding = cameraAndMicrophoneFindingOf(report);
 
   const seal = sealInWords(report, isSealed, isOpenedWithAnotherKeyThanTheOneKept);
   const difference = howTheSessionDiffersFromTheSchedule(report);
@@ -63,8 +64,9 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
     coverageRow(report),
     ...report.notCovered.map(notCoveredRow),
     ...findings.map((app) => findingSection(app, report)),
+    ...(cameraAndMicrophoneFinding === null ? [] : [cameraAndMicrophoneFindingSection(cameraAndMicrophoneFinding, report)]),
   );
-  const deviceGroups = cameraAndMicrophoneGroups(report);
+  const deviceGroups = cameraAndMicrophoneFinding === null ? cameraAndMicrophoneGroups(report) : [];
   document.getElementById("camera-and-microphone-groups").replaceChildren(...deviceGroups.map(deviceGroup));
   document.getElementById("camera-and-microphone").hidden = deviceGroups.length === 0;
   const leftOut = partsOfTheOperatingSystemLeftOutInWords(report);
@@ -161,6 +163,22 @@ function findingSection(app, report) {
   section.querySelector(".ledger").replaceChildren(...app.finding.evidence.map(evidenceRow));
   askForAStarOnceAFindingIsOpened(section);
   return section;
+}
+
+function cameraAndMicrophoneFindingSection(finding, report) {
+  const section = copyOfTemplate("camera-and-microphone-finding");
+  const { question, worthKnowing } = readingHelpOfCameraAndMicrophone(finding);
+  fillSlots(section, { use: NO_PICTURE_AND_NO_SOUND_READ, pill: finding.label, question, "worth-knowing": worthKnowing });
+  section.querySelector(".pill").classList.add(PILL_STYLE_OF_LEVEL[finding.level]);
+  section.querySelector(".ledger").replaceChildren(...cameraAndMicrophoneLines(report).map(cameraOrMicrophoneEvidenceRow));
+  askForAStarOnceAFindingIsOpened(section);
+  return section;
+}
+
+function cameraOrMicrophoneEvidenceRow(line) {
+  const row = copyOfTemplate("camera-or-microphone-evidence");
+  fillSlots(row, { of: line.of, seen: line.seen, note: line.note ?? "", measure: line.measure ?? "" });
+  return row;
 }
 
 function appIcon({ name, icon }) {

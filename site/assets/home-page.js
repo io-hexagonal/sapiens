@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { NO_PICTURE_AND_NO_SOUND_READ, PILL_STYLE_OF_LEVEL } from "./evidence-wording.js";
 import { SAMPLE_ON_THE_PAGE, SAMPLES, saidOfSample } from "./home-page-samples.js";
 import { monogramOf } from "./monogram.js";
+import { readingHelpOfCameraAndMicrophone } from "./reading-help.js";
 import { markOfService, servicesInWords } from "./service-marks.js";
 
 const MILLISECONDS_A_SAMPLE_IS_ON_TOP = 7500;
 const PLACES_IN_THE_DECK = ["is-on-top", "is-second", "is-third"];
-const PILL_STYLE_OF_LEVEL = { aiUse: "use", suspected: "look", hiddenAssistant: "likely" };
 
 const stage = document.querySelector(".specimen-stage");
 const windowOnThePage = stage.querySelector(".glass");
@@ -89,23 +90,36 @@ function writeWhatWasFound(sample, sampleWindow) {
 }
 
 function writeFinding(sample, sampleWindow) {
-  const pill = sampleWindow.querySelector(".finding .pill");
   sampleWindow.querySelector(".finding .use").textContent = sample.use;
-  pill.textContent = sample.finding.label;
-  pill.className = `pill ${PILL_STYLE_OF_LEVEL[sample.finding.level]}`;
+  writePill(sampleWindow.querySelector(".finding .pill"), sample.finding);
   sampleWindow.querySelector(".finding .ledger").replaceChildren(...sample.evidence.map(evidenceLine));
 }
 
-function writeCameraAndMicrophone({ said, lines, toWeighItBy }, sampleWindow) {
+function writeCameraAndMicrophone({ finding, lines }, sampleWindow) {
   const stated = sampleWindow.querySelector(".finding");
-  stated.classList.add("facts");
+  const { question, worthKnowing } = readingHelpOfCameraAndMicrophone(finding);
+  stated.classList.add("camera-and-microphone");
   stated.querySelector(".app-icon").remove();
-  stated.querySelector(".pill").remove();
   stated.querySelector(".name").firstChild.textContent = "Camera and microphone";
-  stated.querySelector(".use").textContent = said;
+  stated.querySelector(".use").textContent = NO_PICTURE_AND_NO_SOUND_READ;
+  writePill(stated.querySelector(".pill"), finding);
   stated.querySelector(".ledger").replaceChildren(...lines.map(deviceLine));
-  stated.querySelector(".reading-help .who").textContent = "Worth knowing";
-  questionOf(sampleWindow).textContent = toWeighItBy;
+  questionOf(sampleWindow).textContent = question;
+  stated.append(worthKnowingHelp(stated, worthKnowing));
+}
+
+function writePill(pill, finding) {
+  pill.textContent = finding.label;
+  pill.className = `pill ${PILL_STYLE_OF_LEVEL[finding.level]}`;
+}
+
+function worthKnowingHelp(stated, worthKnowing) {
+  const help = stated.querySelector(".reading-help").cloneNode(true);
+  const line = help.querySelector(".ask");
+  help.querySelector(".who").textContent = "Worth knowing";
+  line.removeAttribute("class");
+  line.textContent = worthKnowing;
+  return help;
 }
 
 function deviceLine({ of, seen, measure }) {

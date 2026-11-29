@@ -1592,15 +1592,16 @@ output.link-line {
   color: var(--on-glass);
 }
 
-.ledger .of {
+.ledger .of,
+.ledger .note {
   display: block;
   font-family: var(--sans);
   font-size: 0.8125rem;
   color: var(--on-glass-2);
 }
 
-.finding.facts .app-row {
-  grid-template-columns: 1fr auto;
+.finding.camera-and-microphone .app-row {
+  grid-template-columns: 1fr auto auto;
 }
 
 .ledger .measure {
@@ -2060,6 +2061,14 @@ output.link-line {
 
   .finding .app-row .pill {
     grid-column: 2;
+  }
+
+  .finding.camera-and-microphone .app-row {
+    grid-template-columns: 1fr;
+  }
+
+  .finding.camera-and-microphone .app-row .pill {
+    grid-column: 1;
   }
 
   .ledger li {

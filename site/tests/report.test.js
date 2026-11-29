@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MOST_ICON_BYTES } from "../assets/app-icon.js";
 import { POLICIES } from "../assets/policy.js";
-import { cameraAndMicrophoneOf, problemsWithReport, readReport } from "../assets/report.js";
+import {
+  CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST,
+  KINDS_OF_SOFTWARE_DEVICE_STATED,
+  cameraAndMicrophoneFindingOf,
+  cameraAndMicrophoneOf,
+  problemsWithReport,
+  readReport,
+} from "../assets/report.js";
 import { NO_CAMERA_OR_MICROPHONE_LINE, sampleApp, sampleFinding, sampleInvitation, sampleRehearsal, sampleReport, sampleSession, without } from "./samples.js";
 import { sharedFormatFixture } from "./shared-fixtures.js";
 import { WEBP_OF_ONE_PIXEL, pngOfByteCount } from "./small-images.js";
@@ -51,10 +58,10 @@ test("a field the report format does not know is refused", () => {
   assert.deepEqual(problemsWithReport(sampleReport({ score: 80 })), ["report.score is not a field this version knows."]);
 });
 
-test("the version must be the number 1 or the number 2", () => {
-  assert.ok(isRefused(sampleReport({ version: 3 })));
+test("the version must be the number 1, 2 or 3", () => {
+  assert.ok(isRefused(sampleReport({ version: 4 })));
   assert.ok(isRefused(sampleReport({ version: 0 })));
-  assert.ok(isRefused(sampleReport({ version: "2" })));
+  assert.ok(isRefused(sampleReport({ version: "3" })));
   assert.ok(isRefused(without(sampleReport({ version: "1" }), "cameraAndMicrophone")));
 });
 
@@ -67,14 +74,73 @@ test("a report of version 1 is accepted as it was written, with no camera and mi
 });
 
 test("the report of version 1 is the one of version 2 without its camera and microphone part", () => {
-  assert.deepEqual(without(sampleReport({ version: 1 }), "cameraAndMicrophone"), sharedFormatFixture("report-version-1.json"));
+  assert.deepEqual(without(sharedFormatFixture("report-version-2.json"), "cameraAndMicrophone"), { ...sharedFormatFixture("report-version-1.json"), version: 2 });
+});
+
+test("the report of version 2 is the one of version 3 without the finding of its camera and microphone part", () => {
+  const reportOfVersionThree = sampleReport();
+  assert.equal(reportOfVersionThree.version, 3);
+  assert.deepEqual(
+    { ...reportOfVersionThree, version: 2, cameraAndMicrophone: without(reportOfVersionThree.cameraAndMicrophone, "finding") },
+    sharedFormatFixture("report-version-2.json"),
+  );
+});
+
+test("a report of version 2 is accepted as it was written, with its camera and microphone part and no level", () => {
+  const reportOfVersionTwo = sharedFormatFixture("report-version-2.json");
+  assert.deepEqual(problemsWithReport(reportOfVersionTwo), []);
+  assert.deepEqual(readReport(JSON.stringify(reportOfVersionTwo)), { report: reportOfVersionTwo, refusal: null });
+  assert.deepEqual(cameraAndMicrophoneOf(reportOfVersionTwo), reportOfVersionTwo.cameraAndMicrophone);
+  assert.equal(cameraAndMicrophoneFindingOf(reportOfVersionTwo), null);
+});
+
+test("a report of version 2 is refused the finding of its camera and microphone part, even a null one", () => {
+  const reportOfVersionTwo = sharedFormatFixture("report-version-2.json");
+  for (const finding of [null, sampleReport().cameraAndMicrophone.finding]) {
+    assert.deepEqual(problemsWithReport({ ...reportOfVersionTwo, cameraAndMicrophone: { ...reportOfVersionTwo.cameraAndMicrophone, finding } }), [
+      "report.cameraAndMicrophone.finding is not a field this version knows.",
+    ]);
+  }
+});
+
+test("a report of version 3 states the finding of its camera and microphone part, which may be null", () => {
+  const { cameraAndMicrophone } = sampleReport();
+  assert.deepEqual(problemsWithReport(sampleReport({ cameraAndMicrophone: without(cameraAndMicrophone, "finding") })), [
+    "report.cameraAndMicrophone.finding is missing.",
+  ]);
+  assert.deepEqual(problemsWithReport(sampleReport({ cameraAndMicrophone: { ...cameraAndMicrophone, finding: null } })), []);
+  assert.equal(cameraAndMicrophoneFindingOf(sampleReport({ cameraAndMicrophone: { ...cameraAndMicrophone, finding: null } })), null);
+  assert.deepEqual(cameraAndMicrophoneFindingOf(sampleReport()), { level: "softwareDeviceUse", label: "Software device in use", softwareDevices: "microphone" });
+});
+
+test("the finding of the camera and microphone part is a level, its label and the software devices stated, and nothing more", () => {
+  const withFinding = (finding) => sampleReport({ cameraAndMicrophone: { ...sampleReport().cameraAndMicrophone, finding } });
+  const finding = sampleReport().cameraAndMicrophone.finding;
+  assert.deepEqual(CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST, ["softwareDeviceUse", "suspected", "alteredCameraOrVoice"]);
+  for (const level of CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST) {
+    for (const softwareDevices of KINDS_OF_SOFTWARE_DEVICE_STATED) {
+      assert.deepEqual(problemsWithReport(withFinding({ ...finding, level, softwareDevices })), [], `${level} ${softwareDevices}`);
+    }
+  }
+  assert.deepEqual(problemsWithReport(withFinding({ ...finding, level: "hiddenAssistant" })), [
+    "report.cameraAndMicrophone.finding.level must be one of: softwareDeviceUse, suspected, alteredCameraOrVoice.",
+  ]);
+  assert.deepEqual(problemsWithReport(withFinding({ ...finding, softwareDevices: "speaker" })), [
+    "report.cameraAndMicrophone.finding.softwareDevices must be one of: camera, microphone, cameraAndMicrophone.",
+  ]);
+  assert.deepEqual(problemsWithReport(withFinding({ ...finding, label: 3 })), ["report.cameraAndMicrophone.finding.label must be text."]);
+  for (const field of ["level", "label", "softwareDevices"]) {
+    assert.deepEqual(problemsWithReport(withFinding(without(finding, field))), [`report.cameraAndMicrophone.finding.${field} is missing.`]);
+  }
+  assert.deepEqual(problemsWithReport(withFinding({ ...finding, score: 80 })), ["report.cameraAndMicrophone.finding.score is not a field this version knows."]);
+  assert.deepEqual(problemsWithReport(withFinding("Worth a closer look")), ["report.cameraAndMicrophone.finding must be an object."]);
 });
 
 test("a report of version 1 is refused a camera and microphone part, which that version does not know", () => {
   assert.deepEqual(problemsWithReport(sampleReport({ version: 1 })), ["report.cameraAndMicrophone is not a field this version knows."]);
 });
 
-test("a report of version 2 states its camera and microphone part, which may hold nothing", () => {
+test("a report of version 3 states its camera and microphone part, which may hold nothing", () => {
   assert.deepEqual(problemsWithReport(without(sampleReport(), "cameraAndMicrophone")), ["report.cameraAndMicrophone is missing."]);
   assert.deepEqual(problemsWithReport(sampleReport({ cameraAndMicrophone: null })), ["report.cameraAndMicrophone must be an object."]);
   assert.deepEqual(problemsWithReport(sampleReport({ cameraAndMicrophone: NO_CAMERA_OR_MICROPHONE_LINE })), []);
@@ -110,14 +176,20 @@ test("each field of the camera and microphone part is required and no other is k
   ]);
 });
 
-test("a rehearsal that carries a camera line, a sound input or a program by name is refused", () => {
-  const refusal = ["report.cameraAndMicrophone must have no camera line, no sound input and no program by name, because the report of a rehearsal carries none."];
+test("a rehearsal that carries a camera line, a sound input, a program by name or a level is refused", () => {
+  const refusal = [
+    "report.cameraAndMicrophone must have no camera line, no sound input, no program by name and no finding, because the report of a rehearsal carries none.",
+  ];
   const { cameras, soundInputs } = sampleReport().cameraAndMicrophone;
-  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras, soundInputs: [], programsByName: [] } })), refusal);
-  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras: [], soundInputs, programsByName: [] } })), refusal);
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras, soundInputs: [], programsByName: [], finding: null } })), refusal);
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras: [], soundInputs, programsByName: [], finding: null } })), refusal);
   const programsByName = [{ app: "Voicemod", lines: soundInputs[0].lines }];
-  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras: [], soundInputs: [], programsByName } })), refusal);
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras: [], soundInputs: [], programsByName, finding: null } })), refusal);
+  const { finding } = sampleReport().cameraAndMicrophone;
+  assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [], cameraAndMicrophone: { cameras: [], soundInputs: [], programsByName: [], finding } })), refusal);
   assert.deepEqual(problemsWithReport(sampleRehearsal({ apps: [] })), []);
+  const reportOfVersionTwo = sharedFormatFixture("report-version-2.json");
+  assert.deepEqual(problemsWithReport({ ...reportOfVersionTwo, session: { ...reportOfVersionTwo.session, isRehearsal: true }, apps: [] }), refusal);
 });
 
 test("a rehearsal with no invitation is accepted", () => {
@@ -357,7 +429,7 @@ test("a report file with its invitation taken out is refused", () => {
 });
 
 test("a report of a version this page does not know is refused as an unknown version", () => {
-  assert.equal(readReport(JSON.stringify(sampleReport({ version: 3 }))).refusal.reason, "unknownVersion");
+  assert.equal(readReport(JSON.stringify(sampleReport({ version: 4 }))).refusal.reason, "unknownVersion");
 });
 
 test("a report file that breaks the format is refused with its problems", () => {

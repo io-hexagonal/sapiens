@@ -7,7 +7,8 @@ import { countOfSeconds, exactly, isJsonObject, listOf, nullOr, objectWith, oneO
 
 const FIRST_REPORT_VERSION = 1;
 const REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE = 2;
-const REPORT_VERSIONS_THIS_PAGE_READS = [FIRST_REPORT_VERSION, REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE];
+const REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE = 3;
+const REPORT_VERSIONS_THIS_PAGE_READS = [FIRST_REPORT_VERSION, REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE, REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE];
 const MOST_SECONDS_THIS_PAGE_COUNTS_EXACTLY = Number.MAX_SAFE_INTEGER;
 const MOST_SECONDS_OF_ONE_APP = 2 ** 32 - 1;
 const MOST_APPS_COUNTED = 2 ** 32 - 1;
@@ -15,6 +16,8 @@ const WAYS_A_SESSION_ENDS = ["schedule", "candidate"];
 const KINDS_OF_USE = ["activeUse", "passiveUse", "background", "idle"];
 const VERSION_OR_BUILD = /^[A-Za-z0-9.+_-]{1,40}$/;
 export const FINDING_LEVELS_LEAST_SERIOUS_FIRST = ["aiUse", "suspected", "hiddenAssistant"];
+export const CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST = ["softwareDeviceUse", "suspected", "alteredCameraOrVoice"];
+export const KINDS_OF_SOFTWARE_DEVICE_STATED = ["camera", "microphone", "cameraAndMicrophone"];
 
 const kindOfUse = oneOf(KINDS_OF_USE);
 
@@ -84,10 +87,23 @@ const linesOfAnAppShape = objectWith({
   lines: listOf(deviceLineShape),
 });
 
-const cameraAndMicrophoneShape = objectWith({
+const cameraAndMicrophoneFindingShape = objectWith({
+  level: oneOf(CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST),
+  label: text(),
+  softwareDevices: oneOf(KINDS_OF_SOFTWARE_DEVICE_STATED),
+});
+
+const linesOfCameraAndMicrophone = {
   cameras: listOf(deviceLineShape),
   soundInputs: listOf(linesOfAnAppShape),
   programsByName: listOf(linesOfAnAppShape),
+};
+
+const cameraAndMicrophoneShape = objectWith(linesOfCameraAndMicrophone);
+
+const cameraAndMicrophoneShapeWithItsFinding = objectWith({
+  ...linesOfCameraAndMicrophone,
+  finding: nullOr(cameraAndMicrophoneFindingShape),
 });
 
 const fieldsOfEveryVersion = {
@@ -111,9 +127,21 @@ const reportShapeWithCameraAndMicrophone = objectWith({
   cameraAndMicrophone: cameraAndMicrophoneShape,
 });
 
+const reportShapeWithTheLevelOfCameraAndMicrophone = objectWith({
+  version: exactly(REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE),
+  ...fieldsOfEveryVersion,
+  cameraAndMicrophone: cameraAndMicrophoneShapeWithItsFinding,
+});
+
+const REPORT_SHAPE_OF_VERSION = new Map([
+  [FIRST_REPORT_VERSION, firstReportShape],
+  [REPORT_VERSION_WITH_CAMERA_AND_MICROPHONE, reportShapeWithCameraAndMicrophone],
+  [REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE, reportShapeWithTheLevelOfCameraAndMicrophone],
+]);
+
 function reportShape(value, path) {
-  const isOfTheFirstVersion = isJsonObject(value) && value.version === FIRST_REPORT_VERSION;
-  return isOfTheFirstVersion ? firstReportShape(value, path) : reportShapeWithCameraAndMicrophone(value, path);
+  const shapeOfItsVersion = isJsonObject(value) ? REPORT_SHAPE_OF_VERSION.get(value.version) : undefined;
+  return (shapeOfItsVersion ?? reportShapeWithTheLevelOfCameraAndMicrophone)(value, path);
 }
 
 export function problemsWithReport(value) {
@@ -197,14 +225,20 @@ function iconsWithoutAFinding(report) {
 
 function cameraOrMicrophoneLinesInARehearsal(report) {
   const stated = cameraAndMicrophoneOf(report);
-  const statesSomething = stated !== null && (stated.cameras.length > 0 || stated.soundInputs.length > 0 || stated.programsByName.length > 0);
+  const statesSomething =
+    stated !== null &&
+    (stated.cameras.length > 0 || stated.soundInputs.length > 0 || stated.programsByName.length > 0 || cameraAndMicrophoneFindingOf(report) !== null);
   return report.session.isRehearsal && statesSomething
-    ? ["report.cameraAndMicrophone must have no camera line, no sound input and no program by name, because the report of a rehearsal carries none."]
+    ? ["report.cameraAndMicrophone must have no camera line, no sound input, no program by name and no finding, because the report of a rehearsal carries none."]
     : [];
 }
 
 export function cameraAndMicrophoneOf(report) {
   return report.version === FIRST_REPORT_VERSION ? null : report.cameraAndMicrophone;
+}
+
+export function cameraAndMicrophoneFindingOf(report) {
+  return report.version === REPORT_VERSION_WITH_THE_LEVEL_OF_CAMERA_AND_MICROPHONE ? report.cameraAndMicrophone.finding : null;
 }
 
 function refused(reason, problems = []) {
