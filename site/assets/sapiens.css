@@ -1677,7 +1677,7 @@ output.link-line {
 }
 
 .specimen-stage.is-a-deck:hover .glass.is-on-top {
-  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 0 0 1px rgba(255, 255, 255, 0.07) inset, 0 0 26px rgba(255, 255, 255, 0.055) inset;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 0 0 1px rgba(242, 112, 47, 0.16) inset, 0 0 28px rgba(242, 112, 47, 0.1) inset;
 }
 
 .specimen-stage.is-a-deck .glass.is-on-top {
