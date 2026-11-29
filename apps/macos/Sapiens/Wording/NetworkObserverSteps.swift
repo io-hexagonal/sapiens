@@ -21,18 +21,20 @@ enum NetworkObserverSteps {
     private static let waitingForFilterConsent = "macOS is waiting for you to allow filtering. In its alert, \(theFilteringAlert), click Allow."
     private static let filteringWasNotAllowed = "Filtering was not allowed, so connections will not be observed. Ask again, then click Allow."
     private static let filterSwitchedOff = "Filtering was switched off in System Settings. Turn it on again, then click Allow if macOS asks."
-    private static let howToSeeItWorking = "Rehearse to see it working."
+    private static let waitingToSeeItWork = "Waiting to see a first connection, which shows that it works."
+    private static let seenAtWork = "It has just seen a connection, so it is working."
     private static let itCannotBeSetUp = "It cannot be set up on this Mac, so which services apps contact will not be observed."
     private static let whereOtherFiltersAreListed = "Content filters of other apps, such as VPN and security apps, are listed in System Settings › Network."
 
     static let everyGuidance = MoveToApplicationsWording.everySentence + [
         whatSettingUpLeadsTo, waitingForApproval, extensionSwitchedOff, restartFinishesIt, waitingForFilterConsent, filteringWasNotAllowed,
-        filterSwitchedOff, howToSeeItWorking, itCannotBeSetUp,
+        filterSwitchedOff, waitingToSeeItWork, seenAtWork, itCannotBeSetUp,
     ]
 
     private static let checkAgain = GettingReadyChecklist.QuietAction(title: "Check again", action: .checkAgain)
 
-    static func row(for state: NetworkObserverState, isInAReadOnlyPlace: Bool, moving: MoveToApplications.Progress) -> GettingReadyChecklist.Row {
+    static func row(for state: NetworkObserverState, hasBeenSeenAtWork: Bool, isInAReadOnlyPlace: Bool,
+                    moving: MoveToApplications.Progress) -> GettingReadyChecklist.Row {
         func row(_ state: State, mark: ChecklistMarkKind = .toDo, steps: [Step], _ guidance: String?, details: [String] = [],
                  checksAgain: Bool = false) -> Row {
             Row(mark: mark, subject: subject, reason: why, state: state, details: details, steps: steps, guidance: guidance,
@@ -61,7 +63,7 @@ enum NetworkObserverSteps {
         case .filterSwitchedOff:
             return row(.action("Turn on again", .allowFiltering), steps: steps(done: 2, current: 2), filterSwitchedOff, checksAgain: true)
         case .on:
-            return row(.said("Ready"), mark: .done, steps: steps(done: everyStep.count), howToSeeItWorking)
+            return row(.said("Ready"), mark: .done, steps: steps(done: everyStep.count), hasBeenSeenAtWork ? seenAtWork : waitingToSeeItWork)
         case .cannotBeSetUp(.notPermittedOnThisMac(let domain, let code)):
             return row(.said("Will be noted"), mark: .notCovered, steps: [], itCannotBeSetUp, details: ["\(domain) \(code)"])
         case .cannotBeSetUp(.unexpected(let domain, let code)):

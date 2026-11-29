@@ -53,7 +53,8 @@ enum GettingReadyChecklist {
     static func rows(at level: ObservationLevel, from facts: ReadinessFacts, moving: MoveToApplications.Progress = .notStarted) -> [Row] {
         var rows = [accessibility(facts), screenRecording(facts)]
         if level == .full {
-            rows.append(NetworkObserverSteps.row(for: facts.networkObserver, isInAReadOnlyPlace: facts.isInAReadOnlyPlace, moving: moving))
+            rows.append(NetworkObserverSteps.row(for: facts.networkObserver, hasBeenSeenAtWork: facts.hasSeenTheNetworkObserverAtWork,
+                                                 isInAReadOnlyPlace: facts.isInAReadOnlyPlace, moving: moving))
         }
         rows += facts.notCoveredByTheMachine.map {
             Row(mark: .notCovered, subject: $0.what, reason: $0.detail, state: .said("Will be noted"))

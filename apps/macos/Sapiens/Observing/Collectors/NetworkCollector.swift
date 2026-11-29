@@ -10,8 +10,11 @@ final class NetworkCollector: NSObject, Collector {
     private var retryTimer: Timer?
     private var burstByAppSinceLastDrain: [String: ConnectionBurst] = [:]
 
+    private(set) var hasSeenAConnection = false
+
     func start() {
         isCollecting = true
+        hasSeenAConnection = false
         burstByAppSinceLastDrain = [:]
         connect()
         retryConnectingWhileTheExtensionIsAway()
@@ -87,6 +90,7 @@ extension NetworkCollector: NetworkExtensionClient {
     func newConnection(appID: String, appPath: String, pid: Int32, host: String, port: String, direction: String, transport: String) {
         DispatchQueue.main.async {
             guard self.isCollecting else { return }
+            self.hasSeenAConnection = true
             let extensionSandboxCouldNotReadTheProgram = appPath.isEmpty && pid > 0
             let path = extensionSandboxCouldNotReadTheProgram ? AppIdentity.path(pid: pid) : appPath
             self.addToTheBurst(of: self.appName(appID: appID, path: path), host: host)

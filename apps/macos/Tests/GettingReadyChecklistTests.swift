@@ -22,6 +22,17 @@ final class GettingReadyChecklistTests: XCTestCase {
         try XCTUnwrap(Checklist.rows(at: .full, from: facts { $0.networkObserver = state }).first { $0.subject == "Network observer" })
     }
 
+    func testOnceTheNetworkObserverHasSeenAConnectionTheRowSaysItIsWorking() throws {
+        let row = try XCTUnwrap(Checklist.rows(at: .full, from: facts {
+            $0.networkObserver = .on
+            $0.hasSeenTheNetworkObserverAtWork = true
+        }).first { $0.subject == "Network observer" })
+        XCTAssertEqual(row.mark, .done)
+        XCTAssertEqual(row.state, .said("Ready"))
+        XCTAssertEqual(row.guidance, "It has just seen a connection, so it is working.")
+        XCTAssertTrue(row.everyGuidanceItMayShow.contains("Waiting to see a first connection, which shows that it works."))
+    }
+
     func testTheStandardLevelHasNoNetworkRow() {
         let expected = ["Accessibility", "Screen & System Audio Recording", "Not a virtual machine"]
         XCTAssertEqual(subjects(at: .standard, facts()), expected)
@@ -112,7 +123,7 @@ final class GettingReadyChecklistTests: XCTestCase {
              "Filtering was not allowed, so connections will not be observed. Ask again, then click Allow.", false),
             (.filterSwitchedOff, .toDo, .action("Turn on again", .allowFiltering), [.done, .done, .current],
              "Filtering was switched off in System Settings. Turn it on again, then click Allow if macOS asks.", true),
-            (.on, .done, .said("Ready"), [.done, .done, .done], "Rehearse to see it working.", false),
+            (.on, .done, .said("Ready"), [.done, .done, .done], "Waiting to see a first connection, which shows that it works.", false),
         ]
         for (state, mark, said, steps, guidance, checksAgain) in expected {
             let row = try networkRow(state)

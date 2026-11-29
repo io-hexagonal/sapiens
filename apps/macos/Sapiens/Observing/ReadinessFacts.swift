@@ -7,6 +7,7 @@ struct ReadinessFacts: Equatable {
     var canReadWhetherWindowsHideFromCapture = false
     var hasAskedForScreenRecording = false
     var networkObserver = NetworkObserverState.checking
+    var hasSeenTheNetworkObserverAtWork = false
     var isInTheApplicationsFolder = true
     var isInAReadOnlyPlace = false
     var notCoveredByTheMachine: [BlindSpot] = []

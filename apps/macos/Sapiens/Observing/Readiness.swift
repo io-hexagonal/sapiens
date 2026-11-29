@@ -14,6 +14,8 @@ final class Readiness {
 
     @ObservationIgnored private let permissions: Permissions
     @ObservationIgnored private let networkExtension: NetworkExtensionSetup
+    @ObservationIgnored private let connectionsSeenWhileGettingReady = NetworkCollector()
+    @ObservationIgnored private var isLookingForAConnection = false
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
@@ -75,6 +77,7 @@ final class Readiness {
         timer = nil
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
+        lookForAConnection(while: false)
     }
 
     private func read() {
@@ -84,7 +87,19 @@ final class Readiness {
         readings.canReadWhetherWindowsHideFromCapture = machine.canReadWhetherWindowsHideFromCapture
         readings.isVirtualMachine = machine.isVirtualMachine
         readings.notCoveredByTheMachine = (try? machine.notCoveredByTheMachine()) ?? []
-        if readings != self.readings { self.readings = readings }
         networkExtension.read()
+        lookForAConnection(while: facts.networkObserver == .on)
+        readings.hasSeenTheNetworkObserverAtWork = isLookingForAConnection && connectionsSeenWhileGettingReady.hasSeenAConnection
+        if readings != self.readings { self.readings = readings }
+    }
+
+    private func lookForAConnection(while isOn: Bool) {
+        guard isOn != isLookingForAConnection else { return }
+        isLookingForAConnection = isOn
+        if isOn {
+            connectionsSeenWhileGettingReady.start()
+        } else {
+            connectionsSeenWhileGettingReady.stop()
+        }
     }
 }
