@@ -38,28 +38,26 @@ else
     step "Site: tests (skipped: node is not installed)"
 fi
 
-# The user interface shows what it is given. Reading the machine belongs to the adapters,
-# so a view may bring in the interface frameworks and nothing else.
-step "App: the user interface imports interface frameworks only"
+step "App: the user interface imports SwiftUI only"
 reaching=$(grep -rnE '(^|[[:space:]])import[[:space:]]+[A-Za-z_]' apps/macos/Sapiens/UI --include='*.swift' \
-    | grep -vE 'import[[:space:]]+(SwiftUI|Charts|AVKit)[[:space:]]*$' || true)
+    | grep -vE 'import[[:space:]]+SwiftUI[[:space:]]*$' || true)
 if [ -n "$reaching" ]; then
     echo "$reaching"
-    echo "error: files in apps/macos/Sapiens/UI may import SwiftUI, Charts and AVKit only." >&2
+    echo "error: files in apps/macos/Sapiens/UI may import SwiftUI only." >&2
     exit 1
 fi
 
-views_from_before_the_design_system='AppEvidenceView|DashboardView|DevicesView|LiveView|MenuBarView|NetworkView|OverviewView|PrivacyView|SettingsView|TimelineListView'
-classes_that_read_the_mac_or_write_files='ActivityStore|NetworkCollector|Permissions|MediaDeviceCollector|IdleMonitor|MacEnvironment|FocusResolver|ReportFiles|NetworkExtensionSetup|SystemSettingsPanes|AppLocation'
 step "App: views name nothing that reads the Mac or writes files"
-naming=$(grep -rnowE "(NS[A-Z][A-Za-z0-9_]*|AX[A-Z][A-Za-z0-9_]*|CG[A-Z][A-Za-z0-9_]*|$classes_that_read_the_mac_or_write_files)" \
+types_that_read_the_mac_or_write_files=$(grep -rhoE '^(final class|class|struct|enum|protocol|actor) [A-Z][A-Za-z0-9_]*' \
+        apps/macos/Sapiens/System apps/macos/Sapiens/Storage apps/macos/Sapiens/Observing/Collectors --include='*.swift' \
+    | awk '{ print $NF }' | sort -u | paste -sd '|' -)
+naming=$(grep -rnowE "(NS[A-Z][A-Za-z0-9_]*|AX[A-Z][A-Za-z0-9_]*|CG[A-Z][A-Za-z0-9_]*|$types_that_read_the_mac_or_write_files)" \
         apps/macos/Sapiens/UI --include='*.swift' \
     | grep -vE ':(CGFloat|CGSize|CGPoint|CGRect)$' \
-    | grep -vE '^apps/macos/Sapiens/UI/CompanyLogo\.swift:[0-9]+:NSImage$' \
-    | grep -vE "^apps/macos/Sapiens/UI/($views_from_before_the_design_system)\.swift:" || true)
+    | grep -vE '^apps/macos/Sapiens/UI/CompanyLogo\.swift:[0-9]+:NSImage$' || true)
 if [ -n "$naming" ]; then
     echo "$naming"
-    echo "error: a view in apps/macos/Sapiens/UI names an AppKit, Accessibility or Core Graphics type, or a class that reads the Mac or writes files." >&2
+    echo "error: a view in apps/macos/Sapiens/UI names an AppKit, Accessibility or Core Graphics type, or a type from System/, Storage/ or Observing/Collectors/." >&2
     exit 1
 fi
 
@@ -75,11 +73,19 @@ fi
 step "App: colours, fonts and corners come from the design system"
 untokened=$(grep -rnE 'Color\(red:|\.(red|green|accentColor)([^A-Za-z0-9_]|$)|\.font\(\.system\(|cornerRadius:[[:space:]]*[0-9]' \
         apps/macos/Sapiens/UI --include='*.swift' \
-    | grep -v '^apps/macos/Sapiens/UI/Design/' \
-    | grep -vE "^apps/macos/Sapiens/UI/($views_from_before_the_design_system)\.swift:" || true)
+    | grep -v '^apps/macos/Sapiens/UI/Design/' || true)
 if [ -n "$untokened" ]; then
     echo "$untokened"
     echo "error: outside apps/macos/Sapiens/UI/Design, a view takes its colours, fonts and corners from the design system." >&2
+    exit 1
+fi
+
+step "App: what the app says uses the product's words"
+banned=$(grep -rnoE '"([^"\\]|\\.)*"' apps/macos/Sapiens/App apps/macos/Sapiens/UI apps/macos/Sapiens/Wording --include='*.swift' \
+    | grep -iE 'dashboard|clock|work session|tracked|tracking|tracker|suspicious|warning|verified|cheating|score|breach' || true)
+if [ -n "$banned" ]; then
+    echo "$banned"
+    echo "error: the app says invitation, session, getting ready, rehearsal, finding and not covered; it never says dashboard, clock, tracking, suspicious, warning, verified, cheating, score or breach." >&2
     exit 1
 fi
 
