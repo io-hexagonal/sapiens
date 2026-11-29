@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use serde::{Deserialize, Serialize};
 
+use crate::required_nullable::required_nullable;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DeclaredDeviceKind {
@@ -36,7 +38,8 @@ pub struct Camera {
     pub declared_kind: DeclaredDeviceKind,
     #[serde(default)]
     pub provider: Option<DeviceProvider>,
-    pub is_in_use: bool,
+    #[serde(deserialize_with = "required_nullable")]
+    pub is_in_use: Option<bool>,
 }
 
 #[cfg(test)]
@@ -55,9 +58,12 @@ mod tests {
     }
 
     #[test]
-    fn a_camera_must_say_whether_it_is_in_use() {
+    fn a_camera_must_say_whether_it_is_in_use_or_that_this_is_not_known() {
         let camera: Camera = serde_json::from_str(r#"{"declaredKind": "external", "isInUse": true}"#).unwrap();
-        assert!(camera.is_in_use && camera.provider.is_none());
+        assert!(camera.is_in_use == Some(true) && camera.provider.is_none());
+        let not_known: Camera = serde_json::from_str(r#"{"declaredKind": "software", "isInUse": null}"#).unwrap();
+        assert_eq!(not_known.is_in_use, None);
+        assert_eq!(serde_json::to_value(&not_known).unwrap()["isInUse"], serde_json::Value::Null);
         let refusal = serde_json::from_str::<Camera>(r#"{"declaredKind": "external"}"#).unwrap_err();
         assert!(refusal.to_string().contains("isInUse"), "{refusal}");
     }

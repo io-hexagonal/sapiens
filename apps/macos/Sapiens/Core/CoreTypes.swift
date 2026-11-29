@@ -40,7 +40,18 @@ struct SoundInput: Encodable {
 struct Camera: Encodable {
     var declaredKind: DeclaredDeviceKind
     var provider: DeviceProvider?
-    var isInUse: Bool
+    var isInUse: Bool?
+
+    private enum CodingKeys: String, CodingKey {
+        case declaredKind, provider, isInUse
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(declaredKind, forKey: .declaredKind)
+        try container.encodeIfPresent(provider, forKey: .provider)
+        try container.encode(isInUse, forKey: .isInUse)
+    }
 }
 
 struct SecondSnapshot: Encodable {

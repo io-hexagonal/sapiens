@@ -92,16 +92,14 @@ final class CameraAndMicrophoneTests: XCTestCase {
         let reading = CamerasAndSoundInputs.Reading.ofADeviceListThatCannotBeRead
         XCTAssertNil(reading.soundInputs)
         XCTAssertNil(reading.cameras)
-        XCTAssertFalse(reading.canReadSoundInputs)
-        XCTAssertFalse(reading.canReadCameras)
+        XCTAssertEqual(reading.whatCanBeRead, .nothing)
     }
 
     func testADeviceListThatWasReadSaysSoEvenWhenItIsEmpty() {
         let nothingConnected = CamerasAndSoundInputs.Reading(soundInputs: [], cameras: [])
-        XCTAssertTrue(nothingConnected.canReadSoundInputs && nothingConnected.canReadCameras)
+        XCTAssertEqual(nothingConnected.whatCanBeRead, CamerasAndSoundInputs.WhatCanBeRead(soundInputs: true, cameras: true))
         let onlyCameras = CamerasAndSoundInputs.Reading(soundInputs: nil, cameras: [])
-        XCTAssertFalse(onlyCameras.canReadSoundInputs)
-        XCTAssertTrue(onlyCameras.canReadCameras)
+        XCTAssertEqual(onlyCameras.whatCanBeRead, CamerasAndSoundInputs.WhatCanBeRead(soundInputs: false, cameras: true))
     }
 
     func testAReportOfVersionOneIsStillReadAndHasNoCameraAndMicrophonePart() throws {

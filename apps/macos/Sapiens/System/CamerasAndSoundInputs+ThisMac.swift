@@ -2,10 +2,17 @@
 import Foundation
 
 extension CamerasAndSoundInputs {
-    static func read(audio: AudioActivity.Reading = AudioActivity.read()) -> Reading {
-        guard wereSeenWorking(onMacOS: ProcessInfo.processInfo.operatingSystemVersion.majorVersion) else {
-            return .ofADeviceListThatCannotBeRead
-        }
+    private static var wereSeenWorkingOnThisMac: Bool {
+        wereSeenWorking(onMacOS: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+    }
+
+    static func read(audio: AudioActivity.Reading) -> Reading {
+        guard wereSeenWorkingOnThisMac else { return .ofADeviceListThatCannotBeRead }
         return Reading(soundInputs: audio.soundInputs, cameras: CamerasInUse.stated(from: CameraList.read()))
+    }
+
+    static func whatCanBeReadWithoutReadingAnyDevice() -> WhatCanBeRead {
+        guard wereSeenWorkingOnThisMac else { return .nothing }
+        return WhatCanBeRead(soundInputs: AudioActivity.canListTheProcessesThatUseSound(), cameras: CameraList.canBeListed())
     }
 }

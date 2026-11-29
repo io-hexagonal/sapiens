@@ -81,7 +81,7 @@ final class Readiness {
     }
 
     private func read() {
-        let machine = MacEnvironment.read()
+        let machine = MacEnvironment.read(devices: CamerasAndSoundInputs.whatCanBeReadWithoutReadingAnyDevice())
         var readings = readings
         readings.canReadKeyboardFocus = machine.canReadKeyboardFocus
         readings.canReadWhetherWindowsHideFromCapture = machine.canReadWhetherWindowsHideFromCapture

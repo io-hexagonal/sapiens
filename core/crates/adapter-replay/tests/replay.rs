@@ -206,7 +206,7 @@ fn check_session_report_reports_every_mismatch_in_words() {
         "report: expected a rehearsal: true, found false",
         "report: expected ended by Candidate, found Schedule",
         "report: expected seconds covered: 14, found 13",
-        "report: expected not covered: [], found [\"Network connections\"]",
+        "report: expected not covered: [], found [\"Network connections\", \"Cameras\"]",
         "report: expected the timeline [], found [FocusStretch { app: \"Editor\", from_second: 0, to_second: 12 }]",
         failures[6].as_str(),
         "report: Helper: expected within policy true, found false",

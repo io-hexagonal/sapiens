@@ -6,6 +6,10 @@ enum CameraList {
         objectIDs(of: CMIOObjectID(kCMIOObjectSystemObject), kCMIOHardwarePropertyDevices)?.map(camera)
     }
 
+    static func canBeListed() -> Bool {
+        objectIDs(of: CMIOObjectID(kCMIOObjectSystemObject), kCMIOHardwarePropertyDevices) != nil
+    }
+
     private static func camera(_ device: CMIOObjectID) -> CamerasInUse.CameraAsListed {
         CamerasInUse.CameraAsListed(transportType: number(of: device, kCMIODevicePropertyTransportType),
                                     provider: number(of: device, kCMIODevicePropertyPlugIn).flatMap(provider),

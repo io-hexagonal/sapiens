@@ -164,8 +164,11 @@ These state facts and must raise no finding and no flag: a test plays each of th
 | Scenario | Shows |
 |---|---|
 | `call-on-the-built-in-camera-and-microphone` | A call on the built-in camera and microphone is stated plainly, with no caution and nothing left uncovered |
-| `call-with-a-software-microphone` | A sound input a program provides is stated with the maker of what provides it and with what else reads the same, and its own name, which is not listed, is not written |
-| `software-camera-behind-the-call` | A camera a program provides, in use with the built-in camera, is stated as fitting both readings, because which app read which is not known |
+| `call-with-a-software-microphone` | A sound input a program provides is stated with the maker of what provides it and with what else reads the same |
+| `software-camera-behind-the-call` | A camera a program provides, in use with the built-in camera, is stated as fitting both readings, because which app read which is not known. No host produces this yet |
+| `software-camera-whose-use-cannot-be-read` | A camera a program provides whose use the host could not read, as on a Mac today, is stated as nothing: the built-in camera keeps its line, and whether the other was in use is listed as not covered |
+| `call-with-the-camera-off` | A camera listed in every second and in use in none makes the report say that no camera was in use |
+| `no-camera-listed` | A session in which no camera was ever listed does not say that no camera was in use, and lists the cameras as not covered |
 | `camera-and-microphone-devices-unreadable` | A host that cannot read these devices has both listed as not covered, and nothing is stated, not even that no camera was in use |
 | `rehearsal-with-a-software-camera` | The report of a rehearsal holds no camera line and no microphone line |
 

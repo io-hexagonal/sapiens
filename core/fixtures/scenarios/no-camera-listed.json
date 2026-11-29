@@ -1,0 +1,107 @@
+{
+  "name": "no-camera-listed",
+  "description": "A video call for five minutes on a computer that lists no camera in any second: one that has none, or one whose list came back empty. An empty list has not shown a camera idle, so the report does not say that no camera was in use. It states no camera line and lists the cameras as not covered, because whether one was in use is not known.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.audio.CoreAudio",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            }
+          }
+        ],
+        "cameras": []
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [
+        "Cameras"
+      ],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "lines": [
+              {
+                "seen": "Had the built-in microphone as a sound input",
+                "measure": "5m 00s"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

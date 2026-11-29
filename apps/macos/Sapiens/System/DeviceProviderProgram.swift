@@ -4,7 +4,7 @@ import Foundation
 enum DeviceProviderProgram {
     private static let folderOfTheSoundDriversOfTheOperatingSystem = "/System/Library/Audio/Plug-Ins/HAL"
     private static var isPartOfTheOperatingSystemBySoundDriver: [String: Bool] = [:]
-    private static var isPartOfTheOperatingSystemByCameraProvider: [String: Bool] = [:]
+    private static var answersAboutCameraProviders = ProviderAnswers()
 
     static func isPartOfTheOperatingSystem(soundDriver identifier: String) -> Bool {
         if let known = isPartOfTheOperatingSystemBySoundDriver[identifier] { return known }
@@ -16,13 +16,12 @@ enum DeviceProviderProgram {
     }
 
     static func isPartOfTheOperatingSystem(runningCameraProvider identifier: String) -> Bool {
-        if let known = isPartOfTheOperatingSystemByCameraProvider[identifier] { return known }
-        let programs = Set(RunningPrograms.processIDs().map(AppIdentity.path(pid:)))
-            .filter { isNamedInTheIdentifier(programAt: $0, identifier) }
-            .filter { CodeSignature.identifier(root: $0) == identifier }
-        let isPart = isPartOfTheOperatingSystem(programs: Array(programs))
-        isPartOfTheOperatingSystemByCameraProvider[identifier] = isPart
-        return isPart
+        answersAboutCameraProviders.isPartOfTheOperatingSystem(identifier, now: Date()) {
+            let programs = Set(RunningPrograms.processIDs().map(AppIdentity.path(pid:)))
+                .filter { isNamedInTheIdentifier(programAt: $0, identifier) }
+                .filter { CodeSignature.identifier(root: $0) == identifier }
+            return isPartOfTheOperatingSystem(programs: Array(programs))
+        }
     }
 
     private static func isNamedInTheIdentifier(programAt path: String, _ identifier: String) -> Bool {

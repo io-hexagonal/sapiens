@@ -1,0 +1,120 @@
+{
+  "name": "call-with-the-camera-off",
+  "description": "A call for five minutes with the camera off: the built-in camera is listed in every second and is in use in none. Every second could be read and a camera was seen idle, so the report says that no camera on this computer was in use, and beside it that a call with the camera off reads the same.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.audio.CoreAudio",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            }
+          }
+        ],
+        "cameras": [
+          {
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.cmio.DAL.AppleCamera",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            },
+            "isInUse": false
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [
+          {
+            "seen": "No camera on this computer was in use at any time in the session",
+            "note": "A call with the camera off reads the same."
+          }
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "lines": [
+              {
+                "seen": "Had the built-in microphone as a sound input",
+                "measure": "5m 00s"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

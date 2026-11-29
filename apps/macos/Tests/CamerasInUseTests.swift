@@ -31,20 +31,41 @@ final class CamerasInUseTests: XCTestCase {
         XCTAssertNil(CamerasInUse.stated(from: nil))
     }
 
-    func testWhileACameraAProgramProvidesIsThereTheCamerasCannotBeReadBecauseItsUseWasNeverSeenToReadTruthfully() {
+    func testACameraAProgramProvidesIsSentWithItsProviderAndWithItsUseNotKnownBecauseThatWasNeverSeenToReadTruthfully() throws {
         for isRunningSomewhere in [true, false] {
             let ofAProgram = CameraAsListed(transportType: kAudioDeviceTransportTypeVirtual, provider: ofAProgram,
                                             isRunningSomewhere: isRunningSomewhere)
-            XCTAssertNil(CamerasInUse.stated(from: [builtInCamera(isRunningSomewhere: true), ofAProgram]))
+            let cameras = try XCTUnwrap(CamerasInUse.stated(from: [builtInCamera(isRunningSomewhere: true), ofAProgram]))
+            XCTAssertEqual(cameras.map(\.isInUse), [true, nil], "the built-in camera keeps its own answer")
+            XCTAssertEqual(cameras.map(\.declaredKind), [.builtIn, .software])
+            XCTAssertEqual(cameras.last?.provider?.identifier, "com.example.camera-extension")
+            XCTAssertEqual(cameras.last?.provider?.isPartOfTheOperatingSystem, false)
         }
     }
 
-    func testACameraWhoseProviderCouldNotBeReadIsNeverSentAsACameraOfEitherKind() {
+    func testACameraWhoseProviderCouldNotBeReadIsSentWithNoProviderAndWithItsUseNotKnown() throws {
         let ofNobodyKnown = CameraAsListed(transportType: kAudioDeviceTransportTypeUSB, provider: nil, isRunningSomewhere: true)
-        XCTAssertNil(CamerasInUse.stated(from: [ofNobodyKnown]))
+        let cameras = try XCTUnwrap(CamerasInUse.stated(from: [ofNobodyKnown]))
+        XCTAssertEqual(cameras.map(\.declaredKind), [.external])
+        XCTAssertNil(cameras.first?.provider)
+        XCTAssertEqual(cameras.map(\.isInUse), [nil])
     }
 
-    func testACameraThatDoesNotSayWhetherItIsInUseIsNotTakenToBeIdle() {
-        XCTAssertNil(CamerasInUse.stated(from: [builtInCamera(isRunningSomewhere: nil)]))
+    func testACameraThatDoesNotSayWhetherItIsInUseIsNotTakenToBeIdle() throws {
+        XCTAssertEqual(try XCTUnwrap(CamerasInUse.stated(from: [builtInCamera(isRunningSomewhere: nil)])).map(\.isInUse), [nil])
+    }
+
+    func testACameraWhoseUseIsNotKnownIsWrittenForTheRulesWithANullAndNotLeftOut() throws {
+        let camera = Camera(declaredKind: .software, provider: nil, isInUse: nil)
+        let written = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(camera)) as? [String: Any])
+        XCTAssertTrue(written["isInUse"] is NSNull, "\(written)")
+        XCTAssertNil(written["provider"])
+        let inUse = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(builtIn(isInUse: true))) as? [String: Any])
+        XCTAssertEqual(inUse["isInUse"] as? Bool, true)
+        XCTAssertEqual((inUse["provider"] as? [String: Any])?["identifier"] as? String, "com.apple.appleh13camerad")
+    }
+
+    private func builtIn(isInUse: Bool?) -> Camera {
+        Camera(declaredKind: .builtIn, provider: apples, isInUse: isInUse)
     }
 }

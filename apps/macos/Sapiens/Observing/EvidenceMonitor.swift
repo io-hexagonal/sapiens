@@ -37,7 +37,7 @@ final class EvidenceMonitor {
         let devices = CamerasAndSoundInputs.read(audio: audio)
         let snapshot = readSnapshot(audio: audio, devices: devices)
         do {
-            let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read(devices: devices)),
+            let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read(devices: devices.whatCanBeRead)),
                                                     from: processes.origin(of:))
             coverage.record(notCoveredThisSecond: evidence.notCovered)
         } catch {

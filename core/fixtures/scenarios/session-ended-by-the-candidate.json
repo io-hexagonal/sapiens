@@ -63,7 +63,9 @@
     "sessionReport": {
       "endedBy": "candidate",
       "secondsCovered": 20,
-      "notCovered": []
+      "notCovered": [
+        "Cameras"
+      ]
     }
   }
 }

@@ -28,6 +28,10 @@ fn written_by() -> ReportWriter {
     ReportWriter::stating("0.1", "1").unwrap()
 }
 
+fn what_is_not_covered(report: &SessionReport) -> Vec<&str> {
+    report.not_covered.iter().map(|spot| spot.what.as_str()).collect()
+}
+
 fn on_schedule() -> SessionClosing {
     SessionClosing { ended_at: at("2026-12-04T10:45:00Z"), ended_by: EndedBy::Schedule, written_by: written_by() }
 }
@@ -117,7 +121,7 @@ fn on_a_camera_and_a_microphone_that_programs_provide() -> SecondSnapshot {
         cameras: vec![Camera {
             declared_kind: DeclaredDeviceKind::Software,
             provider: provider("com.example.camera", "Example Cameras"),
-            is_in_use: true,
+            is_in_use: Some(true),
         }],
         ..typing_in("Editor")
     }
@@ -163,12 +167,16 @@ fn the_evidence_of_each_second_carries_no_camera_or_sound_input() {
 fn the_report_of_a_rehearsal_carries_no_camera_or_microphone_line_and_none_of_what_they_left_uncovered() {
     let rehearsal = SessionOpening::rehearsal(None, at("2026-12-03T18:00:00Z"));
     let mut on_devices = on_a_camera_and_a_microphone_that_programs_provide();
-    on_devices.cameras.push(Camera { declared_kind: DeclaredDeviceKind::External, provider: None, is_in_use: true });
+    on_devices.cameras.push(Camera {
+        declared_kind: DeclaredDeviceKind::External,
+        provider: None,
+        is_in_use: Some(true),
+    });
     let rehearsed = session_of(&rehearsal, 60, &on_devices);
     assert_eq!(rehearsed.camera_and_microphone, Some(CameraAndMicrophone::default()));
     assert_eq!(rehearsed.not_covered, []);
     let session = session_of(&invited_under("notAllowed"), 60, &on_devices);
-    assert_eq!(session.not_covered.iter().map(|spot| spot.what.as_str()).collect::<Vec<_>>(), ["A camera in use"]);
+    assert_eq!(what_is_not_covered(&session), ["A camera in use"]);
 }
 
 #[test]
@@ -244,7 +252,8 @@ fn a_rehearsal_under_an_invitation_leaves_out_what_a_session_under_it_would_repo
     assert_eq!(observed.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
     assert_eq!((&rehearsed.apps[0].finding, &rehearsed.apps[0].icon), (&None, &None));
     assert_eq!(rehearsed.apps[0].microphone_seconds, observed.apps[0].microphone_seconds);
-    assert_eq!(rehearsed.not_covered, observed.not_covered);
+    assert_eq!(rehearsed.not_covered, []);
+    assert_eq!(what_is_not_covered(&observed), ["Cameras"], "what the devices left uncovered is not in a rehearsal");
     serde_json::from_value::<SessionReport>(serde_json::to_value(&rehearsed).unwrap()).unwrap();
 }
 
@@ -351,8 +360,7 @@ fn what_was_not_covered_at_any_time_is_in_the_report_with_how_long_it_lasted() {
     observe(&mut judge, 90, &typing_in("Editor"), &two_displays);
     observe(&mut judge, 30, &typing_in("Editor"), &Environment::with_nothing_out_of_view());
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
-    assert_eq!(report.not_covered.len(), 1);
-    assert_eq!(report.not_covered[0].what, "A second display");
+    assert_eq!(what_is_not_covered(&report), ["A second display", "Cameras"]);
     assert_eq!(report.not_covered[0].detail, "Connected for 1m 30s. What it showed is not known.");
 }
 
@@ -364,8 +372,7 @@ fn windows_said_to_hide_from_capture_are_not_evidence_in_the_seconds_that_could_
     observe(&mut judge, 120, &hiding_an_assistant("Helper"), &unreadable);
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
     assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::AiUse);
-    assert_eq!(report.not_covered.len(), 1);
-    assert_eq!(report.not_covered[0].what, "Windows hidden from screen sharing");
+    assert_eq!(what_is_not_covered(&report), ["Windows hidden from screen sharing", "Cameras"]);
     assert_eq!(
         report.not_covered[0].detail,
         "Permission was not given, so whether a window hid from screen sharing could not be read throughout."
@@ -416,7 +423,7 @@ fn rules_restarted_after_an_error_report_only_the_seconds_after_and_say_what_was
 
     let report = reported(&after, &invited_under("notAllowed"), on_schedule());
     assert_eq!(report.session.seconds_covered, 30);
-    assert_eq!(report.not_covered.len(), 1);
+    assert_eq!(what_is_not_covered(&report), ["The evidence rules", "Cameras"]);
     assert_eq!(
         report.not_covered[0].detail,
         "Restarted after an error, 1m 40s into the session. What was seen before then is not in this report."

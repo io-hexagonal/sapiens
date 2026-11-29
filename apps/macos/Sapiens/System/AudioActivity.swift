@@ -11,9 +11,16 @@ enum AudioActivity {
 
     private static let alwaysListeningSystemServices: Set<String> = ["corespeechd"]
 
+    static func canListTheProcessesThatUseSound() -> Bool {
+        processesThatUseSound() != nil
+    }
+
+    private static func processesThatUseSound() -> [AudioObjectID]? {
+        AudioObjectProperties.objectIDs(of: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyProcessObjectList)
+    }
+
     static func read() -> Reading {
-        let system = AudioObjectID(kAudioObjectSystemObject)
-        guard let processes = AudioObjectProperties.objectIDs(of: system, kAudioHardwarePropertyProcessObjectList) else { return Reading() }
+        guard let processes = processesThatUseSound() else { return Reading() }
         var usingMicrophone = Set<String>(), playing = Set<String>()
         var soundInputs: [SoundInput] = []
         lazy var driversByDevice = AudioDeviceReading.driversByDevice()

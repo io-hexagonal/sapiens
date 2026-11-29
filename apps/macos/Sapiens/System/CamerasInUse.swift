@@ -7,15 +7,13 @@ enum CamerasInUse {
     }
 
     static func stated(from cameras: [CameraAsListed]?) -> [Camera]? {
-        guard let cameras else { return nil }
-        let stated = cameras.compactMap(cameraSeenToSayTruthfullyWhetherItIsInUse)
-        return stated.count == cameras.count ? stated : nil
+        cameras?.map { camera in
+            Camera(declaredKind: DeviceTransport.declaredKind(ofTransportType: camera.transportType), provider: camera.provider,
+                   isInUse: wasSeenToSayTruthfullyWhetherItIsRunning(aCameraOf: camera.provider) ? camera.isRunningSomewhere : nil)
+        }
     }
 
-    private static func cameraSeenToSayTruthfullyWhetherItIsInUse(_ camera: CameraAsListed) -> Camera? {
-        guard let isRunningSomewhere = camera.isRunningSomewhere, let provider = camera.provider,
-              provider.isPartOfTheOperatingSystem else { return nil }
-        return Camera(declaredKind: DeviceTransport.declaredKind(ofTransportType: camera.transportType), provider: provider,
-                      isInUse: isRunningSomewhere)
+    private static func wasSeenToSayTruthfullyWhetherItIsRunning(aCameraOf provider: DeviceProvider?) -> Bool {
+        provider?.isPartOfTheOperatingSystem == true
     }
 }

@@ -146,9 +146,9 @@ A host reports, with every second, the sound inputs each app that uses the micro
 | a sound input that declares itself external, or a phone | it declares that. Hardware often comes with its maker's own driver, so the provider does not decide this |
 | a camera provided by a program | something that is not a part of the operating system provides it, whatever kind it declares |
 | the built-in camera, or a camera that declares itself external or a phone | the operating system provides it and it declares that kind |
-| not known | anything else: a provider that could not be read, a combined device that could not be told into its parts, a sound input that declares itself built in under another driver |
+| not known | anything else: a provider that could not be read, a kind the device does not declare or that is not one of these, a combined device that could not be told into its parts, a sound input that declares itself built in under another driver |
 
-A device that is not known is never stated as either kind. It is listed as not covered, with how long. What is not covered is shown to the person running Sapiens, so that entry names no app; which app had a sound input of a kind that could not be read is said on that app's own lines, which only the interviewer reads.
+A device that is not known is never stated as either kind. It is listed as not covered, with how long, and for a camera with which of the two could not be read: who provides it, or the kind it declares. What is not covered is shown to the person running Sapiens, so that entry names no app; which app had a sound input of a kind that could not be read is said on that app's own lines, which only the interviewer reads.
 
 The rules count the seconds each kind was in use and write the lines of the report's camera and microphone part when the session is concluded. A device is stated once it was in use for 10 seconds. Three things keep the lines from saying more than was read:
 
@@ -156,7 +156,9 @@ The rules count the seconds each kind was in use and write the lines of the repo
 - **Each line that could be misread says what else reads the same.** A sound input provided by a program is what noise removal and mixers use; a camera provided by a program is what presenter tools and a phone used as a webcam provide. When an app had such an input beside another one, the line says "alongside another sound input" and does not call it the app's input.
 - **No device is named.** A device a program provides is written as "a device provided by" the maker of what provides it, or by its identifier when no maker was read. The name of a device can hold a person's name, so a host does not read it and the rules have no field for it.
 
-That no camera was in use is said only when every second of the session could be read and none had a camera in use. With one unreadable second, or after the rules were restarted, nothing is said.
+A host says of each camera whether it is in use, or that this is not known. A camera whose use is not known is never stated as in use, and is listed as not covered with how long: "Whether a camera provided by a program was in use" for one a program provides, with the tools that provide such a camera beside it, and "Whether a camera was in use" for any other.
+
+That no camera was in use is said only when every second of the session could be read, a camera was listed in at least one of them, none had a camera in use, and none had a camera whose use was not known. With one unreadable second, or after the rules were restarted, nothing is said. When no camera was listed in any second, "Cameras" is listed as not covered, because an empty list has not shown a camera idle.
 
 While the session runs, none of this is in the evidence of each second, which is what the app has to show: the facts are written at the end, for the interviewer. The report of a rehearsal holds none of them.
 

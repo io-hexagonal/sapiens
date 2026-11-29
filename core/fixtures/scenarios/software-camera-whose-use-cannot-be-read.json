@@ -1,0 +1,131 @@
+{
+  "name": "software-camera-whose-use-cannot-be-read",
+  "description": "A video call for five minutes on the built-in camera, on a computer that also has a camera a program provides, as a presenter tool or a phone-as-webcam app leaves installed. The host could not read whether that camera was in use, which is what the Mac says of every such camera today, and says so with a null. The report states the built-in camera with how long it was in use, states nothing about the other camera, does not say that no camera was in use, and lists as not covered whether a camera provided by a program was in use.",
+  "session": {
+    "begin": {
+      "invitation": {
+        "version": 1,
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "company": "Northwind",
+        "logo": null,
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "title": "Senior engineer interview",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "minutes": 45,
+        "policy": "notAllowed",
+        "level": "standard",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"
+      },
+      "startedAt": "2026-12-04T10:02:11Z",
+      "isRehearsal": false
+    }
+  },
+  "steps": [
+    {
+      "repeat": 300,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Meeting",
+            "width": 1200,
+            "height": 800
+          },
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 4
+        },
+        "microphoneApps": [
+          "Meeting"
+        ],
+        "playingApps": [
+          "Meeting"
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.audio.CoreAudio",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            }
+          }
+        ],
+        "cameras": [
+          {
+            "declaredKind": "software",
+            "provider": {
+              "identifier": "com.obsproject.obs-studio.mac-camera-extension",
+              "maker": "OBS Project",
+              "isPartOfTheOperatingSystem": false
+            },
+            "isInUse": null
+          },
+          {
+            "declaredKind": "builtIn",
+            "provider": {
+              "identifier": "com.apple.cmio.DAL.AppleCamera",
+              "maker": "Apple Inc.",
+              "isPartOfTheOperatingSystem": true
+            },
+            "isInUse": true
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Meeting",
+        "finding": "none"
+      },
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "notCovered": [
+        "Whether a camera provided by a program was in use"
+      ],
+      "apps": [
+        {
+          "app": "Meeting",
+          "hasFinding": false
+        },
+        {
+          "app": "Editor",
+          "hasFinding": false
+        }
+      ],
+      "cameraAndMicrophone": {
+        "cameras": [
+          {
+            "seen": "The built-in camera was in use on this computer",
+            "measure": "5m 00s"
+          }
+        ],
+        "soundInputs": [
+          {
+            "app": "Meeting",
+            "lines": [
+              {
+                "seen": "Had the built-in microphone as a sound input",
+                "measure": "5m 00s"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

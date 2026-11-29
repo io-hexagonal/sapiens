@@ -32,12 +32,12 @@ Beside the findings, and never as one, the report states which camera and microp
 
 - **For each app that used the microphone**, the sound inputs it had and for how long: the built-in microphone, an input that declares itself external or a phone, or an input provided by a program, with the maker of what provides it. A combined device is stated by its parts.
 - **For the computer**, each kind of camera that was in use and for how long, and who provides a camera that a program provides. Which app read a camera is not known, and the report says so.
-- **That no camera was in use**, when every second could be read and none had one.
+- **That no camera was in use**, when every second could be read, a camera was listed, and none was in use.
 - **A program made to change a face or a voice**, when an app carrying such a name used the microphone, stated as a match by name.
 
 A device provided by a program is what noise removal, a presenter tool and a phone used as a webcam leave too, so every such line says beside it what else reads the same, and none raises or changes a finding. A device has to be in use for 10 seconds before it is stated. Sapiens reads what each device declares and who provides it, and never opens a camera or a microphone: no picture and no sound is read. The interviewer reads these lines on the report page; the app does not show them to the candidate, and the report of a rehearsal holds none. [Limitations](limitations.md#camera-and-microphone-devices) says what they do not show, a picture made on a second computer above all.
 
-The macOS app reads them on macOS 26, with no permission of its own. It lists them as not covered on macOS 15, and it lists the cameras as not covered for as long as a camera that a program provides is on the Mac ([Limitations](limitations.md#camera-and-microphone-devices) says why). Windows does not read them yet.
+The macOS app reads them on macOS 26, with no permission of its own. It lists them as not covered on macOS 15. Whether a camera that a program provides was in use it cannot read yet, and lists that as not covered for as long as such a camera is on the Mac ([Limitations](limitations.md#camera-and-microphone-devices) says why). Windows does not read them yet.
 
 ## Blind spots
 

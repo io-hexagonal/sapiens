@@ -254,7 +254,8 @@ fn the_concluded_report_of_a_rehearsal_carries_no_camera_or_microphone_line_what
     let mut rehearsals_on_a_device = 0;
     for scenario in rehearsals {
         let is_on_a_device = scenario.frames().iter().any(|frame| {
-            !frame.snapshot.sound_inputs.is_empty() || frame.snapshot.cameras.iter().any(|camera| camera.is_in_use)
+            !frame.snapshot.sound_inputs.is_empty()
+                || frame.snapshot.cameras.iter().any(|camera| camera.is_in_use == Some(true))
         });
         rehearsals_on_a_device += usize::from(is_on_a_device);
         let stated = through_the_c_interface(&scenario).concluded.camera_and_microphone.unwrap();
@@ -294,14 +295,15 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
     assert_eq!(report["version"], 2);
     assert_eq!(
         report["cameraAndMicrophone"],
-        serde_json::json!({
-            "cameras": [{
-                "seen": "No camera on this computer was in use at any time in the session",
-                "measure": null,
-                "note": "A call with the camera off reads the same."
-            }],
-            "soundInputs": []
-        })
+        serde_json::json!({"cameras": [], "soundInputs": []}),
+        "no camera was listed, so that none was in use is not said"
+    );
+    assert_eq!(
+        report["notCovered"],
+        serde_json::json!([{
+            "what": "Cameras",
+            "detail": "No camera was listed, so whether one was in use is not known."
+        }])
     );
     assert_eq!(report["invitation"]["policy"], "allowed");
     assert_eq!(report["session"]["startedAt"], "2026-12-04T10:02:11Z");
@@ -309,7 +311,6 @@ fn the_report_of_a_session_reads_as_the_format_specifies() {
     assert_eq!(report["session"]["endedBy"], "schedule");
     assert_eq!(report["session"]["isRehearsal"], false);
     assert_eq!(report["session"]["secondsCovered"], 30);
-    assert_eq!(report["notCovered"], serde_json::json!([]));
     assert_eq!(report["timeline"], serde_json::json!([{"app": "Editor", "fromSecond": 0, "toSecond": 30}]));
     let helper = report["apps"].as_array().unwrap().iter().find(|app| app["name"] == "Helper").unwrap();
     assert_eq!(helper["usageAtTheEnd"], "passiveUse");

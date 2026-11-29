@@ -169,7 +169,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(snapshot.sound_inputs[0].app, "Meeting");
-        assert!(snapshot.cameras[0].is_in_use);
+        assert_eq!(snapshot.cameras[0].is_in_use, Some(true));
     }
 
     #[test]

@@ -8,8 +8,14 @@ enum CamerasAndSoundInputs {
 
         static let ofADeviceListThatCannotBeRead = Reading(soundInputs: nil, cameras: nil)
 
-        var canReadSoundInputs: Bool { soundInputs != nil }
-        var canReadCameras: Bool { cameras != nil }
+        var whatCanBeRead: WhatCanBeRead { WhatCanBeRead(soundInputs: soundInputs != nil, cameras: cameras != nil) }
+    }
+
+    struct WhatCanBeRead: Equatable {
+        let soundInputs: Bool
+        let cameras: Bool
+
+        static let nothing = WhatCanBeRead(soundInputs: false, cameras: false)
     }
 
     static func wereSeenWorking(onMacOS majorVersion: Int) -> Bool {

@@ -1,6 +1,6 @@
 {
   "name": "software-camera-behind-the-call",
-  "description": "A video call for five minutes while a camera a program provides is in use, and the built-in camera with it. A presenter tool, a background tool and a phone-as-webcam app leave exactly this, and which app read which camera cannot be told. The report states the camera and the maker of what provides it, says what else reads the same, states that the built-in camera ran at the same time and that this fits both readings, and raises no finding.",
+  "description": "A video call for five minutes while a camera a program provides is in use, and the built-in camera with it. A presenter tool, a background tool and a phone-as-webcam app leave exactly this, and which app read which camera cannot be told. The report states the camera and the maker of what provides it, says what else reads the same, states that the built-in camera ran at the same time and that this fits both readings, and raises no finding. No host produces this yet: the Mac cannot read whether a camera a program provides is in use and says so, and the Windows host reads no camera. The scenario holds the wording for a host that can.",
   "session": {
     "begin": {
       "invitation": {

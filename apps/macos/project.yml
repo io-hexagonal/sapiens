@@ -84,6 +84,7 @@ targets:
       - Sapiens/System/DeviceTransport.swift
       - Sapiens/System/SoundInputsOfAnApp.swift
       - Sapiens/System/CamerasInUse.swift
+      - Sapiens/System/ProviderAnswers.swift
       - Sapiens/App/SessionEngine.swift
       - Sapiens/App/SessionState.swift
       - Sapiens/App/Screen.swift
