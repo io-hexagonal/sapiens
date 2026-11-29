@@ -12,16 +12,22 @@ use windows::Win32::UI::Input::{
     RID_INPUT, RIM_TYPEKEYBOARD, RIM_TYPEMOUSE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, HWND_MESSAGE, MSG, WINDOW_EX_STYLE,
-    WINDOW_STYLE, WM_INPUT, WNDCLASSW,
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, HWND_MESSAGE, MSG, RI_KEY_BREAK,
+    RI_MOUSE_BUTTON_4_DOWN, RI_MOUSE_BUTTON_5_DOWN, RI_MOUSE_HWHEEL, RI_MOUSE_LEFT_BUTTON_DOWN,
+    RI_MOUSE_MIDDLE_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN, RI_MOUSE_WHEEL, WINDOW_EX_STYLE, WINDOW_STYLE, WM_INPUT,
+    WNDCLASSW,
 };
 
 const PAGE_OF_GENERIC_DESKTOP_DEVICES: u16 = 0x01;
 const USAGE_OF_A_MOUSE: u16 = 0x02;
 const USAGE_OF_A_KEYBOARD: u16 = 0x06;
-const KEY_WAS_RELEASED: u16 = 0x0001;
-const BUTTONS_PRESSED: u16 = 0x0001 | 0x0004 | 0x0010 | 0x0040 | 0x0100;
-const WHEELS_TURNED: u16 = 0x0400 | 0x0800;
+const BUTTONS_PRESSED: u32 = RI_MOUSE_LEFT_BUTTON_DOWN
+    | RI_MOUSE_RIGHT_BUTTON_DOWN
+    | RI_MOUSE_MIDDLE_BUTTON_DOWN
+    | RI_MOUSE_BUTTON_4_DOWN
+    | RI_MOUSE_BUTTON_5_DOWN;
+const WHEELS_TURNED: u32 = RI_MOUSE_WHEEL | RI_MOUSE_HWHEEL;
+const BYTES_READ_WHEN_THE_READING_FAILED: u32 = u32::MAX;
 
 static KEYS: AtomicU32 = AtomicU32::new(0);
 static CLICKS: AtomicU32 = AtomicU32::new(0);
@@ -124,17 +130,17 @@ fn count(input: HRAWINPUT) {
             size_of::<RAWINPUTHEADER>() as u32,
         )
     };
-    if bytes_read == u32::MAX || bytes_read == 0 {
+    if bytes_read == BYTES_READ_WHEN_THE_READING_FAILED || bytes_read == 0 {
         return;
     }
     if event.header.dwType == RIM_TYPEKEYBOARD.0 {
         // SAFETY: the header says the event is of a keyboard, so that is the part Windows wrote.
         let flags = unsafe { event.data.keyboard.Flags };
-        let was_pressed = flags & KEY_WAS_RELEASED == 0;
+        let was_pressed = u32::from(flags) & RI_KEY_BREAK == 0;
         KEYS.fetch_add(u32::from(was_pressed), Ordering::Relaxed);
     } else if event.header.dwType == RIM_TYPEMOUSE.0 {
         // SAFETY: the header says the event is of a mouse, so that is the part Windows wrote.
-        let buttons = unsafe { event.data.mouse.Anonymous.Anonymous.usButtonFlags };
+        let buttons = u32::from(unsafe { event.data.mouse.Anonymous.Anonymous.usButtonFlags });
         CLICKS.fetch_add((buttons & BUTTONS_PRESSED).count_ones(), Ordering::Relaxed);
         SCROLLS.fetch_add(u32::from(buttons & WHEELS_TURNED != 0), Ordering::Relaxed);
     }

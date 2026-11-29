@@ -3,6 +3,7 @@ use std::cell::Cell;
 
 use sapiens_ports::driven::AudioActivity;
 use windows::core::Interface;
+use windows::Win32::Foundation::S_OK;
 use windows::Win32::Media::Audio::{
     eCapture, eRender, AudioSessionStateActive, EDataFlow, IAudioSessionControl, IAudioSessionControl2,
     IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
@@ -78,7 +79,7 @@ fn pid_of_the_app_heard_in(session: &IAudioSessionControl) -> Option<u32> {
     let is_active = unsafe { session.GetState() }.is_ok_and(|state| state == AudioSessionStateActive);
     let session = session.cast::<IAudioSessionControl2>().ok()?;
     // SAFETY: both calls are methods of the session held here.
-    let (is_of_the_system, pid) = unsafe { (session.IsSystemSoundsSession().0 == 0, session.GetProcessId()) };
+    let (is_of_the_system, pid) = unsafe { (session.IsSystemSoundsSession() == S_OK, session.GetProcessId()) };
     let pid = pid.ok()?;
     (is_active && !is_of_the_system && pid != 0).then_some(pid)
 }
