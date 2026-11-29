@@ -4,7 +4,6 @@ import Foundation
 
 final class ProcessSampler {
     private static let mostAncestorsSearchedForALauncher = 6
-    private static let mostProcessesListed = 8192
     private static let pidOfLaunchd: pid_t = 1
 
     private var appByPID: [pid_t: String] = [:]
@@ -86,15 +85,13 @@ final class ProcessSampler {
     }
 
     func cpuPercentOfOneCoreByAppSinceLastCall() -> [String: Double] {
-        var pids = [pid_t](repeating: 0, count: Self.mostProcessesListed)
-        let found = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
         let now = DispatchTime.now().uptimeNanoseconds
         let elapsedNanoseconds = Double(max(now - lastSampleAt, 1))
         lastSampleAt = now
 
         var percentByApp: [String: Double] = [:]
         var alive = Set<pid_t>()
-        for pid in pids.prefix(max(0, min(found, pids.count))) where pid > 0 {
+        for pid in RunningPrograms.processIDs() {
             alive.insert(pid)
             guard let app = app(pid: pid), let cpuNanoseconds = cpuNanoseconds(pid: pid) else { continue }
             if let previous = cpuNanosecondsByPID[pid], cpuNanoseconds >= previous {
