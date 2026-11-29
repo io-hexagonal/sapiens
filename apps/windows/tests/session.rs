@@ -147,6 +147,7 @@ fn what_the_candidate_agrees_to_is_said_in_the_words_the_site_and_the_mac_app_us
     let agreed_to = consent::what_the_candidate_agrees_to(&invitation);
     assert!(agreed_to.starts_with("Dana Okafor at Northwind is asking you to run Sapiens."));
     assert!(agreed_to.contains(consent::CONNECTIONS_ARE_NOT_OBSERVED_ON_WINDOWS));
+    assert!(agreed_to.contains(consent::CAMERA_AND_MICROPHONE_DEVICES_ARE_NOT_READ_ON_WINDOWS));
     assert!(agreed_to.contains("Northwind's policy for this interview: AI tools are not allowed."));
 }
 

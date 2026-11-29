@@ -3,6 +3,7 @@ const OBSERVED_AT_EVERY_LEVEL = [
   "Which apps are running and in use",
   "Windows that hide from screen sharing",
   "Which apps use the microphone",
+  "Which camera and microphone devices are in use, and who provides them",
   "How much you type and click, as counts",
 ];
 
@@ -16,6 +17,7 @@ export const OBSERVATION_LEVELS = Object.keys(WHAT_IS_OBSERVED_AT_EACH_LEVEL);
 export const WHAT_IS_NEVER_READ = [
   "Your screen, or anything in a window",
   "What you type or say",
+  "Your camera's picture or your microphone's sound",
   "Window titles or web addresses",
   "Anything outside the session",
 ];
