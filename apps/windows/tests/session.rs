@@ -163,6 +163,14 @@ fn what_the_candidate_is_told_about_the_ended_session_and_its_report_is_what_the
         report_file::name(invitation.title(), words["startedAt"].as_str().unwrap()),
         words["savedAs"].as_str().unwrap()
     );
+    let with_what_a_file_name_cannot_hold = &words["aTitleWithWhatAFileNameCannotHold"];
+    assert_eq!(
+        report_file::name(
+            with_what_a_file_name_cannot_hold["title"].as_str().unwrap(),
+            words["startedAt"].as_str().unwrap()
+        ),
+        with_what_a_file_name_cannot_hold["savedAs"].as_str().unwrap()
+    );
 }
 
 #[test]

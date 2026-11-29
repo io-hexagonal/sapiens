@@ -17,5 +17,9 @@
   "aTitleIsPutOnOneLine": {
     "title": "Round 2\r\nBcc: someone@else.example",
     "subject": "Sapiens report: Round 2  Bcc: someone@else.example"
+  },
+  "aTitleWithWhatAFileNameCannotHold": {
+    "title": "Front/back end: round 2\n",
+    "savedAs": "Front-back end- round 2- 2026-12-04.sapiens"
   }
 }

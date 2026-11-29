@@ -26,6 +26,11 @@ final class WordingFixturesTests: XCTestCase {
             let subject: String
         }
 
+        struct TitleWithWhatAFileNameCannotHold: Decodable {
+            let title: String
+            let savedAs: String
+        }
+
         let forTheInvitationIn: String
         let startedAt: String
         let savedAs: String
@@ -35,6 +40,7 @@ final class WordingFixturesTests: XCTestCase {
         let howToSendItByHand: String
         let mail: Mail
         let aTitleIsPutOnOneLine: TitleOnOneLine
+        let aTitleWithWhatAFileNameCannotHold: TitleWithWhatAFileNameCannotHold
     }
 
     private func wordsOfSendingTheReport() throws -> ReportSendingWords {
@@ -82,6 +88,8 @@ final class WordingFixturesTests: XCTestCase {
         XCTAssertEqual(wording.whoCanOpenIt, words.whoCanOpenIt)
         XCTAssertEqual(wording.howToSendItByHand(.noDraftOnThisMac), words.howToSendItByHand)
         XCTAssertEqual(ReportFiles.fileName(of: .example(title: try invitation().title, startedAt: words.startedAt)), words.savedAs)
+        XCTAssertEqual(ReportFiles.fileName(of: .example(title: words.aTitleWithWhatAFileNameCannotHold.title, startedAt: words.startedAt)),
+                       words.aTitleWithWhatAFileNameCannotHold.savedAs)
     }
 
     func testTheMailThatCarriesTheReportIsWordedAsTheWindowsHostWordsIt() throws {
