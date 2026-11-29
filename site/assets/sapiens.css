@@ -559,10 +559,25 @@ button.link {
   padding: 2.5rem 3rem 3.5rem max(1.5rem, calc((100vw - 70rem) / 2 + 1.5rem));
 }
 
+.hero-words .lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 3.5rem;
+}
+
 .hero-words .wordmark {
   width: 8.6rem;
-  margin-bottom: 3.5rem;
   margin-left: -0.85rem;
+}
+
+.hero-words .by {
+  position: relative;
+  top: -0.06rem;
+  color: var(--text);
+  font-size: 1rem;
+  opacity: 0.55;
+  white-space: nowrap;
 }
 
 .hero-words h1 {
@@ -1976,7 +1991,7 @@ output.link-line {
     padding: 1.75rem 1.5rem 2.5rem;
   }
 
-  .hero-words .wordmark {
+  .hero-words .lockup {
     margin-bottom: 2.25rem;
   }
 
