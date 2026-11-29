@@ -3,17 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mailDraftLink, mailtoLink } from "../assets/mail-draft.js";
 import { suggestedWording } from "../assets/wording.js";
+import { partsOfMailLink } from "./mail-link-parts.js";
 import { sampleInvitation } from "./samples.js";
 
 const LINK = "https://example.org/join/#PAYLOAD";
 
-function partsOf(draftLink) {
-  const address = new URL(draftLink);
-  return { protocol: address.protocol, recipient: address.pathname, subject: address.searchParams.get("subject"), body: address.searchParams.get("body") };
-}
-
 test("the draft has no recipient, a subject that names the interview, and the wording as its body", () => {
-  const draft = partsOf(mailDraftLink({ title: "Senior engineer interview", wording: "Hello.", link: LINK }));
+  const draft = partsOfMailLink(mailDraftLink({ title: "Senior engineer interview", wording: "Hello.", link: LINK }));
   assert.equal(draft.protocol, "mailto:");
   assert.equal(draft.recipient, "");
   assert.equal(draft.subject, 'Sapiens for "Senior engineer interview"');
@@ -21,19 +17,19 @@ test("the draft has no recipient, a subject that names the interview, and the wo
 });
 
 test("the link follows wording that no longer holds it", () => {
-  const draft = partsOf(mailDraftLink({ title: "Interview", wording: "Please run Sapiens.\n\nThank you.\n\n", link: LINK }));
+  const draft = partsOfMailLink(mailDraftLink({ title: "Interview", wording: "Please run Sapiens.\n\nThank you.\n\n", link: LINK }));
   assert.equal(draft.body, `Please run Sapiens.\r\n\r\nThank you.\r\n\r\n${LINK}`);
 });
 
 test("the link is not said twice when the wording still holds it", () => {
   const wording = suggestedWording(sampleInvitation(), LINK);
-  const draft = partsOf(mailDraftLink({ title: "Interview", wording, link: LINK }));
+  const draft = partsOfMailLink(mailDraftLink({ title: "Interview", wording, link: LINK }));
   assert.equal(draft.body.split(LINK).length - 1, 1);
   assert.equal(draft.body, wording.replaceAll("\n", "\r\n"));
 });
 
 test("wording left empty leaves a draft that is the link alone", () => {
-  assert.equal(partsOf(mailDraftLink({ title: "Interview", wording: "  \n", link: LINK })).body, LINK);
+  assert.equal(partsOfMailLink(mailDraftLink({ title: "Interview", wording: "  \n", link: LINK })).body, LINK);
 });
 
 test("line breaks of every kind are sent as the pair mail expects", () => {
@@ -51,7 +47,7 @@ test("characters that would break the address are percent-encoded", () => {
 });
 
 test("a draft to a recipient names the recipient before its subject and body", () => {
-  const draft = partsOf(mailtoLink({ recipient: "someone@example.org", subject: "A & B", body: "one\ntwo" }));
+  const draft = partsOfMailLink(mailtoLink({ recipient: "someone@example.org", subject: "A & B", body: "one\ntwo" }));
   assert.equal(draft.recipient, "someone@example.org");
   assert.equal(draft.subject, "A & B");
   assert.equal(draft.body, "one\r\ntwo");
