@@ -2,57 +2,59 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { bytesToBase64url, textToBase64url } from "../assets/base64url.js";
-import { readReport } from "../assets/report.js";
-import { carriesAReport, readReportInFragment } from "../assets/report-fragment.js";
-import { sampleInvitation, sampleReport } from "./samples.js";
+import { bytesToBase64url } from "../assets/base64url.js";
+import { carriesAKeptKey, carriesAReport, keptKeyInFragment, reportBytesInFragment } from "../assets/report-fragment.js";
+import { sharedFormatFixture } from "./shared-fixtures.js";
 
-const BYTES_OF_THE_REPORT_AS_SPECIFIED = readFileSync(new URL("../../core/fixtures/formats/report.json", import.meta.url));
+const BYTES_OF_THE_REPORT_AS_SPECIFIED = new Uint8Array(readFileSync(new URL("../../core/fixtures/formats/report.json", import.meta.url)));
+const { keptKey, sealed, link } = sharedFormatFixture("sealed-report-cases.json");
 
 function fragmentOf(bytes) {
   return `#${bytesToBase64url(bytes)}`;
 }
 
-test("an address with no fragment, or an empty one, carries no report", () => {
-  assert.equal(carriesAReport(""), false);
-  assert.equal(carriesAReport("#"), false);
+test("an address with no fragment, or an empty one, carries no report and no key", () => {
+  for (const fragment of ["", "#"]) {
+    assert.equal(carriesAReport(fragment), false);
+    assert.equal(carriesAKeptKey(fragment), false);
+  }
 });
 
 test("an address with a fragment carries a report to read", () => {
   assert.equal(carriesAReport(fragmentOf(BYTES_OF_THE_REPORT_AS_SPECIFIED)), true);
+  assert.equal(carriesAKeptKey(fragmentOf(BYTES_OF_THE_REPORT_AS_SPECIFIED)), false);
 });
 
-test("a report in the fragment is read exactly as the same bytes in a file", () => {
-  assert.deepEqual(readReportInFragment(fragmentOf(BYTES_OF_THE_REPORT_AS_SPECIFIED)),
-    readReport(BYTES_OF_THE_REPORT_AS_SPECIFIED.toString("utf8")));
-  assert.notEqual(readReportInFragment(fragmentOf(BYTES_OF_THE_REPORT_AS_SPECIFIED)).report, null);
+test("the link of the shared cases carries the sealed report, byte for byte", () => {
+  const fragment = link.slice(link.indexOf("#"));
+  assert.equal(carriesAReport(fragment), true);
+  assert.equal(bytesToBase64url(reportBytesInFragment(fragment)), sealed);
 });
 
-test("a fragment is read with or without its leading #", () => {
+test("a fragment that starts with key= is a reading link and carries no report", () => {
+  assert.equal(carriesAKeptKey(`#key=${keptKey}`), true);
+  assert.equal(carriesAReport(`#key=${keptKey}`), false);
+  assert.equal(carriesAKeptKey("#key="), true);
+});
+
+test("the kept key of a reading link is read from its fragment", () => {
+  assert.equal(keptKeyInFragment(`#key=${keptKey}`), keptKey);
+  assert.equal(keptKeyInFragment(`key=${keptKey}`), keptKey);
+});
+
+test("a reading link that is not whole gives no key", () => {
+  assert.equal(keptKeyInFragment("#key="), null);
+  assert.equal(keptKeyInFragment(`#key=${keptKey.slice(0, -3)}`), null);
+  assert.equal(keptKeyInFragment(`#key=${keptKey}&more`), null);
+});
+
+test("the bytes in a fragment are the bytes of the same file, with or without the leading #", () => {
   const payload = bytesToBase64url(BYTES_OF_THE_REPORT_AS_SPECIFIED);
-  assert.deepEqual(readReportInFragment(payload), readReportInFragment(`#${payload}`));
+  assert.deepEqual(reportBytesInFragment(`#${payload}`), BYTES_OF_THE_REPORT_AS_SPECIFIED);
+  assert.deepEqual(reportBytesInFragment(payload), BYTES_OF_THE_REPORT_AS_SPECIFIED);
 });
 
-test("names written outside ASCII come back unchanged", () => {
-  const report = sampleReport({ invitation: sampleInvitation({ interviewer: "Zoë Åström", company: "東京" }) });
-  const { report: read } = readReportInFragment(`#${textToBase64url(JSON.stringify(report))}`);
-  assert.equal(read.invitation.interviewer, "Zoë Åström");
-  assert.equal(read.invitation.company, "東京");
-});
-
-test("a fragment that is not base64url is refused as a file that is not a report", () => {
-  assert.deepEqual(readReportInFragment("#not a report"), { report: null, refusal: { reason: "unreadable", problems: [] } });
-  assert.deepEqual(readReportInFragment("#AA=="), { report: null, refusal: { reason: "unreadable", problems: [] } });
-});
-
-test("bytes that are not UTF-8 are refused as a file that is not a report", () => {
-  assert.deepEqual(readReportInFragment(fragmentOf(Uint8Array.of(0xff, 0xfe))), { report: null, refusal: { reason: "unreadable", problems: [] } });
-});
-
-test("a document that breaks the format is refused with the same problems as the same file", () => {
-  const broken = JSON.stringify(sampleReport({ version: 2 }));
-  assert.deepEqual(readReportInFragment(`#${textToBase64url(broken)}`), readReport(broken));
-  const invalid = JSON.stringify(sampleReport({ timeline: "not a timeline" }));
-  assert.deepEqual(readReportInFragment(`#${textToBase64url(invalid)}`), readReport(invalid));
-  assert.equal(readReport(invalid).refusal.reason, "invalid");
+test("a fragment that is not base64url gives no bytes", () => {
+  assert.equal(reportBytesInFragment("#not a report"), null);
+  assert.equal(reportBytesInFragment("#AA=="), null);
 });

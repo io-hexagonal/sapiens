@@ -3,12 +3,12 @@ const KIND_OF_DRAG_THAT_CARRIES_FILES = "Files";
 
 const WORDS_WHILE_WAITING = {
   prompt: "Drop the report file here",
-  alternative: "Its name ends in .sapiens.json. You can also choose it from your files.",
+  alternative: "Its name ends in .sapiens. You can also choose it from your files.",
 };
 
 const WORDS_WHILE_A_FILE_IS_HELD_OVER = {
   prompt: "Let go to read the file",
-  alternative: "Its name should end in .sapiens.json.",
+  alternative: "Its name should end in .sapiens, or in .sapiens.json for a rehearsal.",
 };
 
 export const READ_FROM_THE_ADDRESS = "Read from the address this page was opened with.";

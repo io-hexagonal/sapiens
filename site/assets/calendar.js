@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { titleAsFileName } from "./file-name.js";
 import { endOfSession } from "./local-time.js";
 
 const LINE_ENDING = "\r\n";
 const MOST_BYTES_ON_A_LINE = 75;
 const PUNCTUATION_OF_A_TIMESTAMP = /[-:]|\.\d+/g;
-const CHARACTERS_A_FILE_NAME_CANNOT_HOLD = /[\\/:*?"<>|\u0000-\u001f]/g;
 
 export function calendarFile({ invitation, link, description, createdAt }) {
   const startsAt = new Date(invitation.startsAt);
@@ -34,8 +34,7 @@ export function addressHoldingCalendarFile(file) {
 }
 
 export function calendarFileName(invitation) {
-  const safeTitle = invitation.title.replace(CHARACTERS_A_FILE_NAME_CANNOT_HOLD, " ").trim();
-  return `${safeTitle || "Interview"}.ics`;
+  return `${titleAsFileName(invitation.title)}.ics`;
 }
 
 function calendarTimestamp(moment) {

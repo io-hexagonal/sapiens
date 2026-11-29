@@ -6,10 +6,13 @@ import { listItems } from "./dom.js";
 import { MOST_CHARACTERS_OF_AN_EMAIL_ADDRESS } from "./email-address.js";
 import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, joinLink } from "./invitation.js";
 import { invitationFromAnswers } from "./invitation-form.js";
+import { whereTheKeyIsKeptInWords } from "./kept-key-wording.js";
+import { keepKey } from "./kept-keys.js";
 import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { startLogoField } from "./logo-field.js";
 import { mailDraftLink } from "./mail-draft.js";
 import { keptKey, makeReadingKey, readingLink } from "./reading-key.js";
+import { addressHoldingReadingLinkFile, readingLinkFile, readingLinkFileName } from "./reading-link-file.js";
 import { startTimeField } from "./time-field.js";
 import { suggestedWording } from "./wording.js";
 
@@ -29,6 +32,8 @@ const askToBeListed = document.getElementById("ask-to-be-listed");
 const linkStatus = document.getElementById("link-status");
 const wordingStatus = document.getElementById("wording-status");
 const readingLinkLine = document.getElementById("reading-link");
+const readingLinkHint = document.getElementById("reading-link-hint");
+const readingLinkFileLink = document.getElementById("reading-link-file");
 const readingLinkStatus = document.getElementById("reading-link-status");
 
 let whatWasMade = null;
@@ -48,7 +53,8 @@ form.addEventListener("submit", async (event) => {
   if (invitation === null) {
     showProblems(problems);
   } else {
-    showMadeInvitation(invitation, keptKey({ invitationId: invitation.id, ...madeKey }));
+    const keyKeptForItsReport = keptKey({ invitationId: invitation.id, ...madeKey });
+    showMadeInvitation(invitation, keyKeptForItsReport, keepKey(keyKeptForItsReport));
   }
 });
 
@@ -88,11 +94,15 @@ function showProblems(problems) {
   problemList.scrollIntoView({ block: "nearest" });
 }
 
-function showMadeInvitation(invitation, keyKeptForItsReport) {
+function showMadeInvitation(invitation, keyKeptForItsReport, isKeptInThisBrowser) {
   const link = joinLink(encodeInvitation(invitation), new URL("../join/", location.href).href);
   whatWasMade = { invitation, link };
   joinLinkLine.textContent = link;
-  readingLinkLine.textContent = readingLink(keyKeptForItsReport, new URL("../report/", location.href).href);
+  const linkThatOpensItsReport = readingLink(keyKeptForItsReport, new URL("../report/", location.href).href);
+  readingLinkLine.textContent = linkThatOpensItsReport;
+  readingLinkHint.textContent = whereTheKeyIsKeptInWords(isKeptInThisBrowser);
+  readingLinkFileLink.href = addressHoldingReadingLinkFile(readingLinkFile({ invitation, readingLink: linkThatOpensItsReport }));
+  readingLinkFileLink.download = readingLinkFileName(invitation);
   readingLinkStatus.textContent = "";
   wordingBox.value = suggestedWording(invitation, link);
   offerTheWordingAsItStands();

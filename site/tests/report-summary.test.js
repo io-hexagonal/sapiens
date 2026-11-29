@@ -10,12 +10,14 @@ import {
   hasNoFindings,
   offsetFromStart,
   partsOfTheOperatingSystemLeftOutInWords,
+  sealInWords,
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
   useAtTheEndInWords,
   useInWords,
   useOverTheSessionInWords,
+  writtenByInWords,
 } from "../assets/report-summary.js";
 import { sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession } from "./samples.js";
 import { sharedWordingFixture } from "./shared-fixtures.js";
@@ -167,4 +169,41 @@ test("coverage is said as the start and end where the reader is, the time observ
 
 test("a session with nothing in focus has no lanes", () => {
   assert.deepEqual(focusLanes(sampleReport({ session: sampleSession({ secondsCovered: 0 }), timeline: [] })), []);
+});
+
+test("a sealed report that opened is said to be unchanged, and the seal is not said to show who wrote it", () => {
+  const { statement, meaning } = sealInWords(sampleReport(), true);
+  assert.equal(statement, "Opened unchanged.");
+  assert.match(meaning, /Nothing in it has changed since it was sealed/);
+  assert.match(meaning, /does not show which program wrote it/);
+});
+
+test("a plain report of a session is said not to be sealed, and that anyone can write or change one", () => {
+  const { statement, meaning } = sealInWords(sampleReport(), false);
+  assert.equal(statement, "Not sealed.");
+  assert.match(meaning, /The report of a session arrives sealed/);
+  assert.match(meaning, /anyone can write or change/);
+});
+
+test("a rehearsal is said not to be sealed, without saying a session's report should be", () => {
+  const rehearsal = sampleReport({ session: sampleSession({ isRehearsal: true }) });
+  const { statement, meaning } = sealInWords(rehearsal, false);
+  assert.equal(statement, "Not sealed.");
+  assert.match(meaning, /A rehearsal is saved as plain text/);
+  assert.doesNotMatch(meaning, /arrives sealed/);
+});
+
+test("which Sapiens wrote the report is given as the app's own statement, and never as confirmed", () => {
+  const words = writtenByInWords(sampleReport({ writtenBy: { version: "0.1", build: "1" } }));
+  assert.equal(words, "The app that wrote it says it is Sapiens 0.1, build 1. That is the app's own statement, and nothing here confirms it.");
+});
+
+test("nothing said of the seal or the writer uses a word that reads as proof", () => {
+  const rehearsal = sampleReport({ session: sampleSession({ isRehearsal: true }) });
+  const everythingSaid = [sealInWords(sampleReport(), true), sealInWords(sampleReport(), false), sealInWords(rehearsal, false)]
+    .flatMap(({ statement, meaning }) => [statement, meaning])
+    .concat(writtenByInWords(sampleReport()));
+  for (const sentence of everythingSaid) {
+    assert.doesNotMatch(sentence, /verified|proof|proves|genuine|authentic|trusted|suspicious|cheat/i);
+  }
 });

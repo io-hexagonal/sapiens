@@ -1632,6 +1632,11 @@ output.link-line {
   outline-offset: 3px;
 }
 
+.reading-link-request,
+.statement + .drop {
+  margin-top: 1.5rem;
+}
+
 .rehearsal-notice {
   margin: 2.5rem 0 0;
   padding: 0.9rem 0;
