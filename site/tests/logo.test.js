@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MOST_LOGO_BYTES, encodingsToTry, logoDataUrl, problemWithLogo, squareInTheMiddle } from "../assets/logo.js";
+import { MOST_LOGO_BYTES, encodingsToTry, logoDataUrl, pngDataUrlOf, problemWithLogo, squareInTheMiddle } from "../assets/logo.js";
 
 const PNG_OF_ONE_PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
 const WEBP_OF_ONE_PIXEL = "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==";
@@ -59,6 +59,15 @@ test("a logo is tried as a WebP at falling quality and then as a PNG, at 56 pixe
   assert.deepEqual(encodings.slice(0, 6).map((encoding) => encoding.mediaType), ["image/webp", "image/webp", "image/webp", "image/webp", "image/webp", "image/png"]);
   assert.deepEqual([...new Set(encodings.map((encoding) => encoding.side))], [56, 48, 40, 32]);
   assert.deepEqual(encodings.at(-1), { side: 32, mediaType: "image/png", quality: undefined });
+});
+
+test("PNG bytes are written as a logo data URL in standard base64 with its padding", () => {
+  assert.equal(pngDataUrlOf(Buffer.from(PNG_OF_ONE_PIXEL, "base64")), `data:image/png;base64,${PNG_OF_ONE_PIXEL}`);
+  for (const count of [8, 9, 10, 11]) {
+    const bytes = Uint8Array.from({ length: count }, (_, place) => PNG_SIGNATURE[place] ?? 0xfb);
+    assert.equal(pngDataUrlOf(bytes), `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`);
+    assert.equal(problemWithLogo(pngDataUrlOf(bytes)), null);
+  }
 });
 
 test("the square kept of an image is the largest one in its middle", () => {

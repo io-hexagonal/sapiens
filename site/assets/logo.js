@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { base64urlToBytes } from "./base64url.js";
+import { base64urlToBytes, bytesToBase64url } from "./base64url.js";
 
 export const MOST_LOGO_BYTES = 768;
 export const SIDES_TO_TRY_IN_PIXELS = [56, 48, 40, 32];
@@ -47,6 +47,10 @@ export function encodingsToTry() {
   ]);
 }
 
+export function pngDataUrlOf(bytes) {
+  return `${DATA_URL_START}image/png${BASE64_MARKER}${bytesToStandardBase64(bytes)}`;
+}
+
 export function squareInTheMiddle(width, height) {
   const side = Math.min(width, height);
   return { x: (width - side) / 2, y: (height - side) / 2, side };
@@ -57,6 +61,11 @@ function standardBase64ToBytes(encoded) {
     return null;
   }
   return base64urlToBytes(encoded.replace(/=+$/, "").replaceAll("+", "-").replaceAll("/", "_"));
+}
+
+function bytesToStandardBase64(bytes) {
+  const encoded = bytesToBase64url(bytes).replaceAll("-", "+").replaceAll("_", "/");
+  return encoded.padEnd(Math.ceil(encoded.length / SYMBOLS_PER_GROUP) * SYMBOLS_PER_GROUP, "=");
 }
 
 function startsWith(bytes, signature) {
