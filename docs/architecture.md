@@ -229,7 +229,7 @@ apps/macos/Sapiens/
   Core/       the bridge to the Rust core: one call and its reply, the JSON types, the session wrapper, reading an invitation link
   Sealing/    the report key of an invitation, and the report sealed to it, with CryptoKit
   System/     readings of the Mac (windows, processes, input, focus, permissions, where the app is, the icon of an app bundle, …), setting up the network observer and taking it off the Mac, the System Settings panes the app opens, and opening a draft in the candidate's mail app
-  Observing/  the collectors of focus and connections, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, and what getting ready has found
+  Observing/  the collectors of focus and connections, the registration with the network extension and the probe that only looks for a first connection, the monitor that asks the core once a second, what an engine needs of an observation and the Mac's implementation of it, and what getting ready has found
   Storage/    the report files, the invitation held between launches, and deleting the record earlier versions kept
   Wording/    the words and order the screens show, made from the values the other folders publish
   Support/    small helpers
@@ -287,6 +287,7 @@ An app is a part of macOS only when every program the host has seen under its na
 `scripts/check.sh` holds the views and the wording to the table above in what it can see: what each imports, and that neither names a type declared in `System/`, `Storage/` or `Observing/Collectors/`. The rest of the Swift side is held to it by review only. The known gaps, so nobody is surprised by them:
 
 - **Connections are received outside `System/`.** `Observing/Collectors/NetworkObserverRegistration.swift` speaks to the network extension over XPC itself, and `NetworkCollector.swift` beside it names each connection's app through `System/AppIdentity`.
+- **`App/` acts on the Mac itself in three places.** `App/AppActions.swift` shows files in Finder, asks where to save and opens the site; `App/MacRemovalSteps.swift` moves the app to the Bin and quits; `App/Removal.swift` deletes the Application Support folder. The table lets `App` use everything, but these are actions on the Mac that `System/` would otherwise hold.
 - **The macOS app assembles the snapshot itself**, in Swift, parallel to what the Rust poller does for a Rust host.
 - **The wire format is fixed on the domain's own types.** The domain uses no JSON library, but the attributes that set the field names and refuse unknown fields sit on its types.
 
