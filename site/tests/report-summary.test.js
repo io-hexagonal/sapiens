@@ -352,7 +352,7 @@ test("the report page shows a camera and microphone part with a finding as an ap
   assert.match(templateOf("device-line-with-its-group"), /data-slot="of".*data-slot="seen".*data-slot="note".*data-slot="measure"/s);
 });
 
-test("the report page shows the camera and microphone part after the findings and says it holds facts and not findings", () => {
+test("the report page shows the camera and microphone part after the findings and says it holds facts for the interviewer to weigh", () => {
   const page = readFileSync(new URL("../report/index.html", import.meta.url), "utf8");
   const placeOf = (text) => {
     const place = page.indexOf(text);
@@ -364,7 +364,7 @@ test("the report page shows the camera and microphone part after the findings an
   assert.ok(placeOf('id="camera-and-microphone" hidden') > 0, "hidden until a report states a device");
   const section = page.slice(placeOf('id="camera-and-microphone"'), placeOf('id="apps-with-nothing-found"'));
   assert.match(section, /<h2>Camera and microphone<\/h2>/);
-  assert.match(section, /These are facts and not findings\./);
+  assert.match(section, /These are facts for you to weigh\./);
   assert.ok(section.includes(NO_PICTURE_AND_NO_SOUND_READ));
   assert.ok(section.includes(OTHER_SOFTWARE_DEVICES));
   assert.match(section, /a second computer/);
