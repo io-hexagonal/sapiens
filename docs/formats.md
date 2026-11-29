@@ -40,12 +40,12 @@ The logo travels inside the invitation, because there is no server to keep it. I
 
 - names a media type other than `image/png` or `image/webp`, or writes it any other way (with parameters, or in capitals);
 - is not standard base64 with its padding, or holds a space or a line break;
-- holds more than 4,096 bytes of image, counted after decoding;
+- holds more than 768 bytes of image, counted after decoding;
 - does not start with the signature of the image type it names (the eight bytes of a PNG, or `RIFF` and `WEBP` for a WebP).
 
 The readers check no more of the image than its signature, and decode none of it. Whoever shows the logo shows it in a square, scaled to fit and never stretched.
 
-The invitation page makes the logo from an image file the interviewer chooses: it crops it to a square in the browser, scales it down to 96 by 96 pixels and writes it as a WebP, trying smaller sizes and then PNG until it fits within 4,096 bytes. When nothing fits, it says so and leaves the logo out.
+The invitation page makes the logo from an image file the interviewer chooses: it crops it to a square in the browser, scales it down to 56 by 56 pixels (twice the 28 points it is shown at, for a sharp screen) and writes it as a WebP at falling quality and then as a PNG, trying 48, 40 and 32 pixels in the same way until it fits within 768 bytes. Most logos fit at 48 pixels or more; a photograph or a logo with fine detail and many colours may not fit at all. When nothing fits, it says so and leaves the logo out.
 
 ### As a link
 
@@ -56,7 +56,7 @@ The invitation travels as a link. The payload is the JSON above, encoded as UTF-
 | `https://<site>/join/#<payload>` | What the interviewer sends. The part after `#` is never sent to a server. |
 | `sapiens://invite/<payload>` | What the join page opens, to hand the invitation to the app. |
 
-The payload of the invitation above is 306 characters. A logo adds to it: one at the limit of 4,096 bytes makes the payload 7,619 characters, so the link a candidate receives is about 7,700 characters with the address of the site in front (7,659 at `https://example.github.io/sapiens/join/`). Browsers, chat apps and calendar files carry a link of that length. The mail draft the invitation page opens holds the suggested wording and the link, so it is about 2,000 characters without a logo and about 9,400 with one at the limit; some mail apps cut a `mailto:` draft at about 2,000 characters, and an interviewer whose draft arrives without the end of the link copies the link instead.
+The payload of the invitation above is 306 characters. A logo adds to it: one at the limit of 768 bytes makes the payload 1,699 characters, so the link a candidate receives is about 1,750 characters with the address of the site in front (1,739 at `https://example.github.io/sapiens/join/`). The limit is set so that a link with a logo stays under the 2,000 or so characters that mail apps carry. The mail draft the invitation page opens holds the suggested wording and the link, so it is about 2,000 characters without a logo and about 3,400 with one at the limit; some mail apps cut a `mailto:` draft at about 2,000 characters, and an interviewer whose draft arrives without the end of the link copies the link instead.
 
 A link that cannot be opened is refused for one of four reasons, which the join page and the app both use, each with the problems found:
 

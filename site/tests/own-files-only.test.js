@@ -12,7 +12,7 @@ const IMAGE_HELD_IN_THE_STYLESHEET_ITSELF = /^data:image\//;
 const MAIL_DRAFT_THE_READER_OPENS = "mailto:";
 
 const ADDRESSES_WITH_A_HOST_THAT_SCRIPTS_MAY_WRITE = {
-  "assets/repository.js": ["https://github.com/${owner}/${firstFolder}/releases"],
+  "assets/repository.js": ["https://github.com/${owner}/${firstFolder}/releases/latest/download/Sapiens.zip"],
   "assets/invitation.js": ["sapiens://invite/"],
 };
 
@@ -73,7 +73,7 @@ test("a script imports modules of this site only", () => {
   }
 });
 
-test("the only addresses with a host that scripts write are the releases page and the link that opens the app", () => {
+test("the only addresses with a host that scripts write are the latest download of the app and the link that opens it", () => {
   for (const { path, text } of publishedFilesEndingIn(".js")) {
     assert.deepEqual(text.match(ADDRESS_WITH_A_HOST) ?? [], ADDRESSES_WITH_A_HOST_THAT_SCRIPTS_MAY_WRITE[path] ?? [], path);
   }

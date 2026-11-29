@@ -2,11 +2,11 @@
 const GITHUB_PAGES_HOST = /^([a-z0-9-]+)\.github\.io$/i;
 export const FOLDERS_OF_THIS_SITE = ["assets", "details", "invite", "join", "report"];
 
-export function releasesAddressOfPagesSite({ hostname, pathname }) {
+export function downloadAddressOfPagesSite({ hostname, pathname }) {
   const owner = GITHUB_PAGES_HOST.exec(hostname)?.[1];
   const firstFolder = pathname.split("/").filter(Boolean)[0];
   if (owner === undefined || firstFolder === undefined || FOLDERS_OF_THIS_SITE.includes(firstFolder) || firstFolder.includes(".")) {
     return null;
   }
-  return `https://github.com/${owner}/${firstFolder}/releases`;
+  return `https://github.com/${owner}/${firstFolder}/releases/latest/download/Sapiens.zip`;
 }

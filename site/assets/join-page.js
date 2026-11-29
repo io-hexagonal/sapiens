@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { declineAdvice, howTheReportTravels } from "./consent.js";
-import { fillSlots, hide, listItems, show, showImageOrHide } from "./dom.js";
+import { fillSlots, fillWithEmphasis, listItems, show, showImageOrHide } from "./dom.js";
 import { appLink, decodeInvitation, payloadFromFragment } from "./invitation.js";
 import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
 import { WHAT_IS_NEVER_READ, whatIsObserved } from "./observation.js";
-import { policyInWords } from "./policy.js";
-import { releasesAddressOfPagesSite } from "./repository.js";
+import { policyWithEmphasis } from "./policy.js";
+import { downloadAddressOfPagesSite } from "./repository.js";
 
 const payload = payloadFromFragment(location.hash);
 const { invitation, refusal } = decodeInvitation(payload);
@@ -26,26 +26,30 @@ function showInvitation(invitation) {
     company: invitation.company,
     title: invitation.title,
     when: sessionTimeInWords(invitation.startsAt, invitation.minutes),
-    policy: policyInWords(invitation.policy),
     "how-the-report-travels": howTheReportTravels(invitation),
     "decline-advice": declineAdvice(invitation),
   });
+  fillWithEmphasis(document.getElementById("policy"), policyWithEmphasis(invitation.policy));
   showImageOrHide(document.getElementById("company-logo"), invitation.logo);
-  document.getElementById("observed").replaceChildren(...listItems(whatIsObserved(invitation.level)));
-  document.getElementById("never-read").replaceChildren(...listItems(WHAT_IS_NEVER_READ));
+  showWhatIsObservedAndNeverRead(whatIsObserved(invitation.level), WHAT_IS_NEVER_READ);
   document.getElementById("open-in-app").href = appLink(payload);
-  linkToReleasesWhenTheAddressIsKnown();
+  linkToTheDownloadWhenItsAddressIsKnown();
   show(page);
 }
 
-function linkToReleasesWhenTheAddressIsKnown() {
-  const releasesAddress = releasesAddressOfPagesSite(location);
-  if (releasesAddress === null) {
+function showWhatIsObservedAndNeverRead(observed, neverRead) {
+  document.getElementById("observed").replaceChildren(...listItems(observed));
+  document.getElementById("never-read").replaceChildren(...listItems(neverRead));
+  document.getElementById("observation").style.setProperty("--rows", Math.max(observed.length, neverRead.length));
+}
+
+function linkToTheDownloadWhenItsAddressIsKnown() {
+  const downloadAddress = downloadAddressOfPagesSite(location);
+  if (downloadAddress === null) {
     return;
   }
-  document.getElementById("releases").href = releasesAddress;
-  hide(document.getElementById("download-by-asking"));
-  show(document.getElementById("download-by-link"));
+  document.getElementById("download").href = downloadAddress;
+  document.getElementById("download-in-steps").href = downloadAddress;
 }
 
 function showRefusal(refusal) {

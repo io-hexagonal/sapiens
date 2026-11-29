@@ -268,15 +268,58 @@ main h1 {
   max-width: 62ch;
 }
 
-.columns {
+.observation {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2rem 3.5rem;
+  grid-template-rows: auto repeat(var(--rows, 5), auto);
+  column-gap: 3.5rem;
+  margin-top: 2.75rem;
 }
 
-.columns h2,
-.columns h3 {
-  margin-bottom: 0.75rem;
+.observation > section {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+
+.observation h2 {
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.observation ul {
+  display: grid;
+  grid-row: 2 / -1;
+  grid-template-rows: subgrid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.observation li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.observation .never li {
+  color: var(--stone-ink);
+}
+
+.observation + .statement {
+  max-width: 62ch;
+  margin-top: 2.25rem;
+  padding: 0;
+  border: 0;
 }
 
 .plain-list {
@@ -682,6 +725,47 @@ main h1 {
 
 .pairs tbody tr:last-child td {
   border-bottom: 1px solid var(--hairline);
+}
+
+.numbered {
+  max-width: 62ch;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+  counter-reset: step;
+}
+
+.numbered li {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  row-gap: 0.3rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--hairline);
+  counter-increment: step;
+}
+
+.numbered li::before {
+  content: counter(step);
+  grid-row: span 2;
+  color: var(--orange);
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.numbered b {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.numbered span {
+  grid-column: 2;
+  color: var(--text);
 }
 
 .section > .plain-list {
@@ -1373,6 +1457,13 @@ dialog.glass .glass-content {
   color: var(--stone-dark);
 }
 
+.field .caution {
+  max-width: 62ch;
+  margin: 0.6rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
 .field .refusal {
   margin: 0;
   font-size: 0.875rem;
@@ -1542,7 +1633,6 @@ dialog.glass .glass-content {
 
 @media (max-width: 52rem) {
   .hero,
-  .columns,
   .two,
   .when,
   .choices,
@@ -1552,6 +1642,16 @@ dialog.glass .glass-content {
 
   .hero {
     min-height: 0;
+  }
+
+  .observation,
+  .observation > section,
+  .observation ul {
+    display: block;
+  }
+
+  .observation > section + section {
+    margin-top: 2.25rem;
   }
 
   .claims,

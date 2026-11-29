@@ -7,6 +7,10 @@ export function fillSlots(root, textBySlot) {
   }
 }
 
+export function fillWithEmphasis(element, parts) {
+  element.replaceChildren(...parts.map((part) => (part.isEmphasised ? strongText(part.text) : document.createTextNode(part.text))));
+}
+
 export function copyOfTemplate(templateId) {
   return document.getElementById(templateId).content.firstElementChild.cloneNode(true);
 }
@@ -55,4 +59,10 @@ export function whenFocusLeaves(element, respond) {
 
 export function partsOf(root) {
   return Object.fromEntries(Array.from(root.querySelectorAll("[data-part]"), (part) => [part.dataset.part, part]));
+}
+
+function strongText(text) {
+  const strong = document.createElement("strong");
+  strong.textContent = text;
+  return strong;
 }

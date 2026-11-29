@@ -53,12 +53,12 @@ test("a refused logo is said as one problem of its field", () => {
   ]);
 });
 
-test("a logo is tried as a WebP at falling quality and then as a PNG, largest side first", () => {
+test("a logo is tried as a WebP at falling quality and then as a PNG, at 56 pixels first and smaller after", () => {
   const encodings = encodingsToTry();
-  assert.deepEqual(encodings[0], { side: 96, mediaType: "image/webp", quality: 0.9 });
-  assert.deepEqual(encodings.slice(0, 5).map((encoding) => encoding.mediaType), ["image/webp", "image/webp", "image/webp", "image/webp", "image/png"]);
-  assert.deepEqual([...new Set(encodings.map((encoding) => encoding.side))], [96, 80, 64, 48]);
-  assert.deepEqual(encodings.at(-1), { side: 48, mediaType: "image/png", quality: undefined });
+  assert.deepEqual(encodings[0], { side: 56, mediaType: "image/webp", quality: 0.9 });
+  assert.deepEqual(encodings.slice(0, 6).map((encoding) => encoding.mediaType), ["image/webp", "image/webp", "image/webp", "image/webp", "image/webp", "image/png"]);
+  assert.deepEqual([...new Set(encodings.map((encoding) => encoding.side))], [56, 48, 40, 32]);
+  assert.deepEqual(encodings.at(-1), { side: 32, mediaType: "image/png", quality: undefined });
 });
 
 test("the square kept of an image is the largest one in its middle", () => {

@@ -29,36 +29,36 @@
       <h1>You have been invited to a session</h1>
       <p class="lede"><span data-slot="title"></span>. <span data-slot="when"></span>, in your local time.</p>
 
-      <div class="columns">
-        <div>
-          <h2>What Sapiens observes</h2>
-          <ul class="plain-list" id="observed"></ul>
-        </div>
-        <div>
-          <h2>What it never reads</h2>
-          <ul class="plain-list quiet" id="never-read"></ul>
-        </div>
+      <div class="observation" id="observation">
+        <section aria-labelledby="observed-heading">
+          <h2 id="observed-heading">What Sapiens observes</h2>
+          <ul id="observed"></ul>
+        </section>
+        <section class="never" aria-labelledby="never-read-heading">
+          <h2 id="never-read-heading">What it never reads</h2>
+          <ul id="never-read"></ul>
+        </section>
       </div>
 
-      <p class="statement"><strong><span data-slot="company"></span>'s policy for this interview:</strong> <span data-slot="policy"></span> <span data-slot="how-the-report-travels"></span></p>
+      <p class="statement"><strong><span data-slot="company"></span>'s policy for this interview:</strong> <span id="policy"></span> <span data-slot="how-the-report-travels"></span></p>
 
       <div class="actions">
         <a class="btn light" id="open-in-app">Agree and open Sapiens</a>
-        <a class="btn light-quiet" href="#get-the-app">How to get the app</a>
+        <a class="btn light-quiet" id="download" href="#get-the-app">Download Sapiens for Mac</a>
       </div>
-      <p class="note">Open this page on the Mac you will use for the interview. If nothing happens when you choose "Agree and open Sapiens", the app is not on that Mac yet. See how to get it below.</p>
-      <p class="note">Opening this page read nothing on your computer and sent nothing to anyone. The invitation is held in the link and was read here, in your browser.</p>
-
       <section class="section" id="get-the-app">
         <h2>How to get the app</h2>
-        <p>Sapiens is an app for a Mac running macOS 15 or later. If you do not have one, tell <span data-slot="interviewer"></span> before the interview. It is open source, so you, or anyone you trust, can inspect exactly what it does.</p>
-        <p><span id="download-by-asking">Ask <span data-slot="interviewer"></span> where to download Sapiens for Mac, and open it once.</span><span id="download-by-link" hidden><a id="releases">Download Sapiens for Mac from its page on GitHub</a> and open it once.</span> Then come back to this page and choose "Agree and open Sapiens". In the app you can get ready and rehearse alone before the interview. A rehearsal is sent to nobody.</p>
+        <p>Sapiens runs on a Mac with macOS 15 or later. If you do not have one, tell <span data-slot="interviewer"></span> before the interview.</p>
+        <ol class="numbered">
+          <li><b>Download it</b><span>On the Mac you will use for the interview, <a id="download-in-steps">download Sapiens for Mac</a> from its latest release on GitHub, and move it to your Applications folder.</span></li>
+          <li><b>Open it once</b><span>The first time, macOS stops it, because Apple has not checked it yet. Choose Done. Then, within the hour, go to System Settings › Privacy &amp; Security, scroll to Security, choose Open Anyway and confirm with your password.</span></li>
+          <li><b>Come back here and choose "Agree and open Sapiens"</b><span>If nothing happens, Sapiens is not on this Mac yet.</span></li>
+        </ol>
       </section>
 
       <section class="section" id="say-no">
         <h2>If you would rather not use this</h2>
-        <p>You do not have to. <span data-slot="decline-advice"></span></p>
-        <p>If you do use it, you can end the session at any time. The report says that you ended it, and when.</p>
+        <p data-slot="decline-advice"></p>
       </section>
     </article>
 

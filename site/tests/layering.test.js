@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { publishedFilesEndingIn } from "./site-files.js";
 
 const MODULES_THAT_TOUCH_THE_PAGE = [
+  "assets/clipboard.js",
   "assets/date-picker.js",
   "assets/dom.js",
   "assets/invite-page.js",
