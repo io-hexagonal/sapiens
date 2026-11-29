@@ -60,7 +60,7 @@ struct InvitationWording {
     }
 
     var howTheReportTravels: String {
-        "When the session ends, Sapiens saves a report as a file on your computer. You read it first, and then you send it to \(invitation.interviewer). Nothing is sent while the session runs."
+        "When the session ends, Sapiens saves a report as a file on your computer, sealed so that only \(invitation.interviewer) can open it. You send it yourself, in an email Sapiens drafts for you. Nothing is sent while the session runs."
     }
 
     var whatIsObserved: [String] {

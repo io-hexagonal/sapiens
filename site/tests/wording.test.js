@@ -32,7 +32,7 @@ test("the wording states the policy the interviewer chose", () => {
 
 test("the wording says the report is a file the candidate reads first and then sends, and that nothing is sent while the session runs", () => {
   const wording = suggestedWording(sampleInvitation(), LINK);
-  assert.match(wording, /When the session ends, Sapiens saves a report as a file on your computer\. You read it first, and then you send it to Dana Okafor\./);
+  assert.match(wording, /When the session ends, Sapiens saves a report as a file on your computer, sealed so that only Dana Okafor can open it\. You send it yourself, in an email Sapiens drafts for you\./);
   assert.match(wording, /Nothing is sent while the session runs\./);
   assert.doesNotMatch(wording, /as the session runs|while it is sent/);
 });
