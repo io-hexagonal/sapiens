@@ -6,12 +6,12 @@ final class SessionPanelWordingTests: XCTestCase {
     private let network = BlindSpot(what: "Network connections", detail: "Not observed at the Standard level.")
     private let display = BlindSpot(what: "A second display", detail: "Connected. What it shows cannot be known.")
 
-    private func rows(_ screen: Screen, _ live: LiveEvidence = LiveEvidence()) -> [SessionPanelWording.Row] {
-        SessionPanelWording(screen: screen, live: live).rows(locale: Locale(identifier: "en_GB"), timeZone: TimeZone(identifier: "UTC")!)
+    private func rows(_ screen: Screen, _ coverage: LiveCoverage = LiveCoverage()) -> [SessionPanelWording.Row] {
+        SessionPanelWording(screen: screen, coverage: coverage).rows(locale: Locale(identifier: "en_GB"), timeZone: TimeZone(identifier: "UTC")!)
     }
 
     private func statusLine(_ screen: Screen) -> String? {
-        SessionPanelWording(screen: screen, live: LiveEvidence()).statusLine
+        SessionPanelWording(screen: screen, coverage: LiveCoverage()).statusLine
     }
 
     func testOutsideASessionThePanelSaysInOneLineWhereTheCandidateIs() {
@@ -24,20 +24,16 @@ final class SessionPanelWordingTests: XCTestCase {
     func testWhileObservingThereIsNoStatusLineButALiveLabel() {
         let session = Screen.session(.example(), startedAt: startedAt, endsAt: startedAt + 2700, hasALinkSetAside: false)
         XCTAssertNil(statusLine(session))
-        XCTAssertEqual(SessionPanelWording(screen: session, live: LiveEvidence()).liveLabel, "Session running")
-        XCTAssertEqual(SessionPanelWording(screen: .rehearsal(nil, startedAt: startedAt), live: LiveEvidence()).liveLabel, "Rehearsal")
-        XCTAssertNil(SessionPanelWording(screen: .invited(.example()), live: LiveEvidence()).liveLabel)
+        XCTAssertEqual(SessionPanelWording(screen: session, coverage: LiveCoverage()).liveLabel, "Session running")
+        XCTAssertEqual(SessionPanelWording(screen: .rehearsal(nil, startedAt: startedAt), coverage: LiveCoverage()).liveLabel, "Rehearsal")
+        XCTAssertNil(SessionPanelWording(screen: .invited(.example()), coverage: LiveCoverage()).liveLabel)
     }
 
-    func testASessionSaysWhoItIsForWhenItEndsWhatWasFoundAndWhatIsNotCovered() {
-        let code = AppEvidence(name: "Code", usage: .activeUse, usageLabel: "In active use", reason: "", flags: [],
-                               finding: AIFinding(level: .aiUse, label: "Uses AI services", evidence: []), surfaces: [],
-                               secondsByUsage: [], isUserFacing: true)
-        let live = LiveEvidence(apps: [code], notCovered: [network, display], notCoveredInTheFirstSecond: [network])
-        XCTAssertEqual(rows(.session(.example(), startedAt: startedAt, endsAt: startedAt + 2700, hasALinkSetAside: false), live), [
+    func testASessionSaysWhoItIsForWhenItEndsAndWhatIsNotCoveredAndNothingAboutApps() {
+        let coverage = LiveCoverage(notCovered: [network, display], notCoveredInTheFirstSecond: [network])
+        XCTAssertEqual(rows(.session(.example(), startedAt: startedAt, endsAt: startedAt + 2700, hasALinkSetAside: false), coverage), [
             .init(key: "For", value: "Dana Okafor at Northwind"),
             .init(key: "Ends at", value: "10:45"),
-            .init(key: "Findings", value: "Code: Uses AI services"),
             .init(key: "Not covered", value: "Network connections"),
             .init(key: "", value: "A second display", isNew: true),
         ])
@@ -46,7 +42,6 @@ final class SessionPanelWordingTests: XCTestCase {
     func testARehearsalIsForNobodyAndHasNoEnd() {
         XCTAssertEqual(rows(.rehearsal(nil, startedAt: startedAt)), [
             .init(key: "For", value: "Nobody"),
-            .init(key: "Findings", value: "None"),
             .init(key: "Not covered", value: "Nothing"),
         ])
     }

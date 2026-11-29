@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class InvitedScreenRenders: XCTestCase {
     private func window(_ invitation: Invitation) -> some View {
-        SessionWindow(screen: .invited(invitation), readiness: PreviewFixtures.readiness, live: PreviewFixtures.live)
+        SessionWindow(screen: .invited(invitation), readiness: PreviewFixtures.readiness, coverage: PreviewFixtures.coverageBeforeTheFirstSecond)
     }
 
     func testInvitedAtTheStandardLevel() throws {

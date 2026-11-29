@@ -6,7 +6,7 @@ import XCTest
 final class LinkRefusedScreenRenders: XCTestCase {
     private func render(_ refusal: LinkRefusal, earlierInvitation: Invitation?, named name: String) throws {
         try ScreenRendering.render(SessionWindow(screen: .linkRefused(refusal, earlierInvitation: earlierInvitation),
-                                                 readiness: PreviewFixtures.readiness, live: PreviewFixtures.live),
+                                                 readiness: PreviewFixtures.readiness, coverage: PreviewFixtures.coverageBeforeTheFirstSecond),
                                    named: name)
     }
 

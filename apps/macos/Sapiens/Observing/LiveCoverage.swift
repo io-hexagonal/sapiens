@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-struct LiveEvidence {
-    var apps: [AppEvidence] = []
+struct LiveCoverage: Equatable {
     var notCovered: [BlindSpot] = []
-    var appsSeenInsideAnAppBundle: Set<String> = []
     var notCoveredInTheFirstSecond: [BlindSpot]?
+
+    var hasObservedItsFirstSecond: Bool {
+        notCoveredInTheFirstSecond != nil
+    }
 
     var notCoveredSinceTheFirstSecond: [BlindSpot] {
         let notCoveredFromTheStart = Set((notCoveredInTheFirstSecond ?? notCovered).map(\.what))

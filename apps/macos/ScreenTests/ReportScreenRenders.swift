@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class ReportScreenRenders: XCTestCase {
     private func render(_ screen: Screen, named name: String) throws {
-        try ScreenRendering.render(SessionWindow(screen: screen, readiness: PreviewFixtures.readiness, live: PreviewFixtures.live),
+        try ScreenRendering.render(SessionWindow(screen: screen, readiness: PreviewFixtures.readiness, coverage: PreviewFixtures.coverageBeforeTheFirstSecond),
                                    named: name)
     }
 

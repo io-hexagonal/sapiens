@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class NoInvitationScreenRenders: XCTestCase {
     private func window(failure: SessionEngine.Failure? = nil, readiness: ReadinessFacts = PreviewFixtures.readiness) -> some View {
-        SessionWindow(screen: .noInvitation(failure: failure), readiness: readiness, live: PreviewFixtures.live)
+        SessionWindow(screen: .noInvitation(failure: failure), readiness: readiness, coverage: PreviewFixtures.coverageBeforeTheFirstSecond)
     }
 
     func testNoInvitation() throws {

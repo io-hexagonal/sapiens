@@ -7,8 +7,9 @@ final class SessionWordingTests: XCTestCase {
     private let tenFortyFive = Date(timeIntervalSince1970: 1_796_381_100)
 
     func testTheSessionSaysWhoItIsForAndWhenTheMinutesRunOut() {
-        XCTAssertEqual(SessionWording(invitation: .example(), endsAt: tenFortyFive).forWhomAndWhenItEnds(locale: locale, timeZone: utc),
-                       "For Dana Okafor at Northwind. Ends at 10:45.")
+        let wording = SessionWording(invitation: .example(), endsAt: tenFortyFive)
+        XCTAssertEqual(wording.forWhom, "For Dana Okafor at Northwind")
+        XCTAssertEqual(wording.whenItEnds(locale: locale, timeZone: utc), "The session ends at 10:45")
     }
 
     func testEndingItSaysTheMomentTheReportWillGiveAsItsEnd() {

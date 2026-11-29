@@ -9,7 +9,7 @@ struct SessionPanelWording {
     }
 
     let screen: Screen
-    let live: LiveEvidence
+    let coverage: LiveCoverage
 
     var statusLine: String? {
         switch screen {
@@ -33,21 +33,19 @@ struct SessionPanelWording {
         switch screen {
         case .session(let invitation, _, let endsAt, _):
             [Row(key: "For", value: InvitationWording(invitation: invitation).whoIsAsking),
-             Row(key: "Ends at", value: TimeOfDay.inWords(endsAt, locale: locale, timeZone: timeZone))] + whatIsSeen
+             Row(key: "Ends at", value: TimeOfDay.inWords(endsAt, locale: locale, timeZone: timeZone))] + whatIsNotCovered
         case .rehearsal:
-            [Row(key: "For", value: "Nobody")] + whatIsSeen
+            [Row(key: "For", value: "Nobody")] + whatIsNotCovered
         case .noInvitation, .invited, .gettingReady, .linkRefused, .rehearsalReport, .report:
             []
         }
     }
 
-    private var whatIsSeen: [Row] {
-        let evidence = LiveEvidenceWording(live)
-        let findings = evidence.appsWithAFinding.map { "\($0.name): \($0.finding.label)" }
-        let notCovered = evidence.notCoveredLines.enumerated().map { place, line in
-            Row(key: place == 0 ? "Not covered" : "", value: line.what, isNew: line.isNewSinceTheFirstSecond)
+    private var whatIsNotCovered: [Row] {
+        guard !coverage.notCovered.isEmpty else { return [Row(key: "Not covered", value: "Nothing")] }
+        let newSinceTheFirstSecond = Set(coverage.notCoveredSinceTheFirstSecond.map(\.what))
+        return coverage.notCovered.enumerated().map { place, blindSpot in
+            Row(key: place == 0 ? "Not covered" : "", value: blindSpot.what, isNew: newSinceTheFirstSecond.contains(blindSpot.what))
         }
-        return [Row(key: "Findings", value: findings.isEmpty ? "None" : findings.joined(separator: "\n"))]
-            + (notCovered.isEmpty ? [Row(key: "Not covered", value: "Nothing")] : notCovered)
     }
 }

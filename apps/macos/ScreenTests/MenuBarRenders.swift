@@ -17,31 +17,31 @@ final class MenuBarRenders: XCTestCase {
     }
 
     func testThePanelOutsideASession() throws {
-        try ScreenRendering.render(SessionPanel(screen: .noInvitation(failure: nil), live: PreviewFixtures.live), named: "menu-bar-panel")
-        try ScreenRendering.render(SessionPanel(screen: .gettingReady(PreviewFixtures.invitation(), failure: nil), live: PreviewFixtures.live),
+        try ScreenRendering.render(SessionPanel(screen: .noInvitation(failure: nil), coverage: PreviewFixtures.coverageBeforeTheFirstSecond), named: "menu-bar-panel")
+        try ScreenRendering.render(SessionPanel(screen: .gettingReady(PreviewFixtures.invitation(), failure: nil), coverage: PreviewFixtures.coverageBeforeTheFirstSecond),
                                    named: "menu-bar-panel-getting-ready")
         let concluded = try XCTUnwrap(PreviewFixtures.concluded(under: PreviewFixtures.invitation(), isRehearsal: false))
         try ScreenRendering.render(SessionPanel(screen: .report(concluded, reportFile: PreviewFixtures.reportFile, failure: nil,
                                                                 hasALinkSetAside: false),
-                                                live: PreviewFixtures.live),
+                                                coverage: PreviewFixtures.coverageBeforeTheFirstSecond),
                                    named: "menu-bar-panel-report")
     }
 
     func testThePanelDuringASession() throws {
-        try ScreenRendering.render(SessionPanel(screen: session, live: PreviewFixtures.liveWhenASecondDisplayIsPluggedIn),
+        try ScreenRendering.render(SessionPanel(screen: session, coverage: PreviewFixtures.coverageWhenASecondDisplayIsPluggedIn),
                                    named: "menu-bar-panel-session")
-        try ScreenRendering.render(SessionPanel(screen: session, live: PreviewFixtures.liveWhenASecondDisplayIsPluggedIn,
+        try ScreenRendering.render(SessionPanel(screen: session, coverage: PreviewFixtures.coverageWhenASecondDisplayIsPluggedIn,
                                                 isConfirmingTheEnd: true),
                                    named: "menu-bar-panel-session-ending")
         let sessionWithALinkSetAside = Screen.session(PreviewFixtures.invitation(), startedAt: PreviewFixtures.startedAt,
                                                       endsAt: PreviewFixtures.endsAt, hasALinkSetAside: true)
-        try ScreenRendering.render(SessionPanel(screen: sessionWithALinkSetAside, live: PreviewFixtures.liveWhenASecondDisplayIsPluggedIn),
+        try ScreenRendering.render(SessionPanel(screen: sessionWithALinkSetAside, coverage: PreviewFixtures.coverageWhenASecondDisplayIsPluggedIn),
                                    named: "menu-bar-panel-session-with-a-link-set-aside")
     }
 
     func testThePanelDuringARehearsal() throws {
         try ScreenRendering.render(SessionPanel(screen: .rehearsal(PreviewFixtures.invitation(level: .full), startedAt: PreviewFixtures.startedAt),
-                                                live: PreviewFixtures.liveWithAHiddenAssistant),
+                                                coverage: PreviewFixtures.coverageAtTheDesk),
                                    named: "menu-bar-panel-rehearsal")
     }
 }

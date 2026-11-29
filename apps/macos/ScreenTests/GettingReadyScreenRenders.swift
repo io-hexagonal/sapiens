@@ -11,7 +11,7 @@ final class GettingReadyScreenRenders: XCTestCase {
     private func render(_ invitation: Invitation, failure: SessionEngine.Failure? = nil, readiness: ReadinessFacts,
                         named name: String) throws {
         try ScreenRendering.render(SessionWindow(screen: .gettingReady(invitation, failure: failure), readiness: readiness,
-                                                 live: PreviewFixtures.live),
+                                                 coverage: PreviewFixtures.coverageBeforeTheFirstSecond),
                                    named: name)
     }
 
