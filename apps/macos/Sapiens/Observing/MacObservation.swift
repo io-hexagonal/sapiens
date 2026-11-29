@@ -2,26 +2,31 @@
 import Foundation
 
 final class MacObservation: SessionObservation {
-    let network = NetworkCollector()
-    let monitor: EvidenceMonitor
-
-    private let collectors: [Collector]
+    private let focus = FocusCollector()
+    private let network = NetworkCollector()
+    private let monitor: EvidenceMonitor
 
     init(session: CoreSession) {
-        let focus = FocusCollector()
         monitor = EvidenceMonitor(session: session, focus: focus, network: network)
-        collectors = [focus, monitor]
     }
 
-    func start() {
-        collectors.forEach { $0.start() }
+    var coverage: LiveCoverage {
+        monitor.coverage
+    }
+
+    func start(at level: ObservationLevel) {
+        focus.start()
+        monitor.start()
+        if level == .full { network.start() }
     }
 
     func stop() {
-        collectors.forEach { $0.stop() }
+        network.stop()
+        focus.stop()
+        monitor.stop()
     }
 
-    func origin(of app: String) -> Origin {
-        monitor.origin(of: app)
+    func answerWhatTheRulesAskAboutOrigins() throws -> Bool {
+        try monitor.answerWhatTheRulesAskAboutOrigins()
     }
 }

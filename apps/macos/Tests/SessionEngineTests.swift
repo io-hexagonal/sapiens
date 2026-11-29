@@ -3,25 +3,27 @@ import XCTest
 
 final class SessionEngineTests: XCTestCase {
     private final class ObservationThatAnswersEveryOriginAsInstalled: SessionObservation {
-        private(set) var timesStarted = 0
+        private(set) var levelsStartedAt: [ObservationLevel] = []
         private(set) var timesStopped = 0
         private(set) var appsWhoseOriginWasAsked: [String] = []
 
-        func start() { timesStarted += 1 }
+        var timesStarted: Int { levelsStartedAt.count }
+
+        func start(at level: ObservationLevel) { levelsStartedAt.append(level) }
         func stop() { timesStopped += 1 }
 
-        func origin(of app: String) -> Origin {
-            appsWhoseOriginWasAsked.append(app)
-            return Origin(signature: .developer)
+        private let session: CoreSession
+
+        init(session: CoreSession) {
+            self.session = session
         }
-    }
 
-    private final class CollectorThatCountsItsStarts: Collector {
-        private(set) var timesStarted = 0
-        private(set) var timesStopped = 0
-
-        func start() { timesStarted += 1 }
-        func stop() { timesStopped += 1 }
+        func answerWhatTheRulesAskAboutOrigins() throws -> Bool {
+            try session.learnTheOriginsWantedNow { app in
+                appsWhoseOriginWasAsked.append(app)
+                return Origin(signature: .developer)
+            }
+        }
     }
 
     private static let start = Date(timeIntervalSince1970: 0)
@@ -29,7 +31,6 @@ final class SessionEngineTests: XCTestCase {
     private var directory: URL!
     private var session: CoreSession!
     private var observation: ObservationThatAnswersEveryOriginAsInstalled!
-    private var networkCollection: CollectorThatCountsItsStarts!
     private var timeNow = SessionEngineTests.start
     private var engine: SessionEngine!
 
@@ -46,11 +47,14 @@ final class SessionEngineTests: XCTestCase {
 
     private func makeEngine(savingReportsIn directory: URL) -> SessionEngine {
         session = CoreSession(writtenBy: .example)
-        observation = ObservationThatAnswersEveryOriginAsInstalled()
-        networkCollection = CollectorThatCountsItsStarts()
-        return SessionEngine(session: session, observation: observation, networkCollection: networkCollection,
-                             reports: ReportFiles(directory: directory), heldInvitation: HeldInvitation(folder: directory),
+        observation = ObservationThatAnswersEveryOriginAsInstalled(session: session)
+        return SessionEngine(session: session, observation: observation,
+                             reports: ReportFiles(folder: directory), heldInvitation: HeldInvitation(folder: directory),
                              now: { [unowned self] in self.timeNow })
+    }
+
+    private func concludeTheSessionBehindTheEnginesBack() throws {
+        _ = try session.conclude(endedAt: timeNow, endedBy: .candidate)
     }
 
     private func receive(_ invitation: Invitation) throws {
@@ -305,36 +309,34 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start))
     }
 
-    func testOnlyAnInvitationAtTheFullLevelStartsNetworkCollection() throws {
+    func testObservationStartsAtTheLevelOfTheInvitationAndAtStandardWithNone() throws {
         try getReady(for: .example(level: .standard))
         engine.beginSession()
-        XCTAssertEqual(observation.timesStarted, 1)
-        XCTAssertEqual(networkCollection.timesStarted, 0, "standard does not need the network extension")
+        XCTAssertEqual(observation.levelsStartedAt, [.standard])
         engine.endSession()
         engine.leaveReport()
 
         engine.beginRehearsal()
-        XCTAssertEqual(networkCollection.timesStarted, 0, "a rehearsal with no invitation asks for the least")
+        XCTAssertEqual(observation.levelsStartedAt, [.standard, .standard], "a rehearsal with no invitation asks for the least")
         engine.endSession()
         engine.leaveReport()
 
         try getReady(for: .example(level: .full))
         engine.beginRehearsal()
-        XCTAssertEqual(networkCollection.timesStarted, 1, "a rehearsal shows what the session under its invitation would")
+        XCTAssertEqual(observation.levelsStartedAt, [.standard, .standard, .full],
+                       "a rehearsal shows what the session under its invitation would")
         engine.endSession()
         engine.leaveReport()
         engine.beginSession()
-        XCTAssertEqual(networkCollection.timesStarted, 2)
+        XCTAssertEqual(observation.levelsStartedAt, [.standard, .standard, .full, .full])
         engine.endSession()
-        XCTAssertEqual(observation.timesStarted, 4)
         XCTAssertEqual(observation.timesStopped, 4)
-        XCTAssertGreaterThanOrEqual(networkCollection.timesStopped, networkCollection.timesStarted)
     }
 
     func testASessionTheCoreCannotConcludeEndsWithoutAReportAndKeepsItsInvitation() throws {
         try getReady(for: .example())
         engine.beginSession()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
 
         XCTAssertEqual(engine.state, .gettingReady(.example()))
@@ -351,14 +353,14 @@ final class SessionEngineTests: XCTestCase {
     func testARehearsalTheCoreCannotConcludeSaysItWasARehearsalWhereverItLands() throws {
         try getReady(for: .example())
         engine.beginRehearsal()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
         XCTAssertEqual(engine.state, .gettingReady(.example()))
         guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
 
         engine.decline()
         engine.beginRehearsal()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
         XCTAssertEqual(engine.state, .noInvitation)
         guard case .rehearsalEndedWithoutReport = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
@@ -367,7 +369,7 @@ final class SessionEngineTests: XCTestCase {
     func testANewLinkPutsAwayTheFailureOfTheSessionBefore() throws {
         try getReady(for: .example())
         engine.beginSession()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
         XCTAssertNotNil(engine.failure)
         try receive(.example(title: "Another interview"))
@@ -408,6 +410,20 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(observation.timesStarted, 0)
     }
 
+    func testAQuestionIsAskedBeforeBeginningASessionLongBeforeItsScheduleByTheEnginesOwnClock() throws {
+        let scheduledStart = try XCTUnwrap(Invitation.example().startsAtDate)
+        XCTAssertNil(engine.questionBeforeBeginningASession(networkObserver: .on), "there is no invitation to begin under")
+        try getReady(for: .example())
+
+        timeNow = scheduledStart.addingTimeInterval(-2 * 60 * 60)
+        XCTAssertEqual(engine.questionBeforeBeginningASession(networkObserver: .on),
+                       SessionStartQuestion.before(SessionStartWording(invitation: .example(), now: timeNow), networkObserver: .on))
+        XCTAssertNotNil(engine.questionBeforeBeginningASession(networkObserver: .on))
+
+        timeNow = scheduledStart
+        XCTAssertNil(engine.questionBeforeBeginningASession(networkObserver: .on))
+    }
+
     func testTheMomentTheMinutesRunOutIsWhatEndsTheSession() throws {
         XCTAssertNil(engine.momentTheMinutesRunOut)
         try getReady(for: .example(minutes: 45))
@@ -430,7 +446,7 @@ final class SessionEngineTests: XCTestCase {
     func testAFailureCanBeDismissed() throws {
         try getReady(for: .example())
         engine.beginSession()
-        session.reset()
+        try concludeTheSessionBehindTheEnginesBack()
         engine.endSession()
         XCTAssertNotNil(engine.failure)
         engine.dismissFailure()

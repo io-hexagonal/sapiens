@@ -31,6 +31,6 @@ struct LiveLabel: View {
 
 #if DEBUG
 #Preview {
-    OnGlass { LiveLabel(words: "Session running") }
+    OnGlass { LiveLabel(words: SessionWording.running) }
 }
 #endif

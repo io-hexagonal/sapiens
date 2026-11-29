@@ -16,7 +16,7 @@ struct NoInvitationScreen: View {
     }
 
     private var actionBar: ActionBar {
-        let quit = ScreenAction("Quit Sapiens", perform: actions.quit)
+        let quit = ScreenAction(AppMenuWording.quit, perform: actions.quit)
         let isOfferingTheMove = moveWording?.state == .offer(MoveToApplicationsWording.move, .move) || moving == .moving
         let moveIt = ScreenAction(MoveToApplicationsWording.move, perform: move.start)
 #if DEBUG

@@ -102,12 +102,12 @@ Without `SAPIENS_SITE_ADDRESS` that build stops at its first phase and says why 
 
 ### Looking at every screen
 
-Each screen of the app can be drawn to a PNG, one file for each screen and state, with the fixtures in `apps/macos/Sapiens/Preview Content/`. The tests in `apps/macos/ScreenTests` do it when `SAPIENS_RENDER_SCREENS` names a folder, and skip otherwise:
+Each screen of the app can be drawn to a PNG, one file for each screen and state, with the fixtures in `apps/macos/Sapiens/Preview Content/`. The tests in `apps/macos/ScreenRenders` do it when `SAPIENS_RENDER_SCREENS` names a folder, and skip otherwise:
 
 ```sh
 cd apps/macos
 TEST_RUNNER_SAPIENS_RENDER_SCREENS=/tmp/sapiens-screens xcodebuild -project Sapiens.xcodeproj -scheme Sapiens \
-    -derivedDataPath build test -only-testing:SapiensScreenTests
+    -derivedDataPath build test -only-testing:SapiensScreenRenders
 ```
 
 `xcodebuild` passes a variable to the tests without its `TEST_RUNNER_` prefix. The images are drawn by SwiftUI's `ImageRenderer`, over the backdrop image in `docs/assets/`. They show the layout, the words and the colours. They do not show the glass as it looks over a real desktop: the renderer draws the material over the backdrop inside the image, not over what is behind the window.
@@ -126,8 +126,8 @@ A few settings in `apps/macos/project.yml` look odd until you know the reason.
 | Signing uses a development team, never ad hoc | macOS will not load a network extension that is signed ad hoc. |
 | The extension's version is part of its service name | When macOS swaps in a new version of an extension, the old one still owns its name for a moment, and a new one with the same name cannot claim it until a restart. A name that changes with the version avoids that. |
 | Script sandboxing is off for the build | The build runs `cargo`, which reads and writes outside Xcode's build folder. |
-| The test target `SapiensCoreTests` compiles `Sapiens/Core`, `Sapiens/Wording`, the few files of the engine and its states, the files of `Sapiens/Storage` it needs, a few value files from `Sapiens/System` that read nothing, and `ApplicationsFolderCopy`, which works only in the folders it is given | The tests exercise the bridge to the core, the session's lifecycle, the words and the move to Applications in temporary folders, and build without the rest of the app. |
-| The test target `SapiensScreenTests` compiles the whole app except its entry point | It draws the screens, which need the app's views, its asset catalog and the objects the views are given. It is not hosted by the app, so testing never opens the app. |
+| The test target `SapiensUnitTests` compiles `Sapiens/Core`, `Sapiens/Wording`, the few files of the engine and its states, the files of `Sapiens/Storage` it needs, a few value files from `Sapiens/System` that read nothing, and `ApplicationsFolderCopy`, which works only in the folders it is given | The tests exercise the bridge to the core, the session's lifecycle, the words and the move to Applications in temporary folders, and build without the rest of the app. |
+| The test target `SapiensScreenRenders` compiles the whole app except its entry point | It draws the screens, which need the app's views, its asset catalog and the objects the views are given. It is not hosted by the app, so testing never opens the app. |
 | Reading a report as the interviewer is inside `#if DEBUG` | It shows the candidate what the interviewer reads, which a candidate must never be shown. It is for whoever builds the app to check their own sessions. |
 | `Preview Content` is a development asset path, and its Swift file is built only for debugging | The fixtures it reads come from the repository by their path on the Mac that builds, so they must never reach a release. |
 

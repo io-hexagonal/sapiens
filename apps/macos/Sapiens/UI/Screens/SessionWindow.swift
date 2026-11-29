@@ -18,8 +18,8 @@ struct SessionWindow: View {
         @Bindable var move = move
         content
             .sheet(isPresented: $move.isConfirmingReplacement) {
-                if case .confirmingReplacement(let plan) = move.progress {
-                    ReplaceInApplicationsConfirmation(whatIsReplaced: MoveToApplicationsWording.whatIsReplaced(by: plan),
+                if case .confirmingReplacement(let replacement) = move.progress {
+                    ReplaceInApplicationsConfirmation(whatIsReplaced: MoveToApplicationsWording.whatIsReplaced(in: replacement),
                                                       replace: move.replaceTheOtherCopy, keep: move.keepTheOtherCopy)
                 }
             }

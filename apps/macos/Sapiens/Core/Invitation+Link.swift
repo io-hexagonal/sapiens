@@ -2,7 +2,7 @@
 import Foundation
 
 extension Invitation {
-    private struct LinkRequest: Encodable {
+    private struct InvitationLinkRequest: Encodable {
         let link: String
     }
 
@@ -24,7 +24,7 @@ extension Invitation {
     }
 
     init(link: String) throws {
-        let request = try JSONEncoder().encode(LinkRequest(link: link))
+        let request = try JSONEncoder().encode(InvitationLinkRequest(link: link))
         let invitation = try CoreCall.reply(to: request) { sapiens_invitation_from_link($0, $1) }.read(LinkReply.self).answer.get()
         do {
             _ = try ReportKey(invitation.reportKey)

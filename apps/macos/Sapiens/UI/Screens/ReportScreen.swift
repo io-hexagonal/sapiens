@@ -95,7 +95,7 @@ struct ReportScreen: View {
 
     private var sessionActions: ActionBar {
         if failure != nil { return ActionBar(quiet: tryAgain, primary: saveItElsewhere) }
-        return ActionBar(text: ScreenAction("Remove Sapiens from this Mac…", perform: removal.ask),
+        return ActionBar(text: ScreenAction(AppMenuWording.removeFromThisMac, perform: removal.ask),
                   quiet: ScreenAction("Done", perform: engine.leaveReport),
                   primary: sendTheReport)
     }

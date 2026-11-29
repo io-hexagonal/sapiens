@@ -6,11 +6,13 @@ struct EndSessionConfirmation: View {
     let endTheSession: () -> Void
     let keepTheSession: () -> Void
 
+    private var wording: SessionEndWording { SessionEndWording(occasion: occasion) }
+
     var body: some View {
         ScreenFrame(width: Width.standingAlone, depth: .glass,
-                    actions: ActionBar(quiet: ScreenAction(titleOfTheEnd, shortcut: .none, perform: endTheSession),
-                                       primary: ScreenAction("Keep the session", perform: keepTheSession))) {
-            Text(verbatim: question)
+                    actions: ActionBar(quiet: ScreenAction(wording.end, shortcut: .none, perform: endTheSession),
+                                       primary: ScreenAction(wording.keep, perform: keepTheSession))) {
+            Text(verbatim: wording.question)
                 .textStyle(.title)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, Spacing.betweenRows)
@@ -21,20 +23,6 @@ struct EndSessionConfirmation: View {
             }
         }
         .onExitCommand(perform: keepTheSession)
-    }
-
-    private var question: String {
-        switch occasion {
-        case .endingNow: "End the session now?"
-        case .quitting: "Quitting ends the session"
-        }
-    }
-
-    private var titleOfTheEnd: String {
-        switch occasion {
-        case .endingNow: "End session"
-        case .quitting: "End session and quit"
-        }
     }
 }
 

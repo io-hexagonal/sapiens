@@ -26,18 +26,13 @@ final class FilterDataProvider: NEFilterDataProvider {
     }
 
     private func report(_ flow: NEFilterSocketFlow) {
-        let endpoint = flow.remoteEndpoint as? NWHostEndpoint
         let nameTheAppAskedFor = flow.remoteHostname
-        let ipAddress = endpoint?.hostname
-        let direction: ConnectionDirection = flow.direction == .inbound ? .incoming : .outgoing
+        let ipAddress = (flow.remoteEndpoint as? NWHostEndpoint)?.hostname
         let owner = owners.owner(of: flow.sourceAppAuditToken)
-        AppLink.shared.send(appID: owner.signingID,
+        RegisteredApp.shared.send(signingID: owner.signingID,
                             appPath: owner.path,
                             pid: owner.pid,
-                            host: nameTheAppAskedFor ?? ipAddress ?? "",
-                            port: endpoint?.port ?? "",
-                            direction: direction.rawValue,
-                            transport: ConnectionTransport.name(ofSocketProtocol: flow.socketProtocol))
+                            destination: nameTheAppAskedFor ?? ipAddress ?? "")
     }
 }
 

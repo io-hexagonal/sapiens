@@ -20,12 +20,16 @@ enum WindowList {
         }
     }
 
-    static func onScreen() -> [Window] {
+    static func onScreenFrontToBack() -> [Window] {
         list([.optionOnScreenOnly, .excludeDesktopElements])
     }
 
+    static func onScreenWithoutTheMenuBarAndDock() -> [Window] {
+        onScreenFrontToBack().filter { !$0.isMenuBarOrDock }
+    }
+
     static func offScreenHiddenFromCapture() -> [Window] {
-        let visible = Set(onScreen().map(\.id))
+        let visible = Set(onScreenFrontToBack().map(\.id))
         return list([.optionAll]).filter { $0.isHiddenFromCapture && !visible.contains($0.id) && !$0.isMenuBarOrDock }
     }
 

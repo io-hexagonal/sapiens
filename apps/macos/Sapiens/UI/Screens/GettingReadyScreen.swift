@@ -56,7 +56,7 @@ struct GettingReadyScreen: View {
         .sheet(item: $question) { question in
             StartSessionConfirmation(question: question)
         }
-        .onAppear(perform: readinessChecks.startWatching)
+        .onAppear { readinessChecks.startWatching(gettingReadyFor: invitation.level) }
         .onDisappear(perform: readinessChecks.stopWatching)
     }
 
@@ -87,8 +87,7 @@ struct GettingReadyScreen: View {
     }
 
     private func startSession() {
-        if let question = SessionStartQuestion.before(SessionStartWording(invitation: invitation, now: .now),
-                                                      networkObserver: readiness.networkObserver) {
+        if let question = engine.questionBeforeBeginningASession(networkObserver: readiness.networkObserver) {
             self.question = question
         } else {
             engine.beginSession()

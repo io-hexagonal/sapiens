@@ -8,8 +8,7 @@ final class SessionEndQuestionTests: XCTestCase {
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        engine = SessionEngine(session: CoreSession(writtenBy: .example), observation: ObservationThatObservesNothing(),
-                               networkCollection: CollectorThatCollectsNothing(), reports: ReportFiles(directory: directory),
+        engine = SessionEngine(session: CoreSession(writtenBy: .example), observation: ObservationThatObservesNothing(), reports: ReportFiles(folder: directory),
                                heldInvitation: HeldInvitation(folder: directory), now: { Date(timeIntervalSince1970: 0) })
         question = SessionEndQuestion(engine: engine)
     }

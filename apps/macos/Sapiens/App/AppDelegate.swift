@@ -40,9 +40,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         if let endsAt = objects.engine.momentTheMinutesRunOut {
             menu.addItem(NSMenuItem(title: SessionWording.runningUntil(endsAt), action: nil, keyEquivalent: ""))
-            menu.addItem(item("End session…", action: #selector(askToEndTheSession)))
+            menu.addItem(item(SessionEndWording.ask, action: #selector(askToEndTheSession)))
         } else {
-            menu.addItem(item("Open Sapiens", action: #selector(openTheWindow)))
+            menu.addItem(item(AppMenuWording.open, action: #selector(openTheWindow)))
         }
         return menu
     }

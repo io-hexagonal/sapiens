@@ -3,18 +3,7 @@
 import SwiftUI
 
 enum PreviewFixtures {
-    private final class ObservationThatObservesNothing: SessionObservation {
-        func start() {}
-        func stop() {}
-        func origin(of app: String) -> Origin { Origin() }
-    }
-
-    private final class CollectorThatCollectsNothing: Collector {
-        func start() {}
-        func stop() {}
-    }
-
-    private struct RemovalThatRemovesNothing: RemovingFromTheMac {
+    private struct RemovalThatRemovesNothing: RemovalSteps {
         func removeTheNetworkObserver(then whenDone: @escaping (_ failure: String?) -> Void) {}
         func moveTheAppToTheBin(then whenDone: @escaping (_ failure: String?) -> Void) {}
         func quit() {}
@@ -41,7 +30,7 @@ enum PreviewFixtures {
     static let writerOfReports = ReportWriter(version: "0.1", build: "1")
 
     static let startedAt = invitation.startsAtDate ?? Date(timeIntervalSince1970: 0)
-    static let endsAt = SessionEngine.momentTheMinutesRunOut(of: invitation, startedAt: startedAt)
+    static let endsAt = invitation.momentTheMinutesRunOut(startedAt: startedAt)
 
     static let refusals: [LinkRefusal] = [
         LinkRefusal(reason: .missing, problems: ["the link is not an invitation link"]),
@@ -67,10 +56,9 @@ enum PreviewFixtures {
 
     static let readiness = ReadinessFacts()
 
-    static let reports = ReportFiles(directory: FileManager.default.temporaryDirectory)
+    static let reports = ReportFiles(folder: FileManager.default.temporaryDirectory)
 
-    static let removal = Removal(reports: reports,
-                                 applicationFolder: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens removed in a preview"),
+    static let removal = Removal(applicationSupportFolder: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens removed in a preview"),
                                  networkObserver: { .on },
                                  mac: RemovalThatRemovesNothing())
 
@@ -78,9 +66,8 @@ enum PreviewFixtures {
                                          app: FileManager.default.temporaryDirectory.appendingPathComponent("Sapiens moved in a preview.app"),
                                          name: "Sapiens moved in a preview", reopen: { _ in false }, quit: {})
 
-    static let engine = SessionEngine(session: CoreSession(writtenBy: PreviewFixtures.writerOfReports), observation: ObservationThatObservesNothing(),
-                                      networkCollection: CollectorThatCollectsNothing(), reports: reports,
-                                      heldInvitation: HeldInvitation(folder: reports.directory))
+    static let engine = SessionEngine(session: CoreSession(writtenBy: PreviewFixtures.writerOfReports), observation: ObservationThatObservesNothing(), reports: reports,
+                                      heldInvitation: HeldInvitation(folder: reports.folder))
 
     private static func decoded<Value: Decodable>(_ type: Value.Type, from path: String) -> Value {
         do {

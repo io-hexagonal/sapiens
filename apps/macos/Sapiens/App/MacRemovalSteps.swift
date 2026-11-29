@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import AppKit
 
-struct RemovalFromThisMac: RemovingFromTheMac {
+struct MacRemovalSteps: RemovalSteps {
     private let networkObserver = NetworkObserverRemoval()
 
     func removeTheNetworkObserver(then whenDone: @escaping (_ failure: String?) -> Void) {

@@ -38,7 +38,7 @@ struct MoveToApplicationsWording: Equatable {
         case .failed(.notCopied(let reason)):
             self.init(sentence: Self.notCopied, state: .offer("Show in Finder", .showInFinder), details: [reason])
         case .movedButNotReopened:
-            self.init(sentence: Self.movedButNotReopened, state: .offer("Quit Sapiens", .quit), details: [])
+            self.init(sentence: Self.movedButNotReopened, state: .offer(AppMenuWording.quit, .quit), details: [])
         }
     }
 
@@ -50,14 +50,14 @@ struct MoveToApplicationsWording: Equatable {
 
     static let everySentence = [whyItMoves, "\(whyItMoves) \(fromAReadOnlyPlace)", notPermitted, notCopied, movedButNotReopened]
 
-    static func whatIsReplaced(by plan: ApplicationsFolderCopy.Plan) -> String {
-        guard let replaced = plan.replacedVersion, let older = version(replaced), let newer = version(plan.sourceVersion) else {
+    static func whatIsReplaced(in replacement: MoveToApplications.Replacement) -> String {
+        guard let older = version(replacement.versionInApplications), let newer = version(replacement.versionOfThisCopy) else {
             return "Applications already has a copy of Sapiens. This copy will take its place."
         }
         return "Applications already has Sapiens \(older). This copy, \(newer), will take its place."
     }
 
-    private static func version(_ version: ApplicationsFolderCopy.Version) -> String? {
+    private static func version(_ version: MoveToApplications.Version) -> String? {
         switch (version.short, version.build) {
         case (let short?, let build?): "\(short) (\(build))"
         case (let short?, nil): short

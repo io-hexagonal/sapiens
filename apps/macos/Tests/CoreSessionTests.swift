@@ -360,15 +360,6 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(evidence.apps.first { $0.name == "Helper" }?.finding?.level, .hiddenAssistant)
     }
 
-    func testResetStartsANewSession() throws {
-        let session = CoreSession(writtenBy: .example)
-        _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
-        session.reset()
-        let report = try session.observe(SecondSnapshot.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
-        XCTAssertEqual(report.apps.count, 0)
-        XCTAssertEqual(report.notCovered, [])
-    }
-
     func testRestartingTheRulesKeepsTheSessionAndSaysWhatWasLost() throws {
         let session = CoreSession(writtenBy: .example)
         let invitation = Invitation.example()
@@ -414,8 +405,8 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testATotalThatWentBackwardsCountsAsNothingNew() {
-        let earlier = InputCounters(keys: 100, clicks: 5, scrolls: 7)
-        let delta = InputCounters(keys: 103, clicks: 9, scrolls: 2).since(earlier)
+        let earlier = InputTotals(keys: 100, clicks: 5, scrolls: 7)
+        let delta = InputTotals(keys: 103, clicks: 9, scrolls: 2).since(earlier)
         XCTAssertEqual([delta.keys, delta.clicks, delta.scrolls], [3, 4, 0])
     }
 

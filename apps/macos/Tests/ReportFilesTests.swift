@@ -7,7 +7,7 @@ final class ReportFilesTests: XCTestCase {
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        reports = ReportFiles(directory: directory)
+        reports = ReportFiles(folder: directory)
     }
 
     override func tearDownWithError() throws {

@@ -5,9 +5,14 @@ import Foundation
 struct KeptKey {
     private static let partCount = 4
 
-    static let example = KeptKey("q3J8m0Yw2bq1sVfXkT9cUA.AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA."
-        + "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q."
-        + "uYt5qc8z5okywx8jeuAY0f9uGDsAgwk3J93tpgxzwrY")
+    private struct SharedCases: Decodable {
+        let keptKey: String
+    }
+
+    static let example: KeptKey? = {
+        guard let shared = try? JSONDecoder().decode(SharedCases.self, from: SharedFixtures.format("sealed-report-cases.json")) else { return nil }
+        return KeptKey(shared.keptKey)
+    }()
 
     let invitationId: Data
     let readingKey: P256.KeyAgreement.PrivateKey

@@ -71,7 +71,7 @@ enum RemovalChecklist {
         case .networkObserver:
             Row(mark: .toDo, subject: "Network observer",
                 reason: "Remove it in \(SystemSettingsPath.networkExtensions).", state: stillHere)
-        case .applicationFolder:
+        case .applicationSupportFolder:
             Row(mark: .toDo, subject: "Reports and rehearsals",
                 reason: "Delete the Sapiens folder in your Library folder, under Application Support.", state: stillHere)
         case .app:

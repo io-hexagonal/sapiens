@@ -43,7 +43,9 @@ final class MoveToApplicationsTests: XCTestCase {
         try apps.app(named: "Sapiens", in: applications, build: "4")
         let moving = move(try apps.app(named: "Sapiens", in: downloads, build: "5"))
         moving.start()
-        XCTAssertTrue(moving.isConfirmingReplacement)
+        guard case .confirmingReplacement(let replacement) = moving.progress else { return XCTFail("\(moving.progress)") }
+        XCTAssertEqual(replacement.versionInApplications.build, "4")
+        XCTAssertEqual(replacement.versionOfThisCopy.build, "5")
         XCTAssertEqual(ApplicationsFolderCopy.version(of: applications.appendingPathComponent("Sapiens.app")).build, "4")
         XCTAssertEqual(quits, 0)
         moving.replaceTheOtherCopy()

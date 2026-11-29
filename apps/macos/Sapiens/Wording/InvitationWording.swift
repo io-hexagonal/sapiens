@@ -2,7 +2,6 @@
 import Foundation
 
 struct InvitationWording {
-    private static let secondsInAMinute: TimeInterval = 60
 
     static func inWords(_ policy: Policy) -> String {
         sentence(for: policy).plain
@@ -44,7 +43,7 @@ struct InvitationWording {
 
     func titleAndSchedule(locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         guard let start = invitation.startsAtDate else { return "\(invitation.title)." }
-        let end = start.addingTimeInterval(TimeInterval(invitation.minutes) * Self.secondsInAMinute)
+        let end = invitation.momentTheMinutesRunOut(startedAt: start)
         let schedule = ScheduleInWords(locale: locale, timeZone: timeZone)
         return "\(invitation.title). \(schedule.day(of: start)), \(schedule.time(of: start)) to \(schedule.time(of: end)), your time."
     }

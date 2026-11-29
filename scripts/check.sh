@@ -77,6 +77,14 @@ if [ -n "$importing" ]; then
     exit 1
 fi
 
+step "App: wording names nothing that reads the Mac or writes files"
+naming=$(grep -rnowE "($types_that_read_the_mac_or_write_files)" apps/macos/Sapiens/Wording --include='*.swift' || true)
+if [ -n "$naming" ]; then
+    echo "$naming"
+    echo "error: a file in apps/macos/Sapiens/Wording names a type from System/, Storage/ or Observing/Collectors/." >&2
+    exit 1
+fi
+
 step "App: colours, fonts and corners come from the design system"
 untokened=$(grep -rnE 'Color\(red:|\.(red|green|accentColor)([^A-Za-z0-9_]|$)|\.font\(\.system\(|cornerRadius:[[:space:]]*[0-9]' \
         apps/macos/Sapiens/UI --include='*.swift' \
@@ -88,11 +96,12 @@ if [ -n "$untokened" ]; then
 fi
 
 step "App: what the app says uses the product's words"
+words_the_app_never_says='dashboard|clock|work session|tracked|tracking|tracker|suspicious|warning|verified|cheating|score|breach'
 banned=$(grep -rnoE '"([^"\\]|\\.)*"' apps/macos/Sapiens/App apps/macos/Sapiens/UI apps/macos/Sapiens/Wording --include='*.swift' \
-    | grep -iE 'dashboard|clock|work session|tracked|tracking|tracker|suspicious|warning|verified|cheating|score|breach' || true)
+    | grep -iE "$words_the_app_never_says" || true)
 if [ -n "$banned" ]; then
     echo "$banned"
-    echo "error: the app says invitation, session, getting ready, rehearsal, finding and not covered; it never says dashboard, clock, tracking, suspicious, warning, verified, cheating, score or breach." >&2
+    echo "error: the app says invitation, session, getting ready, rehearsal, finding and not covered; it never says any of: $(printf '%s' "$words_the_app_never_says" | sed 's/|/, /g')." >&2
     exit 1
 fi
 
@@ -148,14 +157,11 @@ if ! awk '/^ {0,5}[^ ]/ { inConfigs = 0; inDebug = 0 } /^      configs:/ { inCon
 fi
 
 log=$(mktemp)
-sealer=$(mktemp -d)
-trap 'rm -rf "$log" "$sealer"' EXIT
+trap 'rm -f "$log"' EXIT
 
 if command -v node >/dev/null 2>&1; then
     step "App and site: the site opens the report the app seals"
-    (swiftc -o "$sealer/seal" scripts/seal-with-the-app/main.swift apps/macos/Sapiens/Sealing/*.swift \
-        apps/macos/Sapiens/Support/Data+Base64url.swift apps/macos/Sapiens/Core/CoreTypes.swift)
-    ("$sealer/seal" | node scripts/open-what-the-app-sealed.mjs)
+    (sh scripts/seal-with-the-app.sh | node scripts/open-what-the-app-sealed.mjs)
     step "Windows host and site: the site opens the report the Windows host seals"
     (cargo run --quiet --locked -p sapiens-windows --example seal_the_example_report | node scripts/open-what-the-app-sealed.mjs)
 else

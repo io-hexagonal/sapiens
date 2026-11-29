@@ -10,12 +10,12 @@ final class Removal {
 
     enum Leftover: Equatable {
         case networkObserver(reason: String)
-        case applicationFolder(reason: String)
+        case applicationSupportFolder(reason: String)
         case app(reason: String)
 
         var reason: String {
             switch self {
-            case .networkObserver(let reason), .applicationFolder(let reason), .app(let reason): reason
+            case .networkObserver(let reason), .applicationSupportFolder(let reason), .app(let reason): reason
             }
         }
     }
@@ -32,13 +32,13 @@ final class Removal {
     private(set) var progress = Progress()
 
     @ObservationIgnored private let reports: ReportFiles
-    @ObservationIgnored private let applicationFolder: URL
+    @ObservationIgnored private let applicationSupportFolder: URL
     @ObservationIgnored private let networkObserver: () -> NetworkObserverState
-    @ObservationIgnored private let mac: RemovingFromTheMac
+    @ObservationIgnored private let mac: RemovalSteps
 
-    init(reports: ReportFiles, applicationFolder: URL, networkObserver: @escaping () -> NetworkObserverState, mac: RemovingFromTheMac) {
-        self.reports = reports
-        self.applicationFolder = applicationFolder
+    init(applicationSupportFolder: URL, networkObserver: @escaping () -> NetworkObserverState, mac: RemovalSteps) {
+        reports = ReportFiles(folder: applicationSupportFolder)
+        self.applicationSupportFolder = applicationSupportFolder
         self.networkObserver = networkObserver
         self.mac = mac
     }
@@ -61,7 +61,7 @@ final class Removal {
         progress.isUnderway = true
         progress.whatStayed = []
         removeTheNetworkObserverIfItIsThere { [self] in
-            removeTheApplicationFolder()
+            removeTheApplicationSupportFolder()
             mac.moveTheAppToTheBin { [self] failure in
                 if let failure { progress.whatStayed.append(.app(reason: failure)) }
                 progress.isUnderway = false
@@ -78,12 +78,12 @@ final class Removal {
         }
     }
 
-    private func removeTheApplicationFolder() {
-        guard FileManager.default.fileExists(atPath: applicationFolder.path) else { return }
+    private func removeTheApplicationSupportFolder() {
+        guard FileManager.default.fileExists(atPath: applicationSupportFolder.path) else { return }
         do {
-            try FileManager.default.removeItem(at: applicationFolder)
+            try FileManager.default.removeItem(at: applicationSupportFolder)
         } catch {
-            progress.whatStayed.append(.applicationFolder(reason: error.localizedDescription))
+            progress.whatStayed.append(.applicationSupportFolder(reason: error.localizedDescription))
         }
     }
 

@@ -339,16 +339,16 @@ The report page does read a report from its own address: `https://<site>/report/
 
 ### The shared cases
 
-`core/fixtures/formats/sealed-report-cases.json` holds a kept key, the example report sealed to it, and a list of cases: the same bytes changed, cut, moved under another invitation, opened with another key or with none, padded wrongly, sealed around something that is not a report, and sealed around the same report with the policy, the level, the minutes or the start of its invitation changed, each with whether it opens and the refusal when it does not. A case gives the `sealed` bytes as base64url and the `keptKey` the reader holds, or `null` for none; a case that opens gives back the bytes of `report.json`. `core/fixtures/formats/sealed-report-by-cryptokit.json` is the same report sealed by CryptoKit and packed by Foundation, so that the site is tested against what the Mac writes. Every sealed report in these files is one bucket long, so the first file is large.
+`core/fixtures/formats/sealed-report-cases.json` holds a kept key, the example report sealed to it, and a list of cases: the same bytes changed, cut, moved under another invitation, opened with another key or with none, padded wrongly, sealed around something that is not a report, and sealed around the same report with the policy, the level, the minutes or the start of its invitation changed, each with whether it opens and the refusal when it does not. A case gives the `sealed` bytes as base64url and the `keptKey` the reader holds, or `null` for none; a case that opens gives back the bytes of `report.json`. `core/fixtures/formats/sealed-report-by-cryptokit.json` is the same report sealed by the Mac app's own sealing code, with CryptoKit and Foundation's compression, under `invitation.json`, whose id and report key are those of the kept key, so that the site is tested against what the Mac writes. Every sealed report in these files is one bucket long, so the first file is large.
 
 The keys in these files are test keys, written in the scripts that make the files, and protect nothing. To make the files again:
 
 ```sh
 node scripts/make-sealed-report-cases.mjs
-swift scripts/seal-with-cryptokit.swift
+sh scripts/seal-with-the-app.sh write-the-fixture
 ```
 
-The first script seals with fixed ephemeral keys, so its cases stay the same from one run to the next for as long as Node packs the report into the same bytes; the second makes a new ephemeral key each time, as the app does, so its file changes on every run. Run the first after any change to `report.json`, and the second after the first.
+The first script seals with fixed ephemeral keys, so its cases stay the same from one run to the next for as long as Node packs the report into the same bytes; the second compiles the app's sealing code (`apps/macos/Sapiens/Sealing/`) and makes a new ephemeral key each time, as the app does, so its file changes on every run. Run the first after any change to `report.json`, and the second after the first.
 
 ## Time
 

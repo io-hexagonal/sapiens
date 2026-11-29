@@ -20,10 +20,7 @@ final class SessionEngine {
     }
 
     private static let levelOfARehearsalWithNoInvitation = ObservationLevel.standard
-    private static let titleOfARehearsalWithNoInvitation = "Rehearsal"
-    private static let secondsInAMinute: TimeInterval = 60
     private static let secondsBetweenLooksAtTheSchedule: TimeInterval = 1
-    private static let lengthOfTheDateInATimestamp = "2026-12-04".count
 
     private(set) var state = SessionState.noInvitation
     private(set) var failure: Failure?
@@ -34,18 +31,16 @@ final class SessionEngine {
 
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private let observation: SessionObservation
-    @ObservationIgnored private let networkCollection: Collector
     @ObservationIgnored private let reports: ReportFiles
     @ObservationIgnored private let heldInvitation: HeldInvitation
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var scheduleTimer: Timer?
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
-    init(session: CoreSession, observation: SessionObservation, networkCollection: Collector, reports: ReportFiles,
-         heldInvitation: HeldInvitation, now: @escaping () -> Date = Date.init) {
+    init(session: CoreSession, observation: SessionObservation, reports: ReportFiles, heldInvitation: HeldInvitation,
+         now: @escaping () -> Date = Date.init) {
         self.session = session
         self.observation = observation
-        self.networkCollection = networkCollection
         self.reports = reports
         self.heldInvitation = heldInvitation
         self.now = now
@@ -72,11 +67,7 @@ final class SessionEngine {
 
     var momentTheMinutesRunOut: Date? {
         guard case .inSession(let invitation, let startedAt) = state else { return nil }
-        return Self.momentTheMinutesRunOut(of: invitation, startedAt: startedAt)
-    }
-
-    static func momentTheMinutesRunOut(of invitation: Invitation, startedAt: Date) -> Date {
-        startedAt.addingTimeInterval(TimeInterval(invitation.minutes) * secondsInAMinute)
+        return invitation.momentTheMinutesRunOut(startedAt: startedAt)
     }
 
     var reportFile: URL? {
@@ -86,8 +77,7 @@ final class SessionEngine {
 
     var nameOfTheReportFile: String? {
         guard case .finished(let concluded) = state else { return nil }
-        return ReportFiles.fileName(title: Self.title(of: concluded.report), date: Self.date(of: concluded.report),
-                                    isRehearsal: concluded.report.session.isRehearsal)
+        return ReportFiles.fileName(of: concluded.report)
     }
 
     func receive(link: URL) {
@@ -126,6 +116,11 @@ final class SessionEngine {
 
     func dismissFailure() {
         failure = nil
+    }
+
+    func questionBeforeBeginningASession(networkObserver: NetworkObserverState) -> SessionStartQuestion? {
+        guard case .gettingReady(let invitation) = state else { return nil }
+        return SessionStartQuestion.before(SessionStartWording(invitation: invitation, now: now()), networkObserver: networkObserver)
     }
 
     func beginSession() {
@@ -192,9 +187,7 @@ final class SessionEngine {
             failure = isRehearsal ? .rehearsalNotBegun(reason: Self.reason(of: error)) : .sessionNotBegun(reason: Self.reason(of: error))
             return
         }
-        observation.start()
-        let level = begun.invitation?.level ?? Self.levelOfARehearsalWithNoInvitation
-        if level == .full { networkCollection.start() }
+        observation.start(at: begun.invitation?.level ?? Self.levelOfARehearsalWithNoInvitation)
         state = begun
         if !isRehearsal { lookAtTheScheduleEverySecond() }
     }
@@ -212,7 +205,6 @@ final class SessionEngine {
         scheduleTimer = nil
         failure = nil
         let conclusion = Result { try concludeAnsweringQuestionsAboutOrigins(endedBy: endedBy) }
-        networkCollection.stop()
         observation.stop()
         switch conclusion {
         case .success(let concluded):
@@ -232,17 +224,14 @@ final class SessionEngine {
         do {
             return try session.conclude(endedAt: endedAt, endedBy: endedBy)
         } catch let refusal {
-            guard let questions = try? session.learn([:]), !questions.originsWanted.isEmpty else { throw refusal }
-            _ = try session.learnOrigins(wantedIn: questions, from: observation.origin(of:))
+            guard try observation.answerWhatTheRulesAskAboutOrigins() else { throw refusal }
             return try session.conclude(endedAt: endedAt, endedBy: endedBy)
         }
     }
 
     private func save(_ concluded: CoreSession.ConcludedSession) {
-        let report = concluded.report
         do {
-            fileOfTheLastReport = try reports.write(whatIsSaved(of: concluded), title: Self.title(of: report),
-                                                    date: Self.date(of: report), isRehearsal: report.session.isRehearsal)
+            fileOfTheLastReport = try reports.write(whatIsSaved(of: concluded), for: concluded.report)
             failure = nil
         } catch {
             failure = .reportNotSaved(reason: Self.reason(of: error))
@@ -261,14 +250,6 @@ final class SessionEngine {
     private func forgetTheLastReport() {
         fileOfTheLastReport = nil
         sealedReportOfTheLastSession = nil
-    }
-
-    private static func title(of report: SessionReport) -> String {
-        report.invitation?.title ?? titleOfARehearsalWithNoInvitation
-    }
-
-    private static func date(of report: SessionReport) -> String {
-        String(report.session.startedAt.prefix(lengthOfTheDateInATimestamp))
     }
 
     private static func reason(of error: Error) -> String {

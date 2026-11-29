@@ -3,20 +3,15 @@ import Foundation
 import Observation
 
 @Observable
-final class EvidenceMonitor: Collector {
-    private(set) var notCovered: [BlindSpot] = []
-    private(set) var notCoveredInTheFirstSecond: [BlindSpot]?
-
-    var coverage: LiveCoverage {
-        LiveCoverage(notCovered: notCovered, notCoveredInTheFirstSecond: notCoveredInTheFirstSecond)
-    }
+final class EvidenceMonitor {
+    private(set) var coverage = LiveCoverage()
 
     @ObservationIgnored private let focus: FocusCollector
     @ObservationIgnored private let network: NetworkCollector
     @ObservationIgnored private let processes = ProcessSampler()
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var lastCounters = InputCounters.read()
+    @ObservationIgnored private var lastTotals = InputTotals.read()
 
     init(session: CoreSession, focus: FocusCollector, network: NetworkCollector) {
         self.session = session
@@ -25,47 +20,46 @@ final class EvidenceMonitor: Collector {
     }
 
     func start() {
-        notCoveredInTheFirstSecond = nil
+        coverage.forgetTheFirstSecond()
         processes.reset()
-        lastCounters = InputCounters.read()
+        lastTotals = InputTotals.read()
         timer = Timer.repeating(every: 1) { [weak self] in self?.observeOneSecond() }
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
-        notCovered = []
+        coverage.forgetWhatIsNotCoveredNow()
     }
 
     private func observeOneSecond() {
         let snapshot = readSnapshot()
         do {
             let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read()),
-                                                    from: origin(of:))
-            notCovered = evidence.notCovered
-            if notCoveredInTheFirstSecond == nil { notCoveredInTheFirstSecond = evidence.notCovered }
+                                                    from: processes.origin(of:))
+            coverage.record(notCoveredThisSecond: evidence.notCovered)
         } catch {
             NSLog("Sapiens: the evidence rules failed and were restarted: \(error)")
             session.restartRules()
         }
     }
 
-    func origin(of app: String) -> Origin {
-        processes.origin(of: app)
+    func answerWhatTheRulesAskAboutOrigins() throws -> Bool {
+        try session.learnTheOriginsWantedNow(from: processes.origin(of:))
     }
 
     private func readSnapshot() -> SecondSnapshot {
         var snapshot = SecondSnapshot(isNetworkVisible: network.isReceivingReports)
         snapshot.cpuByApp = processes.cpuPercentOfOneCoreByAppSinceLastCall().filter { $0.value.isExpressibleInJSON }
-        snapshot.windows = WindowList.onScreen().filter { !$0.isMenuBarOrDock }.map { window in
+        snapshot.windows = WindowList.onScreenWithoutTheMenuBarAndDock().map { window in
             WindowFact(app: appName(of: window), width: window.bounds.width, height: window.bounds.height,
                        alpha: window.alpha, isNormalLevel: window.isNormalLevel, isHiddenFromCapture: window.isHiddenFromCapture)
         }.filter(\.isExpressibleInJSON)
         snapshot.appsOfOffScreenWindowsHiddenFromCapture = WindowList.offScreenHiddenFromCapture().map(appName)
 
-        let counters = InputCounters.read()
-        snapshot.input = counters.since(lastCounters)
-        lastCounters = counters
+        let totals = InputTotals.read()
+        snapshot.input = totals.since(lastTotals)
+        lastTotals = totals
         snapshot.focusedApp = focus.focusedPID.flatMap { processes.app(pid: $0) }
         snapshot.secondsSinceTheLastInput = focus.secondsSinceTheLastInput
 

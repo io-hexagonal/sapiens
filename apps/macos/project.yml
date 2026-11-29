@@ -32,7 +32,7 @@ targets:
         script: sh "$SRCROOT/../../scripts/build-core.sh"
         basedOnDependencyAnalysis: false
     scheme:
-      testTargets: [SapiensCoreTests, SapiensScreenTests]
+      testTargets: [SapiensUnitTests, SapiensScreenRenders]
     info:
       path: Sapiens/Info.plist
       properties:
@@ -76,7 +76,7 @@ targets:
           SAPIENS_SITE_ADDRESS: http://127.0.0.1:8765
   # Runs the core's recorded scenarios through the same Swift bridge the app uses, and a session from
   # its invitation to its report file.
-  SapiensCoreTests:
+  SapiensUnitTests:
     type: bundle.unit-test
     platform: macOS
     # The bridge, the one reading it shares types with, and the session's lifecycle; nothing that reads the Mac.
@@ -85,7 +85,7 @@ targets:
       - Sapiens/Core
       - Sapiens/Sealing
       - Sapiens/Wording
-      - Sapiens/System/InputCounters.swift
+      - Sapiens/System/InputTotals.swift
       - Sapiens/System/WindowSharingState.swift
       - Sapiens/System/ProgramName.swift
       - Sapiens/System/OperatingSystemPart.swift
@@ -100,13 +100,13 @@ targets:
       - Sapiens/App/ReportSending.swift
       - Sapiens/App/ReportMail.swift
       - Sapiens/App/Removal.swift
-      - Sapiens/App/RemovingFromTheMac.swift
+      - Sapiens/App/RemovalSteps.swift
       - Sapiens/App/MoveToApplications.swift
       - Sapiens/Observing/SessionObservation.swift
+      - Sapiens/Preview Content/ObservationThatObservesNothing.swift
       - Sapiens/Observing/LiveCoverage.swift
       - Sapiens/Observing/ReadinessFacts.swift
       - Sapiens/Observing/NetworkObserverState.swift
-      - Sapiens/Observing/Collectors/Collector.swift
       - Sapiens/Storage/ReportFiles.swift
       - Sapiens/Storage/HeldInvitation.swift
       - Sapiens/Storage/RecordFromEarlierVersions.swift
@@ -119,16 +119,16 @@ targets:
     settings:
       groups: [core]
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensCoreTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensUnitTests
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
-  SapiensScreenTests:
+  SapiensScreenRenders:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - ScreenTests
+      - ScreenRenders
       - Shared
       - path: Sapiens
         excludes: [App/SapiensApp.swift, Info.plist, Sapiens.entitlements]
@@ -139,7 +139,7 @@ targets:
     settings:
       groups: [core]
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensScreenTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SapiensScreenRenders
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
@@ -176,7 +176,7 @@ targets:
         PRODUCT_MODULE_NAME: SapiensNetworkExtension
         MARKETING_VERSION: "0.1"
         # Bump on every extension change, or macOS keeps running the old copy.
-        CURRENT_PROJECT_VERSION: "5"
+        CURRENT_PROJECT_VERSION: "6"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"

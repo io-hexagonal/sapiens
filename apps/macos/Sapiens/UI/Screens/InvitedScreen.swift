@@ -13,7 +13,7 @@ struct InvitedScreen: View {
     var body: some View {
         ScreenFrame(width: Width.invitationFlow, depth: .glass,
                     actions: ActionBar(text: ScreenAction("I would rather not use this") { isDeclining = true },
-                                       quiet: ScreenAction("Read how it works") { actions.open(.howItWorks) },
+                                       quiet: ScreenAction(AppMenuWording.readHowItWorks) { actions.open(.howItWorks) },
                                        primary: ScreenAction("Agree and get ready", perform: engine.agree))) {
             AskerLine(logo: invitation.logoImageData, words: wording.askerLine)
                 .padding(.bottom, Spacing.betweenRows)

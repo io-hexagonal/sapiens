@@ -78,7 +78,7 @@ enum FindingLevel: String, Decodable, CaseIterable {
     var rank: Int { Self.allCases.firstIndex(of: self) ?? Self.allCases.count }
 }
 
-struct AIFinding: Decodable {
+struct AiFinding: Decodable {
     let level: FindingLevel
     let label: String
     let evidence: [EvidenceLine]
@@ -107,7 +107,7 @@ struct AppEvidence: Decodable, Identifiable {
     let usageLabel: String
     let reason: String
     let flags: [String]
-    let finding: AIFinding?
+    let finding: AiFinding?
     let surfaces: [Surface]
     let secondsByUsage: [UsageSeconds]
     let isUserFacing: Bool

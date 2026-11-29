@@ -23,7 +23,7 @@ struct SessionPanelWording {
 
     var liveLabel: String? {
         switch screen {
-        case .session: "Session running"
+        case .session: SessionWording.running
         case .rehearsal: "Rehearsal"
         case .noInvitation, .invited, .gettingReady, .linkRefused, .rehearsalReport, .report: nil
         }

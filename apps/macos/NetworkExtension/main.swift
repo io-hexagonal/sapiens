@@ -5,5 +5,5 @@ import NetworkExtension
 autoreleasepool {
     NEProvider.startSystemExtensionMode()
 }
-AppLink.shared.start()
+RegisteredApp.shared.start()
 dispatchMain()

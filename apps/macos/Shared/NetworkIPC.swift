@@ -28,28 +28,10 @@ enum NetworkIPC {
     }
 }
 
-enum ConnectionDirection: String {
-    case incoming = "in"
-    case outgoing = "out"
-}
-
-enum ConnectionTransport {
-    static let tcp = "TCP"
-    static let udp = "UDP"
-
-    static func name(ofSocketProtocol socketProtocol: Int32) -> String {
-        switch socketProtocol {
-        case IPPROTO_TCP: tcp
-        case IPPROTO_UDP: udp
-        default: "\(socketProtocol)"
-        }
-    }
-}
-
 @objc protocol NetworkExtensionService {
     func register(_ completion: @escaping (Bool) -> Void)
 }
 
 @objc protocol NetworkExtensionClient {
-    func newConnection(appID: String, appPath: String, pid: Int32, host: String, port: String, direction: String, transport: String)
+    func newConnection(signingID: String, appPath: String, pid: Int32, destination: String)
 }
