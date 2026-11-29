@@ -193,7 +193,9 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertTrue(written["invitation"] is NSNull, "no invitation is written as null, not left out")
         XCTAssertEqual(written["version"] as? Int, 1)
         let browser = try XCTUnwrap((written["apps"] as? [[String: Any]])?.first)
-        XCTAssertEqual(Set(browser.keys), ["name", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"])
+        XCTAssertEqual(Set(browser.keys),
+                       ["name", "icon", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"])
+        XCTAssertTrue(browser["icon"] is NSNull, "an icon the host did not know is written as null, not left out")
         let evidence = try XCTUnwrap((browser["finding"] as? [String: Any])?["evidence"] as? [[String: Any]])
         XCTAssertEqual(evidence.first?["seen"] as? String, "Contacted listed AI services")
         XCTAssertTrue(evidence.first?["measure"] is NSNull, "a line that names services has no measure of its own")
