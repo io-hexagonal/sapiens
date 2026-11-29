@@ -85,7 +85,7 @@ targets:
       - Sapiens/Core
       - Sapiens/Sealing
       - Sapiens/Wording
-      - Sapiens/System/InputCounters.swift
+      - Sapiens/System/InputTotals.swift
       - Sapiens/System/WindowSharingState.swift
       - Sapiens/System/ProgramName.swift
       - Sapiens/System/OperatingSystemPart.swift

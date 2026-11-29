@@ -11,7 +11,7 @@ final class EvidenceMonitor: Collector {
     @ObservationIgnored private let processes = ProcessSampler()
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var lastCounters = InputCounters.read()
+    @ObservationIgnored private var lastTotals = InputTotals.read()
 
     init(session: CoreSession, focus: FocusCollector, network: NetworkCollector) {
         self.session = session
@@ -22,7 +22,7 @@ final class EvidenceMonitor: Collector {
     func start() {
         coverage.forgetTheFirstSecond()
         processes.reset()
-        lastCounters = InputCounters.read()
+        lastTotals = InputTotals.read()
         timer = Timer.repeating(every: 1) { [weak self] in self?.observeOneSecond() }
     }
 
@@ -57,9 +57,9 @@ final class EvidenceMonitor: Collector {
         }.filter(\.isExpressibleInJSON)
         snapshot.appsOfOffScreenWindowsHiddenFromCapture = WindowList.offScreenHiddenFromCapture().map(appName)
 
-        let counters = InputCounters.read()
-        snapshot.input = counters.since(lastCounters)
-        lastCounters = counters
+        let totals = InputTotals.read()
+        snapshot.input = totals.since(lastTotals)
+        lastTotals = totals
         snapshot.focusedApp = focus.focusedPID.flatMap { processes.app(pid: $0) }
         snapshot.secondsSinceTheLastInput = focus.secondsSinceTheLastInput
 

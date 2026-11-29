@@ -414,8 +414,8 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testATotalThatWentBackwardsCountsAsNothingNew() {
-        let earlier = InputCounters(keys: 100, clicks: 5, scrolls: 7)
-        let delta = InputCounters(keys: 103, clicks: 9, scrolls: 2).since(earlier)
+        let earlier = InputTotals(keys: 100, clicks: 5, scrolls: 7)
+        let delta = InputTotals(keys: 103, clicks: 9, scrolls: 2).since(earlier)
         XCTAssertEqual([delta.keys, delta.clicks, delta.scrolls], [3, 4, 0])
     }
 
