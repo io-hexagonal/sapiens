@@ -76,8 +76,18 @@ final class GettingReadyScreenRenders: XCTestCase {
                    named: "getting-ready-rehearsal-ended-without-report")
     }
 
-    func testConfirmingAStartFarFromTheSchedule() throws {
-        try ScreenRendering.render(StartSessionConfirmation(invitation: PreviewFixtures.invitation()),
-                                   named: "getting-ready-start-session-confirmation")
+    func testConfirmingAStart() throws {
+        let invitation = PreviewFixtures.invitation(level: .full)
+        let farAhead = SessionStartWording(invitation: invitation, now: invitation.startsAtDate?.addingTimeInterval(-24 * 60 * 60) ?? .now)
+        let questions: [(NetworkObserverState, SessionStartWording, String)] = [
+            (.on, farAhead, "getting-ready-start-session-confirmation"),
+            (.awaitingApproval, SessionStartWording(invitation: invitation, now: invitation.startsAtDate ?? .now),
+             "getting-ready-start-without-the-network-observer"),
+            (.awaitingApproval, farAhead, "getting-ready-start-early-without-the-network-observer"),
+        ]
+        for (networkObserver, wording, name) in questions {
+            let question = try XCTUnwrap(SessionStartQuestion.before(wording, networkObserver: networkObserver))
+            try ScreenRendering.render(StartSessionConfirmation(question: question), named: name)
+        }
     }
 }

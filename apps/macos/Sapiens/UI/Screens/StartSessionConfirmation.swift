@@ -2,24 +2,23 @@
 import SwiftUI
 
 struct StartSessionConfirmation: View {
-    let invitation: Invitation
+    let question: SessionStartQuestion
 
     @Environment(SessionEngine.self) private var engine
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScreenFrame(width: Width.standingAlone, depth: .glass,
-                    actions: ActionBar(quiet: ScreenAction("Start now anyway", shortcut: .none) {
+                    actions: ActionBar(quiet: ScreenAction(question.start, shortcut: .none) {
                                            dismiss()
                                            engine.beginSession()
                                        },
-                                       primary: ScreenAction("Not now") { dismiss() })) {
-            let wording = SessionStartWording(invitation: invitation, now: .now)
+                                       primary: ScreenAction(question.keep) { dismiss() })) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.besideAServiceMark) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(Palette.ember)
                     .accessibilityHidden(true)
-                Text(verbatim: wording.questionBeforeStartingEarly)
+                Text(verbatim: question.title)
                     .textStyle(.title)
                     .foregroundStyle(Palette.ember)
                     .fixedSize(horizontal: false, vertical: true)
@@ -27,7 +26,7 @@ struct StartSessionConfirmation: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .padding(.bottom, Spacing.betweenRows)
-            Text(verbatim: wording.whatToWeighBeforeStarting)
+            Text(verbatim: question.body)
                 .textStyle(.body)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -37,7 +36,9 @@ struct StartSessionConfirmation: View {
 
 #if DEBUG
 #Preview {
-    StartSessionConfirmation(invitation: PreviewFixtures.invitation())
+    StartSessionConfirmation(question: SessionStartQuestion(title: "Start without the network observer?",
+                                                            body: "The report will say that network connections were not covered.",
+                                                            start: "Start without it"))
         .withThePreviewsObjects()
 }
 #endif

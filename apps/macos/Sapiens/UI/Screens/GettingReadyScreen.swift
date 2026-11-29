@@ -11,7 +11,7 @@ struct GettingReadyScreen: View {
     @Environment(Readiness.self) private var readinessChecks
     @Environment(AppActions.self) private var actions
     @Environment(MoveToApplications.self) private var move
-    @State private var isConfirmingAnEarlyStart = false
+    @State private var question: SessionStartQuestion?
 
     private var rows: [GettingReadyChecklist.Row] {
         GettingReadyChecklist.rows(at: invitation.level, from: readiness, moving: moving)
@@ -39,14 +39,15 @@ struct GettingReadyScreen: View {
                 }
             }
             TimelineView(.everyMinute) { timeline in
-                Text(verbatim: SessionStartWording(invitation: invitation, now: timeline.date).howLongItCanRun)
+                Text(verbatim: [SessionStartWording(invitation: invitation, now: timeline.date).howLongItCanRun, whatCanStartWithout]
+                        .compactMap { $0 }.joined(separator: " "))
                     .textStyle(.small)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, Spacing.betweenRows)
         }
-        .sheet(isPresented: $isConfirmingAnEarlyStart) {
-            StartSessionConfirmation(invitation: invitation)
+        .sheet(item: $question) { question in
+            StartSessionConfirmation(question: question)
         }
         .onAppear(perform: readinessChecks.startWatching)
         .onDisappear(perform: readinessChecks.stopWatching)
@@ -73,9 +74,15 @@ struct GettingReadyScreen: View {
         }
     }
 
+    private var whatCanStartWithout: String? {
+        SessionStartQuestion.isWithoutTheNetworkObserver(at: invitation.level, readiness.networkObserver)
+            ? SessionStartQuestion.startingWithoutTheNetworkObserverIsPossible : nil
+    }
+
     private func startSession() {
-        if SessionStartWording(invitation: invitation, now: .now).asksBeforeStarting {
-            isConfirmingAnEarlyStart = true
+        if let question = SessionStartQuestion.before(SessionStartWording(invitation: invitation, now: .now),
+                                                      networkObserver: readiness.networkObserver) {
+            self.question = question
         } else {
             engine.beginSession()
         }
