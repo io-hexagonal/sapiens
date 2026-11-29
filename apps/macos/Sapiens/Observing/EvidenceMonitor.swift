@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 @Observable
-final class EvidenceMonitor: Collector {
+final class EvidenceMonitor {
     private(set) var coverage = LiveCoverage()
 
     @ObservationIgnored private let focus: FocusCollector

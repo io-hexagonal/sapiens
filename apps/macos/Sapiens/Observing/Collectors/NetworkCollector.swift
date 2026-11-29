@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-final class NetworkCollector: Collector {
+final class NetworkCollector {
     private var burstByAppSinceLastDrain: [String: ConnectionBurst] = [:]
     private lazy var registration = NetworkObserverRegistration { [weak self] in self?.addToTheBurstOfItsApp($0) }
 

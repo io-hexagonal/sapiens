@@ -2,15 +2,12 @@
 import Foundation
 
 final class MacObservation: SessionObservation {
+    private let focus = FocusCollector()
+    private let network = NetworkCollector()
     private let monitor: EvidenceMonitor
 
-    private let network = NetworkCollector()
-    private let collectors: [Collector]
-
     init(session: CoreSession) {
-        let focus = FocusCollector()
         monitor = EvidenceMonitor(session: session, focus: focus, network: network)
-        collectors = [focus, monitor]
     }
 
     var coverage: LiveCoverage {
@@ -18,13 +15,15 @@ final class MacObservation: SessionObservation {
     }
 
     func start(at level: ObservationLevel) {
-        collectors.forEach { $0.start() }
+        focus.start()
+        monitor.start()
         if level == .full { network.start() }
     }
 
     func stop() {
         network.stop()
-        collectors.forEach { $0.stop() }
+        focus.stop()
+        monitor.stop()
     }
 
     func answerWhatTheRulesAskAboutOrigins() throws -> Bool {

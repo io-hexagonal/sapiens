@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-final class FocusCollector: Collector {
+final class FocusCollector {
     private static let secondsBetweenReadings: TimeInterval = 1
 
     private(set) var focusedPID: pid_t?
