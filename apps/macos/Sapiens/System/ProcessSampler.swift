@@ -13,6 +13,7 @@ final class ProcessSampler {
     private var rootsByApp: [String: Set<String>] = [:]
     private var launcherByApp: [String: String] = [:]
     private var signatureByRoot: [String: Signature] = [:]
+    private var isSignedByAppleByRoot: [String: Bool] = [:]
     private let timebase: mach_timebase_info_data_t = {
         var info = mach_timebase_info_data_t()
         mach_timebase_info(&info)
@@ -32,6 +33,9 @@ final class ProcessSampler {
         let roots = rootsByApp[app] ?? []
         result.hasNameTwin = roots.filter { $0.hasSuffix(".app") }.count > 1
         result.launcher = launcherByApp[app]
+        let isWorkForTheAppsThatShowWebContent = app == AppIdentity.nameOfSharedWebKitHelpers
+        result.isPartOfTheOperatingSystem = !isWorkForTheAppsThatShowWebContent
+            && OperatingSystemPart.isAmong(roots: roots, isSignedByApple: isSignedByApple(root:))
         guard let root = roots.sorted().first, !root.isEmpty else { return result }
         result.location = (root as NSString).abbreviatingWithTildeInPath
         result.isInUnusualPlace = !Self.foldersWhereAppsAreNormallyInstalled.contains { root.hasPrefix($0) }
@@ -39,6 +43,13 @@ final class ProcessSampler {
         if signatureByRoot[root] == nil { signatureByRoot[root] = CodeSignature.read(root: root) }
         result.signature = signatureByRoot[root] ?? .unknown
         return result
+    }
+
+    private func isSignedByApple(root: String) -> Bool {
+        if let known = isSignedByAppleByRoot[root] { return known }
+        let isSigned = CodeSignature.isSignedByApple(root: root)
+        isSignedByAppleByRoot[root] = isSigned
+        return isSigned
     }
 
     private func nearestAncestorThatIsAnotherApp(of pid: pid_t, named name: String) -> String? {
