@@ -169,6 +169,9 @@ final class ScenarioTests: XCTestCase {
                 if let microphoneSeconds = expectedApp["microphoneSeconds"] as? Int {
                     XCTAssertEqual(app.microphoneSeconds, microphoneSeconds, "\(scenario.name): \(name)")
                 }
+                if let hasIcon = expectedApp["hasIcon"] as? Bool {
+                    XCTAssertEqual(app.icon != nil, hasIcon, "\(scenario.name): \(name)")
+                }
             }
         }
         XCTAssertGreaterThanOrEqual(scenariosThatExpectSomethingOfTheReport, 7)
@@ -180,5 +183,5 @@ final class ScenarioTests: XCTestCase {
         ["hasInvitation", "isRehearsal", "endedBy", "secondsCovered", "notCovered", "apps", "partsOfTheOperatingSystemLeftOut",
          "timeline"]
     private static let whatAScenarioMayExpectOfAnAppInTheReport: Set<String> =
-        ["app", "isAbsent", "isWithinPolicy", "microphoneSeconds"]
+        ["app", "isAbsent", "isWithinPolicy", "microphoneSeconds", "hasIcon"]
 }

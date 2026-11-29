@@ -35,6 +35,8 @@ pub struct ReportedAppExpectation {
     pub is_within_policy: Option<bool>,
     #[serde(default)]
     pub microphone_seconds: Option<u32>,
+    #[serde(default)]
+    pub has_icon: Option<bool>,
 }
 
 impl ReportExpectations {
@@ -88,6 +90,11 @@ impl ReportedAppExpectation {
                     "report: {app}: expected {expected} microphone seconds, found {}",
                     found.microphone_seconds
                 ));
+            }
+        }
+        if let Some(expected) = self.has_icon {
+            if found.icon.is_some() != expected {
+                failures.push(format!("report: {app}: expected an icon {expected}, found {:?}", found.icon));
             }
         }
         failures

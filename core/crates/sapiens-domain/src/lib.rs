@@ -9,6 +9,7 @@ mod evidence;
 mod evidence_line;
 mod focus_stretch;
 mod format_version;
+mod icon;
 mod invitation;
 pub mod invitation_link;
 mod judge;
@@ -33,6 +34,7 @@ pub use evidence::{AiFinding, AppEvidence, EvidenceThisSecond, FindingLevel, Sur
 pub use evidence_line::{EvidenceLine, InvalidEvidenceLine};
 pub use focus_stretch::FocusStretch;
 pub use format_version::{FormatVersion, UnknownVersion};
+pub use icon::{Icon, MOST_ICON_BYTES};
 pub use invitation::{InvalidInvitation, Invitation};
 pub use judge::{not_covered_by_the_machine, EvidenceJudge};
 pub use logo::{Logo, MOST_LOGO_BYTES};

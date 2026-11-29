@@ -8,6 +8,7 @@ use crate::evidence::{AiFinding, FindingLevel, Usage, UsageSeconds};
 use crate::evidence_line::EvidenceLine;
 use crate::focus_stretch::FocusStretch;
 use crate::format_version::FormatVersion;
+use crate::icon::Icon;
 use crate::invitation::Invitation;
 use crate::policy::Policy;
 use crate::required_nullable::required_nullable;
@@ -45,6 +46,7 @@ struct SessionReportFields {
 pub enum InvalidSessionReport {
     InvitationMissing(InvitationMissing),
     PlacedDifferentlyByThePolicyTable { app: String, is_within_policy: bool },
+    IconWithoutAFinding { app: String },
 }
 
 impl fmt::Display for InvalidSessionReport {
@@ -55,6 +57,9 @@ impl fmt::Display for InvalidSessionReport {
                 formatter,
                 "the finding of {app} must have isWithinPolicy {is_within_policy}, by the policy table"
             ),
+            InvalidSessionReport::IconWithoutAFinding { app } => {
+                write!(formatter, "{app} must have no icon, because only an app with a finding carries one")
+            }
         }
     }
 }
@@ -68,6 +73,9 @@ impl TryFrom<SessionReportFields> for SessionReport {
         }
         let policy = fields.invitation.as_ref().map(Invitation::policy);
         for app in &fields.apps {
+            if app.icon.is_some() && app.finding.is_none() {
+                return Err(InvalidSessionReport::IconWithoutAFinding { app: app.name.clone() });
+            }
             if let Some(finding) = &app.finding {
                 let is_within_policy = is_within(policy, finding.level);
                 if finding.is_within_policy != is_within_policy {
@@ -125,6 +133,8 @@ pub struct SessionSummary {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AppReport {
     pub name: String,
+    #[serde(deserialize_with = "required_nullable")]
+    pub icon: Option<Icon>,
     pub usage_at_the_end: Usage,
     pub usage_at_the_end_label: String,
     pub seconds_by_usage: Vec<UsageSeconds>,
@@ -137,6 +147,7 @@ impl AppReport {
     fn of(app: AppOverTheSession, policy: Option<Policy>) -> Self {
         AppReport {
             name: app.name,
+            icon: app.icon,
             usage_at_the_end: app.usage_at_the_end,
             usage_at_the_end_label: app.usage_at_the_end.label().to_string(),
             seconds_by_usage: UsageSeconds::of_each_usage(&app.seconds_by_usage),
@@ -173,6 +184,7 @@ fn is_within(policy: Option<Policy>, level: FindingLevel) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::small_image::examples::PNG_OF_ONE_PIXEL;
 
     const AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/report.json");
 
@@ -190,11 +202,12 @@ mod tests {
     }
 
     #[test]
-    fn a_rehearsal_with_no_invitation_and_no_finding_writes_them_as_null() {
+    fn a_rehearsal_with_no_invitation_and_an_app_with_no_finding_and_no_icon_writes_them_as_null() {
         let mut json = as_specified();
         json["invitation"] = serde_json::Value::Null;
         json["session"]["isRehearsal"] = true.into();
         json["apps"][0]["finding"] = serde_json::Value::Null;
+        json["apps"][0]["icon"] = serde_json::Value::Null;
         let report: SessionReport = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(report.invitation, None);
         assert_eq!(serde_json::to_value(&report).unwrap(), json);
@@ -236,7 +249,15 @@ mod tests {
             ("/notCovered/0", &["what", "detail"]),
             (
                 "/apps/0",
-                &["name", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"],
+                &[
+                    "name",
+                    "icon",
+                    "usageAtTheEnd",
+                    "usageAtTheEndLabel",
+                    "secondsByUsage",
+                    "microphoneSeconds",
+                    "finding",
+                ],
             ),
             ("/apps/0/secondsByUsage/0", &["usage", "label", "seconds"]),
             ("/apps/0/finding", &["level", "label", "isWithinPolicy", "evidence"]),
@@ -271,6 +292,16 @@ mod tests {
         rehearsal_with_no_invitation["session"]["isRehearsal"] = true.into();
         rehearsal_with_no_invitation["apps"][0]["finding"]["isWithinPolicy"] = true.into();
         assert!(serde_json::from_value::<SessionReport>(rehearsal_with_no_invitation).is_err());
+    }
+
+    #[test]
+    fn an_app_with_no_finding_is_refused_an_icon() {
+        let mut json = as_specified();
+        json["apps"][0]["icon"] = format!("data:image/png;base64,{PNG_OF_ONE_PIXEL}").into();
+        assert!(serde_json::from_value::<SessionReport>(json.clone()).is_ok());
+        json["apps"][0]["finding"] = serde_json::Value::Null;
+        let refusal = serde_json::from_value::<SessionReport>(json).unwrap_err();
+        assert!(refusal.to_string().contains("Helper must have no icon"), "{refusal}");
     }
 
     #[test]

@@ -84,7 +84,7 @@ This table is not a convention to remember. It is [a test](../core/crates/sapien
 | `judge/conclusion` | What evidence did the whole session produce? |
 | `listed_ai_tools` | Which destinations are AI services, and which names are known tools? |
 
-Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version`, `utc_timestamp` and `logo`, each of which refuses a value the format does not allow, `small_image`, the check of a small image written as a `data:` URL that the logo is held to, and `base64`, which reads its standard base64), `invitation_link` and `base64url` for the link an invitation travels as, `evidence_line` for one line of evidence, `session_opening` and `session_closing` for what a host says at the start and the end, `session_evidence` for what the judge saw over a session, and `session_report`, which is made from an opening, a closing and that evidence.
+Beside the judging sit the types of [the two formats](formats.md), one per file: `invitation` (with `policy`, `observation_level`, `format_version`, `utc_timestamp` and `logo`, each of which refuses a value the format does not allow, `small_image`, the check of a small image written as a `data:` URL that the logo and an app's `icon` are held to, and `base64`, which reads its standard base64), `invitation_link` and `base64url` for the link an invitation travels as, `evidence_line` for one line of evidence, `session_opening` and `session_closing` for what a host says at the start and the end, `session_evidence` for what the judge saw over a session, and `session_report`, which is made from an opening, a closing and that evidence.
 
 The judge knows nothing of invitations or policies: it reports evidence. The session in `sapiens-application` holds the opening it began with, and at the end has the report made under that opening's invitation.
 
@@ -199,6 +199,7 @@ In an origin ([`Origin`](../core/crates/sapiens-domain/src/origin.rs)):
 - **`location` is shortened for display.** The rules show it and do not interpret it.
 - **`launcher` is set only when the app that started this one is known and is a different app.**
 - **A `signature` of `unknown` says nothing either way** and is never held against an app. It is the value to send when the signature could not be read, for instance because the program has quit.
+- **`icon` is the app's own icon, or nothing.** A host reads it only for the app bundle the app's programs belong to and sends nothing for a program outside any bundle, never an image of its own choosing. It is held to [the report's rule for an icon](formats.md#the-icon), and the core copies it into the report only for an app with a finding.
 - **`isPartOfTheOperatingSystem` is whether every program the host knows by this app's name is a component of the operating system itself**, as opposed to an app a person opens. A host sends `false` when it cannot tell, so "not known" lists an app just as "not a part" does. The macOS rule is [below](#how-the-mac-is-read).
 
 And in the reply to `observe` and `learn`:

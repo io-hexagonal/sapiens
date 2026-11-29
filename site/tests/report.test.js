@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { MOST_ICON_BYTES } from "../assets/app-icon.js";
 import { POLICIES } from "../assets/policy.js";
 import { problemsWithReport, readReport } from "../assets/report.js";
 import { sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession, without } from "./samples.js";
+import { WEBP_OF_ONE_PIXEL, pngOfByteCount } from "./small-images.js";
 
 function isRefused(report) {
   return problemsWithReport(report).length > 0;
@@ -127,7 +129,7 @@ test("what was not covered is a list of a name and a sentence", () => {
 });
 
 test("each field of an app is required and no other is known", () => {
-  for (const field of ["name", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"]) {
+  for (const field of ["name", "icon", "usageAtTheEnd", "usageAtTheEndLabel", "secondsByUsage", "microphoneSeconds", "finding"]) {
     assert.deepEqual(problemsWithReport(sampleReport({ apps: [without(sampleApp(), field)] })), [
       `report.apps[0].${field} is missing.`,
     ]);
@@ -192,7 +194,23 @@ test("the seconds an app used the microphone are a whole number, 0 or more", () 
 });
 
 test("an app with no finding is accepted", () => {
-  assert.deepEqual(problemsWithReport(reportWithApp({ finding: null })), []);
+  assert.deepEqual(problemsWithReport(reportWithApp({ finding: null, icon: null })), []);
+});
+
+test("an app with no finding is refused an icon, because only an app with a finding carries one", () => {
+  assert.deepEqual(problemsWithReport(reportWithApp({ finding: null })), [
+    "report.apps[0].icon must be null, because only an app with a finding carries its icon.",
+  ]);
+});
+
+test("an app with a finding may have no icon, and an icon is a small PNG", () => {
+  assert.deepEqual(problemsWithReport(reportWithApp({ icon: null })), []);
+  assert.deepEqual(problemsWithReport(reportWithApp({ icon: pngOfByteCount(MOST_ICON_BYTES) })), []);
+  for (const icon of [pngOfByteCount(MOST_ICON_BYTES + 1), `data:image/webp;base64,${WEBP_OF_ONE_PIXEL}`, "https://example.org/icon.png", 7]) {
+    assert.deepEqual(problemsWithReport(reportWithApp({ icon })), [
+      `report.apps[0].icon must be a PNG image of at most ${MOST_ICON_BYTES} bytes, written as a data: URL in base64.`,
+    ]);
+  }
 });
 
 test("each field of a finding is required and no other is known", () => {

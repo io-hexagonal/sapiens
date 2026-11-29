@@ -26,8 +26,11 @@ final class CoreSessionTests: XCTestCase {
 
     private func originWithEveryFieldSet(_ signature: Signature = .selfSigned) -> Origin {
         Origin(location: "~/Downloads/Helper.app", signature: signature, isInUnusualPlace: true, launcher: "Launcher",
-                   hasNameTwin: true)
+               hasNameTwin: true, icon: Self.iconOfOnePixel)
     }
+
+    private static let iconOfOnePixel =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
 
     private static let everythingNotCovered =
         ["Network connections", "Keyboard focus", "A second display", "Display mirroring", "A virtual machine"]
@@ -163,6 +166,7 @@ final class CoreSessionTests: XCTestCase {
 
         let helper = try XCTUnwrap(report.apps.first { $0.name == "Helper" })
         XCTAssertEqual(helper.id, "Helper")
+        XCTAssertEqual(helper.icon, Self.iconOfOnePixel, "an app with a finding carries its icon")
         XCTAssertEqual(helper.usageAtTheEnd, .passiveUse)
         XCTAssertEqual(helper.usageAtTheEndLabel, "In passive use")
         XCTAssertEqual(helper.secondsByUsage.map(\.usage), [.passiveUse])
@@ -177,6 +181,7 @@ final class CoreSessionTests: XCTestCase {
 
         let editor = try XCTUnwrap(report.apps.first { $0.name == "Editor" })
         XCTAssertNil(editor.finding)
+        XCTAssertNil(editor.icon, "an app with no finding carries no icon, though the host knew it")
         XCTAssertEqual(editor.microphoneSeconds, 0)
     }
 

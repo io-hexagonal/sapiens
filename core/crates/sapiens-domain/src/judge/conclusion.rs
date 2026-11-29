@@ -54,13 +54,15 @@ impl EvidenceJudge {
             }
             let is_part_of_the_operating_system = self.is_part_of_the_operating_system(name)
                 && forgotten_before.is_none_or(|forgotten| forgotten.is_part_of_the_operating_system);
+            let finding = findings.remove(name.as_str());
             Some(AppSeen {
                 app: AppOverTheSession {
                     name: name.clone(),
+                    icon: finding.as_ref().and_then(|_| self.origins.get(name)?.icon.clone()),
                     usage_at_the_end: history.standing.as_ref()?.usage,
                     seconds_by_usage,
                     microphone_seconds: history.microphone_seconds,
-                    finding: findings.remove(name.as_str()),
+                    finding,
                 },
                 is_a_part_of_the_operating_system_with_no_evidence: is_part_of_the_operating_system
                     && !history.bears_on_ai(),
@@ -70,6 +72,7 @@ impl EvidenceJudge {
             |(name, forgotten)| AppSeen {
                 app: AppOverTheSession {
                     name: name.clone(),
+                    icon: None,
                     usage_at_the_end: Usage::Idle,
                     seconds_by_usage: forgotten.seconds_by_usage.clone(),
                     microphone_seconds: 0,

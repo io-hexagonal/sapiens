@@ -5,6 +5,7 @@ use std::fmt;
 use crate::blind_spot::BlindSpot;
 use crate::evidence::{AiFinding, Usage};
 use crate::focus_stretch::FocusStretch;
+use crate::icon::Icon;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SessionEvidence {
@@ -18,6 +19,7 @@ pub struct SessionEvidence {
 #[derive(Debug, Clone, PartialEq)]
 pub struct AppOverTheSession {
     pub name: String,
+    pub icon: Option<Icon>,
     pub usage_at_the_end: Usage,
     pub seconds_by_usage: BTreeMap<Usage, u32>,
     pub microphone_seconds: u32,
@@ -50,6 +52,7 @@ mod tests {
     fn with_seconds(seconds_by_usage: &[(Usage, u32)]) -> AppOverTheSession {
         AppOverTheSession {
             name: "agent".to_string(),
+            icon: None,
             usage_at_the_end: Usage::Idle,
             seconds_by_usage: seconds_by_usage.iter().copied().collect(),
             microphone_seconds: 0,

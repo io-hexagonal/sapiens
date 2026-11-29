@@ -82,6 +82,7 @@ What can be expected of the report, under `expect.sessionReport`:
 | `apps[].isAbsent` | The named app is not in the report's apps |
 | `apps[].isWithinPolicy` | Whether the named app's finding is within the invitation's policy. Fails when the app has no finding |
 | `apps[].microphoneSeconds` | Seconds the named app used the microphone |
+| `apps[].hasIcon` | Whether the named app carries an icon in the report |
 
 Whatever a scenario expects, every scenario is begun and concluded, and the finding and evidence of each app in the report must be those of the last second.
 
@@ -150,6 +151,7 @@ sh scripts/check.sh                           # all three
 | `rehearsal-with-no-invitation` | A rehearsal alone is reported as one, with no invitation and nothing within policy |
 | `session-ended-by-the-candidate` | The report says who ended the session |
 | `timeline-merges-consecutive-seconds` | The timeline has one stretch per run of seconds in the same app |
+| `icons-only-beside-findings` | The report carries an app's icon only beside a finding, and only one the host read |
 | `parts-of-the-operating-system-left-out` | Services of the operating system that only ran in the background are counted, not listed; one that contacted a listed service keeps its finding, and an unsigned helper named like a system service stays listed |
 
 ## Adding one
