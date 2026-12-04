@@ -10,11 +10,12 @@ mod idle_sleep;
 mod input_source;
 mod launcher;
 mod network_feed;
+mod origins_of_apps;
 mod process_source;
 mod processor_share;
 mod program;
 mod program_file;
-mod programs_of_apps;
+mod running_process;
 mod signature_in_the_file;
 mod window_source;
 

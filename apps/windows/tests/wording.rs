@@ -4,6 +4,7 @@ mod common;
 
 use common::{invitation_of, invitation_with};
 use sapiens_domain::{EndedBy, Invitation, SessionSummary, UtcTimestamp};
+use sapiens_ffi::documents::LinkRefusalReason;
 use sapiens_windows::sealed_report::SealRefusal;
 use sapiens_windows::session::SessionRefusal;
 use sapiens_windows::{consent, console_wording, report_file, report_mail, report_wording};
@@ -50,6 +51,41 @@ fn what_the_candidate_agrees_to_is_said_in_the_words_the_site_and_the_mac_app_us
 }
 
 #[test]
+fn how_to_decline_is_said_in_the_words_the_site_and_the_mac_app_use() {
+    let words: serde_json::Value = serde_json::from_str(WORDING).unwrap();
+    assert_eq!(consent::how_to_decline(&invitation_of(45)), words["declineAdvice"].as_str().unwrap());
+}
+
+#[test]
+fn a_refused_link_is_put_in_the_sites_words_except_what_is_wrong_with_a_link_that_carries_none() {
+    let words: serde_json::Value = serde_json::from_str(WORDING).unwrap();
+    let refusals = words["linkRefusals"].as_object().unwrap();
+    let reasons = [
+        LinkRefusalReason::Missing,
+        LinkRefusalReason::Unreadable,
+        LinkRefusalReason::UnknownVersion,
+        LinkRefusalReason::Invalid,
+    ];
+    assert_eq!(refusals.len(), reasons.len());
+    for reason in reasons {
+        let name = serde_json::to_value(reason).unwrap();
+        let in_the_sites_words = &refusals[name.as_str().unwrap()];
+        assert_eq!(console_wording::what_to_do_about_the_link(reason), in_the_sites_words["whatToDo"], "{name}");
+        if reason != LinkRefusalReason::Missing {
+            assert_eq!(
+                console_wording::what_is_wrong_with_the_link(reason),
+                in_the_sites_words["whatIsWrong"],
+                "{name}"
+            );
+        }
+    }
+    assert_eq!(
+        console_wording::what_is_wrong_with_the_link(LinkRefusalReason::Missing),
+        "The link that opened Sapiens did not carry an invitation."
+    );
+}
+
+#[test]
 fn what_the_candidate_is_told_about_the_ended_session_and_its_report_is_what_the_mac_app_says() {
     let words: serde_json::Value = serde_json::from_str(WORDING_OF_SENDING_THE_REPORT).unwrap();
     let invitation = invitation_of(45);
@@ -78,10 +114,20 @@ fn what_the_candidate_is_told_about_the_ended_session_and_its_report_is_what_the
         console_wording::the_session_has_ended(&session_of_2m_20s),
         "The session has ended. From 10:02 to 10:45 (UTC). 2m 20s observed. It ended on schedule."
     );
-    let with_what_a_file_name_cannot_hold = &words["aTitleWithWhatAFileNameCannotHold"];
+    for title_and_name in [&words["aTitleWithWhatAFileNameCannotHold"], &words["aTitleThatStartsWithADot"]] {
+        assert_eq!(
+            report_file::name(title_and_name["title"].as_str().unwrap(), &started_at),
+            title_and_name["savedAs"].as_str().unwrap()
+        );
+    }
+    let second_of_the_same_day = &words["aSecondReportOfTheSameDay"];
     assert_eq!(
-        report_file::name(with_what_a_file_name_cannot_hold["title"].as_str().unwrap(), &started_at),
-        with_what_a_file_name_cannot_hold["savedAs"].as_str().unwrap()
+        report_file::name_at_its_place(
+            invitation.title(),
+            &started_at,
+            usize::try_from(second_of_the_same_day["placeAmongReportsOfTheSameName"].as_u64().unwrap()).unwrap()
+        ),
+        second_of_the_same_day["savedAs"].as_str().unwrap()
     );
 }
 

@@ -4,18 +4,20 @@ import XCTest
 final class NetworkCollectorTests: XCTestCase {
     private typealias Reported = NetworkObserverRegistration.ReportedConnection
 
-    private let pathOfAProgramThatIsStillRunning = "/Applications/Browser.app/Contents/MacOS/Browser"
-    private let pidOfAProgramThatIsStillRunning: Int32 = 4_001
-    private let pidOfAProgramThatHasExited: Int32 = 4_002
+    private let pathOfTheProgramOfTheProcessStillRunning = "/Applications/Browser.app/Contents/MacOS/Browser"
+    private let pidOfAProcessThatIsStillRunning: Int32 = 4_001
+    private let pidOfAProcessThatHasExited: Int32 = 4_002
+    private let pidOfAProcessWhosePathCannotBeRead: Int32 = 4_003
 
     private func collector() -> NetworkCollector {
-        NetworkCollector(pathOfTheProgram: { [self] pid in pid == pidOfAProgramThatIsStillRunning ? pathOfAProgramThatIsStillRunning : "" })
+        NetworkCollector(pathOfTheProgram: { [self] pid in pid == pidOfAProcessThatIsStillRunning ? pathOfTheProgramOfTheProcessStillRunning : "" },
+                         nameInTheProcessTable: { [self] pid in pid == pidOfAProcessWhosePathCannotBeRead ? "Browser" : nil })
     }
 
     func testAConnectionIsCountedForTheAppItsProgramBelongsTo() {
         let collector = collector()
-        collector.add(Reported(programPath: pathOfAProgramThatIsStillRunning, pid: 1, destination: "example.com"))
-        collector.add(Reported(programPath: "", pid: pidOfAProgramThatIsStillRunning, destination: ""))
+        collector.add(Reported(programPath: pathOfTheProgramOfTheProcessStillRunning, pid: 1, destination: "example.com"))
+        collector.add(Reported(programPath: "", pid: pidOfAProcessThatIsStillRunning, destination: ""))
         let connections = collector.drainConnections()
         XCTAssertEqual(connections.byApp.keys.sorted(), ["Browser"], "an app has one name, whoever read its location")
         XCTAssertEqual(connections.byApp["Browser"]?.count, 2)
@@ -23,10 +25,19 @@ final class NetworkCollectorTests: XCTestCase {
         XCTAssertEqual(connections.ofProgramsThatCouldNotBeNamed, 0)
     }
 
+    func testAConnectionOfAProcessWhosePathCannotBeReadIsNamedFromTheProcessTableAsItsWindowsAndProcessorTimeAre() {
+        let collector = collector()
+        collector.add(Reported(programPath: "", pid: pidOfAProcessWhosePathCannotBeRead, destination: "example.com"))
+        let connections = collector.drainConnections()
+        XCTAssertEqual(connections.byApp.keys.sorted(), ["Browser"])
+        XCTAssertEqual(connections.byApp["Browser"]?.destinations, ["example.com"])
+        XCTAssertEqual(connections.ofProgramsThatCouldNotBeNamed, 0)
+    }
+
     func testAConnectionWhoseProgramCannotBeNamedIsCountedForNoAppAndNoAppIsInvented() {
         let collector = collector()
-        collector.add(Reported(programPath: "", pid: pidOfAProgramThatHasExited, destination: "api.openai.com"))
-        collector.add(Reported(programPath: "", pid: pidOfAProgramThatHasExited, destination: "example.com"))
+        collector.add(Reported(programPath: "", pid: pidOfAProcessThatHasExited, destination: "api.openai.com"))
+        collector.add(Reported(programPath: "", pid: pidOfAProcessThatHasExited, destination: "example.com"))
         collector.add(Reported(programPath: "", pid: 0, destination: ""))
         let connections = collector.drainConnections()
         XCTAssertEqual(connections.byApp.count, 0, "no name is invented for a program that could not be named")
@@ -35,8 +46,8 @@ final class NetworkCollectorTests: XCTestCase {
 
     func testDrainingStartsBothCountsAgain() {
         let collector = collector()
-        collector.add(Reported(programPath: "", pid: pidOfAProgramThatHasExited, destination: ""))
-        collector.add(Reported(programPath: pathOfAProgramThatIsStillRunning, pid: 1, destination: ""))
+        collector.add(Reported(programPath: "", pid: pidOfAProcessThatHasExited, destination: ""))
+        collector.add(Reported(programPath: pathOfTheProgramOfTheProcessStillRunning, pid: 1, destination: ""))
         _ = collector.drainConnections()
         let connections = collector.drainConnections()
         XCTAssertEqual(connections.byApp.count, 0)

@@ -4,26 +4,36 @@
 mod common;
 
 use std::cell::RefCell;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use common::{ClockWhoseEveryReadingOfTheMachineTakes, INVITATION};
+use adapter_windows::{
+    WindowsAudioSource, WindowsCameraSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsNetworkFeed,
+    WindowsProcessSource, WindowsWindowSource,
+};
+use common::{fields_of_the_invitation_with, ClockWhoseEveryReadingOfTheMachineTakes, INVITATION};
+use sapiens_application::{JudgeSession, Poller, Ports};
 use sapiens_domain::base64url;
+use sapiens_ffi::documents::LinkRefusalReason;
+use sapiens_ports::driven::{InputSource, InputTotals};
 use sapiens_windows::host::{Console, Desktop, Host, Outcome};
-use sapiens_windows::{console_wording, report_wording, sealed_report};
+use sapiens_windows::{consent, console_wording, report_wording, sealed_report};
 
 type WhatHappened = Rc<RefCell<Vec<String>>>;
+
+const STARTED_OBSERVING: &str = "started observing";
+const STOPPED_OBSERVING: &str = "stopped observing";
 
 struct ConsoleThatIsTold {
     happened: WhatHappened,
     answers: VecDeque<&'static str>,
-    typed_but_not_yet_read: VecDeque<&'static str>,
     looks_for_typed_lines: usize,
-    types_the_word_that_ends_at_the_look: Option<usize>,
-    typed_after_the_word_that_ends: Vec<&'static str>,
+    typed_at_the_look: BTreeMap<usize, Vec<&'static str>>,
+    interrupted_before_the_look: Option<usize>,
     can_no_longer_be_typed_in_from_the_look: Option<usize>,
     is_asked_to_close_at_the_look: Option<usize>,
+    has_no_answer_left: bool,
 }
 
 impl Console for ConsoleThatIsTold {
@@ -33,23 +43,24 @@ impl Console for ConsoleThatIsTold {
 
     fn ask(&mut self, question: &str) -> Option<String> {
         self.happened.borrow_mut().push(format!("asked: {question}"));
-        self.typed_but_not_yet_read.pop_front().or_else(|| self.answers.pop_front()).map(str::to_string)
+        let answer = self.answers.pop_front().map(str::to_string);
+        self.has_no_answer_left |= answer.is_none();
+        answer
     }
 
     fn lines_typed_since_it_last_answered(&mut self) -> Vec<String> {
         self.looks_for_typed_lines += 1;
-        let mut lines: Vec<String> = self.typed_but_not_yet_read.drain(..).map(str::to_string).collect();
-        if Some(self.looks_for_typed_lines) == self.types_the_word_that_ends_at_the_look {
-            lines.extend(["something else".to_string(), " End ".to_string()]);
-            self.typed_but_not_yet_read.extend(self.typed_after_the_word_that_ends.drain(..));
-        } else {
-            lines.push("not the word".to_string());
-        }
-        lines
+        let typed = self.typed_at_the_look.remove(&self.looks_for_typed_lines).unwrap_or_else(|| vec!["not the word"]);
+        typed.into_iter().map(str::to_string).collect()
+    }
+
+    fn was_interrupted_since_it_last_answered(&mut self) -> bool {
+        self.interrupted_before_the_look == Some(self.looks_for_typed_lines + 1)
     }
 
     fn can_be_typed_in(&self) -> bool {
-        self.can_no_longer_be_typed_in_from_the_look.is_none_or(|look| self.looks_for_typed_lines < look)
+        !self.has_no_answer_left
+            && self.can_no_longer_be_typed_in_from_the_look.is_none_or(|look| self.looks_for_typed_lines < look)
     }
 
     fn was_asked_to_close(&self) -> bool {
@@ -74,10 +85,41 @@ impl Desktop for DesktopThatIsTold {
     }
 }
 
+struct InputThatSaysWhenItIsNoLongerRead {
+    happened: WhatHappened,
+}
+
+impl InputSource for InputThatSaysWhenItIsNoLongerRead {
+    fn totals(&mut self) -> InputTotals {
+        InputTotals::default()
+    }
+}
+
+impl Drop for InputThatSaysWhenItIsNoLongerRead {
+    fn drop(&mut self) {
+        self.happened.borrow_mut().push(STOPPED_OBSERVING.to_string());
+    }
+}
+
+fn poller_that_says_when_it_observes(happened: &WhatHappened) -> Poller {
+    happened.borrow_mut().push(STARTED_OBSERVING.to_string());
+    let ports = Ports {
+        processes: Box::new(WindowsProcessSource::new()),
+        windows: Box::new(WindowsWindowSource::new()),
+        input: Box::new(InputThatSaysWhenItIsNoLongerRead { happened: Rc::clone(happened) }),
+        audio: Box::new(WindowsAudioSource::new()),
+        cameras: Box::new(WindowsCameraSource::new()),
+        focus: Box::new(WindowsFocusSource::new()),
+        network: Box::new(WindowsNetworkFeed::new()),
+        environment: Box::new(WindowsEnvironmentSource::new()),
+    };
+    Poller::new(Box::new(JudgeSession::new()), ports)
+}
+
 struct Sitting {
     answers: Vec<&'static str>,
-    types_the_word_that_ends_at_the_look: Option<usize>,
-    typed_after_the_word_that_ends: Vec<&'static str>,
+    typed_at_the_look: Vec<(usize, Vec<&'static str>)>,
+    interrupted_before_the_look: Option<usize>,
     can_no_longer_be_typed_in_from_the_look: Option<usize>,
     is_asked_to_close_at_the_look: Option<usize>,
     opens_a_draft: bool,
@@ -90,8 +132,8 @@ impl Sitting {
     fn of_a_candidate_who_agrees_and_ends_it(folders_to_save_in: Vec<PathBuf>) -> Self {
         Sitting {
             answers: vec!["yes"],
-            types_the_word_that_ends_at_the_look: Some(3),
-            typed_after_the_word_that_ends: Vec::new(),
+            typed_at_the_look: vec![(3, vec!["something else", " End "]), (4, vec!["end"])],
+            interrupted_before_the_look: None,
             can_no_longer_be_typed_in_from_the_look: None,
             is_asked_to_close_at_the_look: None,
             opens_a_draft: true,
@@ -105,22 +147,26 @@ impl Sitting {
         Sitting { answers, ..Sitting::of_a_candidate_who_agrees_and_ends_it(Vec::new()) }
     }
 
+    fn of_a_candidate_who_agrees_and_does_not_end_it(folders_to_save_in: Vec<PathBuf>) -> Self {
+        Sitting { typed_at_the_look: Vec::new(), ..Sitting::of_a_candidate_who_agrees_and_ends_it(folders_to_save_in) }
+    }
+
     fn run_from(self, link: Option<&str>) -> (Outcome, Vec<String>) {
         let happened = WhatHappened::default();
         let outcome = Host {
             console: &mut ConsoleThatIsTold {
                 happened: Rc::clone(&happened),
                 answers: self.answers.into(),
-                typed_but_not_yet_read: VecDeque::new(),
                 looks_for_typed_lines: 0,
-                types_the_word_that_ends_at_the_look: self.types_the_word_that_ends_at_the_look,
-                typed_after_the_word_that_ends: self.typed_after_the_word_that_ends,
+                typed_at_the_look: self.typed_at_the_look.into_iter().collect(),
+                interrupted_before_the_look: self.interrupted_before_the_look,
                 can_no_longer_be_typed_in_from_the_look: self.can_no_longer_be_typed_in_from_the_look,
                 is_asked_to_close_at_the_look: self.is_asked_to_close_at_the_look,
+                has_no_answer_left: false,
             },
             clock: &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
             desktop: &mut DesktopThatIsTold { happened: Rc::clone(&happened), opens_a_draft: self.opens_a_draft },
-            poller: &mut sapiens_windows::poller(),
+            start_observing: &mut || poller_that_says_when_it_observes(&happened),
             folders_to_save_in: self.folders_to_save_in,
             site_address: self.site_address,
             build: self.build,
@@ -172,18 +218,20 @@ fn a_link_that_carries_no_invitation_is_refused_with_what_is_wrong_and_nothing_i
     assert_eq!(
         happened,
         [
-            format!("said: {}", console_wording::THE_INVITATION_COULD_NOT_BE_READ),
+            format!("said: {}", console_wording::the_link_is_refused(LinkRefusalReason::Missing)),
             "said:   the link is not an invitation link".to_string()
         ]
     );
+    assert!(happened[0].starts_with(
+        "said: This link could not be opened. The link that opened Sapiens did not carry an invitation. Open the \
+         whole link"
+    ));
 }
 
 #[test]
 fn an_invitation_whose_report_key_is_no_point_on_the_curve_is_refused_before_anything_is_agreed_to() {
     let off_the_curve = base64url::encode(&[&[4u8][..], &[1u8; 64]].concat());
-    let mut fields: serde_json::Value = serde_json::from_str(INVITATION).unwrap();
-    fields["reportKey"] = serde_json::json!(off_the_curve);
-    let link = link_carrying(&fields.to_string());
+    let link = link_carrying(&fields_of_the_invitation_with("reportKey", serde_json::json!(off_the_curve)).to_string());
     assert!(sapiens_ffi::documents::invitation_from_link(&link).is_ok(), "the format alone does not refuse it");
 
     let (outcome, happened) = Sitting::of_a_candidate_who_answers(vec!["yes"]).run_from(Some(&link));
@@ -191,7 +239,7 @@ fn an_invitation_whose_report_key_is_no_point_on_the_curve_is_refused_before_any
     assert_eq!(
         happened,
         [
-            format!("said: {}", console_wording::THE_INVITATION_COULD_NOT_BE_READ),
+            format!("said: {}", console_wording::the_link_is_refused(LinkRefusalReason::Invalid)),
             format!(
                 "said:   {}",
                 console_wording::why_no_report_can_be_sealed(sealed_report::SealRefusal::ReportKeyIsNoPointOnTheCurve)
@@ -213,10 +261,15 @@ fn anything_but_the_word_that_agrees_leaves_and_nothing_is_observed() {
     for answers in [vec!["no"], vec![""], vec!["yes please"], vec![]] {
         let (outcome, happened) = Sitting::of_a_candidate_who_answers(answers).run_from(Some(&link()));
         assert_eq!(outcome, Outcome::NothingWasObserved);
-        assert_eq!(happened.len(), 3, "{happened:#?}");
+        assert_eq!(happened.len(), 4, "{happened:#?}");
         assert!(happened[0].starts_with("said: Dana Okafor at Northwind is asking you to run Sapiens."));
         assert_eq!(happened[1], format!("asked: {}", console_wording::question_that_starts_the_session()));
         assert_eq!(happened[2], format!("said: {}", console_wording::NOTHING_WAS_OBSERVED));
+        assert_eq!(
+            happened[3],
+            format!("said: You do not have to use Sapiens. {}", consent::how_to_decline(&common::invitation()))
+        );
+        assert!(!has_happened(STARTED_OBSERVING, &happened), "{happened:#?}");
     }
 }
 
@@ -235,10 +288,13 @@ fn a_candidate_who_agrees_and_types_the_word_that_ends_it_gets_the_report_saved_
     let in_order = [
         "said: Dana Okafor at Northwind is asking you to run Sapiens.",
         "asked: Type yes and press Enter to agree and start the session now",
+        STARTED_OBSERVING,
         "said: The session is running. It ends at 10:45 UTC, or when you type end and press Enter.",
         "said: Not covered right now. The report says what was not covered, and for how long.",
         "said:   Network connections: ",
-        "said: The session has ended. From 10:00 to 10:00 (UTC). 3s observed. You ended it.",
+        "said: End the session now? Type end and press Enter to end it, or anything else to keep the session.",
+        STOPPED_OBSERVING,
+        "said: The session has ended. From 10:00 to 10:00 (UTC). 4s observed. You ended it.",
         "said: The report is sealed so that only Dana Okafor can open it.",
         "said: Saved as ",
         "was asked to open a draft: mailto:dana.okafor@northwind.example?subject=Sapiens%20report",
@@ -341,7 +397,7 @@ fn lines_typed_before_the_question_for_a_folder_is_asked_do_not_answer_it() {
     let typed_after_the_question: &'static str = folder.to_string_lossy().into_owned().leak();
     let sitting = Sitting {
         answers: vec!["yes", typed_after_the_question],
-        typed_after_the_word_that_ends: vec!["", "discard"],
+        typed_at_the_look: vec![(3, vec!["end"]), (4, vec!["end"]), (5, vec!["", "discard"])],
         ..Sitting::of_a_candidate_who_agrees_and_ends_it(Vec::new())
     };
     let (outcome, happened) = sitting.run_from(Some(&link()));
@@ -357,9 +413,8 @@ fn lines_typed_before_the_question_for_a_folder_is_asked_do_not_answer_it() {
 fn a_console_that_can_no_longer_be_typed_in_says_so_once_and_the_session_ends_on_schedule() {
     let folder = folder_for_a_test("typing-ended");
     let sitting = Sitting {
-        types_the_word_that_ends_at_the_look: None,
         can_no_longer_be_typed_in_from_the_look: Some(2),
-        ..Sitting::of_a_candidate_who_agrees_and_ends_it(vec![folder.clone()])
+        ..Sitting::of_a_candidate_who_agrees_and_does_not_end_it(vec![folder.clone()])
     };
     let (outcome, happened) = sitting.run_from(Some(&link()));
     assert_eq!(outcome, Outcome::ReportSaved(folder.join("Senior engineer interview 2026-12-04.sapiens")));
@@ -383,15 +438,15 @@ fn a_console_that_is_closed_ends_the_session_and_the_report_is_saved_with_nothin
     std::fs::write(&cannot_hold_it, b"a file where the folder would be").unwrap();
     let folder = folder_for_a_test("closing");
     let sitting = Sitting {
-        types_the_word_that_ends_at_the_look: None,
         is_asked_to_close_at_the_look: Some(5),
-        ..Sitting::of_a_candidate_who_agrees_and_ends_it(vec![cannot_hold_it.clone(), folder.clone()])
+        ..Sitting::of_a_candidate_who_agrees_and_does_not_end_it(vec![cannot_hold_it.clone(), folder.clone()])
     };
     let (outcome, happened) = sitting.run_from(Some(&link()));
 
     assert_eq!(outcome, Outcome::ReportSaved(folder.join("Senior engineer interview 2026-12-04.sapiens")));
     let ended = &happened[place_of("said: The session has ended. From 10:00 to 10:00 (UTC). ", &happened)];
     assert!(ended.ends_with(" observed. You ended it."), "{ended}");
+    assert!(!has_happened("said: End the session now?", &happened), "{happened:#?}");
     assert!(!has_happened("was asked to open a draft: ", &happened), "{happened:#?}");
     assert!(!has_happened("showed", &happened), "{happened:#?}");
     assert!(!has_happened("asked: Sapiens still holds the report.", &happened));
@@ -402,11 +457,75 @@ fn a_console_that_is_closed_ends_the_session_and_the_report_is_saved_with_nothin
 #[test]
 fn a_console_that_is_closed_with_no_folder_left_gives_up_without_asking() {
     let sitting = Sitting {
-        types_the_word_that_ends_at_the_look: None,
         is_asked_to_close_at_the_look: Some(2),
-        ..Sitting::of_a_candidate_who_agrees_and_ends_it(Vec::new())
+        ..Sitting::of_a_candidate_who_agrees_and_does_not_end_it(Vec::new())
     };
     let (outcome, happened) = sitting.run_from(Some(&link()));
     assert_eq!(outcome, Outcome::ReportNotSaved);
     assert!(!has_happened("asked: Sapiens still holds the report.", &happened));
+}
+
+#[test]
+fn nothing_is_observed_before_the_candidate_agrees_and_observing_stops_before_the_report_is_sealed() {
+    for link in [None, Some("https://sapiens.example/".to_string())] {
+        let (_, happened) = Sitting::of_a_candidate_who_answers(vec!["yes"]).run_from(link.as_deref());
+        assert!(!has_happened(STARTED_OBSERVING, &happened), "{happened:#?}");
+    }
+    let (_, happened) = Sitting::of_a_candidate_who_answers(vec!["yes", "discard"]).run_from(Some(&link()));
+    let agreed = place_of("asked: Type yes and press Enter", &happened);
+    let started = place_of(STARTED_OBSERVING, &happened);
+    let stopped = place_of(STOPPED_OBSERVING, &happened);
+    assert!(agreed < started && started < stopped, "{happened:#?}");
+    assert!(stopped < place_of("said: The session has ended.", &happened), "{happened:#?}");
+    assert!(stopped < place_of("asked: Sapiens still holds the report.", &happened), "{happened:#?}");
+    assert_eq!(happened.iter().filter(|happening| *happening == STARTED_OBSERVING).count(), 1);
+}
+
+#[test]
+fn the_word_that_ends_the_session_is_asked_about_first_and_anything_else_keeps_the_session() {
+    let folder = folder_for_a_test("kept-the-session");
+    let sitting = Sitting {
+        typed_at_the_look: vec![(3, vec!["end"]), (4, vec!["no"])],
+        ..Sitting::of_a_candidate_who_agrees_and_ends_it(vec![folder.clone()])
+    };
+    let (outcome, happened) = sitting.run_from(Some(&link()));
+    assert_eq!(outcome, Outcome::ReportSaved(folder.join("Senior engineer interview 2026-12-04.sapiens")));
+    let asked = place_of("said: End the session now?", &happened);
+    assert!(asked < place_of(&format!("said: {}", console_wording::THE_SESSION_GOES_ON), &happened));
+    assert!(has_happened(
+        "said: The session has ended. From 10:00 to 10:45 (UTC). 45m 00s observed. It ended on schedule.",
+        &happened
+    ));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn ctrl_c_asks_whether_to_end_the_session_and_the_word_that_ends_it_then_ends_it() {
+    let folder = folder_for_a_test("interrupted");
+    let sitting = Sitting {
+        typed_at_the_look: vec![(4, vec!["end"])],
+        interrupted_before_the_look: Some(3),
+        ..Sitting::of_a_candidate_who_agrees_and_ends_it(vec![folder.clone()])
+    };
+    let (outcome, happened) = sitting.run_from(Some(&link()));
+    assert_eq!(outcome, Outcome::ReportSaved(folder.join("Senior engineer interview 2026-12-04.sapiens")));
+    let asked = place_of("said: End the session now?", &happened);
+    assert!(
+        asked
+            < place_of("said: The session has ended. From 10:00 to 10:00 (UTC). 4s observed. You ended it.", &happened)
+    );
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn when_typing_can_no_longer_be_read_and_no_folder_takes_the_report_the_candidate_is_told_why_nothing_is_asked() {
+    let sitting = Sitting {
+        can_no_longer_be_typed_in_from_the_look: Some(2),
+        ..Sitting::of_a_candidate_who_agrees_and_does_not_end_it(Vec::new())
+    };
+    let (outcome, happened) = sitting.run_from(Some(&link()));
+    assert_eq!(outcome, Outcome::ReportNotSaved);
+    assert!(!has_happened("asked: Sapiens still holds the report.", &happened), "{happened:#?}");
+    let told_why = place_of(&format!("said: {}", console_wording::NO_OTHER_FOLDER_CAN_BE_ASKED_FOR), &happened);
+    assert!(told_why < place_of(&format!("said: {}", console_wording::THE_REPORT_WAS_NOT_SAVED), &happened));
 }

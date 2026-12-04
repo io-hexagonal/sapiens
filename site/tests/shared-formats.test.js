@@ -2,11 +2,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodeInvitation, encodeInvitation, payloadFromFragment } from "../assets/invitation.js";
+import { OBSERVATION_LEVELS } from "../assets/observation.js";
 import { POLICIES, isWithinPolicy } from "../assets/policy.js";
-import { readReport } from "../assets/report.js";
+import {
+  CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST,
+  FINDING_LEVELS_LEAST_SERIOUS_FIRST,
+  KINDS_OF_SOFTWARE_DEVICE_STATED,
+  USAGES,
+  WAYS_A_SESSION_ENDS,
+  readReport,
+} from "../assets/report.js";
 import { documentOfCase, sharedFormatFixture } from "./shared-fixtures.js";
 
-const LEVELS_OF_A_FINDING = ["aiUse", "suspected", "hiddenAssistant"];
+const VALUES_THIS_SITE_HOLDS_OF_EACH_ENUM_OF_THE_CORE = {
+  AiFindingLevel: FINDING_LEVELS_LEAST_SERIOUS_FIRST,
+  CameraAndMicrophoneLevel: CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST,
+  EndedBy: WAYS_A_SESSION_ENDS,
+  ObservationLevel: OBSERVATION_LEVELS,
+  Policy: POLICIES,
+  SoftwareDevices: KINDS_OF_SOFTWARE_DEVICE_STATED,
+  Usage: USAGES,
+};
 
 function casesJudgedWrongly(casesFile, asSpecifiedFile, isAccepted) {
   const asSpecified = sharedFormatFixture(asSpecifiedFile);
@@ -43,8 +59,15 @@ test("the policy table shared with the core places every finding as this site pl
 
 test("the policy table shared with the core holds every policy with every level of finding, once", () => {
   const table = sharedFormatFixture("policy-table.json");
-  const everyPair = POLICIES.flatMap((policy) => LEVELS_OF_A_FINDING.map((level) => `${level} under ${policy}`));
+  const everyPair = POLICIES.flatMap((policy) => FINDING_LEVELS_LEAST_SERIOUS_FIRST.map((level) => `${level} under ${policy}`));
   assert.deepEqual(table.map(({ policy, level }) => `${level} under ${policy}`).sort(), everyPair.sort());
+});
+
+test("every enum of the core this site reads holds the values the core gives it", () => {
+  const everyValueOfEachEnumInTheCore = sharedFormatFixture("every-field-a-host-sends-and-reads.json").everyValueOfEachEnum;
+  for (const [name, valuesThisSiteHolds] of Object.entries(VALUES_THIS_SITE_HOLDS_OF_EACH_ENUM_OF_THE_CORE)) {
+    assert.deepEqual([...valuesThisSiteHolds].sort(), [...(everyValueOfEachEnumInTheCore[name] ?? [])].sort(), name);
+  }
 });
 
 test("a case changes the document as specified and leaves the specified one as it was", () => {

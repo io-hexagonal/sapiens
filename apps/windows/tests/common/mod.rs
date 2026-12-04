@@ -37,10 +37,18 @@ impl Clock for ClockWhoseEveryReadingOfTheMachineTakes {
     }
 }
 
-pub fn invitation_with(field: &str, value: serde_json::Value) -> Invitation {
+pub fn invitation() -> Invitation {
+    serde_json::from_str(INVITATION).unwrap()
+}
+
+pub fn fields_of_the_invitation_with(field: &str, value: serde_json::Value) -> serde_json::Value {
     let mut fields: serde_json::Value = serde_json::from_str(INVITATION).unwrap();
     fields[field] = value;
-    serde_json::from_value(fields).unwrap()
+    fields
+}
+
+pub fn invitation_with(field: &str, value: serde_json::Value) -> Invitation {
+    serde_json::from_value(fields_of_the_invitation_with(field, value)).unwrap()
 }
 
 pub fn invitation_of(minutes: u32) -> Invitation {

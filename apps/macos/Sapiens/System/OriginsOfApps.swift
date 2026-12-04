@@ -16,8 +16,8 @@ final class OriginsOfApps {
     func remember(programAt path: String, of app: String, runningAs pid: pid_t) {
         rootsByApp[app, default: []].insert(AppIdentity.root(forPath: path))
         if launcherByApp[app] == nil {
-            launcherByApp[app] = LauncherSearch.nearestAncestorThatIsAnotherApp(of: pid, named: app, parent: AppIdentity.parent(pid:),
-                                                                                       path: AppIdentity.path(pid:))
+            launcherByApp[app] = LauncherSearch.nearestAncestorThatIsAnotherApp(of: pid, named: app, parent: RunningProcesses.parent(pid:),
+                                                                                       path: RunningProcesses.path(pid:))
         }
     }
 

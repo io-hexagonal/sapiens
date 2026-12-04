@@ -43,7 +43,7 @@ pub use camera_and_microphone::{
     CameraAndMicrophone, CameraAndMicrophoneFinding, CameraAndMicrophoneLevel, DeviceLine, LinesOfAnApp,
     SoftwareDevices,
 };
-pub use conclude_refusal::ConcludeRefusal;
+pub use conclude_refusal::{ConcludeRefusal, RulesFailedAgain};
 pub use device_facts::{Camera, DeclaredDeviceKind, DeviceProvider, SoundInput};
 pub use duration_in_words::duration_in_words;
 pub use email_address::{EmailAddress, NotAnEmailAddress};

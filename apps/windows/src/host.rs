@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 
 use sapiens_application::Poller;
 use sapiens_domain::{Invitation, ReportWriter, UtcTimestamp};
-use sapiens_ffi::documents::invitation_from_link;
+use sapiens_ffi::documents::{invitation_from_link, LinkRefusalReason};
 
 use crate::sealed_report::ReportSealer;
-use crate::session::{Clock, ConcludedSession, SessionRefusal};
+use crate::session::{Clock, ConcludedSession, Ending, SessionRefusal};
 use crate::{consent, console_wording, report_file, report_mail, report_wording, session, this_build};
 
 pub trait Console {
@@ -16,6 +16,8 @@ pub trait Console {
     fn ask(&mut self, question: &str) -> Option<String>;
 
     fn lines_typed_since_it_last_answered(&mut self) -> Vec<String>;
+
+    fn was_interrupted_since_it_last_answered(&mut self) -> bool;
 
     fn can_be_typed_in(&self) -> bool;
 
@@ -30,13 +32,13 @@ pub trait Desktop {
 
 #[expect(
     missing_debug_implementations,
-    reason = "it holds the console, the clock and the ports, which are not printable"
+    reason = "it holds the console, the clock and what starts observing, which are not printable"
 )]
 pub struct Host<'a> {
     pub console: &'a mut dyn Console,
     pub clock: &'a mut dyn Clock,
     pub desktop: &'a mut dyn Desktop,
-    pub poller: &'a mut Poller,
+    pub start_observing: &'a mut dyn FnMut() -> Poller,
     pub folders_to_save_in: Vec<PathBuf>,
     pub site_address: Option<&'a str>,
     pub build: Option<&'a str>,
@@ -58,13 +60,13 @@ impl Host<'_> {
         };
         let invitation = match invitation_from_link(link) {
             Ok(invitation) => invitation,
-            Err(refusal) => return self.refuse_the_invitation(&refusal.problems),
+            Err(refusal) => return self.refuse_the_link(refusal.reason, &refusal.problems),
         };
         let sealer = match ReportSealer::of(&invitation) {
             Ok(sealer) => sealer,
             Err(refusal) => {
-                return self
-                    .refuse_the_invitation(&[console_wording::why_no_report_can_be_sealed(refusal).to_string()]);
+                let problem = console_wording::why_no_report_can_be_sealed(refusal).to_string();
+                return self.refuse_the_link(LinkRefusalReason::Invalid, &[problem]);
             }
         };
         let written_by = match this_build::written_by(self.build) {
@@ -77,6 +79,11 @@ impl Host<'_> {
 
         if !self.is_agreed_to(&invitation) {
             self.console.say(console_wording::NOTHING_WAS_OBSERVED);
+            self.console.say(&format!(
+                "{} {}",
+                console_wording::YOU_DO_NOT_HAVE_TO_USE_SAPIENS,
+                consent::how_to_decline(&invitation)
+            ));
             return Outcome::NothingWasObserved;
         }
         let concluded = match self.run_the_session(&invitation, written_by) {
@@ -121,28 +128,49 @@ impl Host<'_> {
         invitation: &Invitation,
         written_by: ReportWriter,
     ) -> Result<ConcludedSession, SessionRefusal> {
-        let ends_at = UtcTimestamp::at_seconds_since_1970(
-            self.clock.seconds_since_1970().saturating_add(invitation.seconds_a_session_lasts()),
-        );
-        self.console.say(&console_wording::the_session_is_running(&ends_at));
         let console = RefCell::new(&mut *self.console);
+        let ends_at = RefCell::new(None::<UtcTimestamp>);
         let mut has_said_that_typing_can_no_longer_be_read = false;
+        let mut is_asked_whether_to_end_it = false;
+        let mut poller = (self.start_observing)();
         session::run(
-            self.poller,
+            &mut poller,
             invitation,
             written_by,
             self.clock,
+            &mut |when_it_ends| {
+                console.borrow_mut().say(&console_wording::the_session_is_running(when_it_ends));
+                *ends_at.borrow_mut() = Some(when_it_ends.clone());
+            },
             &mut || {
                 let mut console = console.borrow_mut();
-                let has_typed_the_word = console
-                    .lines_typed_since_it_last_answered()
-                    .iter()
-                    .any(|line| is_the_word(line, console_wording::WORD_THAT_ENDS_THE_SESSION));
-                if !console.can_be_typed_in() && !has_said_that_typing_can_no_longer_be_read {
-                    console.say(&console_wording::typing_can_no_longer_be_read(&ends_at));
-                    has_said_that_typing_can_no_longer_be_read = true;
+                if console.was_asked_to_close() {
+                    return Ending::AtOnce;
                 }
-                has_typed_the_word || console.was_asked_to_close()
+                let mut asks_to_end_it = console.was_interrupted_since_it_last_answered();
+                for line in console.lines_typed_since_it_last_answered() {
+                    let is_the_word_that_ends_it = is_the_word(&line, console_wording::WORD_THAT_ENDS_THE_SESSION);
+                    if is_asked_whether_to_end_it && is_the_word_that_ends_it {
+                        return Ending::AfterThisSecond;
+                    }
+                    if is_asked_whether_to_end_it {
+                        console.say(console_wording::THE_SESSION_GOES_ON);
+                        is_asked_whether_to_end_it = false;
+                    }
+                    asks_to_end_it |= is_the_word_that_ends_it;
+                }
+                if !console.can_be_typed_in() {
+                    if !has_said_that_typing_can_no_longer_be_read {
+                        if let Some(ends_at) = ends_at.borrow().as_ref() {
+                            console.say(&console_wording::typing_can_no_longer_be_read(ends_at));
+                        }
+                        has_said_that_typing_can_no_longer_be_read = true;
+                    }
+                } else if asks_to_end_it && !is_asked_whether_to_end_it {
+                    console.say(&console_wording::question_that_ends_the_session());
+                    is_asked_whether_to_end_it = true;
+                }
+                Ending::NotAskedFor
             },
             &mut |not_covered| {
                 for line in console_wording::what_is_not_covered(not_covered) {
@@ -152,10 +180,10 @@ impl Host<'_> {
         )
     }
 
-    fn refuse_the_invitation(&mut self, problems: &[String]) -> Outcome {
-        self.console.say(console_wording::THE_INVITATION_COULD_NOT_BE_READ);
+    fn refuse_the_link(&mut self, reason: LinkRefusalReason, problems: &[String]) -> Outcome {
+        self.console.say(&console_wording::the_link_is_refused(reason));
         for problem in problems {
-            self.console.say(&console_wording::a_problem(problem));
+            self.console.say(&console_wording::indented(problem));
         }
         Outcome::NoSessionWasStarted
     }
@@ -187,7 +215,17 @@ impl Host<'_> {
             if self.console.was_asked_to_close() {
                 return None;
             }
-            let answer = self.console.ask(&console_wording::question_for_another_folder())?;
+            let answer = if self.console.can_be_typed_in() {
+                self.console.ask(&console_wording::question_for_another_folder())
+            } else {
+                None
+            };
+            let Some(answer) = answer else {
+                if !self.console.can_be_typed_in() {
+                    self.console.say(console_wording::NO_OTHER_FOLDER_CAN_BE_ASKED_FOR);
+                }
+                return None;
+            };
             if is_the_word(&answer, console_wording::WORD_THAT_GIVES_UP_THE_REPORT) {
                 return None;
             }

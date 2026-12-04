@@ -16,6 +16,7 @@ import {
   utcTimestampToTheSecond,
 } from "../assets/invitation.js";
 import { sampleInvitation, without } from "./samples.js";
+import { sharedFormatFixture } from "./shared-fixtures.js";
 
 const INVITATION_FIELDS = ["version", "id", "company", "logo", "interviewer", "interviewerEmail", "title", "startsAt", "minutes", "policy", "level", "reportKey"];
 const NAMES_SHOWN_TO_THE_CANDIDATE = ["company", "interviewer", "title"];
@@ -213,12 +214,11 @@ test("a readable payload that breaks the format is refused with its problems", (
   assert.equal(decodeInvitation(textToBase64url("{}")).refusal.reason, "invalid");
 });
 
-test("the link to send puts the payload after the # of the join page", () => {
-  assert.equal(linkTheInterviewerSends("PAYLOAD", "https://example.org/sapiens/join/"), "https://example.org/sapiens/join/#PAYLOAD");
-});
-
-test("the link that opens the app is sapiens://invite/ followed by the payload", () => {
-  assert.equal(linkThatOpensTheApp("PAYLOAD"), "sapiens://invite/PAYLOAD");
+test("the two links of the invitation as specified are the ones the core reads it from", () => {
+  const links = sharedFormatFixture("invitation-links.json");
+  const payload = encodeInvitation(sharedFormatFixture("invitation.json"));
+  assert.equal(linkTheInterviewerSends(payload, links.pageTheInvitationIsMadeOn), links.linkTheInterviewerSends);
+  assert.equal(linkThatOpensTheApp(payload), links.linkThatOpensTheApp);
 });
 
 test("the payload is what follows the # of the address", () => {

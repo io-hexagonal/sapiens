@@ -25,8 +25,8 @@ final class SessionStateTests: XCTestCase {
             .rehearsing(nil, startedAt: start),
             .rehearsing(invitation, startedAt: start),
             .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)),
-            .finished(try concluded(under: invitation, isRehearsal: false)),
-            .finished(try concluded(under: invitation, isRehearsal: true)),
+            .finished(FinishedReport(of: try concluded(under: invitation, isRehearsal: false))),
+            .finished(FinishedReport(of: try concluded(under: invitation, isRehearsal: true))),
         ]
     }
 
@@ -144,7 +144,7 @@ final class SessionStateTests: XCTestCase {
         let report = try concluded(under: invitation, isRehearsal: false)
         let finish: Transition = { try $0.finish(with: report) }
         for observing in try everyState().filter(\.isObserving) {
-            XCTAssertEqual(state(observing, after: finish), .finished(report))
+            XCTAssertEqual(state(observing, after: finish), .finished(FinishedReport(of: report)))
         }
         assertRefused(finish, from: try everyState(except: \.isObserving))
     }
@@ -159,9 +159,9 @@ final class SessionStateTests: XCTestCase {
 
     func testLeavingTheReportOfARehearsalGoesBackToGettingReadyAndOfASessionToNone() throws {
         let leave: Transition = { try $0.leaveReport() }
-        XCTAssertEqual(state(.finished(try concluded(under: invitation, isRehearsal: true)), after: leave), .gettingReady(invitation))
-        XCTAssertEqual(state(.finished(try concluded(under: nil, isRehearsal: true)), after: leave), .noInvitation)
-        XCTAssertEqual(state(.finished(try concluded(under: invitation, isRehearsal: false)), after: leave), .noInvitation)
+        XCTAssertEqual(state(.finished(FinishedReport(of: try concluded(under: invitation, isRehearsal: true))), after: leave), .gettingReady(invitation))
+        XCTAssertEqual(state(.finished(FinishedReport(of: try concluded(under: nil, isRehearsal: true))), after: leave), .noInvitation)
+        XCTAssertEqual(state(.finished(FinishedReport(of: try concluded(under: invitation, isRehearsal: false))), after: leave), .noInvitation)
         assertRefused(leave, from: try everyState { if case .finished = $0 { true } else { false } })
     }
 

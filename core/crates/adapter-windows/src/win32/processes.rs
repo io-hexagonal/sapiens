@@ -11,9 +11,9 @@ use windows::Win32::System::Threading::{
     GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
-use crate::process_source::RunningProcess;
 use crate::processor_share::ProcessorTime;
 use crate::program::{name_of_program, FoldersOfThisMachine};
+use crate::running_process::RunningProcess;
 use crate::signature_in_the_file::SignatureInTheFile;
 
 use super::handle::OwnedHandle;

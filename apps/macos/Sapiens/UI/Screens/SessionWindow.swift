@@ -8,7 +8,6 @@ struct SessionWindow: View {
     let readiness: ReadinessFacts
     let coverage: LiveCoverage
     var moving = MoveToApplications.Progress.notStarted
-    var sending = ReportSending.notAskedFor
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(Removal.self) private var removal
@@ -48,7 +47,7 @@ struct SessionWindow: View {
             SessionScreen(invitation: invitation, startedAt: startedAt, endsAt: endsAt, hasALinkSetAside: hasALinkSetAside, coverage: coverage)
         case .rehearsalReport(let report, let reportFile, let failure):
             ReportScreen(report: report, reportFile: reportFile, failure: failure, hasALinkSetAside: false)
-        case .report(let report, let reportFile, let failure, let hasALinkSetAside):
+        case .report(let report, let reportFile, let failure, let hasALinkSetAside, let sending):
             ReportScreen(report: report, reportFile: reportFile, failure: failure, hasALinkSetAside: hasALinkSetAside, sending: sending)
         }
     }

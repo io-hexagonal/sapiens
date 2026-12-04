@@ -14,7 +14,7 @@ final class EvidenceMonitor {
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastTotals = InputTotals.read()
-    @ObservationIgnored private var secondsNotObserved = SecondsNotObserved()
+    @ObservationIgnored private var secondsNotObserved = SecondsNotObserved(sinceObservingBeganAtSecondsOnTheClock: 0)
     @ObservationIgnored private let secondsOnAClockThatIsNeverSetBack: () -> TimeInterval
 
     init(session: CoreSession, focus: FocusCollector, network: NetworkCollector,
@@ -29,8 +29,7 @@ final class EvidenceMonitor {
         coverage.forgetTheFirstSecond()
         processes.reset()
         lastTotals = InputTotals.read()
-        secondsNotObserved = SecondsNotObserved()
-        secondsNotObserved.aSecondWasObserved(atSecondsOnTheClock: secondsOnAClockThatIsNeverSetBack())
+        secondsNotObserved = SecondsNotObserved(sinceObservingBeganAtSecondsOnTheClock: secondsOnAClockThatIsNeverSetBack())
         timer = Timer.repeating(every: Self.secondsBetweenObservations) { [weak self] in self?.observeOneSecond() }
     }
 
@@ -45,14 +44,21 @@ final class EvidenceMonitor {
         let audio = AudioActivity.read(naming: processes.app(pid:))
         let devices = CamerasAndSoundInputs.read(audio: audio)
         var snapshot = readSnapshot(audio: audio, devices: devices)
-        snapshot.secondsNotObservedBeforeThisOne = secondsNotObserved.before(aSecondObservedAtSecondsOnTheClock: secondsOnTheClock)
+        let secondsNotObservedBeforeIt = secondsNotObserved.beforeASecondObserved(atSecondsOnTheClock: secondsOnTheClock)
+        snapshot.secondsNotObservedBeforeThisOne = secondsNotObservedBeforeIt
+        let shown: CoreSession.CoverageAndOriginsWanted
         do {
-            let notCovered = try session.whatIsNotCovered(observing: snapshot, environment: EnvironmentOfThisMac.read(devices: devices.whatCanBeRead),
-                                                          learningOriginsFrom: processes.origin(of:))
-            secondsNotObserved.aSecondWasObserved(atSecondsOnTheClock: secondsOnTheClock)
-            coverage.record(notCoveredThisSecond: notCovered)
+            shown = try session.show(snapshot, environment: EnvironmentOfThisMac.read(devices: devices.whatCanBeRead))
         } catch {
+            secondsNotObserved.theSecondWasNotShown(secondsNotObservedBeforeIt: secondsNotObservedBeforeIt)
             NSLog("Sapiens: a second could not be shown to the evidence rules: \(error)")
+            return
+        }
+        do {
+            coverage.record(notCoveredThisSecond: try session.whatIsNotCovered(after: shown, learningOriginsFrom: processes.origin(of:)))
+        } catch {
+            coverage.record(notCoveredThisSecond: shown.notCovered)
+            NSLog("Sapiens: the origins the evidence rules asked for could not be given: \(error)")
         }
     }
 

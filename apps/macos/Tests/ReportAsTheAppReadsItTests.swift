@@ -34,7 +34,7 @@ final class ReportAsTheAppReadsItTests: XCTestCase {
         var appsWhoseOriginWasAsked: [String] = []
         var notCovered: [BlindSpot] = []
         for _ in 0..<30 {
-            notCovered = try session.whatIsNotCovered(observing: snapshot, environment: .withNothingOutOfView()) { app in
+            notCovered = try session.whatIsNotCovered(after: session.show(snapshot, environment: .withNothingOutOfView())) { app in
                 appsWhoseOriginWasAsked.append(app)
                 return Origin(signature: .developer)
             }

@@ -4,7 +4,6 @@ import XCTest
 final class ScreenTests: XCTestCase {
     private let invitation = Invitation.example()
     private let start = Date(timeIntervalSince1970: 0)
-    private let file = URL(fileURLWithPath: "/tmp/Senior engineer interview 1970-01-01.sapiens.json")
     private let link = URL(string: "sapiens://invite/abc")
     private let refusal = LinkRefusal(reason: .missing, problems: [])
     private let failures: [SessionEngine.Failure?] = [
@@ -12,14 +11,31 @@ final class ScreenTests: XCTestCase {
         .rehearsalNotBegun(reason: "d"), .rehearsalEndedWithoutReport(reason: "e"),
     ]
 
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
     private func concluded(isRehearsal: Bool) throws -> CoreSession.ConcludedSession {
         let session = CoreSession(writtenBy: .example)
         try session.begin(invitation: invitation, startedAt: start, isRehearsal: isRehearsal)
         return try session.conclude(endedAt: start.addingTimeInterval(60), endedBy: .candidate)
     }
 
+    private func savedReport(isRehearsal: Bool, sending: ReportSending = .notAskedFor) throws -> FinishedReport {
+        var report = FinishedReport(of: try concluded(isRehearsal: isRehearsal))
+        try report.save(in: ReportFiles(folder: folder))
+        report.sending = sending
+        return report
+    }
+
     private func screens(of state: SessionState) -> [Screen] {
-        failures.map { Screen(state: state, failure: $0, reportFile: file, linkSetAside: link) }
+        failures.map { Screen(state: state, failure: $0, linkSetAside: link) }
     }
 
     func testWithNoInvitationOnlyARehearsalThatDidNotBeginOrEndedWithoutAReportIsShown() {
@@ -47,21 +63,32 @@ final class ScreenTests: XCTestCase {
     }
 
     func testASessionShowsWhenItsMinutesRunOutAndWhetherALinkWasSetAside() {
-        XCTAssertEqual(Screen(state: .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)), failure: nil, reportFile: nil, linkSetAside: link),
+        XCTAssertEqual(Screen(state: .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)), failure: nil, linkSetAside: link),
                        .session(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60), hasALinkSetAside: true))
-        XCTAssertEqual(Screen(state: .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)), failure: nil, reportFile: nil, linkSetAside: nil),
+        XCTAssertEqual(Screen(state: .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)), failure: nil, linkSetAside: nil),
                        .session(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60), hasALinkSetAside: false))
     }
 
     func testAReportShowsOnlyThatItWasNotSavedAndARehearsalHasItsOwnScreen() throws {
-        let session = try concluded(isRehearsal: false)
+        let session = try savedReport(isRehearsal: false)
         XCTAssertEqual(screens(of: .finished(session)).map { screen -> SessionEngine.Failure? in
-            guard case .report(_, _, let failure, true) = screen else { return .reportNotSaved(reason: "not a report") }
+            guard case .report(_, _, let failure, true, _) = screen else { return .reportNotSaved(reason: "not a report") }
             return failure
         }, [nil, nil, nil, .reportNotSaved(reason: "c"), nil, nil])
 
-        let rehearsal = try concluded(isRehearsal: true)
-        XCTAssertEqual(Screen(state: .finished(rehearsal), failure: .reportNotSaved(reason: "c"), reportFile: file, linkSetAside: nil),
-                       .rehearsalReport(ReportTheCandidateSees(of: rehearsal), reportFile: file, failure: .reportNotSaved(reason: "c")))
+        let rehearsal = try savedReport(isRehearsal: true)
+        XCTAssertEqual(Screen(state: .finished(rehearsal), failure: .reportNotSaved(reason: "c"), linkSetAside: nil),
+                       .rehearsalReport(ReportTheCandidateSees(of: rehearsal.concluded), reportFile: rehearsal.file, failure: .reportNotSaved(reason: "c")))
+    }
+
+    func testTheReportScreenIsGivenTheFileAndWhatCameOfSendingFromTheFinishedReport() throws {
+        let finished = try savedReport(isRehearsal: false, sending: .draftOpened)
+        XCTAssertNotNil(finished.file)
+        XCTAssertEqual(Screen(state: .finished(finished), failure: nil, linkSetAside: nil),
+                       .report(ReportTheCandidateSees(of: finished.concluded), reportFile: finished.file, failure: nil, hasALinkSetAside: false,
+                               sending: .draftOpened))
+        XCTAssertEqual(Screen(state: .finished(FinishedReport(of: finished.concluded)), failure: nil, linkSetAside: nil),
+                       .report(ReportTheCandidateSees(of: finished.concluded), reportFile: nil, failure: nil, hasALinkSetAside: false,
+                               sending: .notAskedFor))
     }
 }

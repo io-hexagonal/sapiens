@@ -7,7 +7,7 @@ final class ReportNotSavedAsking {
     private(set) var isAsked = false
 
     @ObservationIgnored private let engine: SessionEngine
-    @ObservationIgnored private var replyToQuitting = PendingQuitReply()
+    @ObservationIgnored private var replyToQuitting = PendingReply()
 
     init(engine: SessionEngine) {
         self.engine = engine

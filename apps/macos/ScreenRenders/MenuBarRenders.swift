@@ -22,7 +22,7 @@ final class MenuBarRenders: XCTestCase {
                                    named: "menu-bar-panel-getting-ready")
         let concluded = try XCTUnwrap(PreviewFixtures.concluded(under: PreviewFixtures.invitation(), isRehearsal: false))
         try ScreenRendering.render(SessionPanel(screen: .report(ReportTheCandidateSees(of: concluded), reportFile: PreviewFixtures.reportFile, failure: nil,
-                                                                hasALinkSetAside: false),
+                                                                hasALinkSetAside: false, sending: .notAskedFor),
                                                 coverage: PreviewFixtures.coverageBeforeTheFirstSecond),
                                    named: "menu-bar-panel-report")
     }

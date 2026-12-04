@@ -19,6 +19,12 @@ impl Default for WindowsInputSource {
     }
 }
 
+impl Drop for WindowsInputSource {
+    fn drop(&mut self) {
+        input::stop_counting();
+    }
+}
+
 impl InputSource for WindowsInputSource {
     fn totals(&mut self) -> InputTotals {
         input::totals()

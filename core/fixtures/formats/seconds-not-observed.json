@@ -1,0 +1,93 @@
+[
+  {
+    "case": "seconds observed one after the other leave none between them however the ticks drift",
+    "beganAtMilliseconds": 99000,
+    "ticksAtMilliseconds": [100000, 101000, 101900, 103100, 104490],
+    "ticksNotShown": [],
+    "stated": [0, 0, 0, 0, 0]
+  },
+  {
+    "case": "a tick half a second late or more followed by one on time states nothing",
+    "beganAtMilliseconds": 99000,
+    "ticksAtMilliseconds": [100000, 101500, 102000, 103900, 104000],
+    "ticksNotShown": [],
+    "stated": [0, 0, 0, 0, 0]
+  },
+  {
+    "case": "the seconds no tick came in are stated once before the second that follows them",
+    "beganAtMilliseconds": 99000,
+    "ticksAtMilliseconds": [100000, 102000, 103000],
+    "ticksNotShown": [],
+    "stated": [0, 1, 0]
+  },
+  {
+    "case": "the seconds the computer slept through are stated before the second after them",
+    "beganAtMilliseconds": 99000,
+    "ticksAtMilliseconds": [100000, 166000, 167000],
+    "ticksNotShown": [],
+    "stated": [0, 65, 0]
+  },
+  {
+    "case": "a first tick a second after observing began states nothing",
+    "beganAtMilliseconds": 0,
+    "ticksAtMilliseconds": [1000, 2000, 3000],
+    "ticksNotShown": [],
+    "stated": [0, 0, 0]
+  },
+  {
+    "case": "the whole seconds before a first tick that came late are stated before it",
+    "beganAtMilliseconds": 0,
+    "ticksAtMilliseconds": [5000, 6000, 7000],
+    "ticksNotShown": [],
+    "stated": [4, 0, 0]
+  },
+  {
+    "case": "a first tick that came late by less than a second does not hide a second missed later",
+    "beganAtMilliseconds": 0,
+    "ticksAtMilliseconds": [1900, 2001, 3001, 5001, 6001],
+    "ticksNotShown": [],
+    "stated": [0, 0, 0, 1, 0]
+  },
+  {
+    "case": "a first tick that came as observing began moves the schedule and hides nothing later",
+    "beganAtMilliseconds": 0,
+    "ticksAtMilliseconds": [0, 1000, 2000, 4000],
+    "ticksNotShown": [],
+    "stated": [0, 0, 0, 1]
+  },
+  {
+    "case": "a reading that takes more than two seconds states the two it took the place of",
+    "beganAtMilliseconds": 0,
+    "ticksAtMilliseconds": [1000, 4000, 7000],
+    "ticksNotShown": [],
+    "stated": [0, 2, 2]
+  },
+  {
+    "case": "ticks closer than a second state nothing and do not hide a later gap",
+    "beganAtMilliseconds": 9000,
+    "ticksAtMilliseconds": [10000, 10300, 10600, 11000, 14000],
+    "ticksNotShown": [],
+    "stated": [0, 0, 0, 0, 2]
+  },
+  {
+    "case": "a second that was not shown is stated with the gap before it before the next second shown",
+    "beganAtMilliseconds": 9000,
+    "ticksAtMilliseconds": [10000, 13000, 14000],
+    "ticksNotShown": [1],
+    "stated": [0, 2, 3]
+  },
+  {
+    "case": "a first second that was not shown is stated before the next",
+    "beganAtMilliseconds": 9000,
+    "ticksAtMilliseconds": [10000, 11000],
+    "ticksNotShown": [0],
+    "stated": [0, 1]
+  },
+  {
+    "case": "an early tick that was not shown is stated as a second before the next second shown",
+    "beganAtMilliseconds": 9000,
+    "ticksAtMilliseconds": [10000, 10500, 11500],
+    "ticksNotShown": [1],
+    "stated": [0, 0, 1]
+  }
+]

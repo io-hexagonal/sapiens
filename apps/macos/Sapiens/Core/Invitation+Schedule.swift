@@ -9,6 +9,6 @@ extension Invitation {
     }
 
     var startsAtDate: Date? {
-        ISO8601DateFormatter().date(from: startsAt)
+        UtcTimestamp.moment(startsAt)
     }
 }

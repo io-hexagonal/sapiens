@@ -43,9 +43,9 @@ final class CoreSession {
         let evidenceThisSecond: Evidence
     }
 
-    private struct CoverageAndOriginsWanted: Decodable {
+    struct CoverageAndOriginsWanted: Decodable {
         let notCovered: [BlindSpot]
-        let originsWanted: [String]
+        fileprivate let originsWanted: [String]
     }
 
     private let handle: OpaquePointer
@@ -61,19 +61,14 @@ final class CoreSession {
         sapiens_session_free(handle)
     }
 
-    func restartRules() {
-        sapiens_session_restart_rules(handle)
-    }
-
     @discardableResult
     func begin(invitation: Invitation?, startedAt: Date, isRehearsal: Bool) throws -> Begun {
-        let opening = SessionOpening(invitation: invitation, startedAt: Self.utcTimestamp(startedAt), isRehearsal: isRehearsal)
+        let opening = SessionOpening(invitation: invitation, startedAt: UtcTimestamp.of(startedAt), isRehearsal: isRehearsal)
         return try begun(repliedTo: encoder.encode(opening))
     }
 
     private func begun(repliedTo request: Data) throws -> Begun {
         try refuseAWriterTheReportCannotName()
-        restartRules()
         return try CoreCall.reply(to: request) { sapiens_session_begin(self.handle, $0, $1) }.read(Begun.self)
     }
 
@@ -86,11 +81,12 @@ final class CoreSession {
         }
     }
 
-    func whatIsNotCovered(observing snapshot: SecondSnapshot, environment: MachineEnvironment,
-                          learningOriginsFrom origin: (String) -> Origin) throws -> [BlindSpot] {
-        let observed: CoverageAndOriginsWanted = try evidence(
-            repliedTo: encoder.encode(ObserveRequest(snapshot: snapshot, environment: environment)), by: .observe)
-        return try learnOrigins(wantedIn: observed, from: origin).notCovered
+    func show(_ snapshot: SecondSnapshot, environment: MachineEnvironment) throws -> CoverageAndOriginsWanted {
+        try evidence(repliedTo: encoder.encode(ObserveRequest(snapshot: snapshot, environment: environment)), by: .observe)
+    }
+
+    func whatIsNotCovered(after shown: CoverageAndOriginsWanted, learningOriginsFrom origin: (String) -> Origin) throws -> [BlindSpot] {
+        try learnOrigins(wantedIn: shown, from: origin).notCovered
     }
 
     func learnTheOriginsWantedNow(from origin: (String) -> Origin) throws -> Bool {
@@ -118,33 +114,15 @@ final class CoreSession {
             case .learn: sapiens_session_learn(self.handle, start, count)
             }
         }
-        return try restartingTheRulesIfTheyMust { try reply.read(EvidenceReply<Evidence>.self).evidenceThisSecond }
+        return try reply.read(EvidenceReply<Evidence>.self).evidenceThisSecond
     }
 
     func conclude(endedAt: Date, endedBy: EndedBy) throws -> ConcludedSession {
-        try concludedSession(repliedTo: encoder.encode(SessionClosing(endedAt: Self.utcTimestamp(endedAt), endedBy: endedBy, writtenBy: writtenBy)))
+        try concludedSession(repliedTo: encoder.encode(SessionClosing(endedAt: UtcTimestamp.of(endedAt), endedBy: endedBy, writtenBy: writtenBy)))
     }
 
     private func concludedSession(repliedTo request: Data) throws -> ConcludedSession {
-        let conclude = { try ConcludedSession(repliedBy: CoreCall.reply(to: request) { sapiens_session_conclude(self.handle, $0, $1) }) }
-        do {
-            return try restartingTheRulesIfTheyMust(conclude)
-        } catch CoreCall.Failure.refusedUntilTheRulesRestart {
-            return try conclude()
-        }
-    }
-
-    private func restartingTheRulesIfTheyMust<Answer>(_ call: () throws -> Answer) throws -> Answer {
-        do {
-            return try call()
-        } catch CoreCall.Failure.refusedUntilTheRulesRestart(let reason) {
-            restartRules()
-            throw CoreCall.Failure.refusedUntilTheRulesRestart(reason)
-        }
-    }
-
-    private static func utcTimestamp(_ date: Date) -> String {
-        ISO8601DateFormatter().string(from: date)
+        try ConcludedSession(repliedBy: CoreCall.reply(to: request) { sapiens_session_conclude(self.handle, $0, $1) })
     }
 }
 

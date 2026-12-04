@@ -26,8 +26,8 @@ final class ProcessSampler {
 
     func app(pid: pid_t) -> String? {
         if let known = appByPID[pid] { return known.isEmpty ? nil : known }
-        let path = AppIdentity.path(pid: pid)
-        let name = AppIdentity.name(ofProgramAt: path, runningAs: pid) ?? ""
+        let path = RunningProcesses.path(pid: pid)
+        let name = AppIdentity.name(ofProgramAt: path, namedInTheProcessTable: RunningProcesses.nameInTheProcessTable(pid: pid)) ?? ""
         appByPID[pid] = name
         if !path.isEmpty, !name.isEmpty { origins.remember(programAt: path, of: name, runningAs: pid) }
         return name.isEmpty ? nil : name

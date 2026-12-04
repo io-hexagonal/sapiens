@@ -9,10 +9,13 @@ final class NetworkCollector {
 
     private var connectionsSinceLastDrain = Connections()
     private let pathOfTheProgram: (_ pid: Int32) -> String
+    private let nameInTheProcessTable: (_ pid: Int32) -> String?
     private lazy var registration = NetworkObserverRegistration { [weak self] in self?.add($0) }
 
-    init(pathOfTheProgram: @escaping (_ pid: Int32) -> String = AppIdentity.path(pid:)) {
+    init(pathOfTheProgram: @escaping (_ pid: Int32) -> String = RunningProcesses.path(pid:),
+         nameInTheProcessTable: @escaping (_ pid: Int32) -> String? = RunningProcesses.nameInTheProcessTable(pid:)) {
         self.pathOfTheProgram = pathOfTheProgram
+        self.nameInTheProcessTable = nameInTheProcessTable
     }
 
     func start() {
@@ -32,9 +35,9 @@ final class NetworkCollector {
     }
 
     func add(_ reported: NetworkObserverRegistration.ReportedConnection) {
-        let extensionSandboxCouldNotReadTheProgram = reported.programPath.isEmpty && reported.pid > 0
-        let path = extensionSandboxCouldNotReadTheProgram ? pathOfTheProgram(reported.pid) : reported.programPath
-        guard let app = AppIdentity.name(forPath: path) else {
+        let hasAProcess = reported.pid > 0
+        let path = reported.programPath.isEmpty && hasAProcess ? pathOfTheProgram(reported.pid) : reported.programPath
+        guard let app = AppIdentity.name(ofProgramAt: path, namedInTheProcessTable: hasAProcess ? nameInTheProcessTable(reported.pid) : nil) else {
             connectionsSinceLastDrain.ofProgramsThatCouldNotBeNamed &+= 1
             return
         }

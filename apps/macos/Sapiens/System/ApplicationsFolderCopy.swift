@@ -12,10 +12,6 @@ struct ApplicationsFolderCopy {
         let destination: URL
         let sourceVersion: Version
         let replacedVersion: Version?
-
-        var replacesAnotherCopy: Bool {
-            replacedVersion != nil
-        }
     }
 
     enum Failure: Error, Equatable {

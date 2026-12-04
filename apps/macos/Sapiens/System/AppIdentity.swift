@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import Darwin
 import Foundation
 
 enum AppIdentity {
     static let nameOfSharedWebKitHelpers = "Web content (Safari / WebKit)"
     private static let suffixOfAnAppBundle = ".app"
-    private static let mostBytesInAProcessPath = 4 * Int(MAXPATHLEN)
-    private static let mostBytesInANameInTheProcessTable = 4 * Int(MAXCOMLEN)
 
     static func name(forPath path: String) -> String? {
         guard !path.isEmpty else { return nil }
@@ -17,13 +14,8 @@ enum AppIdentity {
         return name.map(spelledInOneUnicodeForm)
     }
 
-    static func name(ofProgramAt path: String, runningAs pid: pid_t) -> String? {
-        name(forPath: path) ?? nameInTheProcessTable(pid: pid).flatMap(name(forPath:))
-    }
-
-    private static func nameInTheProcessTable(pid: pid_t) -> String? {
-        var buffer = [CChar](repeating: 0, count: mostBytesInANameInTheProcessTable)
-        return proc_name(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : nil
+    static func name(ofProgramAt path: String, namedInTheProcessTable nameInTheProcessTable: @autoclosure () -> String?) -> String? {
+        name(forPath: path) ?? nameInTheProcessTable().flatMap(name(forPath:))
     }
 
     private static func nameGivenByBundle(at path: String) -> String? {
@@ -51,17 +43,5 @@ enum AppIdentity {
         let components = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         guard let outermostAppBundle = components.dropLast().firstIndex(where: isRootOfAnAppBundle) else { return path }
         return components[...outermostAppBundle].joined(separator: "/")
-    }
-
-    static func path(pid: pid_t) -> String {
-        var buffer = [CChar](repeating: 0, count: mostBytesInAProcessPath)
-        return proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : ""
-    }
-
-    static func parent(pid: pid_t) -> pid_t? {
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
-        return pid_t(info.pbi_ppid)
     }
 }

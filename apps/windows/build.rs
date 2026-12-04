@@ -2,6 +2,9 @@
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
+#[path = "src/this_build.rs"]
+mod this_build;
+
 const VARIABLE_NAMING_THE_SITE: &str = "SAPIENS_SITE_ADDRESS";
 const VARIABLE_NAMING_THE_BUILD: &str = "SAPIENS_BUILD";
 const PROFILE_THAT_SHIPS: &str = "release";
@@ -13,6 +16,16 @@ fn main() -> ExitCode {
     println!("cargo::rerun-if-env-changed={VARIABLE_NAMING_THE_SITE}");
     println!("cargo::rerun-if-env-changed={VARIABLE_NAMING_THE_BUILD}");
     println!("cargo::rerun-if-changed={}", check.display());
+    let build = std::env::var(VARIABLE_NAMING_THE_BUILD).ok();
+    if let Err(refusal) = this_build::written_by(build.as_deref()) {
+        println!(
+            "cargo::error={VARIABLE_NAMING_THE_BUILD} is \"{}\", which a report cannot state: {refusal}. The host \
+             would refuse every session, so the build is refused. Leave it unset to build a host whose reports say \
+             the build is unknown.",
+            build.unwrap_or_default()
+        );
+        return ExitCode::FAILURE;
+    }
     let ships = std::env::var("PROFILE").is_ok_and(|profile| profile == PROFILE_THAT_SHIPS);
     let Ok(address) = std::env::var(VARIABLE_NAMING_THE_SITE) else {
         return ExitCode::SUCCESS;

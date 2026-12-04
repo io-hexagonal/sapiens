@@ -7,7 +7,7 @@ final class WhatQuittingNeedsFirstTests: XCTestCase {
     private func finished(isRehearsal: Bool) throws -> SessionState {
         let session = CoreSession(writtenBy: .example)
         try session.begin(invitation: .example(), startedAt: Self.start, isRehearsal: isRehearsal)
-        return .finished(try session.conclude(endedAt: Self.start.addingTimeInterval(60), endedBy: .candidate))
+        return .finished(FinishedReport(of: try session.conclude(endedAt: Self.start.addingTimeInterval(60), endedBy: .candidate)))
     }
 
     private func whatQuittingNeedsFirst(in state: SessionState, holdsTheReportOfASessionThatIsNotSaved: Bool = false,

@@ -117,7 +117,7 @@ A link that cannot be opened is refused for one of four reasons, which the join 
 | `unknownVersion` | The JSON is an object whose `version` is not one this reader knows. |
 | `invalid` | Anything else this page says an invitation must be. |
 
-`core/fixtures/formats/invitation-cases.json` gives the reason for every refused case, and the core, the site and the app are each tested against it.
+`core/fixtures/formats/invitation-cases.json` gives the reason for every refused case, and the core, the site and the app are each tested against it. `core/fixtures/formats/invitation-links.json` holds the two forms of the link to `invitation.json` as the site writes them, and the core reads the invitation back from both.
 
 ## What the policy means for a finding
 

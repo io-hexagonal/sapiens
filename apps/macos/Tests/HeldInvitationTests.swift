@@ -12,9 +12,11 @@ final class HeldInvitationTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func launch() -> SessionEngine {
-        SessionEngine(session: CoreSession(writtenBy: .example), observation: ObservationThatObservesNothing(), reports: ReportFiles(folder: folder),
-                      heldInvitation: HeldInvitation(folder: folder))
+    private static let start = Date(timeIntervalSince1970: 36_120)
+
+    private func launch(session: CoreSession = CoreSession(writtenBy: .example)) -> SessionEngine {
+        SessionEngine(session: session, observation: ObservationThatObservesNothing(), reports: ReportFiles(folder: folder),
+                      heldInvitation: HeldInvitation(folder: folder), now: { Self.start })
     }
 
     private func agree(to invitation: Invitation, in engine: SessionEngine) throws {
@@ -63,6 +65,44 @@ final class HeldInvitationTests: XCTestCase {
         engine.endSession()
         guard case .finished = engine.state else { return XCTFail("\(engine.state), \(String(describing: engine.failure))") }
         XCTAssertEqual(launch().state, .noInvitation, "the invitation is let go once its session has a report; its link opens it again")
+    }
+
+    func testAHeldInvitationWhoseReportKeyIsNoPointOnTheCurveIsLetGoAtLaunchSoNoSessionEndsWithAReportThatCannotBeSealed() {
+        let offTheCurve = (Data([4]) + Data(repeating: 1, count: 64)).base64url
+        HeldInvitation(folder: folder).hold(.example(reportKey: offTheCurve))
+        XCTAssertEqual(launch().state, .noInvitation)
+        XCTAssertNil(HeldInvitation(folder: folder).read(), "the file is let go, so the next launch does not read it again")
+    }
+
+    func testASessionCutOffBeforeItEndedIsToldOnceAtTheNextLaunch() throws {
+        let cutOff = launch()
+        try agree(to: .example(), in: cutOff)
+        cutOff.beginSession()
+        XCTAssertTrue(cutOff.isSessionRunning)
+
+        let next = launch()
+        XCTAssertEqual(next.state, .gettingReady(.example()), "the invitation can still be used")
+        XCTAssertEqual(next.failure, .sessionEndedWithoutReport(reason: FailureWording.reasonOfASessionCutOff(startedAt: Self.start)))
+        XCTAssertNil(launch().failure, "it is told once")
+    }
+
+    func testASessionThatEndedLeavesNothingToTellAtTheNextLaunchWithOrWithoutAReport() throws {
+        let withAReport = launch()
+        try agree(to: .example(), in: withAReport)
+        withAReport.beginSession()
+        withAReport.endSession()
+        XCTAssertNil(launch().failure)
+
+        let session = CoreSession(writtenBy: .example)
+        let withoutAReport = launch(session: session)
+        try agree(to: .example(), in: withoutAReport)
+        withoutAReport.beginSession()
+        _ = try session.conclude(endedAt: Self.start, endedBy: .candidate)
+        withoutAReport.endSession()
+        guard case .sessionEndedWithoutReport = withoutAReport.failure else { return XCTFail("\(String(describing: withoutAReport.failure))") }
+        let next = launch()
+        XCTAssertEqual(next.state, .gettingReady(.example()))
+        XCTAssertNil(next.failure, "the candidate was told when it ended")
     }
 
     func testAHeldFileThatIsNotAnInvitationIsNotHeld() throws {

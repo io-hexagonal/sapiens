@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pub(crate) mod processes {
-    use crate::process_source::RunningProcess;
     use crate::program::{name_of_program, FoldersOfThisMachine};
+    use crate::running_process::RunningProcess;
     use crate::signature_in_the_file::SignatureInTheFile;
 
     pub(crate) fn running_processes() -> Vec<RunningProcess> {
@@ -40,6 +40,10 @@ pub(crate) mod console {
         false
     }
 
+    pub(crate) fn was_interrupted_since_it_was_last_asked() -> bool {
+        false
+    }
+
     pub(crate) fn let_it_close() {}
 }
 
@@ -69,6 +73,8 @@ pub(crate) mod input {
     use sapiens_ports::driven::InputTotals;
 
     pub(crate) fn start_counting() {}
+
+    pub(crate) fn stop_counting() {}
 
     pub(crate) fn totals() -> InputTotals {
         InputTotals::default()

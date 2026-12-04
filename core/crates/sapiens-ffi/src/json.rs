@@ -88,17 +88,6 @@ pub(crate) fn error_json(message: impl Into<String>) -> String {
     Reply::Error(message.into()).into_json()
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ErrorUntilTheRulesRestart {
-    error: &'static str,
-    rules_must_restart: bool,
-}
-
-pub(crate) fn error_json_until_the_rules_restart(message: &'static str) -> String {
-    written_as_json(&ErrorUntilTheRulesRestart { error: message, rules_must_restart: true })
-}
-
 pub fn observe_json(session: &mut dyn EvidenceSession, request: &str) -> String {
     match serde_json::from_str::<ObserveRequest>(request) {
         Ok(request) => Reply::EvidenceThisSecond(session.observe(&request.snapshot, &request.environment)).into_json(),

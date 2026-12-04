@@ -15,7 +15,7 @@ use sapiens_ports::driving::EvidenceSession;
 
 const EVERY_FIELD: &str = include_str!("../../../fixtures/formats/every-field-a-host-sends-and-reads.json");
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
-const ICON_OF_ONE_PIXEL: &str =
+const PNG_OF_ONE_PIXEL: &str =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
 
 fn provider() -> DeviceProvider {
@@ -85,7 +85,7 @@ fn origin_with_every_field_stated() -> Origin {
         launcher: Some("Terminal".into()),
         has_name_twin: true,
         is_part_of_the_operating_system: true,
-        icon: Some(Icon::try_from(ICON_OF_ONE_PIXEL.to_string()).unwrap()),
+        icon: Some(Icon::try_from(PNG_OF_ONE_PIXEL.to_string()).unwrap()),
     }
 }
 
@@ -143,7 +143,9 @@ impl EvidenceSession for SessionThatOnlyBegins {
 }
 
 fn invitation() -> Invitation {
-    serde_json::from_str(INVITATION_AS_SPECIFIED).unwrap()
+    let mut as_specified: serde_json::Value = serde_json::from_str(INVITATION_AS_SPECIFIED).unwrap();
+    as_specified["logo"] = serde_json::json!(PNG_OF_ONE_PIXEL);
+    serde_json::from_value(as_specified).unwrap()
 }
 
 fn begin_reply_with_every_field_stated() -> serde_json::Value {

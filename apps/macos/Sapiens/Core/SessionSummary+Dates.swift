@@ -3,10 +3,10 @@ import Foundation
 
 extension SessionSummary {
     var startedAtDate: Date? {
-        ISO8601DateFormatter().date(from: startedAt)
+        UtcTimestamp.moment(startedAt)
     }
 
     var endedAtDate: Date? {
-        ISO8601DateFormatter().date(from: endedAt)
+        UtcTimestamp.moment(endedAt)
     }
 }

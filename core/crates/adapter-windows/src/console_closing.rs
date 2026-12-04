@@ -14,6 +14,10 @@ impl ConsoleClosing {
         console::was_asked()
     }
 
+    pub fn was_interrupted_since_it_was_last_asked(&self) -> bool {
+        console::was_interrupted_since_it_was_last_asked()
+    }
+
     pub fn let_it_close(&self) {
         console::let_it_close();
     }

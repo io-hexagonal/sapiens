@@ -12,26 +12,26 @@ final class ReportScreenRenders: XCTestCase {
 
     func testTheReportOfASession() throws {
         let report = ReportTheCandidateSees(of: PreviewFixtures.reportOfASession)
-        try render(.report(report, reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: false), named: "report")
+        try render(.report(report, reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: false, sending: .notAskedFor), named: "report")
         try render(.report(ReportTheCandidateSees(of: PreviewFixtures.reportOfAStandardSession), reportFile: PreviewFixtures.reportFile, failure: nil,
-                           hasALinkSetAside: false),
+                           hasALinkSetAside: false, sending: .notAskedFor),
                    named: "report-at-the-standard-level")
-        try render(.report(report, reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: true),
+        try render(.report(report, reportFile: PreviewFixtures.reportFile, failure: nil, hasALinkSetAside: true, sending: .notAskedFor),
                    named: "report-with-a-link-set-aside")
-        try render(.report(report, reportFile: nil, failure: PreviewFixtures.reportNotSaved, hasALinkSetAside: true),
+        try render(.report(report, reportFile: nil, failure: PreviewFixtures.reportNotSaved, hasALinkSetAside: true, sending: .notAskedFor),
                    named: "report-not-saved")
     }
 
     func testTheReportOfASessionWhenNoEmailDraftCouldBeOpened() throws {
-        try ScreenRendering.render(ReportScreen(report: ReportTheCandidateSees(of: PreviewFixtures.reportOfASession), reportFile: PreviewFixtures.reportFile,
-                                                failure: nil, hasALinkSetAside: false, sending: .noDraftOnThisMac),
-                                   named: "report-without-an-email-draft")
+        try render(.report(ReportTheCandidateSees(of: PreviewFixtures.reportOfASession), reportFile: PreviewFixtures.reportFile,
+                           failure: nil, hasALinkSetAside: false, sending: .noDraftOnThisMac),
+                   named: "report-without-an-email-draft")
     }
 
     func testTheReportOfASessionAfterItsEmailDraftWasOpened() throws {
-        try ScreenRendering.render(ReportScreen(report: ReportTheCandidateSees(of: PreviewFixtures.reportOfASession), reportFile: PreviewFixtures.reportFile,
-                                                failure: nil, hasALinkSetAside: false, sending: .draftOpened),
-                                   named: "report-with-its-email-draft-opened")
+        try render(.report(ReportTheCandidateSees(of: PreviewFixtures.reportOfASession), reportFile: PreviewFixtures.reportFile,
+                           failure: nil, hasALinkSetAside: false, sending: .draftOpened),
+                   named: "report-with-its-email-draft-opened")
     }
 
     func testTheReportOfARehearsal() throws {

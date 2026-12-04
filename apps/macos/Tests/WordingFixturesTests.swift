@@ -26,6 +26,11 @@ final class WordingFixturesTests: XCTestCase {
             let subject: String
         }
 
+        struct SecondReportOfTheSameDay: Decodable {
+            let placeAmongReportsOfTheSameName: Int
+            let savedAs: String
+        }
+
         struct TitleWithWhatAFileNameCannotHold: Decodable {
             let title: String
             let savedAs: String
@@ -42,6 +47,8 @@ final class WordingFixturesTests: XCTestCase {
         let mail: Mail
         let aTitleIsPutOnOneLine: TitleOnOneLine
         let aTitleWithWhatAFileNameCannotHold: TitleWithWhatAFileNameCannotHold
+        let aTitleThatStartsWithADot: TitleWithWhatAFileNameCannotHold
+        let aSecondReportOfTheSameDay: SecondReportOfTheSameDay
     }
 
     private func wordsOfSendingTheReport() throws -> ReportSendingWords {
@@ -91,6 +98,11 @@ final class WordingFixturesTests: XCTestCase {
         XCTAssertEqual(ReportFiles.fileName(of: .example(title: try invitation().title, startedAt: words.startedAt)), words.savedAs)
         XCTAssertEqual(ReportFiles.fileName(of: .example(title: words.aTitleWithWhatAFileNameCannotHold.title, startedAt: words.startedAt)),
                        words.aTitleWithWhatAFileNameCannotHold.savedAs)
+        XCTAssertEqual(ReportFiles.fileName(of: .example(title: words.aTitleThatStartsWithADot.title, startedAt: words.startedAt)),
+                       words.aTitleThatStartsWithADot.savedAs)
+        XCTAssertEqual(ReportFiles.fileName(of: .example(title: try invitation().title, startedAt: words.startedAt),
+                                            placeAmongReportsOfTheSameName: words.aSecondReportOfTheSameDay.placeAmongReportsOfTheSameName),
+                       words.aSecondReportOfTheSameDay.savedAs)
     }
 
     func testWhatIsSaidAfterTheSessionIsWhatTheWindowsHostSays() throws {

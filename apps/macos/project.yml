@@ -81,6 +81,12 @@ targets:
       - Sapiens/System/OriginOfAnApp.swift
       - Sapiens/System/LauncherSearch.swift
       - Sapiens/System/AppIdentity.swift
+      - Sapiens/System/RunningProcesses.swift
+      - Sapiens/System/ThisBuild.swift
+      - Sapiens/System/AudioActivity.swift
+      - Sapiens/System/AudioObjectProperties.swift
+      - Sapiens/System/AudioDeviceReading.swift
+      - Sapiens/System/DeviceProviderProgram.swift
       - Sapiens/System/CodeSignature.swift
       - Sapiens/System/NetworkExtensionFacts.swift
       - Sapiens/System/ApplicationsFolderCopy.swift
@@ -96,7 +102,7 @@ targets:
       - Sapiens/App/ReportTheCandidateSees.swift
       - Sapiens/App/SessionEndAsking.swift
       - Sapiens/App/ReportNotSavedAsking.swift
-      - Sapiens/App/PendingQuitReply.swift
+      - Sapiens/App/PendingReply.swift
       - Sapiens/App/Quitting.swift
       - Sapiens/App/WhatQuittingNeedsFirst.swift
       - Sapiens/App/ReasonToAskBeforeStarting.swift

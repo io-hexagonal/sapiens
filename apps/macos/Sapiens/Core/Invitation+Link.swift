@@ -6,31 +6,32 @@ extension Invitation {
         let link: String
     }
 
-    private struct LinkReply: Decodable {
-        private enum CodingKeys: String, CodingKey {
-            case invitation, refusal
-        }
+    struct LinkReply: Decodable {
+        let invitation: Invitation
+        let secondsASessionLasts: Int
+    }
 
-        let answer: Result<Invitation, LinkRefusal>
+    private struct LinkRefused: Decodable {
+        let refusal: LinkRefusal
+    }
 
-        init(from decoder: Decoder) throws {
-            let fields = try decoder.container(keyedBy: CodingKeys.self)
-            if let refusal = try fields.decodeIfPresent(LinkRefusal.self, forKey: .refusal) {
-                answer = .failure(refusal)
-            } else {
-                answer = .success(try fields.decode(Invitation.self, forKey: .invitation))
-            }
-        }
+    static func reply(toLink link: String) throws -> CoreCall.Reply {
+        try CoreCall.reply(to: JSONEncoder().encode(InvitationLinkRequest(link: link))) { sapiens_invitation_from_link($0, $1) }
     }
 
     init(link: String) throws {
-        let request = try JSONEncoder().encode(InvitationLinkRequest(link: link))
-        let invitation = try CoreCall.reply(to: request) { sapiens_invitation_from_link($0, $1) }.read(LinkReply.self).answer.get()
+        let reply = try Self.reply(toLink: link)
+        if let refused = try? reply.read(LinkRefused.self) { throw refused.refusal }
+        let invitation = try reply.read(LinkReply.self).invitation
+        try invitation.refuseAReportKeyThatIsNoPointOnTheCurve()
+        self = invitation
+    }
+
+    func refuseAReportKeyThatIsNoPointOnTheCurve() throws {
         do {
-            _ = try ReportKey(invitation.reportKey)
+            _ = try ReportKey(reportKey)
         } catch {
             throw LinkRefusal(reason: .invalid, problems: [error.localizedDescription])
         }
-        self = invitation
     }
 }

@@ -16,6 +16,7 @@ export const MOST_CHARACTERS_SHOWN = 120;
 export const BYTE_COUNT_OF_AN_INVITATION_ID = 16;
 const SIXTEEN_BYTES_AS_BASE64URL = /^[A-Za-z0-9_-]{21}[AQgw]$/;
 const APP_LINK_START = "sapiens://invite/";
+const JOIN_PAGE_FROM_THE_INVITE_PAGE = "../join/";
 const MILLISECONDS_OF_A_TIMESTAMP = /\.\d{3}Z$/;
 
 const textShownToTheCandidate = textOfLength(1, MOST_CHARACTERS_SHOWN);
@@ -108,8 +109,8 @@ async function decodedAsThisBrowserCan(payload) {
   return refused("invalid", ["invitation.reportKey must be a point on the curve P-256."]);
 }
 
-export function linkTheInterviewerSends(payload, joinPageAddress) {
-  return `${joinPageAddress}#${payload}`;
+export function linkTheInterviewerSends(payload, addressOfTheInvitePage) {
+  return `${new URL(JOIN_PAGE_FROM_THE_INVITE_PAGE, addressOfTheInvitePage).href}#${payload}`;
 }
 
 export function linkThatOpensTheApp(payload) {

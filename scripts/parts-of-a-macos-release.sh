@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+name_in_a_release=$(sh "$root/scripts/name-of-the-app-in-a-release.sh")
 work=$(mktemp -d)
 tree="$work/tree"
 released="$root/apps/macos/build/release"
@@ -32,8 +33,8 @@ notarise_and_hand_over() {
     spctl --assess --type execute --verbose=2 "$signed_app"
 
     mkdir -p "$released"
-    rm -rf "$released/Sapiens.app" "$released/Sapiens.zip"
+    rm -rf "$released/Sapiens.app" "$released/$name_in_a_release"
     ditto "$signed_app" "$released/Sapiens.app"
-    ditto -c -k --keepParent "$released/Sapiens.app" "$released/Sapiens.zip"
-    echo "Notarised and stapled: $released/Sapiens.zip"
+    ditto -c -k --keepParent "$released/Sapiens.app" "$released/$name_in_a_release"
+    echo "Notarised and stapled: $released/$name_in_a_release. Upload it to the release under that name, which the join page downloads."
 }

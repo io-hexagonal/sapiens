@@ -17,7 +17,7 @@ enum DeviceProviderProgram {
 
     static func isPartOfTheOperatingSystem(runningCameraProvider identifier: String) -> Bool {
         answersAboutCameraProviders.isPartOfTheOperatingSystem(identifier, now: Date()) {
-            let programs = Set(RunningProcesses.processIDs().map(AppIdentity.path(pid:)))
+            let programs = Set(RunningProcesses.processIDs().map(RunningProcesses.path(pid:)))
                 .filter { isNamedInTheIdentifier(programAt: $0, identifier) }
                 .filter { CodeSignature.identifier(root: $0) == identifier }
             return isPartOfTheOperatingSystem(programs: Array(programs))

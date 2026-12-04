@@ -28,11 +28,14 @@ final class AppIdentityTests: XCTestCase {
     func testAProcessWhosePathCannotBeReadIsNamedByTheSameRuleFromTheProcessTable() {
         let nameInTheProcessTable = AppIdentity.name(forPath: ProcessInfo.processInfo.processName)
         XCTAssertNotNil(nameInTheProcessTable)
-        XCTAssertEqual(AppIdentity.name(ofProgramAt: "", runningAs: getpid()), nameInTheProcessTable)
-        XCTAssertEqual(AppIdentity.name(ofProgramAt: editor, runningAs: getpid()), "Editor", "the path, when there is one, names the app")
+        XCTAssertEqual(AppIdentity.name(ofProgramAt: "", namedInTheProcessTable: RunningProcesses.nameInTheProcessTable(pid: getpid())),
+                       nameInTheProcessTable)
+        XCTAssertEqual(AppIdentity.name(ofProgramAt: editor, namedInTheProcessTable: "Other"), "Editor", "the path, when there is one, names the app")
     }
 
     func testAProcessTheSystemSaysNothingOfHasNoName() {
-        XCTAssertNil(AppIdentity.name(ofProgramAt: "", runningAs: pidOfNoProcess))
+        XCTAssertNil(RunningProcesses.nameInTheProcessTable(pid: pidOfNoProcess))
+        XCTAssertEqual(RunningProcesses.path(pid: pidOfNoProcess), "")
+        XCTAssertNil(AppIdentity.name(ofProgramAt: "", namedInTheProcessTable: nil))
     }
 }

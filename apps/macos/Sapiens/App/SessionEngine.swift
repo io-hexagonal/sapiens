@@ -22,15 +22,9 @@ final class SessionEngine {
     private static let secondsBetweenLooksAtTheSchedule: TimeInterval = 1
     private static let replyToBeginWithNoEndForASession = "the reply to begin gave a session no moment its minutes run out"
 
-    private(set) var state = SessionState.noInvitation {
-        didSet {
-            if case .finished = state { return }
-            finishedReport = nil
-        }
-    }
+    private(set) var state = SessionState.noInvitation
     private(set) var failure: Failure?
     private(set) var linkSetAside: URL?
-    private var finishedReport: FinishedReport?
     @ObservationIgnored var whenASessionEndsOnSchedule: () -> Void = {}
 
     @ObservationIgnored private let session: CoreSession
@@ -51,7 +45,18 @@ final class SessionEngine {
         self.heldInvitation = heldInvitation
         self.now = now
         self.secondsOnAClockThatIsNeverSetBack = secondsOnAClockThatIsNeverSetBack
-        if let held = heldInvitation.read() { state = .gettingReady(held) }
+        if let held = heldInvitation.read() {
+            do {
+                try held.refuseAReportKeyThatIsNoPointOnTheCurve()
+                state = .gettingReady(held)
+                if let startedAt = heldInvitation.momentASessionStillUnderwayStarted() {
+                    failure = .sessionEndedWithoutReport(reason: FailureWording.reasonOfASessionCutOff(startedAt: startedAt))
+                }
+            } catch {
+                heldInvitation.release()
+            }
+        }
+        heldInvitation.forgetTheSessionUnderway()
     }
 
     deinit {
@@ -71,21 +76,14 @@ final class SessionEngine {
         return endsAt
     }
 
-    var reportFile: URL? {
-        finishedReport?.file
-    }
-
-    var reportSending: ReportSending {
-        finishedReport?.sending ?? .notAskedFor
+    private var finishedReport: FinishedReport? {
+        guard case .finished(let report) = state else { return nil }
+        return report
     }
 
     var holdsTheReportOfASessionThatIsNotSaved: Bool {
         guard let finishedReport, case .reportNotSaved = failure else { return false }
         return !finishedReport.isOfARehearsal
-    }
-
-    var nameOfTheReportFile: String? {
-        finishedReport?.nameOfTheFile
     }
 
 #if DEBUG
@@ -186,23 +184,21 @@ final class SessionEngine {
         saveTheFinishedReport { try $0.save(in: reports) }
     }
 
-    func reportFileSavedAgainIfItIsGone() -> URL? {
-        guard let file = reportFile else { return nil }
+    private func reportFileSavedAgainIfItIsGone() -> URL? {
+        guard let file = finishedReport?.file else { return nil }
         if !reports.holds(file) { saveReportAgain() }
-        return failure == nil ? reportFile : nil
+        return failure == nil ? finishedReport?.file : nil
     }
 
     func sendTheReport(openingADraftWith openADraft: (_ sealedReport: URL, _ invitation: Invitation) -> ReportSending) {
-        guard let invitation = finishedReport?.concluded.report.invitation, let sealedReport = reportFileSavedAgainIfItIsGone() else { return }
-        finishedReport?.sending = openADraft(sealedReport, invitation)
+        guard let invitation = finishedReport?.concluded.report.invitation, let sealedReport = reportFileSavedAgainIfItIsGone(),
+              var report = finishedReport else { return }
+        report.sending = openADraft(sealedReport, invitation)
+        state = .finished(report)
     }
 
     func saveTheReportElsewhere(askingWhereWith askWhere: (_ suggestedName: String, _ isSealed: Bool) -> URL?) {
         guard let finishedReport, let file = askWhere(finishedReport.nameOfTheFile, !finishedReport.isOfARehearsal) else { return }
-        saveReport(to: file)
-    }
-
-    func saveReport(to file: URL) {
         saveTheFinishedReport { try $0.save(to: file, in: reports) }
     }
 
@@ -214,7 +210,7 @@ final class SessionEngine {
         } catch {
             failure = .reportNotSaved(reason: Self.reason(of: error))
         }
-        finishedReport = report
+        state = .finished(report)
     }
 
     private func begin(at startedAt: Date, isRehearsal: Bool,
@@ -238,7 +234,10 @@ final class SessionEngine {
         observation.start(at: reply.level)
         secondsOnThatClockWhenItBegan = secondsOnAClockThatIsNeverSetBack()
         state = begun
-        if !isRehearsal { lookAtTheScheduleEverySecond() }
+        if !isRehearsal {
+            heldInvitation.noteASessionUnderway(startedAt: startedAt)
+            lookAtTheScheduleEverySecond()
+        }
     }
 
     private func lookAtTheScheduleEverySecond() {
@@ -256,10 +255,10 @@ final class SessionEngine {
         let endedAt = momentItEndsByTheClockThatIsNeverSetBack
         let conclusion = Result { try concludeAnsweringQuestionsAboutOrigins(endedAt: endedAt, endedBy: endedBy) }
         observation.stop()
+        heldInvitation.forgetTheSessionUnderway()
         switch conclusion {
         case .success(let concluded):
             try? state.finish(with: concluded)
-            finishedReport = FinishedReport(of: concluded)
             if !concluded.report.session.isRehearsal { heldInvitation.release() }
             saveTheFinishedReport { try $0.save(in: reports) }
         case .failure(let error):

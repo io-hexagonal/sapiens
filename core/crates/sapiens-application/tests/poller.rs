@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
+use std::time::Duration;
+
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_application::{JudgeSession, Poller, Ports};
 use sapiens_domain::{AiFindingLevel, ConcludeRefusal, EvidenceThisSecond, Usage};
@@ -22,7 +24,7 @@ fn play(scenario: &str, totals_start: u32) -> EvidenceThisSecond {
     let scenario = Scenario::from_json(scenario).unwrap();
     let machine = ReplayMachine::new(&scenario).with_totals_starting_at(totals_start);
     let mut poller = poller_for(&machine);
-    poller.begin(scenario.opening.clone());
+    poller.begin(scenario.opening.clone(), machine.time_it_has_run()).unwrap();
     let mut report = EvidenceThisSecond::default();
     while machine.advance() {
         report = poller.tick(machine.time_it_has_run());
@@ -84,7 +86,7 @@ fn a_session_begun_through_the_poller_is_concluded_with_its_report() {
     let mut poller = poller_for(&machine);
     assert_eq!(poller.conclude(scenario.closing.clone()), Err(ConcludeRefusal::NotBegun));
 
-    poller.begin(scenario.opening.clone());
+    poller.begin(scenario.opening.clone(), machine.time_it_has_run()).unwrap();
     while machine.advance() {
         poller.tick(machine.time_it_has_run());
     }
@@ -94,4 +96,18 @@ fn a_session_begun_through_the_poller_is_concluded_with_its_report() {
     assert_eq!((report.timeline[0].app.as_str(), report.timeline[0].to_second), ("Terminal", 12));
     assert_eq!(report.apps[0].name, "Terminal", "the first second counts only the input made after the session began");
     assert_eq!(report.not_covered[0].what, "A second display");
+}
+
+#[test]
+fn the_whole_seconds_before_a_first_tick_that_came_late_are_stated_as_not_observed() {
+    let scenario = Scenario::from_json(AGENT).unwrap();
+    let machine = ReplayMachine::new(&scenario);
+    let mut poller = poller_for(&machine);
+    poller.begin(scenario.opening.clone(), Duration::from_secs(100)).unwrap();
+    machine.advance();
+    let first = poller.tick(Duration::from_secs(105));
+    assert!(first.not_covered.iter().any(|spot| spot.what == "Time not observed"), "{:?}", first.not_covered);
+    let report = poller.conclude(scenario.closing.clone()).unwrap();
+    let not_observed = report.not_covered.iter().find(|spot| spot.what == "Time not observed").unwrap();
+    assert!(not_observed.detail.contains(" 4s "), "{not_observed:?}");
 }

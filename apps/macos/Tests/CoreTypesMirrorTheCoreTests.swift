@@ -98,6 +98,14 @@ final class CoreTypesMirrorTheCoreTests: XCTestCase {
         try assertSwiftReads(EvidenceThisSecond.self, everyFieldOf: part("evidenceThisSecond", of: everyField()), "the evidence of a second")
     }
 
+    func testEveryFieldOfTheReplyToBeginIsRead() throws {
+        try assertSwiftReads(CoreSession.Begun.self, everyFieldOf: part("beginReply", of: everyField()), "the reply to begin")
+    }
+
+    func testEveryFieldOfTheReplyToReadingAnInvitationLinkIsRead() throws {
+        try assertSwiftReads(Invitation.LinkReply.self, everyFieldOf: part("invitationFromLinkReply", of: everyField()), "the reply to reading a link")
+    }
+
     func testEveryFieldOfTheReportIsRead() throws {
         let report = try JSONSerialization.jsonObject(with: SharedFixtures.format("report.json"))
         try assertSwiftReads(SessionReport.self, everyFieldOf: report, "the report")

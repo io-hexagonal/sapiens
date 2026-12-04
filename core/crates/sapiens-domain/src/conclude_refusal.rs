@@ -3,6 +3,15 @@ use std::fmt;
 
 use crate::session_evidence::OriginsWanted;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RulesFailedAgain;
+
+impl fmt::Display for RulesFailedAgain {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("the rules failed again after they were restarted")
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConcludeRefusal {
     NotBegun,
@@ -21,9 +30,7 @@ impl fmt::Display for ConcludeRefusal {
         match self {
             ConcludeRefusal::NotBegun => formatter.write_str("no session was begun, so there is none to conclude"),
             ConcludeRefusal::OriginsWanted(wanted) => write!(formatter, "{wanted}. Answer with learn, then conclude"),
-            ConcludeRefusal::RulesFailedAgain => {
-                formatter.write_str("the rules failed again after they were restarted, so the session has no report")
-            }
+            ConcludeRefusal::RulesFailedAgain => write!(formatter, "{RulesFailedAgain}, so the session has no report"),
         }
     }
 }

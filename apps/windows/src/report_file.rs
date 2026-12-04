@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::ffi::OsString;
+use std::fs::{File, OpenOptions};
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use sapiens_domain::UtcTimestamp;
@@ -9,7 +11,9 @@ const STAND_IN_FOR_A_CHARACTER_A_FILE_NAME_CANNOT_HOLD: char = '-';
 const MARK_THAT_HIDES_A_FILE: char = '.';
 const CHARACTERS_A_FILE_NAME_CANNOT_HOLD: &str = "<>:\"/\\|?*";
 const MOST_UNITS_IN_A_FILE_NAME: usize = 255;
-const NAME_OF_A_REPORT_WHILE_IT_IS_WRITTEN: &str = "Report being saved.part";
+const NAME_OF_A_REPORT_WHILE_IT_IS_WRITTEN: &str = "Report being saved";
+const END_OF_THE_NAME_OF_A_REPORT_WHILE_IT_IS_WRITTEN: &str = ".part";
+const MOST_NAMES_TRIED_FOR_A_REPORT_WHILE_IT_IS_WRITTEN: usize = 100;
 const VARIABLE_NAMING_WHERE_AN_APP_KEEPS_ITS_FILES: &str = "LOCALAPPDATA";
 const FOLDERS_OF_THE_REPORTS: [&str; 2] = ["Sapiens", "Reports"];
 
@@ -63,24 +67,56 @@ pub fn folders_to_try_given(kept_by_apps: Option<OsString>, folder_it_was_opened
 /// Says why the folder could not be made or the file could not be written.
 pub fn save(sealed_report: &[u8], folder: &Path, title: &str, started_at: &UtcTimestamp) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(folder)?;
-    let file = file_no_earlier_report_has(folder, title, started_at)?;
-    let file_while_it_is_written = folder.join(NAME_OF_A_REPORT_WHILE_IT_IS_WRITTEN);
-    let written = std::fs::write(&file_while_it_is_written, sealed_report)
-        .and_then(|()| std::fs::rename(&file_while_it_is_written, &file));
-    if written.is_err() {
+    let (file_while_it_is_written, mut written) = a_file_no_other_writer_has(folder)?;
+    let saved = written.write_all(sealed_report).and_then(|()| written.sync_all());
+    drop(written);
+    let saved = saved
+        .and_then(|()| moved_to_a_name_no_earlier_report_has(&file_while_it_is_written, folder, title, started_at));
+    if saved.is_err() {
         let _ = std::fs::remove_file(&file_while_it_is_written);
     }
-    written.map(|()| file)
+    saved
 }
 
-fn file_no_earlier_report_has(folder: &Path, title: &str, started_at: &UtcTimestamp) -> std::io::Result<PathBuf> {
-    for place in 1.. {
-        let file = folder.join(name_at_its_place(title, started_at, place));
-        if !file.try_exists()? {
-            return Ok(file);
+fn a_file_no_other_writer_has(folder: &Path) -> std::io::Result<(PathBuf, File)> {
+    for attempt in 1..=MOST_NAMES_TRIED_FOR_A_REPORT_WHILE_IT_IS_WRITTEN {
+        let file = folder.join(format!(
+            "{NAME_OF_A_REPORT_WHILE_IT_IS_WRITTEN} {} {attempt}{END_OF_THE_NAME_OF_A_REPORT_WHILE_IT_IS_WRITTEN}",
+            std::process::id()
+        ));
+        match OpenOptions::new().write(true).create_new(true).open(&file) {
+            Ok(written) => return Ok((file, written)),
+            Err(refusal) if refusal.kind() == ErrorKind::AlreadyExists => {}
+            Err(refusal) => return Err(refusal),
         }
     }
-    Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists))
+    Err(std::io::Error::from(ErrorKind::AlreadyExists))
+}
+
+fn moved_to_a_name_no_earlier_report_has(
+    file_while_it_is_written: &Path,
+    folder: &Path,
+    title: &str,
+    started_at: &UtcTimestamp,
+) -> std::io::Result<PathBuf> {
+    for place in 1.. {
+        let file = folder.join(name_at_its_place(title, started_at, place));
+        match OpenOptions::new().write(true).create_new(true).open(&file) {
+            Ok(name_kept_for_the_report) => {
+                drop(name_kept_for_the_report);
+                return match std::fs::rename(file_while_it_is_written, &file) {
+                    Ok(()) => Ok(file),
+                    Err(refusal) => {
+                        let _ = std::fs::remove_file(&file);
+                        Err(refusal)
+                    }
+                };
+            }
+            Err(refusal) if refusal.kind() == ErrorKind::AlreadyExists || file.try_exists().unwrap_or(false) => {}
+            Err(refusal) => return Err(refusal),
+        }
+    }
+    Err(std::io::Error::from(ErrorKind::AlreadyExists))
 }
 
 fn may_be_in_a_file_name(character: char) -> bool {
@@ -151,6 +187,35 @@ mod tests {
         assert_eq!(third, folder.join("Interview 2026-12-04 3.sapiens"));
         assert_eq!(std::fs::read(first).unwrap(), [1]);
         assert_eq!(std::fs::read(second).unwrap(), [2]);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_file_another_writer_left_under_the_name_a_report_is_written_in_is_left_as_it_is() {
+        let folder = folder_for_a_test("another-writer");
+        std::fs::create_dir_all(&folder).unwrap();
+        let left_by_another_writer = [
+            folder.join("Report being saved.part"),
+            folder.join(format!("Report being saved {} 1.part", std::process::id())),
+        ];
+        for file in &left_by_another_writer {
+            std::fs::write(file, b"another writer's").unwrap();
+        }
+        let file = save(&[1, 2, 3], &folder, "Interview", &started_at()).unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), [1, 2, 3]);
+        for file in &left_by_another_writer {
+            assert_eq!(std::fs::read(file).unwrap(), b"another writer's");
+        }
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 3, "nothing else is left of the report's writing");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_name_taken_by_a_folder_is_passed_over_like_one_taken_by_a_report() {
+        let folder = folder_for_a_test("a-folder-of-that-name");
+        std::fs::create_dir_all(folder.join("Interview 2026-12-04.sapiens")).unwrap();
+        let file = save(&[1], &folder, "Interview", &started_at()).unwrap();
+        assert_eq!(file, folder.join("Interview 2026-12-04 2.sapiens"));
         std::fs::remove_dir_all(folder).unwrap();
     }
 

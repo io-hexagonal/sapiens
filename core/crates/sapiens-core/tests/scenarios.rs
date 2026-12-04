@@ -129,7 +129,7 @@ fn through_the_ports(scenario: &Scenario) -> Outcome {
         environment: Box::new(machine.clone()),
     };
     let mut poller = Poller::new(Box::new(JudgeSession::new()), ports);
-    poller.begin(scenario.opening.clone());
+    poller.begin(scenario.opening.clone(), machine.time_it_has_run()).unwrap();
     let mut last_second = EvidenceThisSecond::default();
     while machine.advance() {
         last_second = poller.tick(machine.time_it_has_run());

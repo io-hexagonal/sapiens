@@ -66,7 +66,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
     func testThePersonRunningSapiensIsShownNoWordOfTheCameraAndMicrophoneLevel() throws {
         let (lastSecond, concluded) = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView())
         XCTAssertNotNil(try concluded.reportInFull().cameraAndMicrophone?.finding, "the report the interviewer reads has a level")
-        guard case .report(let report, _, _, _) = Screen(state: .finished(concluded), failure: nil, reportFile: nil, linkSetAside: nil) else {
+        guard case .report(let report, _, _, _, _) = Screen(state: .finished(FinishedReport(of: concluded)), failure: nil, linkSetAside: nil) else {
             return XCTFail("the report of a session is not on its screen")
         }
         var shown: [String] = lastSecond.apps.flatMap { app -> [String] in

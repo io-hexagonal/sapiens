@@ -2,65 +2,36 @@
 import XCTest
 
 final class SecondsNotObservedTests: XCTestCase {
-    func testSecondsObservedOneAfterTheOtherLeaveNoneBetweenThemHoweverTheTimerDrifts() {
-        var notObserved = SecondsNotObserved()
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 500), 0, "nothing was observed before, so there is no gap to state")
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 100)
-        for secondsOnTheClock in [101, 101.9, 103.1, 104.49] {
-            XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: secondsOnTheClock), 0, "\(secondsOnTheClock)")
-            notObserved.aSecondWasObserved(atSecondsOnTheClock: secondsOnTheClock)
+    private struct SharedCase: Decodable {
+        let `case`: String
+        let beganAtMilliseconds: UInt64
+        let ticksAtMilliseconds: [UInt64]
+        let ticksNotShown: [Int]
+        let stated: [UInt32]
+    }
+
+    private static func seconds(_ milliseconds: UInt64) -> TimeInterval {
+        TimeInterval(milliseconds) / 1000
+    }
+
+    func testEverySharedCaseStatesWhatItSaysAsTheCoreDoes() throws {
+        let cases = try JSONDecoder().decode([SharedCase].self, from: SharedFixtures.format("seconds-not-observed.json"))
+        XCTAssertFalse(cases.isEmpty)
+        for sharedCase in cases {
+            var notObserved = SecondsNotObserved(sinceObservingBeganAtSecondsOnTheClock: Self.seconds(sharedCase.beganAtMilliseconds))
+            let stated = sharedCase.ticksAtMilliseconds.enumerated().map { tick, at in
+                let beforeIt = notObserved.beforeASecondObserved(atSecondsOnTheClock: Self.seconds(at))
+                if sharedCase.ticksNotShown.contains(tick) { notObserved.theSecondWasNotShown(secondsNotObservedBeforeIt: beforeIt) }
+                return beforeIt
+            }
+            XCTAssertEqual(stated, sharedCase.stated, sharedCase.case)
         }
-    }
-
-    func testATimerHalfASecondLateOrMoreFollowedByOneOnTimeStatesNothing() {
-        var notObserved = SecondsNotObserved()
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 100)
-        for secondsOnTheClock in [101.5, 102, 103.9, 104] {
-            XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: secondsOnTheClock), 0, "\(secondsOnTheClock)")
-            notObserved.aSecondWasObserved(atSecondsOnTheClock: secondsOnTheClock)
-        }
-    }
-
-    func testLatenessThatAddsUpToAWholeSecondIsOneSecondNotObserved() {
-        var notObserved = SecondsNotObserved()
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 100)
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 101.5), 0)
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 101.5)
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 103), 1, "two seconds observed in three")
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 103)
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 104), 0)
-    }
-
-    func testTimersCloserThanASecondStateNothingAndDoNotHideALaterGap() {
-        var notObserved = SecondsNotObserved()
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 10)
-        for secondsOnTheClock in [10.3, 10.6, 11] {
-            XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: secondsOnTheClock), 0, "\(secondsOnTheClock)")
-            notObserved.aSecondWasObserved(atSecondsOnTheClock: secondsOnTheClock)
-        }
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 14), 2)
-    }
-
-    func testTheSecondsATimerDidNotFireForAreCountedOnceBeforeTheSecondThatFollowsThem() {
-        var notObserved = SecondsNotObserved()
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 100)
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 102), 1, "one second went by with no observation")
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 166), 65, "the Mac slept for a minute")
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 166)
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 167), 0, "a gap is stated once")
-    }
-
-    func testASecondTheCoreWasNotShownCountsAsNotObserved() {
-        var notObserved = SecondsNotObserved()
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 100)
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 101), 0)
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: 102), 1, "the second at 101 was never recorded as observed")
     }
 
     func testAGapLongerThanTheCountCanHoldIsTheLargestCount() {
-        var notObserved = SecondsNotObserved()
-        notObserved.aSecondWasObserved(atSecondsOnTheClock: 0)
-        XCTAssertEqual(notObserved.before(aSecondObservedAtSecondsOnTheClock: .greatestFiniteMagnitude), .max)
+        var notObserved = SecondsNotObserved(sinceObservingBeganAtSecondsOnTheClock: 0)
+        XCTAssertEqual(notObserved.beforeASecondObserved(atSecondsOnTheClock: 1), 0)
+        XCTAssertEqual(notObserved.beforeASecondObserved(atSecondsOnTheClock: .greatestFiniteMagnitude), .max)
     }
 
     func testTheCoreStatesTheSecondsNotObservedInTheSecondAfterThemAndInTheReport() throws {

@@ -5,10 +5,14 @@ enum ThisBuild {
     private static let whenTheBundleDoesNotSay = "unknown"
 
     static var writerOfReports: ReportWriter {
-        ReportWriter(version: stated(under: "CFBundleShortVersionString"), build: stated(under: "CFBundleVersion"))
+        writerOfReports(statedIn: .main)
     }
 
-    private static func stated(under key: String) -> String {
-        Bundle.main.object(forInfoDictionaryKey: key) as? String ?? whenTheBundleDoesNotSay
+    static func writerOfReports(statedIn bundle: Bundle) -> ReportWriter {
+        ReportWriter(version: stated(under: "CFBundleShortVersionString", in: bundle), build: stated(under: "CFBundleVersion", in: bundle))
+    }
+
+    private static func stated(under key: String, in bundle: Bundle) -> String {
+        bundle.object(forInfoDictionaryKey: key) as? String ?? whenTheBundleDoesNotSay
     }
 }

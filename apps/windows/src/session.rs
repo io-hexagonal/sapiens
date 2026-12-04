@@ -21,6 +21,7 @@ pub trait Clock {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SessionRefusal {
+    NotBegun(String),
     NotConcluded(String),
     ReportNotWritten(String),
 }
@@ -28,6 +29,7 @@ pub enum SessionRefusal {
 impl fmt::Display for SessionRefusal {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            SessionRefusal::NotBegun(reason) => write!(formatter, "not begun: {reason}"),
             SessionRefusal::NotConcluded(reason) => write!(formatter, "not concluded: {reason}"),
             SessionRefusal::ReportNotWritten(reason) => write!(formatter, "report not written: {reason}"),
         }
@@ -35,6 +37,13 @@ impl fmt::Display for SessionRefusal {
 }
 
 impl std::error::Error for SessionRefusal {}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending {
+    NotAskedFor,
+    AfterThisSecond,
+    AtOnce,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConcludedSession {
@@ -54,7 +63,8 @@ pub fn run(
     invitation: &Invitation,
     written_by: ReportWriter,
     clock: &mut dyn Clock,
-    has_the_candidate_ended_it: &mut dyn FnMut() -> bool,
+    show_when_it_ends: &mut dyn FnMut(&UtcTimestamp),
+    ending_the_candidate_asks_for: &mut dyn FnMut() -> Ending,
     show_what_is_not_covered: &mut dyn FnMut(&[BlindSpot]),
 ) -> Result<ConcludedSession, SessionRefusal> {
     let started_at_seconds = clock.seconds_since_1970();
@@ -62,22 +72,32 @@ pub fn run(
     let had_run_when_it_started = clock.time_it_has_run();
     let opening = SessionOpening::invited(invitation.clone(), started_at);
     let _idle_sleep_held_off_until_it_is_concluded = IdleSleepHeldOff::hold();
-    poller.begin(opening.clone());
+    poller
+        .begin(opening.clone(), had_run_when_it_started)
+        .map_err(|refusal| SessionRefusal::NotBegun(refusal.to_string()))?;
+    if let Some(seconds) = opening.seconds_until_its_minutes_run_out() {
+        show_when_it_ends(&UtcTimestamp::at_seconds_since_1970(started_at_seconds.saturating_add(seconds)));
+    }
 
     let mut not_covered_as_last_shown: Option<Vec<BlindSpot>> = None;
+    let seconds_since_it_started =
+        |clock: &dyn Clock| clock.time_it_has_run().saturating_sub(had_run_when_it_started).as_secs();
     let (ended_by, seconds_it_lasted) = loop {
         clock.wait(time_left_of_the_second(clock.time_it_has_run().saturating_sub(had_run_when_it_started)));
+        let ending = ending_the_candidate_asks_for();
+        if ending == Ending::AtOnce {
+            break (EndedBy::Candidate, seconds_since_it_started(clock));
+        }
         let evidence = poller.tick(clock.time_it_has_run());
         if not_covered_as_last_shown.as_ref() != Some(&evidence.not_covered) {
             show_what_is_not_covered(&evidence.not_covered);
             not_covered_as_last_shown = Some(evidence.not_covered);
         }
-        let seconds_since_it_started = clock.time_it_has_run().saturating_sub(had_run_when_it_started).as_secs();
-        if has_the_candidate_ended_it() {
-            break (EndedBy::Candidate, seconds_since_it_started);
+        if ending == Ending::AfterThisSecond {
+            break (EndedBy::Candidate, seconds_since_it_started(clock));
         }
-        if opening.have_its_minutes_run_out(seconds_since_it_started) {
-            break (EndedBy::Schedule, seconds_since_it_started);
+        if opening.have_its_minutes_run_out(seconds_since_it_started(clock)) {
+            break (EndedBy::Schedule, seconds_since_it_started(clock));
         }
     };
 

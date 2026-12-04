@@ -138,7 +138,7 @@ fn the_time_a_machine_has_run_counts_each_second_shown_and_each_second_a_step_sa
         time_at_each_second.push(machine.time_it_has_run().as_secs());
         unnamed_at_each_second.push(machine.drain().of_programs_that_could_not_be_named);
     }
-    assert_eq!(time_at_each_second, [0, 1, 62]);
+    assert_eq!(time_at_each_second, [1, 2, 63]);
     assert_eq!(unnamed_at_each_second, [0, 0, 3]);
 }
 

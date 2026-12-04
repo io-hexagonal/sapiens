@@ -132,7 +132,6 @@ fn a_misspelt_top_level_field_is_an_error_not_a_silent_default() {
     let mut session = Recorder::default();
     let reply = observe_json(&mut session, r#"{"snapshots": {}}"#);
     assert!(value(&reply)["error"].as_str().unwrap().contains("not valid"));
-    assert!(value(&reply).get("rulesMustRestart").is_none(), "a refused request needs no restart of the rules");
     assert_eq!(session.observed.len(), 0);
 }
 
@@ -303,24 +302,23 @@ fn null_pointers_and_bad_bytes_are_error_replies_not_crashes() {
 }
 
 #[test]
-fn a_panic_inside_the_rules_becomes_an_error_and_the_session_stays_closed_until_its_rules_are_restarted() {
+fn a_panic_that_reaches_the_c_interface_becomes_an_error_reply_and_the_session_goes_on_answering() {
     let handle = into_raw(Box::new(Recorder { panics_on_observe: true, ..Recorder::default() }));
     let request = A_QUIET_SECOND.as_bytes();
+    let begin = begin_under_the_invitation();
     unsafe {
+        assert!(reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"].is_object());
         let failed = reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()));
-        assert!(failed["error"].as_str().unwrap().contains("restart its rules"));
-        assert_eq!(failed["rulesMustRestart"], true, "a host tells this refusal apart without reading its words");
+        assert_eq!(failed, serde_json::json!({"error": "the rules failed again after they were restarted"}));
         let origins = br#"{"origins": {}}"#;
-        let closed = reply_read_then_freed(learn_raw(handle, origins.as_ptr(), origins.len()));
-        assert!(closed["error"].is_string(), "stays closed");
-        assert_eq!(closed["rulesMustRestart"], true);
-        let refused = reply_read_then_freed(learn_raw(handle, std::ptr::null(), 0));
-        assert_eq!(refused["rulesMustRestart"], true, "while closed, every call says so");
-        restart_rules_raw(handle);
         assert!(
-            reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["evidenceThisSecond"]
-                .is_object(),
-            "open again"
+            reply_read_then_freed(learn_raw(handle, origins.as_ptr(), origins.len()))["evidenceThisSecond"].is_object(),
+            "the next call is answered without the host restarting anything"
+        );
+        assert_eq!(
+            reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len())),
+            value(REPORT_OF_AN_EMPTY_REHEARSAL),
+            "still begun"
         );
         free_session_raw(handle);
     }
@@ -357,53 +355,6 @@ fn null_pointers_to_begin_and_conclude_are_error_replies_not_crashes() {
         assert!(reply_read_then_freed(conclude_raw(std::ptr::null_mut(), CONCLUDE.as_ptr(), CONCLUDE.len()))["error"]
             .is_string());
         assert!(reply_read_then_freed(conclude_raw(handle, std::ptr::null(), 0))["error"].is_string());
-        free_session_raw(handle);
-    }
-}
-
-#[test]
-fn a_session_closed_by_a_failure_refuses_to_begin_or_conclude_until_its_rules_are_restarted() {
-    let handle = into_raw(Box::new(Recorder { panics_on_observe: true, ..Recorder::default() }));
-    let observe = A_QUIET_SECOND.as_bytes();
-    let begin = begin_under_the_invitation();
-    unsafe {
-        assert!(reply_read_then_freed(observe_raw(handle, observe.as_ptr(), observe.len()))["error"].is_string());
-        assert!(reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["error"]
-            .as_str()
-            .unwrap()
-            .contains("restart its rules"));
-        assert!(reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len()))["error"].is_string());
-        restart_rules_raw(handle);
-        assert!(
-            reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"].is_object(),
-            "open again"
-        );
-        free_session_raw(handle);
-    }
-}
-
-#[test]
-fn restarting_the_rules_after_a_failure_opens_the_session_again_and_keeps_what_it_began_with() {
-    let handle = into_raw(Box::new(Recorder { panics_on_observe: true, ..Recorder::default() }));
-    let observe = A_QUIET_SECOND.as_bytes();
-    let begin = begin_under_the_invitation();
-    unsafe {
-        assert!(reply_read_then_freed(begin_raw(handle, begin.as_ptr(), begin.len()))["opening"].is_object());
-        assert!(reply_read_then_freed(observe_raw(handle, observe.as_ptr(), observe.len()))["error"]
-            .as_str()
-            .unwrap()
-            .contains("restart its rules"));
-        restart_rules_raw(handle);
-        assert!(
-            reply_read_then_freed(observe_raw(handle, observe.as_ptr(), observe.len()))["evidenceThisSecond"]
-                .is_object(),
-            "open again"
-        );
-        assert_eq!(
-            reply_read_then_freed(conclude_raw(handle, CONCLUDE.as_ptr(), CONCLUDE.len())),
-            value(REPORT_OF_AN_EMPTY_REHEARSAL),
-            "still begun"
-        );
         free_session_raw(handle);
     }
 }

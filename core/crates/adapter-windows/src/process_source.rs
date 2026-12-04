@@ -7,19 +7,12 @@ use sapiens_ports::driven::ProcessSource;
 
 use crate::launcher::{nearest_ancestor_that_is_another_app, ProcessAmongItsAncestors};
 use crate::machine::processes as this_machine;
+use crate::origins_of_apps::OriginsOfApps;
 use crate::processor_share::{percent_of_one_core, ProcessorTime};
 use crate::program::FoldersOfThisMachine;
 use crate::program_file::is_a_console_program_at;
-use crate::programs_of_apps::ProgramsOfApps;
+use crate::running_process::RunningProcess;
 use crate::signature_in_the_file::SignatureInTheFile;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct RunningProcess {
-    pub pid: u32,
-    pub pid_of_what_started_it: u32,
-    pub path: String,
-    pub processor_time: Option<ProcessorTime>,
-}
 
 pub(crate) trait ReadingOfProcesses {
     fn running_processes(&mut self) -> Vec<RunningProcess>;
@@ -93,9 +86,9 @@ struct ProcessesOfTheSession<M> {
     folders: FoldersOfThisMachine,
     processor_time_at_the_last_reading: HashMap<u32, ProcessorTime>,
     last_read_at: Instant,
-    programs_of_apps: ProgramsOfApps,
-    signature_in_the_file_at: HashMap<String, SignatureInTheFile>,
-    is_a_console_program_at: HashMap<String, bool>,
+    origins_of_apps: OriginsOfApps,
+    signature_in_the_file_by_path: HashMap<String, SignatureInTheFile>,
+    is_a_console_program_by_path: HashMap<String, bool>,
 }
 
 impl<M: ReadingOfProcesses> ProcessesOfTheSession<M> {
@@ -105,14 +98,14 @@ impl<M: ReadingOfProcesses> ProcessesOfTheSession<M> {
             folders,
             processor_time_at_the_last_reading: HashMap::new(),
             last_read_at: now,
-            programs_of_apps: ProgramsOfApps::default(),
-            signature_in_the_file_at: HashMap::new(),
-            is_a_console_program_at: HashMap::new(),
+            origins_of_apps: OriginsOfApps::default(),
+            signature_in_the_file_by_path: HashMap::new(),
+            is_a_console_program_by_path: HashMap::new(),
         }
     }
 
     fn reset(&mut self, now: Instant) {
-        self.programs_of_apps.forget_every_program();
+        self.origins_of_apps.forget_every_program();
         self.processor_time_at_the_last_reading = processor_time_by_pid(&self.machine.running_processes());
         self.last_read_at = now;
     }
@@ -132,12 +125,12 @@ impl<M: ReadingOfProcesses> ProcessesOfTheSession<M> {
                 seconds_since_the_last_reading,
             );
             *percent_by_app.entry(app.clone()).or_default() += percent;
-            self.programs_of_apps.saw(app, &process.path);
-            if !self.programs_of_apps.has_a_launcher_of(app) {
+            self.origins_of_apps.remember_program(app, &process.path);
+            if !self.origins_of_apps.has_a_launcher_of(app) {
                 if let Some(launcher) =
                     nearest_ancestor_that_is_another_app(process.pid, &among_its_ancestors, pid_of_the_shell)
                 {
-                    self.programs_of_apps.saw_what_started(app, &launcher);
+                    self.origins_of_apps.remember_launcher(app, &launcher);
                 }
             }
         }
@@ -147,16 +140,18 @@ impl<M: ReadingOfProcesses> ProcessesOfTheSession<M> {
     }
 
     fn origin_of(&mut self, app: &str) -> Origin {
-        let (machine, signature_in_the_file_at) = (&mut self.machine, &mut self.signature_in_the_file_at);
-        self.programs_of_apps.origin_of(app, &self.folders, |path| {
-            *signature_in_the_file_at.entry(path.to_string()).or_insert_with(|| machine.signature_in_the_file_at(path))
+        let (machine, signature_in_the_file_by_path) = (&mut self.machine, &mut self.signature_in_the_file_by_path);
+        self.origins_of_apps.origin_of(app, &self.folders, |path| {
+            *signature_in_the_file_by_path
+                .entry(path.to_string())
+                .or_insert_with(|| machine.signature_in_the_file_at(path))
         })
     }
 
     fn among_its_ancestors(&mut self, process: &RunningProcess) -> ProcessAmongItsAncestors {
         let machine = &mut self.machine;
         let is_a_console_program = *self
-            .is_a_console_program_at
+            .is_a_console_program_by_path
             .entry(process.path.clone())
             .or_insert_with(|| machine.is_a_console_program_at(&process.path));
         ProcessAmongItsAncestors {

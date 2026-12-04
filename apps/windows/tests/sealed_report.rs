@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
+mod common;
+
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
+use common::{invitation, invitation_with};
 use hkdf::Hkdf;
 use p256::{PublicKey, SecretKey};
-use sapiens_domain::{base64url, Invitation};
+use sapiens_domain::base64url;
 use sapiens_windows::sealed_report::{
     seal, ReportSealer, SealRefusal, BYTE_COUNT_OF_A_BUCKET, BYTE_COUNT_OF_THE_KEY, BYTE_COUNT_OF_THE_NONCE,
     BYTE_COUNT_OF_THE_STATED_LENGTH, MARKER_OF_A_SEALED_REPORT, VERSION_OF_THE_SEAL,
@@ -12,16 +15,11 @@ use sapiens_windows::sealed_report::{
 use sha2::Sha256;
 
 const REPORT: &str = include_str!("../../../core/fixtures/formats/report.json");
-const INVITATION: &str = include_str!("../../../core/fixtures/formats/invitation.json");
 const SEALED_CASES: &str = include_str!("../../../core/fixtures/formats/sealed-report-cases.json");
 const BYTE_COUNT_OF_A_POINT: usize = 65;
 const BYTE_COUNT_OF_THE_TAG: usize = 16;
 const BYTE_COUNT_OF_THE_VERSION: usize = 1;
 const FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT: u8 = 4;
-
-fn invitation() -> Invitation {
-    serde_json::from_str(INVITATION).unwrap()
-}
 
 fn byte_count_of_the_header() -> usize {
     MARKER_OF_A_SEALED_REPORT.len() + BYTE_COUNT_OF_THE_VERSION + invitation().id_bytes().len()
@@ -29,12 +27,6 @@ fn byte_count_of_the_header() -> usize {
 
 fn byte_count_of_the_clear_part() -> usize {
     byte_count_of_the_header() + BYTE_COUNT_OF_A_POINT
-}
-
-fn invitation_with(field: &str, value: &str) -> Invitation {
-    let mut fields: serde_json::Value = serde_json::from_str(INVITATION).unwrap();
-    fields[field] = serde_json::Value::String(value.to_string());
-    serde_json::from_value(fields).unwrap()
 }
 
 fn reading_key_and_report_key() -> (Vec<u8>, Vec<u8>) {
@@ -126,7 +118,7 @@ fn a_sealed_report_with_one_byte_changed_does_not_open() {
 fn a_report_key_that_is_no_point_on_the_curve_is_refused() {
     let off_the_curve =
         base64url::encode(&[&[FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT][..], &[1u8; BYTE_COUNT_OF_A_POINT - 1]].concat());
-    let invitation = invitation_with("reportKey", &off_the_curve);
+    let invitation = invitation_with("reportKey", serde_json::json!(off_the_curve));
     assert_eq!(ReportSealer::of(&invitation).err(), Some(SealRefusal::ReportKeyIsNoPointOnTheCurve));
     assert_eq!(seal(REPORT.as_bytes(), &invitation), Err(SealRefusal::ReportKeyIsNoPointOnTheCurve));
 }

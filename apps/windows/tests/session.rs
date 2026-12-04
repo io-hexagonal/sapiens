@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use adapter_windows::{
-    WindowsAudioSource, WindowsCameraSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsInputSource,
-    WindowsNetworkFeed, WindowsProcessSource, WindowsWindowSource,
+    IdleSleepHeldOff, WindowsAudioSource, WindowsCameraSource, WindowsEnvironmentSource, WindowsFocusSource,
+    WindowsInputSource, WindowsNetworkFeed, WindowsProcessSource, WindowsWindowSource,
 };
 use common::{invitation_of, ClockWhoseEveryReadingOfTheMachineTakes};
 use sapiens_application::{JudgeSession, Poller, Ports};
@@ -18,7 +18,7 @@ use sapiens_domain::{
 };
 use sapiens_ports::driven::ProcessSource;
 use sapiens_ports::driving::EvidenceSession;
-use sapiens_windows::session::{run, time_left_of_the_second, ConcludedSession, SessionRefusal};
+use sapiens_windows::session::{run, time_left_of_the_second, ConcludedSession, Ending, SessionRefusal};
 use sapiens_windows::this_build;
 
 const BUILD_OF_THE_TESTS: &str = "2026.12.04-tests";
@@ -35,7 +35,16 @@ fn run_until_its_minutes_run_out(
     invitation: &Invitation,
     clock: &mut ClockWhoseEveryReadingOfTheMachineTakes,
 ) -> ConcludedSession {
-    run(&mut sapiens_windows::poller(), invitation, written_by(), clock, &mut || false, &mut |_| {}).unwrap()
+    run(
+        &mut sapiens_windows::poller(),
+        invitation,
+        written_by(),
+        clock,
+        &mut |_| {},
+        &mut || Ending::NotAskedFor,
+        &mut |_| {},
+    )
+    .unwrap()
 }
 
 #[cfg(not(windows))]
@@ -45,15 +54,24 @@ fn a_session_runs_for_the_minutes_of_its_invitation_and_its_report_says_what_was
     let mut clock = ClockWhoseEveryReadingOfTheMachineTakes::no_time();
     let mut times_shown = 0;
     let mut shown: Vec<sapiens_domain::BlindSpot> = Vec::new();
-    let concluded =
-        run(&mut sapiens_windows::poller(), &invitation, written_by(), &mut clock, &mut || false, &mut |not_covered| {
+    let mut ends_at = None;
+    let concluded = run(
+        &mut sapiens_windows::poller(),
+        &invitation,
+        written_by(),
+        &mut clock,
+        &mut |when_it_ends| ends_at = Some(when_it_ends.clone()),
+        &mut || Ending::NotAskedFor,
+        &mut |not_covered| {
             times_shown += 1;
             shown = not_covered.to_vec();
-        })
-        .unwrap();
+        },
+    )
+    .unwrap();
 
     assert_eq!(concluded.session.ended_by, EndedBy::Schedule);
     assert_eq!(concluded.session.started_at.as_str(), "2026-12-04T10:00:00Z");
+    assert_eq!(ends_at.as_ref(), Some(&concluded.session.ended_at), "the end it shows is the end it keeps");
     assert_eq!(clock.has_run, Duration::from_secs(invitation.seconds_a_session_lasts()));
     assert_eq!(times_shown, 1, "what is not covered is shown again only when it changes");
     assert!(shown.iter().any(|spot| spot.what == "Network connections"));
@@ -96,8 +114,8 @@ fn a_reading_that_takes_longer_than_a_second_is_not_made_up_for_and_the_seconds_
     assert_eq!(time_not_observed.len(), 1, "{report:#}");
     assert_eq!(
         time_not_observed[0]["detail"],
-        "Nothing was observed for 3m 18s of the session, beside the time this report covers.",
-        "the two seconds each of the 99 readings after the first took the place of"
+        "Nothing was observed for 3m 20s of the session, beside the time this report covers.",
+        "the two seconds before each of the 100 readings, counted from the moment observing began"
     );
 }
 
@@ -119,9 +137,10 @@ fn a_session_ends_in_the_second_its_minutes_run_out_and_not_a_second_before() {
         &invitation,
         written_by(),
         &mut clock,
+        &mut |_| {},
         &mut || {
             seconds_asked_about.set(seconds_asked_about.get() + 1);
-            false
+            Ending::NotAskedFor
         },
         &mut |_| {},
     )
@@ -154,13 +173,18 @@ fn the_report_the_host_seals_is_byte_for_byte_what_the_c_interface_answers_for_t
     let seconds_asked_about = Cell::new(0);
     let mut ended_after_the_seconds_observed = || {
         seconds_asked_about.set(seconds_asked_about.get() + 1);
-        seconds_asked_about.get() >= SECONDS_OBSERVED
+        if seconds_asked_about.get() >= SECONDS_OBSERVED {
+            Ending::AfterThisSecond
+        } else {
+            Ending::NotAskedFor
+        }
     };
     let concluded = run(
         &mut sapiens_windows::poller(),
         &invitation,
         written_by(),
         &mut clock,
+        &mut |_| {},
         &mut ended_after_the_seconds_observed,
         &mut |_| {},
     )
@@ -196,13 +220,18 @@ fn a_session_the_candidate_ends_says_so_and_ends_in_the_second_it_was_ended() {
     let seconds_asked_about = Cell::new(0);
     let mut ended_after_twenty_seconds = || {
         seconds_asked_about.set(seconds_asked_about.get() + 1);
-        seconds_asked_about.get() >= 20
+        if seconds_asked_about.get() >= 20 {
+            Ending::AfterThisSecond
+        } else {
+            Ending::NotAskedFor
+        }
     };
     let concluded = run(
         &mut sapiens_windows::poller(),
         &invitation,
         written_by(),
         &mut clock,
+        &mut |_| {},
         &mut ended_after_twenty_seconds,
         &mut |_| {},
     )
@@ -212,6 +241,55 @@ fn a_session_the_candidate_ends_says_so_and_ends_in_the_second_it_was_ended() {
     assert_eq!(report_of(&concluded)["session"]["endedBy"], "candidate");
     assert_eq!(report_of(&concluded)["session"]["endedAt"], "2026-12-04T10:00:20Z");
     assert_eq!(concluded.session.seconds_covered, 20);
+}
+
+#[test]
+fn a_session_asked_to_end_at_once_ends_before_the_machine_is_read_again() {
+    let looks = Cell::new(0);
+    let concluded = run(
+        &mut sapiens_windows::poller(),
+        &invitation_of(45),
+        written_by(),
+        &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
+        &mut |_| {},
+        &mut || {
+            looks.set(looks.get() + 1);
+            if looks.get() >= 5 {
+                Ending::AtOnce
+            } else {
+                Ending::NotAskedFor
+            }
+        },
+        &mut |_| {},
+    )
+    .unwrap();
+
+    assert_eq!(concluded.session.ended_by, EndedBy::Candidate);
+    assert_eq!(report_of(&concluded)["session"]["endedAt"], "2026-12-04T10:00:05Z");
+    assert_eq!(concluded.session.seconds_covered, 4);
+}
+
+#[test]
+fn idle_sleep_is_held_off_from_the_start_of_the_session_until_it_is_concluded() {
+    let mut held_when_it_began = false;
+    let mut held_every_second = true;
+    assert!(!IdleSleepHeldOff::is_held_on_this_thread());
+    run(
+        &mut sapiens_windows::poller(),
+        &invitation_of(5),
+        written_by(),
+        &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
+        &mut |_| held_when_it_began = IdleSleepHeldOff::is_held_on_this_thread(),
+        &mut || {
+            held_every_second &= IdleSleepHeldOff::is_held_on_this_thread();
+            Ending::NotAskedFor
+        },
+        &mut |_| {},
+    )
+    .unwrap();
+
+    assert!(held_when_it_began && held_every_second);
+    assert!(!IdleSleepHeldOff::is_held_on_this_thread(), "it is let go once the session is concluded");
 }
 
 struct RulesThatFailOnce {
@@ -286,7 +364,8 @@ fn a_reading_of_the_machine_that_fails_loses_its_second_and_the_session_goes_on_
         &invitation_of(5),
         written_by(),
         &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
-        &mut || false,
+        &mut |_| {},
+        &mut || Ending::NotAskedFor,
         &mut |_| {},
     )
     .unwrap();
@@ -335,7 +414,8 @@ fn rules_that_fail_again_when_the_session_is_concluded_end_it_without_a_report_a
         &invitation_of(5),
         written_by(),
         &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
-        &mut || true,
+        &mut |_| {},
+        &mut || Ending::AfterThisSecond,
         &mut |_| {},
     )
     .unwrap_err();
@@ -358,7 +438,8 @@ fn a_session_whose_rules_fail_goes_on_to_its_end_and_its_report_says_the_rules_r
         &invitation,
         written_by(),
         &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
-        &mut || false,
+        &mut |_| {},
+        &mut || Ending::NotAskedFor,
         &mut |not_covered| said_the_rules_restarted |= not_covered.iter().any(|spot| spot.what == "The evidence rules"),
     )
     .unwrap();

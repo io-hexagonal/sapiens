@@ -40,6 +40,14 @@ pub fn how_the_report_travels(invitation: &Invitation) -> String {
     )
 }
 
+pub fn how_to_decline(invitation: &Invitation) -> String {
+    format!(
+        "Reply to {} before the interview and say so. What happens instead is for {} to decide with you.",
+        invitation.interviewer(),
+        invitation.company()
+    )
+}
+
 pub fn what_the_candidate_agrees_to(invitation: &Invitation) -> String {
     let as_a_list = |items: &[&str]| items.iter().map(|item| format!("  - {item}")).collect::<Vec<String>>().join("\n");
     [

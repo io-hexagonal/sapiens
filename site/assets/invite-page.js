@@ -135,7 +135,7 @@ function showProblems(problems) {
 }
 
 function showMadeInvitation(invitation, keyKeptForItsReport, isKeptInThisBrowser) {
-  const link = linkTheInterviewerSends(encodeInvitation(invitation), new URL("../join/", location.href).href);
+  const link = linkTheInterviewerSends(encodeInvitation(invitation), location.href);
   whatWasMade = { invitation, link, isKeptInThisBrowser };
   joinLinkLine.textContent = link;
   readingKeyLine.textContent = keyKeptForItsReport;

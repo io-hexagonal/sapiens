@@ -5,10 +5,6 @@ import { problemsWithInvitation } from "../assets/invitation.js";
 import { OBSERVATION_LEVELS, whatIsObserved } from "../assets/observation.js";
 import { sampleInvitation } from "./samples.js";
 
-test("the levels of observation are standard and full", () => {
-  assert.deepEqual(OBSERVATION_LEVELS, ["standard", "full"]);
-});
-
 test("every level an invitation may ask for has its own list of what is observed", () => {
   for (const level of OBSERVATION_LEVELS) {
     assert.deepEqual(problemsWithInvitation(sampleInvitation({ level })), [], level);

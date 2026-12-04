@@ -3,8 +3,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::time::Duration;
 
 use sapiens_domain::{
-    ConcludeRefusal, Environment, EvidenceThisSecond, Origin, SecondSnapshot, SessionClosing, SessionOpening,
-    SessionReport,
+    ConcludeRefusal, Environment, EvidenceThisSecond, Origin, OriginsWanted, RulesFailedAgain, SecondSnapshot,
+    SessionClosing, SessionOpening, SessionReport,
 };
 use sapiens_ports::driven::{
     AudioSource, CameraSource, EnvironmentSource, FocusSource, InputSource, InputTotals, NetworkFeed, ProcessSource,
@@ -47,23 +47,31 @@ impl Poller {
         }
     }
 
-    pub fn begin(&mut self, opening: SessionOpening) {
-        if catch_unwind(AssertUnwindSafe(|| self.session.begin(opening))).is_err() {
-            self.restart_the_rules();
-        }
-        self.seconds_not_observed = SecondsNotObserved::default();
+    /// # Errors
+    /// Refuses when the rules fail to begin the session again after they were restarted, so the host starts none.
+    pub fn begin(&mut self, opening: SessionOpening, time_it_has_run: Duration) -> Result<(), RulesFailedAgain> {
+        catch_unwind(AssertUnwindSafe(|| self.session.begin(opening))).map_err(|_| RulesFailedAgain)?;
+        self.seconds_not_observed = SecondsNotObserved::since_observing_began_at(time_it_has_run);
         self.evidence_of_the_last_second_shown = EvidenceThisSecond::default();
         let _ = catch_unwind(AssertUnwindSafe(|| self.take_the_starting_readings()));
+        Ok(())
     }
 
     /// # Errors
-    /// Refuses when no session was begun, while the origin of an app the rules follow is wanted, and when the rules
-    /// fail again after they were restarted.
+    /// Refuses when no session was begun, and when the rules fail again after they were restarted.
     pub fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
-        catch_unwind(AssertUnwindSafe(|| self.session.conclude(closing))).unwrap_or_else(|_| {
-            self.restart_the_rules();
-            Err(ConcludeRefusal::RulesFailedAgain)
-        })
+        let apps = match self.session.conclude(closing.clone()) {
+            Err(ConcludeRefusal::OriginsWanted(OriginsWanted(apps))) => apps,
+            outcome => return outcome,
+        };
+        let origins = apps.iter().map(|app| (app.clone(), self.origin_or_unknown(app))).collect();
+        let _ = catch_unwind(AssertUnwindSafe(|| self.session.learn(origins)));
+        self.session.conclude(closing)
+    }
+
+    fn origin_or_unknown(&mut self, app: &str) -> Origin {
+        let mut read = || catch_unwind(AssertUnwindSafe(|| self.ports.processes.origin_of(app)));
+        read().or_else(|_| read()).unwrap_or_default()
     }
 
     fn take_the_starting_readings(&mut self) {
@@ -81,7 +89,6 @@ impl Poller {
             return self.the_second_was_not_shown(seconds_not_observed_before_this_one);
         };
         let Ok(evidence) = catch_unwind(AssertUnwindSafe(|| self.session.observe(&snapshot, &environment))) else {
-            self.restart_the_rules();
             return self.the_second_was_not_shown(seconds_not_observed_before_this_one);
         };
         if evidence.origins_wanted.is_empty() {
@@ -92,11 +99,10 @@ impl Poller {
         else {
             return self.shown(evidence);
         };
-        if let Ok(evidence) = catch_unwind(AssertUnwindSafe(|| self.session.learn(origin_of_every_app_asked_about))) {
-            return self.shown(evidence);
+        match catch_unwind(AssertUnwindSafe(|| self.session.learn(origin_of_every_app_asked_about))) {
+            Ok(evidence) => self.shown(evidence),
+            Err(_) => self.evidence_of_the_last_second_shown.clone(),
         }
-        self.restart_the_rules();
-        self.evidence_of_the_last_second_shown.clone()
     }
 
     fn read_the_ports(&mut self, seconds_not_observed_before_this_one: u32) -> (SecondSnapshot, Environment) {
@@ -145,9 +151,5 @@ impl Poller {
     fn the_second_was_not_shown(&mut self, seconds_not_observed_before_it: u32) -> EvidenceThisSecond {
         self.seconds_not_observed.the_second_was_not_shown(seconds_not_observed_before_it);
         self.evidence_of_the_last_second_shown.clone()
-    }
-
-    fn restart_the_rules(&mut self) {
-        let _ = catch_unwind(AssertUnwindSafe(|| self.session.restart_rules()));
     }
 }

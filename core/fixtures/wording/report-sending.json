@@ -27,5 +27,13 @@
   "aTitleWithWhatAFileNameCannotHold": {
     "title": "Front/back end: round 2\n",
     "savedAs": "Front-back end- round 2- 2026-12-04.sapiens"
+  },
+  "aTitleThatStartsWithADot": {
+    "title": ".NET engineer interview",
+    "savedAs": "-NET engineer interview 2026-12-04.sapiens"
+  },
+  "aSecondReportOfTheSameDay": {
+    "placeAmongReportsOfTheSameName": 2,
+    "savedAs": "Senior engineer interview 2026-12-04 2.sapiens"
   }
 }

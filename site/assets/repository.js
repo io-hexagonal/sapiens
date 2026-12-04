@@ -2,10 +2,11 @@
 const GITHUB_PAGES_HOST = /^([a-z0-9-]+)\.github\.io$/i;
 export const FOLDERS_OF_THIS_SITE = ["assets", "details", "invite", "join", "report"];
 export const REPOSITORY_OF_THE_APP = "https://github.com/io-hexagonal/sapiens";
+export const NAME_OF_THE_APP_IN_A_RELEASE = "Sapiens.zip";
 
 export function downloadAddressOfTheApp(address) {
   const repository = repositoryAddressOfPagesSite(address) ?? REPOSITORY_OF_THE_APP;
-  return `${repository}/releases/latest/download/Sapiens.zip`;
+  return `${repository}/releases/latest/download/${NAME_OF_THE_APP_IN_A_RELEASE}`;
 }
 
 export function repositoryAddressOfPagesSite({ hostname, pathname }) {

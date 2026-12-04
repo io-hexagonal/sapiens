@@ -8,8 +8,7 @@ struct SapiensApp: App {
     private var objects: AppObjects { delegate.objects }
 
     private var screen: Screen {
-        Screen(state: objects.engine.state, failure: objects.engine.failure, reportFile: objects.engine.reportFile,
-               linkSetAside: objects.engine.linkSetAside)
+        Screen(state: objects.engine.state, failure: objects.engine.failure, linkSetAside: objects.engine.linkSetAside)
     }
 
     private var glyph: MenuBarGlyphState {
@@ -19,7 +18,7 @@ struct SapiensApp: App {
     var body: some Scene {
         Window("Sapiens", id: WindowRequests.idOfTheSessionWindow) {
             SessionWindow(screen: screen, readiness: objects.readiness.facts, coverage: objects.observation.coverage,
-                          moving: objects.move.progress, sending: objects.engine.reportSending)
+                          moving: objects.move.progress)
                 .environment(objects.engine)
                 .environment(objects.sessionEndAsking)
                 .environment(objects.reportNotSavedAsking)

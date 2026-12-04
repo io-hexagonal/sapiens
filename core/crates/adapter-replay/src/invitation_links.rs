@@ -29,11 +29,13 @@ mod tests {
     }
 
     #[test]
-    fn the_two_forms_are_written_as_the_format_states_and_carry_the_same_invitation() {
+    fn the_two_forms_are_written_as_the_site_writes_them_and_carry_the_same_invitation() {
+        let as_the_site_writes_them: serde_json::Value =
+            serde_json::from_str(include_str!("../../../fixtures/formats/invitation-links.json")).unwrap();
         let from_the_interviewer = link_the_interviewer_sends("sapiens.example", &invitation()).unwrap();
         let to_the_app = link_that_opens_the_app(&invitation()).unwrap();
-        assert!(from_the_interviewer.starts_with("https://sapiens.example/join/#"), "{from_the_interviewer}");
-        assert!(to_the_app.starts_with("sapiens://invite/"), "{to_the_app}");
+        assert_eq!(from_the_interviewer, as_the_site_writes_them["linkTheInterviewerSends"]);
+        assert_eq!(to_the_app, as_the_site_writes_them["linkThatOpensTheApp"]);
         let payload = payload_of(&to_the_app).unwrap();
         assert_eq!(payload_of(&from_the_interviewer), Some(payload));
         let carried: Invitation = serde_json::from_slice(&base64url::decode(payload).unwrap()).unwrap();

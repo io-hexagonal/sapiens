@@ -16,7 +16,7 @@ struct SessionPanelWording {
         case .noInvitation, .linkRefused, .rehearsalReport: "No session"
         case .invited(let invitation): "Invited by \(InvitationWording(invitation: invitation).whoIsAsking)"
         case .gettingReady(let invitation, _): "Getting ready for \(InvitationWording(invitation: invitation).whoIsAsking)"
-        case .report(_, let reportFile, _, _): reportFile == nil ? "Your report could not be saved" : "Your report is ready to send"
+        case .report(_, let reportFile, _, _, _): reportFile == nil ? "Your report could not be saved" : "Your report is ready to send"
         case .rehearsal, .session: nil
         }
     }

@@ -23,6 +23,7 @@ impl JudgeSession {
 
 impl EvidenceSession for JudgeSession {
     fn begin(&mut self, opening: SessionOpening) {
+        self.forget_the_session();
         let judge = EvidenceJudge::at(opening.level());
         *self = JudgeSession { opening: Some(opening), judge };
     }

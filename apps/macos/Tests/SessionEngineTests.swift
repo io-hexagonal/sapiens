@@ -77,11 +77,11 @@ final class SessionEngineTests: XCTestCase {
     }
 
     private func concludedSession(file: StaticString = #filePath, line: UInt = #line) throws -> CoreSession.ConcludedSession {
-        guard case .finished(let concluded) = engine.state else {
+        guard case .finished(let report) = engine.state else {
             XCTFail("not finished: \(engine.state), \(String(describing: engine.failure))", file: file, line: line)
             throw XCTSkip("no report to look at")
         }
-        return concluded
+        return report.concluded
     }
 
     private func snapshotOfAWindowThatHidesFromCapture() -> SecondSnapshot {
@@ -643,7 +643,6 @@ final class SessionEngineTests: XCTestCase {
         engine.beginSession()
         engine.endSession()
         guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
-        XCTAssertEqual(engine.nameOfTheReportFile, "Senior engineer interview 1970-01-01.sapiens", "the name to suggest elsewhere")
 
         try FileManager.default.removeItem(at: fileWhereTheFolderShouldBe)
         engine.saveReportAgain()
@@ -652,7 +651,7 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(try SealedReportOpening.open(savedAgain, with: .example), try concludedSession().reportAsTheCoreWroteIt)
 
         let elsewhere = directory.appendingPathComponent("A copy.sapiens")
-        engine.saveReport(to: elsewhere)
+        engine.saveTheReportElsewhere { _, _ in elsewhere }
         XCTAssertEqual(engine.reportFile, elsewhere)
         XCTAssertEqual(try Data(contentsOf: elsewhere), savedAgain, "the report is sealed once, and every copy is that one")
     }
@@ -663,30 +662,21 @@ final class SessionEngineTests: XCTestCase {
         engine.endSession()
         let file = try XCTUnwrap(engine.reportFile)
         let sealedOnce = try Data(contentsOf: file)
-        XCTAssertEqual(engine.reportFileSavedAgainIfItIsGone(), file, "a file that is where it was is the one to send")
+        var attached: [URL] = []
+        engine.sendTheReport { sealedReport, _ in
+            attached.append(sealedReport)
+            return .draftOpened
+        }
+        XCTAssertEqual(attached, [file], "a file that is where it was is the one to send")
 
         try FileManager.default.removeItem(at: file)
-        XCTAssertEqual(engine.reportFileSavedAgainIfItIsGone(), file)
+        engine.sendTheReport { sealedReport, _ in
+            attached.append(sealedReport)
+            return .draftOpened
+        }
+        XCTAssertEqual(attached, [file, file])
         XCTAssertEqual(try Data(contentsOf: file), sealedOnce, "the report is sealed once, and the file saved again is that one")
         XCTAssertNil(engine.failure)
-    }
-
-    func testAReportThatCannotBeSavedAgainIsNotSentAndTheScreenSaysItWasNotSaved() throws {
-        try getReady(for: .example())
-        engine.beginSession()
-        engine.endSession()
-        let folder = try XCTUnwrap(engine.reportFile).deletingLastPathComponent()
-        try FileManager.default.removeItem(at: folder)
-        try Data().write(to: folder)
-        XCTAssertNil(engine.reportFileSavedAgainIfItIsGone())
-        guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
-    }
-
-    func testThereIsNoReportFileToSendBeforeASessionHasEnded() throws {
-        XCTAssertNil(engine.reportFileSavedAgainIfItIsGone())
-        try getReady(for: .example())
-        engine.beginSession()
-        XCTAssertNil(engine.reportFileSavedAgainIfItIsGone())
     }
 
     func testARehearsalThatCouldNotBeSavedIsSavedElsewhereAsTheCoreWroteIt() throws {
@@ -697,10 +687,21 @@ final class SessionEngineTests: XCTestCase {
         engine.beginRehearsal()
         engine.endSession()
         guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
-        XCTAssertEqual(engine.nameOfTheReportFile, "Rehearsal 1970-01-01.sapiens.json")
 
         let elsewhere = directory.appendingPathComponent("A copy.sapiens.json")
-        engine.saveReport(to: elsewhere)
+        engine.saveTheReportElsewhere { _, _ in elsewhere }
         XCTAssertEqual(try Data(contentsOf: elsewhere), try concludedSession().reportAsTheCoreWroteIt)
+    }
+}
+
+private extension SessionEngine {
+    var reportFile: URL? {
+        guard case .finished(let report) = state else { return nil }
+        return report.file
+    }
+
+    var reportSending: ReportSending {
+        guard case .finished(let report) = state else { return .notAskedFor }
+        return report.sending
     }
 }

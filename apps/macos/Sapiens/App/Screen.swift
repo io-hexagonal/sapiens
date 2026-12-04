@@ -9,9 +9,9 @@ enum Screen: Equatable {
     case rehearsal(Invitation?, startedAt: Date)
     case session(Invitation, startedAt: Date, endsAt: Date, hasALinkSetAside: Bool)
     case rehearsalReport(ReportTheCandidateSees, reportFile: URL?, failure: SessionEngine.Failure?)
-    case report(ReportTheCandidateSees, reportFile: URL?, failure: SessionEngine.Failure?, hasALinkSetAside: Bool)
+    case report(ReportTheCandidateSees, reportFile: URL?, failure: SessionEngine.Failure?, hasALinkSetAside: Bool, sending: ReportSending)
 
-    init(state: SessionState, failure: SessionEngine.Failure?, reportFile: URL?, linkSetAside: URL?) {
+    init(state: SessionState, failure: SessionEngine.Failure?, linkSetAside: URL?) {
         let hasALinkSetAside = linkSetAside != nil
         switch state {
         case .noInvitation:
@@ -36,12 +36,12 @@ enum Screen: Equatable {
             self = .rehearsal(invitation, startedAt: startedAt)
         case .inSession(let invitation, let startedAt, let endsAt):
             self = .session(invitation, startedAt: startedAt, endsAt: endsAt, hasALinkSetAside: hasALinkSetAside)
-        case .finished(let concluded):
+        case .finished(let finished):
             let reportFailure = failure.filter { if case .reportNotSaved = $0 { true } else { false } }
-            let report = ReportTheCandidateSees(of: concluded)
-            self = report.session.isRehearsal
-                ? .rehearsalReport(report, reportFile: reportFile, failure: reportFailure)
-                : .report(report, reportFile: reportFile, failure: reportFailure, hasALinkSetAside: hasALinkSetAside)
+            let report = ReportTheCandidateSees(of: finished.concluded)
+            self = finished.isOfARehearsal
+                ? .rehearsalReport(report, reportFile: finished.file, failure: reportFailure)
+                : .report(report, reportFile: finished.file, failure: reportFailure, hasALinkSetAside: hasALinkSetAside, sending: finished.sending)
         }
     }
 }

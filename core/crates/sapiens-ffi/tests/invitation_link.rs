@@ -13,6 +13,7 @@ use serde_json::Value;
 
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
 const INVITATION_CASES: &str = include_str!("../../../fixtures/formats/invitation-cases.json");
+const LINKS_AS_THE_SITE_WRITES_THEM: &str = include_str!("../../../fixtures/formats/invitation-links.json");
 
 const INVITATION: &str = r#"{"version":1,"id":"q3J8m0Yw2bq1sVfXkT9cUA","company":"Nørthwind","logo":null,"interviewer":"Dana Okafor","interviewerEmail":"dana.okafor@northwind.example","title":"Senior engineer interview","startsAt":"2026-12-04T10:00:00Z","minutes":45,"policy":"notAllowed","level":"standard","reportKey":"BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q"}"#;
 
@@ -73,6 +74,15 @@ fn an_invitation_survives_the_trip_through_either_form_of_the_link() {
     assert!(from_the_interviewer.starts_with("https://sapiens.example/join/#"), "{from_the_interviewer}");
     assert_eq!(invitation_from_link(&from_the_interviewer), Ok(invitation()));
     assert_eq!(invitation_from_link(&link_that_opens_the_app(&invitation()).unwrap()), Ok(invitation()));
+}
+
+#[test]
+fn both_links_the_site_writes_carry_the_invitation_they_were_made_for() {
+    let links: Value = serde_json::from_str(LINKS_AS_THE_SITE_WRITES_THEM).unwrap();
+    let as_specified: Invitation = serde_json::from_str(INVITATION_AS_SPECIFIED).unwrap();
+    for form in ["linkTheInterviewerSends", "linkThatOpensTheApp"] {
+        assert_eq!(invitation_from_link(links[form].as_str().unwrap()), Ok(as_specified.clone()), "{form}");
+    }
 }
 
 #[test]

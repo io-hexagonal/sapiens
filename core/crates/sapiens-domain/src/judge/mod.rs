@@ -42,7 +42,6 @@ pub struct EvidenceJudge {
     followed_apps: BTreeMap<String, FollowedApp>,
     recent_input: Vec<InputSecond>,
     seconds_observed: u64,
-    seconds_not_observed: u64,
     coverage: Coverage,
     timeline: FocusTimeline,
     forgotten_apps: BTreeMap<String, ForgottenApp>,
@@ -69,8 +68,6 @@ impl EvidenceJudge {
     }
 
     pub fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
-        self.seconds_not_observed =
-            self.seconds_not_observed.saturating_add(u64::from(snapshot.seconds_not_observed_before_this_one));
         self.coverage.record(snapshot, environment);
         self.devices.record(snapshot, environment);
         self.timeline.record(focus::app_in_focus(snapshot), self.seconds_since_the_session_began());
@@ -93,7 +90,7 @@ impl EvidenceJudge {
     }
 
     fn seconds_since_the_rules_began(&self) -> u64 {
-        self.seconds_observed.saturating_add(self.seconds_not_observed)
+        self.seconds_observed.saturating_add(self.coverage.seconds_not_observed())
     }
 
     fn record(&mut self, snapshot: &SecondSnapshot, environment: &Environment) {

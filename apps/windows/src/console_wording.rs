@@ -2,6 +2,7 @@
 use std::path::Path;
 
 use sapiens_domain::{BlindSpot, Invitation, SessionSummary, UtcTimestamp};
+use sapiens_ffi::documents::LinkRefusalReason;
 
 use crate::report_wording::{observed_and_how_it_ended, EVERYTHING_WAS_COVERED, NOT_COVERED};
 use crate::sealed_report::SealRefusal;
@@ -14,15 +15,51 @@ pub const WORD_THAT_GIVES_UP_THE_REPORT: &str = "discard";
 
 pub const HOW_TO_OPEN_IT_WITH_A_LINK: &str =
     "Open Sapiens with your invitation link: sapiens-windows <the link you were sent>";
-pub const THE_INVITATION_COULD_NOT_BE_READ: &str = "This invitation could not be read. Ask for a new link.";
+pub const THE_LINK_COULD_NOT_BE_OPENED: &str = "This link could not be opened.";
 pub const NOTHING_WAS_OBSERVED: &str = "Nothing was observed.";
+pub const YOU_DO_NOT_HAVE_TO_USE_SAPIENS: &str = "You do not have to use Sapiens.";
 pub const EVERYTHING_IS_COVERED: &str = "Everything Sapiens observes is covered right now.";
 pub const SOMETHING_IS_NOT_COVERED: &str =
     "Not covered right now. The report says what was not covered, and for how long.";
 pub const THE_REPORT_WAS_NOT_SAVED: &str = "The report was not saved.";
+pub const THE_SESSION_GOES_ON: &str = "The session goes on.";
+pub const NO_OTHER_FOLDER_CAN_BE_ASKED_FOR: &str =
+    "Sapiens can no longer read what you type, so it cannot ask for another folder.";
 
-pub fn a_problem(problem: &str) -> String {
-    format!("  {problem}")
+const OPEN_THE_WHOLE_LINK_AGAIN: &str = "Open the whole link from the message or calendar invite you were sent. If it \
+                                         still does not open, ask the person who invited you to send it again.";
+const ASK_FOR_A_NEW_INVITATION: &str = "Ask the person who invited you to make a new invitation and send it again.";
+
+pub fn indented(line: &str) -> String {
+    format!("  {line}")
+}
+
+pub fn what_is_wrong_with_the_link(reason: LinkRefusalReason) -> &'static str {
+    match reason {
+        LinkRefusalReason::Missing => "The link that opened Sapiens did not carry an invitation.",
+        LinkRefusalReason::Unreadable => {
+            "The invitation in this link could not be read. Part of the link may be missing or changed."
+        }
+        LinkRefusalReason::UnknownVersion => "This invitation was made for a different version of Sapiens.",
+        LinkRefusalReason::Invalid => {
+            "The invitation in this link does not follow the format Sapiens expects, so it was refused."
+        }
+    }
+}
+
+pub fn what_to_do_about_the_link(reason: LinkRefusalReason) -> &'static str {
+    match reason {
+        LinkRefusalReason::Missing | LinkRefusalReason::Unreadable => OPEN_THE_WHOLE_LINK_AGAIN,
+        LinkRefusalReason::UnknownVersion | LinkRefusalReason::Invalid => ASK_FOR_A_NEW_INVITATION,
+    }
+}
+
+pub fn the_link_is_refused(reason: LinkRefusalReason) -> String {
+    format!(
+        "{THE_LINK_COULD_NOT_BE_OPENED} {} {}",
+        what_is_wrong_with_the_link(reason),
+        what_to_do_about_the_link(reason)
+    )
 }
 
 pub fn this_build_cannot_write_a_report(reason: &str) -> String {
@@ -41,6 +78,7 @@ pub fn why_no_report_can_be_sealed(refusal: SealRefusal) -> &'static str {
 
 pub fn why_the_session_left_no_report(refusal: &SessionRefusal) -> String {
     match refusal {
+        SessionRefusal::NotBegun(reason) => format!("The session could not begin. {reason}"),
         SessionRefusal::NotConcluded(reason) => format!("The session ended without a report. {reason}"),
         SessionRefusal::ReportNotWritten(reason) => format!("The report could not be written. {reason}"),
     }
@@ -54,6 +92,13 @@ pub fn the_session_is_running(ends_at: &UtcTimestamp) -> String {
     format!(
         "The session is running. It ends at {}, or when you type {WORD_THAT_ENDS_THE_SESSION} and press Enter.",
         time_of_day(ends_at)
+    )
+}
+
+pub fn question_that_ends_the_session() -> String {
+    format!(
+        "End the session now? Type {WORD_THAT_ENDS_THE_SESSION} and press Enter to end it, or anything else to keep \
+         the session."
     )
 }
 
@@ -88,7 +133,7 @@ pub fn what_was_not_covered(not_covered: &[BlindSpot]) -> Vec<String> {
 }
 
 fn blind_spots_one_a_line(not_covered: &[BlindSpot]) -> impl Iterator<Item = String> + '_ {
-    not_covered.iter().map(|spot| a_problem(&format!("{}: {}", spot.what, spot.detail)))
+    not_covered.iter().map(|spot| indented(&format!("{}: {}", spot.what, spot.detail)))
 }
 
 pub fn it_could_not_be_saved_in(folder: &Path, reason: &str) -> String {

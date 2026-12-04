@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
-struct FinishedReport {
+struct FinishedReport: Equatable {
     let concluded: CoreSession.ConcludedSession
     private(set) var file: URL?
     var sending = ReportSending.notAskedFor

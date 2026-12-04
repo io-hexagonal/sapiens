@@ -78,6 +78,25 @@ else
     step "Site: tests (skipped: node is not installed)"
 fi
 
+step "Site and release: the release script names the app as the join page downloads it"
+sh scripts/name-of-the-app-in-a-release.sh >/dev/null
+
+step "Site and docs: the oldest macOS they name is the one the app is built for"
+oldest_macos=$(sed -nE 's/^    macOS: "([0-9]+(\.[0-9]+)*)"$/\1/p' apps/macos/project.yml | sed -E 's/\.0$//')
+if [ -z "$oldest_macos" ]; then
+    echo "error: apps/macos/project.yml gives no deployment target for macOS that this check can read." >&2
+    exit 1
+fi
+for place in "site/join/index.html:Sapiens runs on a Mac with macOS $oldest_macos or later." \
+        "site/details/index.html:The app works on macOS $oldest_macos and later." \
+        "docs/building.md:- macOS $oldest_macos or later, and Xcode" \
+        "docs/limitations.md:| macOS $oldest_macos and later |"; do
+    if ! grep -qF -- "${place#*:}" "${place%%:*}"; then
+        echo "error: ${place%%:*} does not say \"${place#*:}\", and the app is built for macOS $oldest_macos and later (apps/macos/project.yml)." >&2
+        exit 1
+    fi
+done
+
 step "App: the user interface imports SwiftUI only"
 reaching=$(grep -rnE '(^|[[:space:]])import[[:space:]]+[A-Za-z_]' apps/macos/Sapiens/UI --include='*.swift' \
     | grep -vE 'import[[:space:]]+SwiftUI[[:space:]]*$' || true)

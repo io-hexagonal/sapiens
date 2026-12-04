@@ -50,7 +50,7 @@ pub fn run_on_this_computer(link: Option<&str>) -> Outcome {
         console: &mut console,
         clock: &mut ClockOfThisComputer::started_now(),
         desktop: &mut DesktopOfThisComputer,
-        poller: &mut poller(),
+        start_observing: &mut poller,
         folders_to_save_in: report_file::folders_to_try(),
         site_address: ADDRESS_OF_THE_SITE_STATED_WHEN_IT_WAS_BUILT,
         build: BUILD_STATED_WHEN_IT_WAS_BUILT,

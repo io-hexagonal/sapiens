@@ -19,6 +19,12 @@ final class FailureWordingTests: XCTestCase {
                                       statement: "Nothing of it was kept, and this invitation can still be used. Tell Dana Okafor what happened."))
     }
 
+    func testASessionCutOffBeforeItEndedSaysWhenItStartedAndWhatCanCutItOff() {
+        XCTAssertEqual(FailureWording.reasonOfASessionCutOff(startedAt: Date(timeIntervalSince1970: 36_120), locale: Locale(identifier: "en_GB"),
+                                                             timeZone: TimeZone(identifier: "UTC")!),
+                       "It started at 10:02, and Sapiens stopped before it ended, for instance because the Mac shut down or Sapiens was forced to quit.")
+    }
+
     func testAReportThatWasNotSavedIsNotAPanel() {
         XCTAssertNil(FailureWording.panel(for: .reportNotSaved(reason: "a"), under: .example()))
     }

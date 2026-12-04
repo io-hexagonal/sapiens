@@ -92,6 +92,13 @@ The rules are the same on every system, but each host decides how it reads the m
 - **Parts of macOS are counted, not listed, when they only worked in the background and bear on nothing.** That includes Apple's command-line programs in the system's folders, such as `curl` or `zsh`. A script built from them that contacts a listed service keeps its row and its finding, but at the Standard level, where connections are not observed, such a script that only ran in the background is one of the parts counted. Apple Intelligence and dictation are parts of macOS too: they are listed when they use the microphone or contact a listed service, and counted otherwise. On-device models and Apple's own servers are not on the list of AI services.
 - **A program whose location cannot be read may appear under more than one name.** Its windows, audio and connections are then listed on separate rows and are not added up.
 
+## A session cut off before it ends
+
+The report is written when a session ends, and not before. A session cut off before then, because the computer lost power or was forced off, the operating system stopped, or Sapiens crashed or was forced to quit, leaves no report and keeps nothing of what was observed, and the interviewer receives nothing from Sapiens.
+
+- **On macOS**, the app notes when a session started, beside the invitation it holds, and removes the note when the session ends. When it opens and finds the note still there, the getting-ready screen says once that the session that started at that time ended without a report, that the invitation can still be used, and that the candidate should tell the interviewer what happened. The note holds only that time, on the candidate's Mac, so it is no evidence to the interviewer that a session took place or why it ended.
+- **On Windows**, closing the console, logging off and shutting down end the session and save its report, if Windows waits long enough for that ([Porting to Windows](porting-to-windows.md#the-user-interface)). The console host keeps nothing of a session before its report is saved, so a session cut off in any other way leaves nothing, and the next run under the same link starts afresh without saying that one was cut off.
+
 ## What it does not measure
 
 - It does not judge a person's answers, speech or skill.

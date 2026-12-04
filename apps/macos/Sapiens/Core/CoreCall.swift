@@ -4,12 +4,11 @@ import Foundation
 enum CoreCall {
     enum Failure: Error, CustomStringConvertible {
         case refused(String)
-        case refusedUntilTheRulesRestart(String)
         case unreadableReply(String)
 
         var description: String {
             switch self {
-            case .refused(let reason), .refusedUntilTheRulesRestart(let reason): "The evidence rules refused the request: \(reason)"
+            case .refused(let reason): "The evidence rules refused the request: \(reason)"
             case .unreadableReply(let reason): "The reply from the evidence rules could not be read: \(reason)"
             }
         }
@@ -20,7 +19,6 @@ enum CoreCall {
     struct Reply {
         private struct Refusal: Decodable {
             let error: String
-            let rulesMustRestart: Bool?
         }
 
         let bytes: Data
@@ -31,7 +29,7 @@ enum CoreCall {
                 return try decoder.decode(answer, from: bytes)
             } catch let notTheAnswer {
                 if let refusal = try? decoder.decode(Refusal.self, from: bytes) {
-                    throw refusal.rulesMustRestart == true ? Failure.refusedUntilTheRulesRestart(refusal.error) : Failure.refused(refusal.error)
+                    throw Failure.refused(refusal.error)
                 }
                 throw Failure.unreadableReply(String(describing: notTheAnswer))
             }

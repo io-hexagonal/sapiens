@@ -17,6 +17,11 @@ struct FailureWording: Equatable {
                        statement: "Nothing of it was kept, and this invitation can still be used. Tell \(invitation.interviewer) what happened.")
     }
 
+    static func reasonOfASessionCutOff(startedAt: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        "It started at \(TimeOfDay.inWords(startedAt, locale: locale, timeZone: timeZone)), and Sapiens stopped before it ended, "
+            + "for instance because the Mac shut down or Sapiens was forced to quit."
+    }
+
     static func panel(for failure: SessionEngine.Failure, under invitation: Invitation?) -> FailureWording? {
         switch failure {
         case .rehearsalNotBegun: rehearsalNotBegun

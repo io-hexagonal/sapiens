@@ -385,11 +385,15 @@ final class CoreSessionTests: XCTestCase {
         }
     }
 
-    func testARefusalThatAsksForTheRulesToRestartIsToldApartFromAnyOther() {
-        let untilTheRulesRestart = CoreCall.Reply(bytes: Data(#"{"error": "an earlier call failed", "rulesMustRestart": true}"#.utf8))
-        XCTAssertThrowsError(try untilTheRulesRestart.read(CoreSession.Begun.self)) { error in
-            guard case CoreCall.Failure.refusedUntilTheRulesRestart("an earlier call failed") = error else { return XCTFail("\(error)") }
-        }
+    func testTheVersionAndBuildTheBuiltAppStatesAreOnesAReportCanHold() throws {
+        let builtApp = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("Sapiens.app", isDirectory: true)
+        let writer = ThisBuild.writerOfReports(statedIn: try XCTUnwrap(Bundle(url: builtApp), "the app is built beside the tests"))
+        XCTAssertNotEqual(writer.version, "unknown")
+        XCTAssertNotEqual(writer.build, "unknown")
+        XCTAssertNoThrow(try CoreSession(writtenBy: writer).begin(invitation: .example(), startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false))
+    }
+
+    func testARefusalIsReadAsTheCoreGaveIt() {
         let refused = CoreCall.Reply(bytes: Data(#"{"error": "the begin request is not valid"}"#.utf8))
         XCTAssertThrowsError(try refused.read(CoreSession.Begun.self)) { error in
             guard case CoreCall.Failure.refused("the begin request is not valid") = error else { return XCTFail("\(error)") }
@@ -401,24 +405,6 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(try session.begin(invitation: nil, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: true).level, .standard)
         XCTAssertEqual(try session.begin(invitation: .example(level: .full), startedAt: Date(timeIntervalSince1970: 0), isRehearsal: true).level,
                        .full)
-    }
-
-    func testRestartingTheRulesKeepsTheSessionAndSaysWhatWasLost() throws {
-        let session = CoreSession(writtenBy: .example)
-        let invitation = Invitation.example()
-        try session.begin(invitation: invitation, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)
-        _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
-        session.restartRules()
-        let firstSecondAfter = try session.observe(.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
-        XCTAssertEqual(firstSecondAfter.notCovered.map(\.what), ["The evidence rules"])
-        XCTAssertEqual(firstSecondAfter.apps.count, 0)
-
-        let concluded = try session.conclude(endedAt: Date(timeIntervalSince1970: 13), endedBy: .candidate)
-        XCTAssertEqual(concluded.report.invitation, invitation)
-        XCTAssertEqual(concluded.report.session.secondsCovered, 1)
-        XCTAssertEqual(concluded.report.notCovered.map(\.detail),
-                       ["Restarted after an error, 12s into the session. What was seen before then is not in this report.",
-                        "No camera was found on this computer, so whether one was on is not known."])
     }
 
     func testARequestTheCoreCannotReadComesBackAsAnError() {

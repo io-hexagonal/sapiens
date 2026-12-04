@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
-import { FOLDERS_OF_THIS_SITE, REPOSITORY_OF_THE_APP, downloadAddressOfTheApp, repositoryAddressOfPagesSite } from "../assets/repository.js";
+import { FOLDERS_OF_THIS_SITE, NAME_OF_THE_APP_IN_A_RELEASE, REPOSITORY_OF_THE_APP, downloadAddressOfTheApp, repositoryAddressOfPagesSite } from "../assets/repository.js";
 
 const SITE = new URL("../", import.meta.url);
 const FOLDERS_THAT_ARE_NOT_PUBLISHED = ["tests"];
@@ -10,7 +10,7 @@ const FOLDERS_THAT_ARE_NOT_PUBLISHED = ["tests"];
 test("a project site on GitHub Pages leads to the app in the latest release of its own repository", () => {
   assert.equal(
     downloadAddressOfTheApp({ hostname: "example.github.io", pathname: "/sapiens/join/" }),
-    "https://github.com/example/sapiens/releases/latest/download/Sapiens.zip",
+    `https://github.com/example/sapiens/releases/latest/download/${NAME_OF_THE_APP_IN_A_RELEASE}`,
   );
 });
 
@@ -20,7 +20,7 @@ test("a project site on GitHub Pages names its own repository, and any other sit
 });
 
 test("a site whose repository cannot be told from its address leads to the app in the latest release of the app's own repository", () => {
-  const latestReleaseOfTheApp = `${REPOSITORY_OF_THE_APP}/releases/latest/download/Sapiens.zip`;
+  const latestReleaseOfTheApp = `${REPOSITORY_OF_THE_APP}/releases/latest/download/${NAME_OF_THE_APP_IN_A_RELEASE}`;
   assert.equal(downloadAddressOfTheApp({ hostname: "example.github.io", pathname: "/join/" }), latestReleaseOfTheApp);
   assert.equal(downloadAddressOfTheApp({ hostname: "example.github.io", pathname: "/" }), latestReleaseOfTheApp);
   assert.equal(downloadAddressOfTheApp({ hostname: "sapiens.hexagonal.io", pathname: "/join/" }), latestReleaseOfTheApp);

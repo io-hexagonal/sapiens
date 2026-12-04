@@ -36,7 +36,6 @@ final class ApplicationsFolderCopyTests: XCTestCase {
     func testNothingIsReplacedWhenTheApplicationsFolderHasNoSapiens() throws {
         let app = try apps.app(named: "Sapiens", in: downloads, build: "5")
         let plan = try XCTUnwrap(copy.plan(for: app, named: "Sapiens"))
-        XCTAssertFalse(plan.replacesAnotherCopy)
         XCTAssertNil(plan.replacedVersion)
     }
 
@@ -44,7 +43,6 @@ final class ApplicationsFolderCopyTests: XCTestCase {
         try apps.app(named: "Sapiens", in: applications, build: "4")
         let app = try apps.app(named: "Sapiens", in: downloads, build: "5")
         let plan = try XCTUnwrap(copy.plan(for: app, named: "Sapiens"))
-        XCTAssertTrue(plan.replacesAnotherCopy)
         XCTAssertEqual(plan.replacedVersion, ApplicationsFolderCopy.Version(short: "0.1", build: "4"))
     }
 

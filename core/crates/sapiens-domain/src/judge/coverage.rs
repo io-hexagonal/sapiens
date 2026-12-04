@@ -78,6 +78,10 @@ impl Coverage {
             .saturating_add(snapshot.connections_of_programs_that_could_not_be_named);
     }
 
+    pub fn seconds_not_observed(&self) -> u64 {
+        u64::from(self.seconds_not_observed)
+    }
+
     pub fn right_now(&self) -> Vec<BlindSpot> {
         self.in_the_latest_second
             .iter()

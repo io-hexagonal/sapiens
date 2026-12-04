@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use windows::core::{w, BOOL};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::System::Console::SetConsoleCtrlHandler;
+use windows::Win32::System::Console::{SetConsoleCtrlHandler, CTRL_BREAK_EVENT, CTRL_C_EVENT};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, MSG, WINDOW_EX_STYLE, WINDOW_STYLE,
@@ -18,6 +18,7 @@ const ANSWER_THAT_THE_SESSION_OF_WINDOWS_MAY_END: LRESULT = LRESULT(1);
 const ANSWER_THAT_THE_MESSAGE_WAS_TAKEN: LRESULT = LRESULT(0);
 
 static WAS_ASKED_TO_CLOSE: AtomicBool = AtomicBool::new(false);
+static WAS_INTERRUPTED: AtomicBool = AtomicBool::new(false);
 static MAY_CLOSE: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn start_watching() {
@@ -36,6 +37,10 @@ pub(crate) fn was_asked() -> bool {
     WAS_ASKED_TO_CLOSE.load(Ordering::Relaxed)
 }
 
+pub(crate) fn was_interrupted_since_it_was_last_asked() -> bool {
+    WAS_INTERRUPTED.swap(false, Ordering::Relaxed)
+}
+
 pub(crate) fn let_it_close() {
     MAY_CLOSE.store(true, Ordering::Relaxed);
 }
@@ -52,7 +57,11 @@ fn ask_and_wait_until_it_may_close() -> bool {
     true
 }
 
-unsafe extern "system" fn hold_the_console_until_it_may_close(_kind_of_closing: u32) -> BOOL {
+unsafe extern "system" fn hold_the_console_until_it_may_close(kind_of_event: u32) -> BOOL {
+    if kind_of_event == CTRL_C_EVENT || kind_of_event == CTRL_BREAK_EVENT {
+        WAS_INTERRUPTED.store(true, Ordering::Relaxed);
+        return BOOL::from(true);
+    }
     BOOL::from(ask_and_wait_until_it_may_close())
 }
 

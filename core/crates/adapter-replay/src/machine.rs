@@ -52,10 +52,8 @@ impl ReplayMachine {
         if next >= state.frames.len() {
             return false;
         }
-        if next > 0 {
-            let seconds_not_observed = u64::from(state.frames[next].snapshot.seconds_not_observed_before_this_one);
-            state.seconds_it_has_run = state.seconds_it_has_run.saturating_add(seconds_not_observed).saturating_add(1);
-        }
+        let seconds_not_observed = u64::from(state.frames[next].snapshot.seconds_not_observed_before_this_one);
+        state.seconds_it_has_run = state.seconds_it_has_run.saturating_add(seconds_not_observed).saturating_add(1);
         state.second_shown = Some(next);
         state.has_drained_this_second = false;
         let input = state.frames[next].snapshot.input;

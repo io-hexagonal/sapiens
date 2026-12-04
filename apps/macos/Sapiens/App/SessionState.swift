@@ -8,7 +8,7 @@ enum SessionState: Equatable {
     case linkRefused(LinkRefusal, earlierInvitation: Invitation?)
     case rehearsing(Invitation?, startedAt: Date)
     case inSession(Invitation, startedAt: Date, endsAt: Date)
-    case finished(CoreSession.ConcludedSession)
+    case finished(FinishedReport)
 
     struct TransitionRefused: Error {}
 
@@ -19,7 +19,7 @@ enum SessionState: Equatable {
         case .linkRefused(_, let earlierInvitation): earlierInvitation
         case .rehearsing(let invitation, _): invitation
         case .inSession(let invitation, _, _): invitation
-        case .finished(let concluded): concluded.report.invitation
+        case .finished(let report): report.concluded.report.invitation
         }
     }
 
@@ -91,7 +91,7 @@ enum SessionState: Equatable {
 
     mutating func finish(with concluded: CoreSession.ConcludedSession) throws {
         try refuseUnlessObserving()
-        self = .finished(concluded)
+        self = .finished(FinishedReport(of: concluded))
     }
 
     mutating func endWithoutReport() throws {
@@ -100,8 +100,8 @@ enum SessionState: Equatable {
     }
 
     mutating func leaveReport() throws {
-        guard case .finished(let concluded) = self else { throw TransitionRefused() }
-        self = Self.waiting(with: concluded.report.session.isRehearsal ? concluded.report.invitation : nil)
+        guard case .finished(let report) = self else { throw TransitionRefused() }
+        self = Self.waiting(with: report.isOfARehearsal ? report.concluded.report.invitation : nil)
     }
 
     private func refuseUnlessTakingALink() throws {

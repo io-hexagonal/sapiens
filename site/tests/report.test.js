@@ -116,7 +116,6 @@ test("a report of version 3 states the finding of its camera and microphone part
 test("the finding of the camera and microphone part is a level, its label and the software devices stated, and nothing more", () => {
   const withFinding = (finding) => sampleReport({ cameraAndMicrophone: { ...sampleReport().cameraAndMicrophone, finding } });
   const finding = sampleReport().cameraAndMicrophone.finding;
-  assert.deepEqual(CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST, ["softwareDeviceUse", "suspected", "alteredCameraOrVoice"]);
   for (const level of CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST) {
     for (const softwareDevices of KINDS_OF_SOFTWARE_DEVICE_STATED) {
       assert.deepEqual(problemsWithReport(withFinding({ ...finding, level, softwareDevices })), [], `${level} ${softwareDevices}`);

@@ -7,27 +7,27 @@ use crate::program::{folder_of, FoldersOfThisMachine};
 use crate::signature_in_the_file::SignatureInTheFile;
 
 #[derive(Debug, Default)]
-pub(crate) struct ProgramsOfApps {
-    paths_of_app: BTreeMap<String, BTreeSet<String>>,
-    launcher_of_app: BTreeMap<String, String>,
+pub(crate) struct OriginsOfApps {
+    paths_by_app: BTreeMap<String, BTreeSet<String>>,
+    launcher_by_app: BTreeMap<String, String>,
 }
 
-impl ProgramsOfApps {
-    pub fn saw(&mut self, app: &str, path: &str) {
-        self.paths_of_app.entry(app.to_string()).or_default().insert(path.to_string());
+impl OriginsOfApps {
+    pub fn remember_program(&mut self, app: &str, path: &str) {
+        self.paths_by_app.entry(app.to_string()).or_default().insert(path.to_string());
     }
 
-    pub fn saw_what_started(&mut self, app: &str, launcher: &str) {
-        self.launcher_of_app.entry(app.to_string()).or_insert_with(|| launcher.to_string());
+    pub fn remember_launcher(&mut self, app: &str, launcher: &str) {
+        self.launcher_by_app.entry(app.to_string()).or_insert_with(|| launcher.to_string());
     }
 
     pub fn has_a_launcher_of(&self, app: &str) -> bool {
-        self.launcher_of_app.contains_key(app)
+        self.launcher_by_app.contains_key(app)
     }
 
     pub fn forget_every_program(&mut self) {
-        self.paths_of_app.clear();
-        self.launcher_of_app.clear();
+        self.paths_by_app.clear();
+        self.launcher_by_app.clear();
     }
 
     pub fn origin_of(
@@ -36,7 +36,7 @@ impl ProgramsOfApps {
         folders: &FoldersOfThisMachine,
         signature_in_the_file_at: impl FnOnce(&str) -> SignatureInTheFile,
     ) -> Origin {
-        let Some(paths) = self.paths_of_app.get(app) else { return Origin::default() };
+        let Some(paths) = self.paths_by_app.get(app) else { return Origin::default() };
         let Some(path) = paths.first() else { return Origin::default() };
         let is_in_unusual_place = folders.is_unusual_place(path);
         Origin {
@@ -44,7 +44,7 @@ impl ProgramsOfApps {
             signature: signature_in_the_file_at(path)
                 .as_the_rules_name_it(folders.may_be_signed_outside_its_own_file(path)),
             is_in_unusual_place,
-            launcher: self.launcher_of_app.get(app).cloned(),
+            launcher: self.launcher_by_app.get(app).cloned(),
             has_name_twin: paths.iter().any(|other| folders.is_unusual_place(other) != is_in_unusual_place),
             is_part_of_the_operating_system: paths.iter().all(|each| folders.is_part_of_windows(each)),
             icon: None,
@@ -70,15 +70,15 @@ mod tests {
         }
     }
 
-    fn seen(app: &str, paths: &[&str]) -> ProgramsOfApps {
-        let mut programs = ProgramsOfApps::default();
+    fn seen(app: &str, paths: &[&str]) -> OriginsOfApps {
+        let mut programs = OriginsOfApps::default();
         for path in paths {
-            programs.saw(app, path);
+            programs.remember_program(app, path);
         }
         programs
     }
 
-    fn origin_of(programs: &ProgramsOfApps, app: &str) -> Origin {
+    fn origin_of(programs: &OriginsOfApps, app: &str) -> Origin {
         programs.origin_of(app, &folders(), |_| SignatureInTheFile::OfATrustedDeveloper)
     }
 
@@ -158,8 +158,8 @@ mod tests {
         assert!(!programs.has_a_launcher_of("Assistant"));
         assert_eq!(origin_of(&programs, "Assistant").launcher, None);
 
-        programs.saw_what_started("Assistant", "Editor");
-        programs.saw_what_started("Assistant", "Terminal");
+        programs.remember_launcher("Assistant", "Editor");
+        programs.remember_launcher("Assistant", "Terminal");
         assert!(programs.has_a_launcher_of("Assistant"));
         assert_eq!(origin_of(&programs, "Assistant").launcher, Some("Editor".to_string()));
     }
@@ -167,13 +167,13 @@ mod tests {
     #[test]
     fn forgetting_leaves_nothing_of_the_programs_that_ran_before() {
         let mut programs = seen("Editor", &[INSTALLED, DOWNLOADED]);
-        programs.saw_what_started("Editor", "Terminal");
+        programs.remember_launcher("Editor", "Terminal");
         programs.forget_every_program();
 
         assert!(!programs.has_a_launcher_of("Editor"));
         assert_eq!(origin_of(&programs, "Editor"), Origin::default());
 
-        programs.saw("Editor", INSTALLED);
+        programs.remember_program("Editor", INSTALLED);
         let origin = origin_of(&programs, "Editor");
         assert!(!origin.has_name_twin, "the copy that ran before is not counted");
         assert_eq!(origin.launcher, None);

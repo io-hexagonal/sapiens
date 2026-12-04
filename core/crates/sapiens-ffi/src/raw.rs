@@ -2,11 +2,12 @@
 use std::ffi::{c_char, CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
+use sapiens_domain::RulesFailedAgain;
 use sapiens_ports::driving::EvidenceSession;
 
 use crate::json::{
-    begin_json, conclude_json, error_json, error_json_until_the_rules_restart, invitation_from_link_json, learn_json,
-    not_covered_by_the_machine_json, observe_json, report_writer_json,
+    begin_json, conclude_json, error_json, invitation_from_link_json, learn_json, not_covered_by_the_machine_json,
+    observe_json, report_writer_json,
 };
 
 const REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE: &CStr = c"{\"error\":\"the reply contained a NUL byte\"}";
@@ -14,11 +15,10 @@ const REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE: &CStr = c"{\"error\":\"the reply c
 #[expect(missing_debug_implementations, reason = "the session is a trait object, which is not asked to be printable")]
 pub struct SessionHandle {
     session: Box<dyn EvidenceSession>,
-    has_panicked_since_its_rules_were_restarted: bool,
 }
 
 pub fn into_raw(session: Box<dyn EvidenceSession>) -> *mut SessionHandle {
-    Box::into_raw(Box::new(SessionHandle { session, has_panicked_since_its_rules_were_restarted: false }))
+    Box::into_raw(Box::new(SessionHandle { session }))
 }
 
 /// # Safety
@@ -41,8 +41,7 @@ pub unsafe fn free_string_raw(string: *mut c_char) {
 /// `handle` must be null or a live pointer from [`into_raw`] used by no other call.
 pub unsafe fn restart_rules_raw(handle: *mut SessionHandle) {
     let Some(handle) = (unsafe { handle.as_mut() }) else { return };
-    let outcome = catch_unwind(AssertUnwindSafe(|| handle.session.restart_rules()));
-    handle.has_panicked_since_its_rules_were_restarted = outcome.is_err();
+    let _ = catch_unwind(AssertUnwindSafe(|| handle.session.restart_rules()));
 }
 
 /// # Safety
@@ -146,19 +145,11 @@ unsafe fn call(
 ) -> *mut c_char {
     let reply = match unsafe { handle.as_mut() } {
         None => error_json("the session pointer is null"),
-        Some(handle) if handle.has_panicked_since_its_rules_were_restarted => {
-            error_json_until_the_rules_restart("an earlier call failed: restart its rules before using it again")
-        }
         Some(handle) => match unsafe { text_of(request_utf8_json, request_byte_count) } {
             Err(refusal) => error_json(refusal),
             Ok(text) => {
                 let outcome = catch_unwind(AssertUnwindSafe(|| action(handle.session.as_mut(), text)));
-                outcome.unwrap_or_else(|_| {
-                    handle.has_panicked_since_its_rules_were_restarted = true;
-                    error_json_until_the_rules_restart(
-                        "the rules failed on this request: restart its rules before using it again",
-                    )
-                })
+                outcome.unwrap_or_else(|_| error_json(RulesFailedAgain.to_string()))
             }
         },
     };
