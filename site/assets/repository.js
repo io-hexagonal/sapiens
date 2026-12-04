@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const GITHUB_PAGES_HOST = /^([a-z0-9-]+)\.github\.io$/i;
 export const FOLDERS_OF_THIS_SITE = ["assets", "details", "invite", "join", "report"];
+export const REPOSITORY_OF_THE_APP = "https://github.com/io-hexagonal/sapiens";
 
-export function downloadAddressOfPagesSite(address) {
-  const repository = repositoryAddressOfPagesSite(address);
-  return repository === null ? null : `${repository}/releases/latest/download/Sapiens.zip`;
+export function downloadAddressOfTheApp(address) {
+  const repository = repositoryAddressOfPagesSite(address) ?? REPOSITORY_OF_THE_APP;
+  return `${repository}/releases/latest/download/Sapiens.zip`;
 }
 
 export function repositoryAddressOfPagesSite({ hostname, pathname }) {

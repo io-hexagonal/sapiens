@@ -6,7 +6,7 @@ import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
 import { WHAT_IS_NEVER_READ, whatIsObserved } from "./observation.js";
 import { policyWithEmphasis } from "./policy.js";
-import { downloadAddressOfPagesSite } from "./repository.js";
+import { downloadAddressOfTheApp } from "./repository.js";
 
 const payload = payloadFromFragment(location.hash);
 const { invitation, refusal } = await decodeInvitationTheAppWouldTake(payload);
@@ -32,7 +32,7 @@ function showInvitation(invitation) {
   showImageOrHide(document.getElementById("company-logo"), invitation.logo);
   showWhatIsObservedAndNeverRead(whatIsObserved(invitation.level), WHAT_IS_NEVER_READ);
   document.getElementById("open-in-app").href = linkThatOpensTheApp(payload);
-  linkToTheDownloadWhenItsAddressIsKnown();
+  linkToTheDownload();
   show(page);
 }
 
@@ -42,11 +42,8 @@ function showWhatIsObservedAndNeverRead(observed, neverRead) {
   document.getElementById("observation").style.setProperty("--rows", Math.max(observed.length, neverRead.length));
 }
 
-function linkToTheDownloadWhenItsAddressIsKnown() {
-  const downloadAddress = downloadAddressOfPagesSite(location);
-  if (downloadAddress === null) {
-    return;
-  }
+function linkToTheDownload() {
+  const downloadAddress = downloadAddressOfTheApp(location);
   document.getElementById("download").href = downloadAddress;
   document.getElementById("download-in-steps").href = downloadAddress;
 }

@@ -2,14 +2,14 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
-import { FOLDERS_OF_THIS_SITE, downloadAddressOfPagesSite, repositoryAddressOfPagesSite } from "../assets/repository.js";
+import { FOLDERS_OF_THIS_SITE, REPOSITORY_OF_THE_APP, downloadAddressOfTheApp, repositoryAddressOfPagesSite } from "../assets/repository.js";
 
 const SITE = new URL("../", import.meta.url);
 const FOLDERS_THAT_ARE_NOT_PUBLISHED = ["tests"];
 
 test("a project site on GitHub Pages leads to the app in the latest release of its own repository", () => {
   assert.equal(
-    downloadAddressOfPagesSite({ hostname: "example.github.io", pathname: "/sapiens/join/" }),
+    downloadAddressOfTheApp({ hostname: "example.github.io", pathname: "/sapiens/join/" }),
     "https://github.com/example/sapiens/releases/latest/download/Sapiens.zip",
   );
 });
@@ -19,16 +19,17 @@ test("a project site on GitHub Pages names its own repository, and any other sit
   assert.equal(repositoryAddressOfPagesSite({ hostname: "localhost", pathname: "/report/" }), null);
 });
 
-test("a site whose repository cannot be told from its address gives no download address", () => {
-  assert.equal(downloadAddressOfPagesSite({ hostname: "example.github.io", pathname: "/join/" }), null);
-  assert.equal(downloadAddressOfPagesSite({ hostname: "example.github.io", pathname: "/" }), null);
-  assert.equal(downloadAddressOfPagesSite({ hostname: "sapiens.example.org", pathname: "/sapiens/join/" }), null);
-  assert.equal(downloadAddressOfPagesSite({ hostname: "localhost", pathname: "/join/index.html" }), null);
+test("a site whose repository cannot be told from its address leads to the app in the latest release of the app's own repository", () => {
+  const latestReleaseOfTheApp = `${REPOSITORY_OF_THE_APP}/releases/latest/download/Sapiens.zip`;
+  assert.equal(downloadAddressOfTheApp({ hostname: "example.github.io", pathname: "/join/" }), latestReleaseOfTheApp);
+  assert.equal(downloadAddressOfTheApp({ hostname: "example.github.io", pathname: "/" }), latestReleaseOfTheApp);
+  assert.equal(downloadAddressOfTheApp({ hostname: "sapiens.hexagonal.io", pathname: "/join/" }), latestReleaseOfTheApp);
+  assert.equal(downloadAddressOfTheApp({ hostname: "localhost", pathname: "/join/index.html" }), latestReleaseOfTheApp);
 });
 
 test("a folder of the site is never taken for the name of a repository", () => {
   for (const folder of FOLDERS_OF_THIS_SITE) {
-    assert.equal(downloadAddressOfPagesSite({ hostname: "example.github.io", pathname: `/${folder}/` }), null, folder);
+    assert.equal(repositoryAddressOfPagesSite({ hostname: "example.github.io", pathname: `/${folder}/` }), null, folder);
   }
 });
 
