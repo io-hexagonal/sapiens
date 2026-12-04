@@ -10,6 +10,7 @@ import {
   whetherTheKeyIsSavedInWords,
 } from "../assets/kept-key-wording.js";
 import { KEEPING } from "../assets/kept-keys.js";
+import { wordsNeverSaidIn } from "./words-never-said.js";
 
 const EVERYTHING_SAID_ABOUT_A_KEPT_KEY = [
   NOT_A_READING_KEY,
@@ -54,6 +55,7 @@ test("a key that was given says which of three things happened to it, and each s
 test("nothing said about a kept key raises its voice or uses a word the product does not", () => {
   for (const sentence of EVERYTHING_SAID_ABOUT_A_KEPT_KEY) {
     assert.match(sentence, /\.$/);
-    assert.doesNotMatch(sentence, /!|error|invalid|failed|suspicious|cheat|verified|warning|reading link/i);
+    assert.deepEqual(wordsNeverSaidIn(sentence), [], sentence);
+    assert.doesNotMatch(sentence, /!|error|invalid|failed|reading link/i);
   }
 });

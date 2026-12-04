@@ -4,11 +4,10 @@ import { readFileSync } from "node:fs";
 import { base64urlToBytes } from "../site/assets/base64url.js";
 import { readReportBytes } from "../site/assets/report-bytes.js";
 import { readReport } from "../site/assets/report.js";
+import { placesChangedInASealedReportOf } from "../site/tests/places-changed-in-a-sealed-report.js";
 
 const FORMATS = new URL("../core/fixtures/formats/", import.meta.url);
 const STANDARD_INPUT = 0;
-const BYTES_CHANGED_ONE_BY_ONE_AT_EACH_END = 400;
-const BYTES_BETWEEN_THE_ONES_CHANGED_IN_THE_MIDDLE = 61;
 const { keptKey } = JSON.parse(readFileSync(new URL("sealed-report-cases.json", FORMATS), "utf8"));
 const reportAsSpecified = readReport(readFileSync(new URL("report.json", FORMATS), "utf8")).report;
 const sealed = base64urlToBytes(readFileSync(STANDARD_INPUT, "utf8").trim());
@@ -20,8 +19,7 @@ assert.equal(opened.refusal, null);
 assert.deepEqual(opened.report, reportAsSpecified);
 
 assert.equal((await readReportBytes(sealed, () => [])).refusal.reason, "noKey");
-const isNearAnEnd = (index) => index < BYTES_CHANGED_ONE_BY_ONE_AT_EACH_END || index >= sealed.length - BYTES_CHANGED_ONE_BY_ONE_AT_EACH_END;
-const placesChanged = Array.from(sealed.keys()).filter((index) => isNearAnEnd(index) || index % BYTES_BETWEEN_THE_ONES_CHANGED_IN_THE_MIDDLE === 0);
+const placesChanged = placesChangedInASealedReportOf(sealed.length);
 for (const index of placesChanged) {
   const changed = Uint8Array.from(sealed);
   changed[index] ^= 1;

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use crate::evidence::{AiFinding, FindingLevel};
+use crate::duration_in_words::duration_in_words;
+use crate::evidence::{AiFinding, AiFindingLevel};
 use crate::evidence_line::EvidenceLine;
 use crate::listed::ai_tools::ServiceKind;
 use crate::origin::{Origin, Signature};
-use crate::wording::short_duration;
 
 use super::family::{Relative, Tie};
 use super::history::History;
 
-const HIDING_HOLD_SECONDS: u32 = 10;
-const LISTENING_HOLD_SECONDS: u32 = 10;
-const REACTION_HOLD_SECONDS: u32 = 30;
-const HIDING_WHILE_FOLLOWING_HOLD_SECONDS: u32 = 30;
-const A_WHILE_AGO_SECONDS: u64 = 60;
-const AI_TOOL_NOT_IDLE_HOLD_SECONDS: u32 = 10;
+const FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS: u32 = 10;
+const FEWEST_SECONDS_LISTENING_BEFORE_IT_COUNTS: u32 = 10;
+const FEWEST_SECONDS_REACTING_BEFORE_IT_COUNTS: u32 = 30;
+const FEWEST_SECONDS_HIDING_WHILE_FOLLOWING_BEFORE_IT_COUNTS: u32 = 30;
+const LONGEST_SECONDS_SINCE_IT_HID_LEFT_UNSAID: u64 = 60;
+const FEWEST_SECONDS_AN_AI_TOOL_IS_IN_USE_BEFORE_IT_COUNTS: u32 = 10;
 
 const CARRIED_THE_NAME_OF_AN_ASSISTANT: &str = "carried the name of a known interview assistant";
 const CARRIED_THE_NAME_OF_AN_AI_TOOL: &str = "carried the name of a listed AI tool";
@@ -27,7 +27,7 @@ pub(super) struct Subject<'a> {
 }
 
 pub(super) struct Surroundings<'a> {
-    pub seconds_observed: u64,
+    pub seconds_since_the_rules_began: u64,
     pub local_model_runtimes: &'a [&'a str],
     pub moment: Moment,
 }
@@ -52,20 +52,23 @@ struct Traits {
 impl Traits {
     fn of(history: &History) -> Traits {
         let is_named_as_an_ai_tool = history.service_of_the_ai_tool_it_is_named_as.is_some();
-        let is_an_ai_tool_that_was_not_idle =
-            is_named_as_an_ai_tool && history.seconds_not_idle() >= AI_TOOL_NOT_IDLE_HOLD_SECONDS;
+        let is_an_ai_tool_that_was_not_idle = is_named_as_an_ai_tool
+            && history.seconds_not_idle() >= FEWEST_SECONDS_AN_AI_TOOL_IS_IN_USE_BEFORE_IT_COUNTS;
         let is_ai_by_name = history.is_named_assistant || history.is_named_local_runtime;
-        let hides_from_capture_on_screen = history.seconds_hidden_from_capture_on_screen >= HIDING_HOLD_SECONDS;
+        let hides_from_capture_on_screen =
+            history.seconds_hidden_from_capture_on_screen >= FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS;
         Traits {
             uses_ai: is_ai_by_name || is_an_ai_tool_that_was_not_idle || !history.ai_services.is_empty(),
             hides_from_capture_on_screen,
             hides_around_ai: hides_from_capture_on_screen
                 && (is_ai_by_name || is_named_as_an_ai_tool || history.has_hidden_around_ai_contact),
-            keeps_hidden_windows_off_screen: history.seconds_hidden_from_capture_off_screen >= HIDING_HOLD_SECONDS,
+            keeps_hidden_windows_off_screen: history.seconds_hidden_from_capture_off_screen
+                >= FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS,
             was_never_seen: history.shown_seconds == 0 && history.unseen_ai_seconds > 0,
-            listens: history.microphone_seconds >= LISTENING_HOLD_SECONDS,
-            reacts: history.reacting_seconds >= REACTION_HOLD_SECONDS,
-            hides_while_following: history.hidden_while_following_seconds >= HIDING_WHILE_FOLLOWING_HOLD_SECONDS,
+            listens: history.microphone_seconds >= FEWEST_SECONDS_LISTENING_BEFORE_IT_COUNTS,
+            reacts: history.reacting_seconds >= FEWEST_SECONDS_REACTING_BEFORE_IT_COUNTS,
+            hides_while_following: history.hidden_while_following_seconds
+                >= FEWEST_SECONDS_HIDING_WHILE_FOLLOWING_BEFORE_IT_COUNTS,
         }
     }
 
@@ -81,7 +84,7 @@ enum ReasonForACloserLook {
     HidingAndFollowingWithNoAiSeen,
 }
 
-fn level_of_finding(subject: &Subject) -> Option<(FindingLevel, Option<ReasonForACloserLook>)> {
+fn level_of_finding(subject: &Subject) -> Option<(AiFindingLevel, Option<ReasonForACloserLook>)> {
     let own = Traits::of(subject.history);
     let family: Vec<Traits> = subject.relatives.iter().map(|relative| Traits::of(relative.history)).collect();
     let a_relative = |test: fn(&Traits) -> bool| family.iter().any(test);
@@ -90,22 +93,22 @@ fn level_of_finding(subject: &Subject) -> Option<(FindingLevel, Option<ReasonFor
         || (own.hides_from_capture_on_screen && a_relative(|relative| relative.uses_ai))
         || (own.uses_ai && a_relative(|relative| relative.hides_from_capture_on_screen));
     if is_hidden_assistant {
-        return Some((FindingLevel::HiddenAssistant, None));
+        return Some((AiFindingLevel::HiddenAssistant, None));
     }
     if own.uses_ai {
         let stands_alone = subject.origin.launcher.is_none() && subject.relatives.is_empty();
         return Some(if own.keeps_hidden_windows_off_screen {
-            (FindingLevel::Suspected, Some(ReasonForACloserLook::AiWithHiddenWindowsOffScreen))
+            (AiFindingLevel::Suspected, Some(ReasonForACloserLook::AiWithHiddenWindowsOffScreen))
         } else if stands_alone && own.was_never_seen && own.follows() {
-            (FindingLevel::Suspected, Some(ReasonForACloserLook::AiFromAProgramNeverSeen))
+            (AiFindingLevel::Suspected, Some(ReasonForACloserLook::AiFromAProgramNeverSeen))
         } else {
-            (FindingLevel::AiUse, None)
+            (AiFindingLevel::AiUse, None)
         });
     }
     let hides_and_follows =
         own.hides_while_following || (own.hides_from_capture_on_screen && a_relative(Traits::follows));
     (hides_and_follows && subject.origin.is_out_of_the_ordinary())
-        .then_some((FindingLevel::Suspected, Some(ReasonForACloserLook::HidingAndFollowingWithNoAiSeen)))
+        .then_some((AiFindingLevel::Suspected, Some(ReasonForACloserLook::HidingAndFollowingWithNoAiSeen)))
 }
 
 pub(super) fn judge(subject: &Subject, surroundings: &Surroundings) -> Option<AiFinding> {
@@ -119,7 +122,7 @@ pub(super) fn judge(subject: &Subject, surroundings: &Surroundings) -> Option<Ai
     if reason_for_a_closer_look == Some(ReasonForACloserLook::HidingAndFollowingWithNoAiSeen) {
         evidence.extend(why_no_ai_was_seen(subject.history, surroundings.local_model_runtimes));
     }
-    if level != FindingLevel::AiUse {
+    if level != AiFindingLevel::AiUse {
         evidence.extend(where_it_comes_from(subject.origin, surroundings.moment));
     }
     Some(AiFinding::new(level, evidence))
@@ -183,11 +186,12 @@ fn how_many_connections_it_opened(history: &History, moment: Moment) -> Option<E
 }
 
 fn when_it_last_hid_on_screen(history: &History, surroundings: &Surroundings) -> Option<EvidenceLine> {
-    let seconds_since = history.last_hidden_at_second.map_or(0, |at| surroundings.seconds_observed.saturating_sub(at));
-    if seconds_since <= A_WHILE_AGO_SECONDS {
+    let seconds_since =
+        history.last_hidden_at_second.map_or(0, |at| surroundings.seconds_since_the_rules_began.saturating_sub(at));
+    if seconds_since <= LONGEST_SECONDS_SINCE_IT_HID_LEFT_UNSAID {
         return None;
     }
-    let how_long = short_duration(u32::try_from(seconds_since).unwrap_or(u32::MAX));
+    let how_long = duration_in_words(u32::try_from(seconds_since).unwrap_or(u32::MAX));
     let counted_back_from = match surroundings.moment {
         Moment::WhileTheSessionRuns => "ago",
         Moment::AfterTheSessionEnded => "before the end",
@@ -350,7 +354,7 @@ mod tests {
         judge(
             &subject,
             &Surroundings {
-                seconds_observed: recorder.seconds_recorded,
+                seconds_since_the_rules_began: recorder.seconds_recorded,
                 local_model_runtimes: &[],
                 moment: Moment::WhileTheSessionRuns,
             },
@@ -361,7 +365,7 @@ mod tests {
         judged_with(recorder, &Origin::default(), &[])
     }
 
-    fn level(recorder: &Recorder) -> Option<FindingLevel> {
+    fn level(recorder: &Recorder) -> Option<AiFindingLevel> {
         judged(recorder).map(|finding| finding.level)
     }
 
@@ -377,7 +381,7 @@ mod tests {
     fn an_app_that_shows_itself_and_contacts_ai_uses_ai_in_the_open() {
         let app = Recorder::default().then(5, &shown()).contacting("chatgpt.com");
         let finding = judged(&app).unwrap();
-        assert_eq!(finding.level, FindingLevel::AiUse);
+        assert_eq!(finding.level, AiFindingLevel::AiUse);
         assert_eq!(finding.label, "Uses AI services");
         assert_eq!(
             finding.evidence,
@@ -397,44 +401,47 @@ mod tests {
 
     #[test]
     fn ai_with_windows_hidden_from_capture_on_screen_for_long_enough_is_a_hidden_assistant() {
-        let app = Recorder::default().contacting("api.openai.com").then(HIDING_HOLD_SECONDS, &hiding());
+        let app =
+            Recorder::default().contacting("api.openai.com").then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS, &hiding());
         let finding = judged(&app).unwrap();
-        assert_eq!(finding.level, FindingLevel::HiddenAssistant);
+        assert_eq!(finding.level, AiFindingLevel::HiddenAssistant);
         assert_eq!(finding.label, "Likely hidden AI assistant");
         assert!(finding.evidence.contains(&fact("Had windows that screen capture cannot see").measured("10s")));
     }
 
     #[test]
     fn hiding_for_less_than_the_hold_does_not_make_ai_use_serious() {
-        let app =
-            Recorder::default().then(5, &shown()).contacting("api.openai.com").then(HIDING_HOLD_SECONDS - 1, &hiding());
-        assert_eq!(level(&app), Some(FindingLevel::AiUse));
+        let app = Recorder::default()
+            .then(5, &shown())
+            .contacting("api.openai.com")
+            .then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS - 1, &hiding());
+        assert_eq!(level(&app), Some(AiFindingLevel::AiUse));
     }
 
     #[test]
     fn hiding_long_before_or_after_the_ai_use_does_not_make_it_serious() {
         let hid_long_ago = Recorder::default().then(30, &hiding()).then(301, &shown()).contacting("api.openai.com");
-        assert_eq!(level(&hid_long_ago), Some(FindingLevel::AiUse));
+        assert_eq!(level(&hid_long_ago), Some(AiFindingLevel::AiUse));
         let hid_long_after =
             Recorder::default().then(5, &shown()).contacting("api.openai.com").then(301, &shown()).then(30, &hiding());
-        assert_eq!(level(&hid_long_after), Some(FindingLevel::AiUse));
+        assert_eq!(level(&hid_long_after), Some(AiFindingLevel::AiUse));
     }
 
     #[test]
     fn a_named_assistant_that_hides_needs_no_listed_connection() {
-        let assistant = Recorder::named("Cluely").then(HIDING_HOLD_SECONDS, &hiding());
-        assert_eq!(level(&assistant), Some(FindingLevel::HiddenAssistant));
-        let runtime = Recorder::named("ollama").then(HIDING_HOLD_SECONDS, &hiding());
-        assert_eq!(level(&runtime), Some(FindingLevel::HiddenAssistant));
+        let assistant = Recorder::named("Cluely").then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS, &hiding());
+        assert_eq!(level(&assistant), Some(AiFindingLevel::HiddenAssistant));
+        let runtime = Recorder::named("ollama").then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS, &hiding());
+        assert_eq!(level(&runtime), Some(AiFindingLevel::HiddenAssistant));
     }
 
     #[test]
     fn a_named_assistant_in_plain_view_is_reported_as_ai_use_with_its_name_as_the_evidence() {
         let finding = judged(&Recorder::named("Cluely").then(5, &shown())).unwrap();
-        assert_eq!(finding.level, FindingLevel::AiUse);
+        assert_eq!(finding.level, AiFindingLevel::AiUse);
         assert_eq!(finding.evidence, [fact("Carried the name of a known interview assistant")]);
         let finding = judged(&Recorder::named("ollama").then(5, &quiet())).unwrap();
-        assert_eq!(finding.level, FindingLevel::AiUse);
+        assert_eq!(finding.level, AiFindingLevel::AiUse);
         assert!(finding.evidence[0]
             .seen
             .starts_with("Carried the name of a program that runs AI models on this computer"));
@@ -445,7 +452,7 @@ mod tests {
     fn the_finding_outlives_the_activity_and_says_how_long_ago_it_was() {
         let app = Recorder::default().contacting("api.openai.com").then(20, &hiding()).then(3900, &quiet());
         let finding = judged(&app).unwrap();
-        assert_eq!(finding.level, FindingLevel::HiddenAssistant);
+        assert_eq!(finding.level, AiFindingLevel::HiddenAssistant);
         assert_eq!(
             finding.evidence,
             [
@@ -470,22 +477,25 @@ mod tests {
     #[test]
     fn ai_with_hidden_windows_that_stayed_off_screen_is_worth_a_closer_look() {
         let kept = Sample { off_screen_windows_hidden_from_capture: 1, shown_windows: 1, ..Sample::default() };
-        let app = Recorder::default().contacting("claude.ai").then(HIDING_HOLD_SECONDS, &kept);
+        let app = Recorder::default().contacting("claude.ai").then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS, &kept);
         let finding = judged(&app).unwrap();
-        assert_eq!(finding.level, FindingLevel::Suspected);
+        assert_eq!(finding.level, AiFindingLevel::Suspected);
         assert_eq!(finding.label, "Worth a closer look");
         assert!(finding
             .evidence
             .contains(&fact("Had windows that screen capture cannot see which were not on screen").measured("10s")));
-        let briefly = Recorder::default().contacting("claude.ai").then(HIDING_HOLD_SECONDS - 1, &kept);
-        assert_eq!(level(&briefly), Some(FindingLevel::AiUse));
+        let briefly =
+            Recorder::default().contacting("claude.ai").then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS - 1, &kept);
+        assert_eq!(level(&briefly), Some(AiFindingLevel::AiUse));
     }
 
     #[test]
     fn a_standalone_program_that_never_shows_a_window_listens_and_contacts_ai_is_worth_a_closer_look() {
-        let app = Recorder::default().contacting("api.deepgram.com").then(LISTENING_HOLD_SECONDS, &listening());
+        let app = Recorder::default()
+            .contacting("api.deepgram.com")
+            .then(FEWEST_SECONDS_LISTENING_BEFORE_IT_COUNTS, &listening());
         let finding = judged(&app).unwrap();
-        assert_eq!(finding.level, FindingLevel::Suspected);
+        assert_eq!(finding.level, AiFindingLevel::Suspected);
         assert_eq!(
             finding.evidence,
             [
@@ -503,27 +513,30 @@ mod tests {
         let shows = Recorder::default()
             .then(1, &shown())
             .contacting("api.deepgram.com")
-            .then(LISTENING_HOLD_SECONDS, &listening());
-        assert_eq!(level(&shows), Some(FindingLevel::AiUse));
+            .then(FEWEST_SECONDS_LISTENING_BEFORE_IT_COUNTS, &listening());
+        assert_eq!(level(&shows), Some(AiFindingLevel::AiUse));
 
-        let hidden_helper =
-            Recorder::default().contacting("api.deepgram.com").then(LISTENING_HOLD_SECONDS, &listening());
+        let hidden_helper = Recorder::default()
+            .contacting("api.deepgram.com")
+            .then(FEWEST_SECONDS_LISTENING_BEFORE_IT_COUNTS, &listening());
         let started = Origin { launcher: Some("Terminal".into()), ..Origin::default() };
         let finding = judged_with(&hidden_helper, &started, &[]).unwrap();
-        assert_eq!(finding.level, FindingLevel::AiUse);
+        assert_eq!(finding.level, AiFindingLevel::AiUse);
         assert_eq!(finding.evidence.last().unwrap(), &fact("Was started by Terminal"));
 
-        let silent = Recorder::default().contacting("api.deepgram.com").then(LISTENING_HOLD_SECONDS - 1, &listening());
-        assert_eq!(level(&silent), Some(FindingLevel::AiUse));
+        let silent = Recorder::default()
+            .contacting("api.deepgram.com")
+            .then(FEWEST_SECONDS_LISTENING_BEFORE_IT_COUNTS - 1, &listening());
+        assert_eq!(level(&silent), Some(AiFindingLevel::AiUse));
     }
 
     #[test]
     fn reacting_counts_as_following_only_after_the_hold() {
         let reacting =
             |seconds| Recorder::default().contacting("api.openai.com").then_reacting(seconds, &quiet(), true);
-        assert_eq!(level(&reacting(REACTION_HOLD_SECONDS - 1)), Some(FindingLevel::AiUse));
-        let finding = judged(&reacting(REACTION_HOLD_SECONDS)).unwrap();
-        assert_eq!(finding.level, FindingLevel::Suspected);
+        assert_eq!(level(&reacting(FEWEST_SECONDS_REACTING_BEFORE_IT_COUNTS - 1)), Some(AiFindingLevel::AiUse));
+        let finding = judged(&reacting(FEWEST_SECONDS_REACTING_BEFORE_IT_COUNTS)).unwrap();
+        assert_eq!(finding.level, AiFindingLevel::Suspected);
         assert_eq!(
             finding.evidence.last().unwrap(),
             &fact("Its activity rose just after typing or clicking in other apps").measured("30s")
@@ -532,15 +545,17 @@ mod tests {
 
     #[test]
     fn hiding_while_listening_is_only_reported_for_an_app_of_unusual_origin() {
-        let app = Recorder::default()
-            .then(HIDING_WHILE_FOLLOWING_HOLD_SECONDS, &Sample { is_using_microphone: true, ..hiding() });
+        let app = Recorder::default().then(
+            FEWEST_SECONDS_HIDING_WHILE_FOLLOWING_BEFORE_IT_COUNTS,
+            &Sample { is_using_microphone: true, ..hiding() },
+        );
         assert_eq!(level(&app), None, "a call app with a hidden toolbar looks exactly like this");
         assert_eq!(
             judged_with(&app, &Origin { signature: Signature::Developer, ..Origin::default() }, &[]).map(|f| f.level),
             None
         );
         let finding = judged_with(&app, &unsigned(), &[]).unwrap();
-        assert_eq!(finding.level, FindingLevel::Suspected);
+        assert_eq!(finding.level, AiFindingLevel::Suspected);
         assert_eq!(
             finding.evidence,
             [
@@ -559,26 +574,29 @@ mod tests {
     fn hiding_and_listening_at_different_times_do_not_go_together() {
         let app = Recorder::default().then(40, &hiding()).then(40, &listening());
         assert_eq!(judged_with(&app, &unsigned(), &[]).map(|finding| finding.level), None);
-        let briefly = Recorder::default()
-            .then(HIDING_WHILE_FOLLOWING_HOLD_SECONDS - 1, &Sample { is_using_microphone: true, ..hiding() });
+        let briefly = Recorder::default().then(
+            FEWEST_SECONDS_HIDING_WHILE_FOLLOWING_BEFORE_IT_COUNTS - 1,
+            &Sample { is_using_microphone: true, ..hiding() },
+        );
         assert_eq!(judged_with(&briefly, &unsigned(), &[]).map(|finding| finding.level), None);
     }
 
     #[test]
     fn hiding_while_reacting_counts_like_hiding_while_listening() {
-        let app = Recorder::default().then_reacting(HIDING_WHILE_FOLLOWING_HOLD_SECONDS, &hiding(), true);
-        assert_eq!(judged_with(&app, &unsigned(), &[]).map(|finding| finding.level), Some(FindingLevel::Suspected));
+        let app =
+            Recorder::default().then_reacting(FEWEST_SECONDS_HIDING_WHILE_FOLLOWING_BEFORE_IT_COUNTS, &hiding(), true);
+        assert_eq!(judged_with(&app, &unsigned(), &[]).map(|finding| finding.level), Some(AiFindingLevel::Suspected));
     }
 
     #[test]
     fn bare_addresses_and_local_model_programs_are_mentioned_when_no_ai_was_seen() {
         let sample = Sample { is_using_microphone: true, bare_address_connections: 2, ..hiding() };
-        let app = Recorder::default().then(HIDING_WHILE_FOLLOWING_HOLD_SECONDS, &sample);
+        let app = Recorder::default().then(FEWEST_SECONDS_HIDING_WHILE_FOLLOWING_BEFORE_IT_COUNTS, &sample);
         let subject = Subject { history: &app.history, origin: &unsigned(), relatives: &[] };
         let finding = judge(
             &subject,
             &Surroundings {
-                seconds_observed: app.seconds_recorded,
+                seconds_since_the_rules_began: app.seconds_recorded,
                 local_model_runtimes: &["LM Studio", "ollama"],
                 moment: Moment::WhileTheSessionRuns,
             },
@@ -590,9 +608,10 @@ mod tests {
             .evidence
             .contains(&fact("A program that runs AI models on this computer was open").measured("LM Studio, ollama")));
 
-        let one = Recorder::default()
-            .then(1, &Sample { bare_address_connections: 1, ..Sample::default() })
-            .then(HIDING_WHILE_FOLLOWING_HOLD_SECONDS, &Sample { is_using_microphone: true, ..hiding() });
+        let one = Recorder::default().then(1, &Sample { bare_address_connections: 1, ..Sample::default() }).then(
+            FEWEST_SECONDS_HIDING_WHILE_FOLLOWING_BEFORE_IT_COUNTS,
+            &Sample { is_using_microphone: true, ..hiding() },
+        );
         let lines = judged_with(&one, &unsigned(), &[]).unwrap().evidence;
         assert!(lines.contains(&bare_addresses.measured("1")));
         assert!(!lines.iter().any(|line| line.seen.contains("was open")));
@@ -600,13 +619,13 @@ mod tests {
 
     #[test]
     fn an_app_that_hides_and_a_relative_that_uses_ai_are_both_hidden_assistants() {
-        let overlay = Recorder::default().then(HIDING_HOLD_SECONDS, &hiding());
+        let overlay = Recorder::default().then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS, &hiding());
         let engine = Recorder::default().contacting("api.openai.com");
         let engine_origin = Origin { launcher: Some("Overlay".into()), ..Origin::default() };
 
         let children = [Relative { name: "engine", tie: Tie::StartedByIt, history: &engine.history }];
         let finding = judged_with(&overlay, &Origin::default(), &children).unwrap();
-        assert_eq!(finding.level, FindingLevel::HiddenAssistant);
+        assert_eq!(finding.level, AiFindingLevel::HiddenAssistant);
         assert_eq!(
             finding.evidence.last().unwrap(),
             &fact("Started engine, which contacted listed AI services").naming_services(names(&["OpenAI"]))
@@ -614,7 +633,7 @@ mod tests {
 
         let parent = [Relative { name: "Overlay", tie: Tie::StartedIt, history: &overlay.history }];
         let finding = judged_with(&engine, &engine_origin, &parent).unwrap();
-        assert_eq!(finding.level, FindingLevel::HiddenAssistant);
+        assert_eq!(finding.level, AiFindingLevel::HiddenAssistant);
         assert_eq!(
             finding.evidence.last().unwrap(),
             &fact("Was started by Overlay, which had windows that screen capture cannot see").measured("10s")
@@ -624,29 +643,29 @@ mod tests {
 
     #[test]
     fn a_relative_that_hid_only_briefly_changes_nothing() {
-        let overlay = Recorder::default().then(HIDING_HOLD_SECONDS - 1, &hiding());
+        let overlay = Recorder::default().then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS - 1, &hiding());
         let engine = Recorder::default().then(1, &shown()).contacting("api.openai.com");
         let starter = [Relative { name: "Overlay", tie: Tie::StartedIt, history: &overlay.history }];
         let finding = judged_with(&engine, &Origin::default(), &starter).unwrap();
-        assert_eq!(finding.level, FindingLevel::AiUse);
+        assert_eq!(finding.level, AiFindingLevel::AiUse);
         assert_eq!(finding.evidence.last().unwrap(), &fact("Was started by Overlay"));
     }
 
     #[test]
     fn an_app_that_hides_and_a_relative_that_listens_need_an_unusual_origin_to_be_reported() {
-        let overlay = Recorder::default().then(HIDING_HOLD_SECONDS, &hiding());
-        let ears = Recorder::default().then(LISTENING_HOLD_SECONDS, &listening());
+        let overlay = Recorder::default().then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS, &hiding());
+        let ears = Recorder::default().then(FEWEST_SECONDS_LISTENING_BEFORE_IT_COUNTS, &listening());
         let started = [Relative { name: "ears", tie: Tie::StartedByIt, history: &ears.history }];
         assert_eq!(judged_with(&overlay, &Origin::default(), &started).map(|finding| finding.level), None);
         let finding = judged_with(&overlay, &unsigned(), &started).unwrap();
-        assert_eq!(finding.level, FindingLevel::Suspected);
+        assert_eq!(finding.level, AiFindingLevel::Suspected);
         assert!(finding.evidence.contains(&fact("Started ears, which used the microphone").measured("10s")));
     }
 
     #[test]
     fn a_relative_is_described_by_everything_it_did() {
-        let mut relative =
-            Recorder::named("ollama").then(HIDING_HOLD_SECONDS, &Sample { is_using_microphone: true, ..hiding() });
+        let mut relative = Recorder::named("ollama")
+            .then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS, &Sample { is_using_microphone: true, ..hiding() });
         relative.history.remember_destinations(&["claude.ai".to_string()]);
         let lines =
             what_a_relative_did(&Relative { name: "ollama", tie: Tie::StartedByIt, history: &relative.history });
@@ -666,7 +685,8 @@ mod tests {
 
     #[test]
     fn an_unusual_origin_is_spelled_out_and_an_unknown_one_says_nothing() {
-        let app = Recorder::default().contacting("api.openai.com").then(HIDING_HOLD_SECONDS, &hiding());
+        let app =
+            Recorder::default().contacting("api.openai.com").then(FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS, &hiding());
         let lines = |origin: Origin| judged_with(&app, &origin, &[]).unwrap().evidence[4..].to_vec();
         assert_eq!(lines(Origin::default()), []);
         assert_eq!(lines(Origin { signature: Signature::Developer, ..Origin::default() }), []);

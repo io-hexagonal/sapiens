@@ -6,13 +6,13 @@ extension CamerasAndSoundInputs {
         wereSeenWorking(onMacOS: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
     }
 
-    static func read(audio: AudioActivity.Reading) -> Reading {
+    static func read(audio: AudioActivity) -> Reading {
         guard wereSeenWorkingOnThisMac else { return .ofADeviceListThatCannotBeRead }
         return Reading(soundInputs: audio.soundInputs, cameras: CamerasInUse.stated(from: CameraList.read()))
     }
 
     static func whatCanBeReadWithoutReadingAnyDevice() -> WhatCanBeRead {
         guard wereSeenWorkingOnThisMac else { return .nothing }
-        return WhatCanBeRead(soundInputs: AudioActivity.canListTheProcessesThatUseSound(), cameras: CameraList.canBeListed())
+        return WhatCanBeRead(canReadSoundInputs: AudioActivity.canListTheProcessesThatUseSound(), canReadCameras: CameraList.canBeListed())
     }
 }

@@ -23,6 +23,9 @@ enum RemovalChecklist {
     private static let whyKeepACopy = "Keep a copy first if you have not sent the report."
     private static let whyTheCopyWasNotMade = "The copy could not be made. Try another place."
     private static let stillHere = State.said("Still here")
+    static let tryAgain = "Try again"
+    static let whatWaitsForTheNetworkObserver = "Your reports and Sapiens stay on this Mac until it is gone."
+    static let whatWaitsForTheFolder = "Sapiens stays on this Mac until it is gone."
 
     private static let listsMacOSKeepsSapiensIn = [
         Row(mark: .toDo, subject: "Accessibility",
@@ -70,10 +73,11 @@ enum RemovalChecklist {
         switch leftover {
         case .networkObserver:
             Row(mark: .toDo, subject: "Network observer",
-                reason: "Remove it in \(SystemSettingsPath.networkExtensions).", state: stillHere)
+                reason: "Try again, or remove it in \(SystemSettingsPath.networkExtensions). \(whatWaitsForTheNetworkObserver)", state: stillHere)
         case .applicationSupportFolder:
             Row(mark: .toDo, subject: "Reports and rehearsals",
-                reason: "Delete the Sapiens folder in your Library folder, under Application Support.", state: stillHere)
+                reason: "Try again, or delete the Sapiens folder in your Library folder, under Application Support. \(whatWaitsForTheFolder)",
+                state: stillHere)
         case .app:
             Row(mark: .toDo, subject: "Sapiens", reason: "Drag Sapiens to the Bin.", state: .action("Show in Finder", .showAppInFinder))
         }

@@ -62,7 +62,7 @@ final class HeldInvitationTests: XCTestCase {
         engine.beginSession()
         engine.endSession()
         guard case .finished = engine.state else { return XCTFail("\(engine.state), \(String(describing: engine.failure))") }
-        XCTAssertEqual(launch().state, .noInvitation, "an invitation is used once")
+        XCTAssertEqual(launch().state, .noInvitation, "the invitation is let go once its session has a report; its link opens it again")
     }
 
     func testAHeldFileThatIsNotAnInvitationIsNotHeld() throws {

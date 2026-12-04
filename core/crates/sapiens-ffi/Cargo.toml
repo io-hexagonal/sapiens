@@ -10,5 +10,8 @@ sapiens-ports.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+adapter-replay.workspace = true
+
 [lints]
 workspace = true

@@ -5,11 +5,10 @@ import UniformTypeIdentifiers
 
 enum AppIcon {
     private static let sidesToTryInPixels = [64, 56, 48, 40, 32]
-    private static let suffixOfAnAppBundle = ".app"
 
     static func pngDataURL(ofBundleAt root: String) -> String? {
         var isFolder: ObjCBool = false
-        guard root.hasSuffix(suffixOfAnAppBundle), FileManager.default.fileExists(atPath: root, isDirectory: &isFolder),
+        guard AppIdentity.isRootOfAnAppBundle(root), FileManager.default.fileExists(atPath: root, isDirectory: &isFolder),
               isFolder.boolValue else { return nil }
         let icon = NSWorkspace.shared.icon(forFile: root)
         return sidesToTryInPixels.lazy.compactMap { png(of: icon, side: $0) }.compactMap(IconFormat.dataURL(ofPNG:)).first

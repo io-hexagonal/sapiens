@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 mod common;
 
 use common::{installed, window};
 use std::collections::HashMap;
 
 use sapiens_domain::{
-    AppEvidence, ConnectionBurst, Environment, EvidenceJudge, EvidenceThisSecond, FindingLevel, InputCounts, Origin,
+    AiFindingLevel, AppEvidence, ConnectionBurst, Environment, EvidenceJudge, EvidenceThisSecond, InputCounts, Origin,
     SecondSnapshot, Signature, Usage, WindowFact,
 };
 
@@ -60,7 +61,7 @@ fn connection(app: &str, destination: &str) -> (String, ConnectionBurst) {
     (app.to_string(), ConnectionBurst { count: 1, destinations: vec![destination.to_string()] })
 }
 
-fn level(apps: &HashMap<String, AppEvidence>, app: &str) -> Option<FindingLevel> {
+fn level(apps: &HashMap<String, AppEvidence>, app: &str) -> Option<AiFindingLevel> {
     apps.get(app).and_then(|evidence| evidence.finding.as_ref()).map(|finding| finding.level)
 }
 
@@ -145,7 +146,7 @@ fn a_browser_on_a_chat_site_is_plain_ai_use() {
         connections: [connection("Browser", "chatgpt.com")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "Browser"), Some(FindingLevel::AiUse));
+    assert_eq!(level(&apps, "Browser"), Some(AiFindingLevel::AiUse));
 }
 
 #[test]
@@ -170,7 +171,7 @@ fn a_helper_started_by_another_app_is_plain_ai_use_even_with_no_window_and_a_mic
         microphone_apps: vec!["agent".into()],
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "agent"), Some(FindingLevel::AiUse));
+    assert_eq!(level(&apps, "agent"), Some(AiFindingLevel::AiUse));
     assert_eq!(apps["Terminal"].finding, None, "the app that started it is not itself accused of anything");
 }
 
@@ -191,7 +192,7 @@ fn ai_with_a_window_hidden_from_capture_for_a_sustained_time_is_a_hidden_assista
         connections: [connection("Helper", "api.openai.com")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "Helper"), Some(FindingLevel::HiddenAssistant));
+    assert_eq!(level(&apps, "Helper"), Some(AiFindingLevel::HiddenAssistant));
     assert_eq!(apps["Editor"].finding, None);
 }
 
@@ -211,7 +212,7 @@ fn one_second_of_a_hidden_window_does_not_make_a_browser_with_a_chat_tab_a_hidde
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
     let later = bench.run(7200, |_| typing_in("Browser", 2));
-    assert_eq!(level(&later, "Browser"), Some(FindingLevel::AiUse));
+    assert_eq!(level(&later, "Browser"), Some(AiFindingLevel::AiUse));
 }
 
 #[test]
@@ -221,7 +222,7 @@ fn a_small_transparent_hidden_window_counts_once_it_has_lasted() {
         connections: [connection("Helper", "api.openai.com")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "Helper"), Some(FindingLevel::HiddenAssistant));
+    assert_eq!(level(&apps, "Helper"), Some(AiFindingLevel::HiddenAssistant));
 }
 
 #[test]
@@ -233,7 +234,7 @@ fn the_finding_survives_the_app_going_quiet_and_says_when_it_was() {
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
     let later = bench.run(300, |_| typing_in("Editor", 1));
-    assert_eq!(level(&later, "Helper"), Some(FindingLevel::HiddenAssistant));
+    assert_eq!(level(&later, "Helper"), Some(AiFindingLevel::HiddenAssistant));
     let evidence = &later["Helper"].finding.as_ref().unwrap().evidence;
     let when = evidence.iter().find(|line| line.seen == "Windows that screen capture cannot see were last on screen");
     assert_eq!(when.and_then(|line| line.measure.as_deref()), Some("5m 00s ago"), "{evidence:?}");
@@ -247,7 +248,7 @@ fn ai_with_hidden_windows_that_never_came_on_screen_is_worth_a_closer_look() {
         connections: [connection("Helper", "api.groq.com")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "Helper"), Some(FindingLevel::Suspected));
+    assert_eq!(level(&apps, "Helper"), Some(AiFindingLevel::Suspected));
 }
 
 #[test]
@@ -257,7 +258,7 @@ fn a_windowless_program_nobody_started_that_listens_and_contacts_ai_is_worth_a_c
         connections: [connection("listener", "api.deepgram.com")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "listener"), Some(FindingLevel::Suspected));
+    assert_eq!(level(&apps, "listener"), Some(AiFindingLevel::Suspected));
 }
 
 #[test]
@@ -269,7 +270,7 @@ fn a_dictation_tool_with_a_small_visible_window_is_plain_ai_use() {
         connections: [connection("Dictation", "api.openai.com")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "Dictation"), Some(FindingLevel::AiUse));
+    assert_eq!(level(&apps, "Dictation"), Some(AiFindingLevel::AiUse));
 }
 
 #[test]
@@ -294,7 +295,7 @@ fn the_same_behaviour_from_an_unsigned_program_is_worth_a_closer_look() {
         connections: [connection("Helper", "203.0.113.9")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "Helper"), Some(FindingLevel::Suspected));
+    assert_eq!(level(&apps, "Helper"), Some(AiFindingLevel::Suspected));
     let evidence = &apps["Helper"].finding.as_ref().unwrap().evidence;
     assert!(evidence.iter().any(|line| line.seen.contains("bare addresses")));
     assert!(evidence.iter().any(|line| line.seen == "Not signed by any developer" && line.measure.is_none()));
@@ -309,7 +310,7 @@ fn a_call_app_and_an_editor_with_a_coding_assistant_are_not_judged_together() {
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
     assert_eq!(apps["Meeting"].finding, None);
-    assert_eq!(level(&apps, "Code"), Some(FindingLevel::AiUse));
+    assert_eq!(level(&apps, "Code"), Some(AiFindingLevel::AiUse));
 }
 
 #[test]
@@ -320,7 +321,7 @@ fn a_password_manager_that_hides_next_to_a_browser_on_a_chat_site_is_left_alone(
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
     assert_eq!(apps["Vault"].finding, None);
-    assert_eq!(level(&apps, "Browser"), Some(FindingLevel::AiUse));
+    assert_eq!(level(&apps, "Browser"), Some(AiFindingLevel::AiUse));
 }
 
 #[test]
@@ -330,8 +331,8 @@ fn an_app_that_hides_and_the_program_it_started_that_talks_to_ai_are_judged_toge
         connections: [connection("engine", "api.openai.com")].into(),
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&apps, "Overlay"), Some(FindingLevel::HiddenAssistant));
-    assert_eq!(level(&apps, "engine"), Some(FindingLevel::HiddenAssistant));
+    assert_eq!(level(&apps, "Overlay"), Some(AiFindingLevel::HiddenAssistant));
+    assert_eq!(level(&apps, "engine"), Some(AiFindingLevel::HiddenAssistant));
     let overlay = &apps["Overlay"].finding.as_ref().unwrap().evidence;
     assert!(
         overlay.iter().any(
@@ -352,8 +353,8 @@ fn the_pair_is_still_judged_together_after_the_working_half_has_quit() {
         windows: vec![hidden_overlay("Overlay")],
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
-    assert_eq!(level(&later, "Overlay"), Some(FindingLevel::HiddenAssistant));
-    assert_eq!(level(&later, "engine"), Some(FindingLevel::HiddenAssistant));
+    assert_eq!(level(&later, "Overlay"), Some(AiFindingLevel::HiddenAssistant));
+    assert_eq!(level(&later, "engine"), Some(AiFindingLevel::HiddenAssistant));
 }
 
 fn typing_elsewhere(second: usize) -> SecondSnapshot {
@@ -411,7 +412,7 @@ fn an_unsigned_program_that_hides_and_keeps_reacting_is_worth_a_closer_look() {
         }
         snapshot
     });
-    assert_eq!(level(&apps, "Helper"), Some(FindingLevel::Suspected));
+    assert_eq!(level(&apps, "Helper"), Some(AiFindingLevel::Suspected));
 }
 
 #[test]
@@ -446,7 +447,7 @@ fn an_app_with_a_listed_name_keeps_its_finding_after_going_quiet() {
         ..SecondSnapshot::quiet_with_the_network_in_view()
     });
     let later = bench.run(300, |_| SecondSnapshot::quiet_with_the_network_in_view());
-    assert_eq!(level(&later, "Cluely"), Some(FindingLevel::AiUse));
+    assert_eq!(level(&later, "Cluely"), Some(AiFindingLevel::AiUse));
 }
 
 #[test]

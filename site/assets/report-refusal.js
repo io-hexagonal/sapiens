@@ -7,6 +7,10 @@ const REFUSAL_IN_WORDS = {
     whatIsWrong: "This file could not be opened.",
     whatToDo: "Nothing in it is shown. Choose the report file itself, not a folder, and check that it is still where it was.",
   },
+  browserCannotRead: {
+    whatIsWrong: "This browser cannot open reports.",
+    whatToDo: "Nothing in the file is shown. Open this page in a current browser, at an address that starts with https, and choose the file again.",
+  },
   unreadable: {
     whatIsWrong: "This is not a Sapiens report.",
     whatToDo: `It could not be read. The report is the file whose name ends in .sapiens. ${SEND_IT_AGAIN}`,

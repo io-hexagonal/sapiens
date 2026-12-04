@@ -3,8 +3,7 @@ import Foundation
 
 final class NetworkObserverRegistration: NSObject {
     struct ReportedConnection {
-        let signingID: String
-        let appPath: String
+        let programPath: String
         let pid: Int32
         let destination: String
     }
@@ -80,10 +79,10 @@ final class NetworkObserverRegistration: NSObject {
 }
 
 extension NetworkObserverRegistration: NetworkExtensionClient {
-    func newConnection(signingID: String, appPath: String, pid: Int32, destination: String) {
+    func newConnection(programPath: String, pid: Int32, destination: String) {
         DispatchQueue.main.async {
             guard self.isWanted else { return }
-            self.whenAConnectionIsReported(ReportedConnection(signingID: signingID, appPath: appPath, pid: pid, destination: destination))
+            self.whenAConnectionIsReported(ReportedConnection(programPath: programPath, pid: pid, destination: destination))
         }
     }
 }

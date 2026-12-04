@@ -19,10 +19,11 @@ mod usage;
 
 use std::collections::BTreeMap;
 
+use crate::environment::Environment;
 use crate::evidence::{AiFinding, AppEvidence, EvidenceThisSecond, Usage, UsageSeconds};
 use crate::observation_level::ObservationLevel;
 use crate::origin::Origin;
-use crate::snapshot::{Environment, SecondSnapshot};
+use crate::snapshot::SecondSnapshot;
 
 pub use coverage::not_covered_by_the_machine;
 use coverage::Coverage;
@@ -30,9 +31,10 @@ use devices::DevicesSeen;
 
 use followed_app::FollowedApp;
 use forgotten::ForgottenApp;
-use history::{keep_newest, HISTORY_SECONDS};
+use history::{keep_newest, MOST_SECONDS_OF_HISTORY};
 use input::InputSecond;
 use sample::Sample;
+use standing::Standing;
 use timeline::FocusTimeline;
 
 #[derive(Debug, Default)]
@@ -40,6 +42,7 @@ pub struct EvidenceJudge {
     followed_apps: BTreeMap<String, FollowedApp>,
     recent_input: Vec<InputSecond>,
     seconds_observed: u64,
+    seconds_not_observed: u64,
     coverage: Coverage,
     timeline: FocusTimeline,
     forgotten_apps: BTreeMap<String, ForgottenApp>,
@@ -66,7 +69,9 @@ impl EvidenceJudge {
     }
 
     pub fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
-        self.coverage.record(environment, snapshot.is_network_visible);
+        self.seconds_not_observed =
+            self.seconds_not_observed.saturating_add(u64::from(snapshot.seconds_not_observed_before_this_one));
+        self.coverage.record(snapshot, environment);
         self.devices.record(snapshot, environment);
         self.timeline.record(focus::app_in_focus(snapshot), self.seconds_since_the_session_began());
         self.seconds_observed = self.seconds_observed.saturating_add(1);
@@ -84,14 +89,19 @@ impl EvidenceJudge {
     }
 
     fn seconds_since_the_session_began(&self) -> u64 {
-        self.seconds_before_the_rules_restarted.unwrap_or(0).saturating_add(self.seconds_observed)
+        self.seconds_before_the_rules_restarted.unwrap_or(0).saturating_add(self.seconds_since_the_rules_began())
+    }
+
+    fn seconds_since_the_rules_began(&self) -> u64 {
+        self.seconds_observed.saturating_add(self.seconds_not_observed)
     }
 
     fn record(&mut self, snapshot: &SecondSnapshot, environment: &Environment) {
         self.recent_input.push(InputSecond::of(snapshot));
-        keep_newest(&mut self.recent_input, HISTORY_SECONDS);
+        keep_newest(&mut self.recent_input, MOST_SECONDS_OF_HISTORY);
 
         let samples = sample::per_app(snapshot, environment);
+        let this_second = self.seconds_since_the_rules_began();
         for (app, sample) in &samples {
             let is_already_followed = self.followed_apps.contains_key(app);
             if is_already_followed || sample.shows_any_activity() {
@@ -99,12 +109,12 @@ impl EvidenceJudge {
                     .entry(app.clone())
                     .or_insert_with(|| FollowedApp::named(app))
                     .history
-                    .push(sample.clone(), self.seconds_observed);
+                    .push(sample.clone(), this_second);
             }
         }
         for (app, followed) in &mut self.followed_apps {
             if !samples.contains_key(app) {
-                followed.history.push(Sample::default(), self.seconds_observed);
+                followed.history.push(Sample::default(), this_second);
             }
             if let Some(burst) = snapshot.connections.get(app) {
                 followed.history.remember_destinations(&burst.destinations);
@@ -115,7 +125,7 @@ impl EvidenceJudge {
         for (app, FollowedApp { history, .. }) in &mut self.followed_apps {
             let reaction = reaction::describe(app, &history.samples, &self.recent_input);
             let reacts_to_input = reaction.is_some();
-            let standing = usage::judge(history, reaction, snapshot.is_network_visible);
+            let standing = Standing::of(history, reaction, snapshot.is_network_visible);
             history.settle(standing, reacts_to_input);
         }
     }
@@ -183,7 +193,7 @@ impl EvidenceJudge {
             .map(|(app, _)| app.as_str())
             .collect();
         let surroundings = ai::Surroundings {
-            seconds_observed: self.seconds_observed,
+            seconds_since_the_rules_began: self.seconds_since_the_rules_began(),
             local_model_runtimes: &local_model_runtimes,
             moment,
         };

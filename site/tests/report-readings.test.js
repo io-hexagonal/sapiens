@@ -12,7 +12,7 @@ import {
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
-  useInWords,
+  usageInWords,
 } from "../assets/report-summary.js";
 import { sharedWordingFixture } from "./shared-fixtures.js";
 
@@ -24,8 +24,8 @@ function readingOf(report) {
     summary: summaryOfReport(report, readAt),
     coverage: coverageInWords(report.session, readAt),
     hasNoFindings: hasNoFindings(report),
-    appsWithAFinding: appsWithAFinding(report).map((app) => ({ name: app.name, use: useInWords(app) })),
-    appsWithNothingFound: appsWithoutAFinding(report).map((app) => ({ name: app.name, use: useInWords(app) })),
+    appsWithAFinding: appsWithAFinding(report).map((app) => ({ name: app.name, use: usageInWords(app) })),
+    appsWithNothingFound: appsWithoutAFinding(report).map((app) => ({ name: app.name, use: usageInWords(app) })),
     partsOfTheOperatingSystemLeftOut: partsOfTheOperatingSystemLeftOutInWords(report),
     focusLanes: focusLanes(report).map((lane) => ({
       app: lane.app,

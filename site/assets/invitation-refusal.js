@@ -11,6 +11,10 @@ const REFUSAL_IN_WORDS = {
     whatIsWrong: "The invitation in this link could not be read. Part of the link may be missing or changed.",
     whatToDo: SEND_IT_AGAIN,
   },
+  browserCannotRead: {
+    whatIsWrong: "This browser cannot read invitations.",
+    whatToDo: "Open the same link in a current browser.",
+  },
   unknownVersion: {
     whatIsWrong: "This invitation was made for a different version of Sapiens.",
     whatToDo: MAKE_A_NEW_ONE,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::mpsc::{channel, Sender};
 use std::sync::Once;
 
 use sapiens_ports::driven::InputTotals;
@@ -18,6 +19,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WNDCLASSW,
 };
 
+use crate::key_press::is_counted_as_a_key;
+
 const PAGE_OF_GENERIC_DESKTOP_DEVICES: u16 = 0x01;
 const USAGE_OF_A_MOUSE: u16 = 0x02;
 const USAGE_OF_A_KEYBOARD: u16 = 0x06;
@@ -32,13 +35,24 @@ const BYTES_READ_WHEN_THE_READING_FAILED: u32 = u32::MAX;
 static KEYS: AtomicU32 = AtomicU32::new(0);
 static CLICKS: AtomicU32 = AtomicU32::new(0);
 static SCROLLS: AtomicU32 = AtomicU32::new(0);
+static IS_COUNTING: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn start_counting() {
     static STARTED: Once = Once::new();
     STARTED.call_once(|| {
-        let _ =
-            std::thread::Builder::new().name("sapiens-input-counts".to_string()).spawn(count_until_the_program_ends);
+        let (says_it_has_tried_to_start, hears_it_has_tried_to_start) = channel();
+        let was_started = std::thread::Builder::new()
+            .name("sapiens-input-counts".to_string())
+            .spawn(move || count_until_the_program_ends(&says_it_has_tried_to_start))
+            .is_ok();
+        if was_started {
+            let _ = hears_it_has_tried_to_start.recv();
+        }
     });
+}
+
+pub(crate) fn is_counting() -> bool {
+    IS_COUNTING.load(Ordering::Relaxed)
 }
 
 pub(crate) fn totals() -> InputTotals {
@@ -49,8 +63,17 @@ pub(crate) fn totals() -> InputTotals {
     }
 }
 
-fn count_until_the_program_ends() {
-    let Some(receiver) = window_that_only_receives_messages() else { return };
+fn count_until_the_program_ends(says_it_has_tried_to_start: &Sender<()>) {
+    let is_registered = window_that_only_receives_messages().is_some_and(is_sent_the_input_of_every_app);
+    IS_COUNTING.store(is_registered, Ordering::Relaxed);
+    let _ = says_it_has_tried_to_start.send(());
+    if is_registered {
+        hand_every_message_of_this_thread_to_its_window();
+        IS_COUNTING.store(false, Ordering::Relaxed);
+    }
+}
+
+fn is_sent_the_input_of_every_app(receiver: HWND) -> bool {
     let devices = [USAGE_OF_A_KEYBOARD, USAGE_OF_A_MOUSE].map(|usage| RAWINPUTDEVICE {
         usUsagePage: PAGE_OF_GENERIC_DESKTOP_DEVICES,
         usUsage: usage,
@@ -59,10 +82,7 @@ fn count_until_the_program_ends() {
     });
     // SAFETY: the call is given the slice and the size of one of its records, and the window they name is this
     // thread's own.
-    if unsafe { RegisterRawInputDevices(&devices, size_of::<RAWINPUTDEVICE>() as u32) }.is_err() {
-        return;
-    }
-    hand_every_message_of_this_thread_to_its_window();
+    unsafe { RegisterRawInputDevices(&devices, size_of::<RAWINPUTDEVICE>() as u32) }.is_ok()
 }
 
 fn hand_every_message_of_this_thread_to_its_window() {
@@ -135,9 +155,9 @@ fn count(input: HRAWINPUT) {
     }
     if event.header.dwType == RIM_TYPEKEYBOARD.0 {
         // SAFETY: the header says the event is of a keyboard, so that is the part Windows wrote.
-        let flags = unsafe { event.data.keyboard.Flags };
+        let (flags, virtual_key) = unsafe { (event.data.keyboard.Flags, event.data.keyboard.VKey) };
         let was_pressed = u32::from(flags) & RI_KEY_BREAK == 0;
-        KEYS.fetch_add(u32::from(was_pressed), Ordering::Relaxed);
+        KEYS.fetch_add(u32::from(is_counted_as_a_key(virtual_key, was_pressed)), Ordering::Relaxed);
     } else if event.header.dwType == RIM_TYPEMOUSE.0 {
         // SAFETY: the header says the event is of a mouse, so that is the part Windows wrote.
         let buttons = u32::from(unsafe { event.data.mouse.Anonymous.Anonymous.usButtonFlags });

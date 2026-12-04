@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use hkdf::Hkdf;
 use p256::{PublicKey, SecretKey};
 use sapiens_domain::{base64url, Invitation};
 use sapiens_windows::sealed_report::{
-    seal, SealRefusal, BYTE_COUNT_OF_A_BUCKET, BYTE_COUNT_OF_THE_KEY, BYTE_COUNT_OF_THE_NONCE,
+    seal, ReportSealer, SealRefusal, BYTE_COUNT_OF_A_BUCKET, BYTE_COUNT_OF_THE_KEY, BYTE_COUNT_OF_THE_NONCE,
     BYTE_COUNT_OF_THE_STATED_LENGTH, MARKER_OF_A_SEALED_REPORT, VERSION_OF_THE_SEAL,
 };
 use sha2::Sha256;
@@ -125,8 +126,14 @@ fn a_sealed_report_with_one_byte_changed_does_not_open() {
 fn a_report_key_that_is_no_point_on_the_curve_is_refused() {
     let off_the_curve =
         base64url::encode(&[&[FIRST_BYTE_OF_AN_UNCOMPRESSED_POINT][..], &[1u8; BYTE_COUNT_OF_A_POINT - 1]].concat());
-    assert_eq!(
-        seal(REPORT.as_bytes(), &invitation_with("reportKey", &off_the_curve)),
-        Err(SealRefusal::ReportKeyIsNoPointOnTheCurve)
-    );
+    let invitation = invitation_with("reportKey", &off_the_curve);
+    assert_eq!(ReportSealer::of(&invitation).err(), Some(SealRefusal::ReportKeyIsNoPointOnTheCurve));
+    assert_eq!(seal(REPORT.as_bytes(), &invitation), Err(SealRefusal::ReportKeyIsNoPointOnTheCurve));
+}
+
+#[test]
+fn what_is_sealed_for_an_invitation_whose_key_was_read_before_the_session_opens_with_the_reading_key() {
+    let invitation = invitation();
+    let sealed = ReportSealer::of(&invitation).unwrap().seal(REPORT.as_bytes()).unwrap();
+    assert_eq!(opened_as_the_interviewer_would(&sealed).as_deref(), Some(REPORT.as_bytes()));
 }

@@ -10,7 +10,8 @@ final class SessionStartQuestionTests: XCTestCase {
                           _ networkObserver: NetworkObserverState) -> SessionStartQuestion? {
         let wording = SessionStartWording(invitation: .example(minutes: 45, level: level), now: scheduledStart.addingTimeInterval(minutes * 60),
                                           locale: britain, timeZone: utc)
-        return SessionStartQuestion.before(wording, networkObserver: networkObserver)
+        return ReasonToAskBeforeStarting.aSession(of: wording.invitation, at: wording.now, networkObserver: networkObserver)
+            .map { SessionStartQuestion(asking: $0, in: wording) }
     }
 
     func testOnTimeWithTheNetworkObserverOnItStartsWithoutAsking() {
@@ -38,8 +39,8 @@ final class SessionStartQuestionTests: XCTestCase {
     func testFarFromTheScheduleItAsksAboutTheScheduleAsBefore() {
         XCTAssertEqual(question(minutesFromTheStart: -24 * 60, .on),
                        SessionStartQuestion(title: "The interview starts tomorrow",
-                                            body: "It is on Friday 4 December at 10:00, your time. An invitation can be used once. "
-                                                + "If you start now, there will be no session left for the interview.",
+                                            body: "It is on Friday 4 December at 10:00, your time. A session you start now will have ended before the interview. "
+                                                + "For the interview you would open the invitation link again and start another.",
                                             start: "Start now anyway"))
     }
 

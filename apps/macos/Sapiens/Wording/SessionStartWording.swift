@@ -2,7 +2,7 @@
 import Foundation
 
 struct SessionStartWording {
-    private static let secondsInAnHour: TimeInterval = 60 * 60
+    private static let mostSecondsFromTheScheduleToLeaveItUnsaid: TimeInterval = 60 * 60
 
     let invitation: Invitation
     let now: Date
@@ -15,13 +15,13 @@ struct SessionStartWording {
 
     var howLongItCanRun: String {
         let length = "The session can run for \(invitation.minutes) minutes. You can end it at any time."
-        guard let start = invitation.startsAtDate, abs(start.timeIntervalSince(now)) > Self.secondsInAnHour else { return length }
+        guard let start = invitation.startsAtDate, abs(start.timeIntervalSince(now)) > Self.mostSecondsFromTheScheduleToLeaveItUnsaid else { return length }
         return "Scheduled for \(schedule.day(of: start)), \(schedule.time(of: start)). \(length)"
     }
 
-    var asksBeforeStarting: Bool {
-        guard let start = invitation.startsAtDate else { return false }
-        return start.timeIntervalSince(now) > Self.secondsInAnHour
+    func whatCanStartWithout(networkObserver: NetworkObserverState) -> String? {
+        ReasonToAskBeforeStarting.isWithoutTheNetworkObserver(at: invitation.level, networkObserver)
+            ? "You can also start the session without the network observer." : nil
     }
 
     var questionBeforeStartingEarly: String {
@@ -38,8 +38,8 @@ struct SessionStartWording {
     }
 
     var whatToWeighBeforeStarting: String {
-        let useOnce = "An invitation can be used once. If you start now, there will be no session left for the interview."
-        guard let start = invitation.startsAtDate else { return useOnce }
-        return "It is on \(schedule.day(of: start)) at \(schedule.time(of: start)), your time. \(useOnce)"
+        let whatStartingNowLeaves = "A session you start now will have ended before the interview. For the interview you would open the invitation link again and start another."
+        guard let start = invitation.startsAtDate else { return whatStartingNowLeaves }
+        return "It is on \(schedule.day(of: start)) at \(schedule.time(of: start)), your time. \(whatStartingNowLeaves)"
     }
 }

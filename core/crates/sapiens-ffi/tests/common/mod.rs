@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::ffi::{c_char, CStr};
 
-use sapiens_ffi::free_string_raw;
+use sapiens_ffi::c_interface::free_string_raw;
 
 pub fn value(json: &str) -> serde_json::Value {
     serde_json::from_str(json).expect("the text is JSON")

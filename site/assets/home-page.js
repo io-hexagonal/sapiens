@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NO_PICTURE_AND_NO_SOUND_READ, PILL_STYLE_OF_LEVEL } from "./evidence-wording.js";
+import { evidenceLine, lineSaying, textMeasure, writePill } from "./evidence-view.js";
+import { NO_PICTURE_AND_NO_SOUND_READ } from "./evidence-wording.js";
 import { SAMPLE_ON_THE_PAGE, SAMPLES, saidOfSample } from "./home-page-samples.js";
 import { monogramOf } from "./monogram.js";
 import { readingHelpOfCameraAndMicrophone } from "./reading-help.js";
-import { markOfService, servicesInWords } from "./service-marks.js";
 
 const MILLISECONDS_A_SAMPLE_IS_ON_TOP = 7500;
 const PLACES_IN_THE_DECK = ["is-on-top", "is-second", "is-third"];
@@ -85,7 +85,7 @@ function write(sample, sampleWindow) {
 function writeWhatWasFound(sample, sampleWindow) {
   const appsWithNothingFound = sampleWindow.querySelector(".ledger.others");
   sampleWindow.querySelector(".app-row .use").textContent = sample.covered;
-  appsWithNothingFound.replaceChildren(...sample.appsWithNothingFound.map(({ name, use }) => line(name, textMeasure(use))));
+  appsWithNothingFound.replaceChildren(...sample.appsWithNothingFound.map(({ name, use }) => lineSaying(name, textMeasure(use))));
   if (sample.cameraAndMicrophone === undefined) {
     writeFinding(sample, sampleWindow);
   } else {
@@ -112,11 +112,6 @@ function writeCameraAndMicrophone({ finding, lines }, sampleWindow) {
   stated.append(worthKnowingHelp(stated, worthKnowing));
 }
 
-function writePill(pill, finding) {
-  pill.textContent = finding.label;
-  pill.className = `pill ${PILL_STYLE_OF_LEVEL[finding.level]}`;
-}
-
 function worthKnowingHelp(stated, worthKnowing) {
   const help = stated.querySelector(".reading-help").cloneNode(true);
   const line = help.querySelector(".ask");
@@ -127,54 +122,12 @@ function worthKnowingHelp(stated, worthKnowing) {
 }
 
 function deviceLine({ of, seen, measure }) {
-  const item = line(seen, textMeasure(measure));
+  const item = lineSaying(seen, textMeasure(measure));
   const whose = document.createElement("span");
   whose.className = "of";
   whose.textContent = of;
   item.querySelector(".seen").prepend(whose);
   return item;
-}
-
-function evidenceLine({ seen, measure = "", services = [] }) {
-  return line(seen, services.length > 0 ? servicesMeasure(services) : textMeasure(measure));
-}
-
-function line(seen, measure) {
-  const item = document.createElement("li");
-  const said = document.createElement("span");
-  said.className = "seen";
-  said.textContent = seen;
-  item.append(said, measure);
-  return item;
-}
-
-function textMeasure(text) {
-  const measure = document.createElement("span");
-  measure.className = "measure";
-  measure.textContent = text;
-  return measure;
-}
-
-function servicesMeasure(services) {
-  const measure = document.createElement("span");
-  measure.className = "measure services";
-  measure.setAttribute("role", "img");
-  measure.setAttribute("aria-label", servicesInWords(services));
-  measure.append(...services.map((name) => serviceMark(markOfService(name))));
-  return measure;
-}
-
-function serviceMark({ name, file, monogram }) {
-  const mark = document.createElement(file === null ? "span" : "img");
-  mark.className = file === null ? "service-mark plain" : "service-mark";
-  mark.title = name;
-  if (file === null) {
-    mark.textContent = monogram;
-  } else {
-    mark.src = new URL(file, import.meta.url).href;
-    mark.alt = "";
-  }
-  return mark;
 }
 
 function summaryOf(sampleWindow) {

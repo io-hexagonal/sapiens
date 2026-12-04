@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { base64urlToBytes, bytesToBase64url } from "../assets/base64url.js";
 import { digestOfInvitation } from "../assets/reading-key.js";
 import { readReport } from "../assets/report.js";
-import { openSealedReport } from "../assets/sealed-report.js";
+import { BYTE_COUNT_OF_A_BUCKET, BYTE_COUNT_OF_THE_CLEAR_PART, BYTE_COUNT_OF_THE_HEADER, BYTE_COUNT_OF_THE_TAG, START_OF_THE_INVITATION_ID, openSealedReport } from "../assets/sealed-report.js";
+import { BYTES_CHANGED_ONE_BY_ONE_AT_EACH_END, placesChangedInASealedReportOf } from "./places-changed-in-a-sealed-report.js";
 import { sharedFormatFixture } from "./shared-fixtures.js";
 
 const TEXT_OF_THE_REPORT_AS_SPECIFIED = readFileSync(new URL("../../core/fixtures/formats/report.json", import.meta.url), "utf8");
@@ -13,13 +14,6 @@ const REPORT_AS_SPECIFIED = readReport(TEXT_OF_THE_REPORT_AS_SPECIFIED).report;
 const { cases, keptKey, sealed } = sharedFormatFixture("sealed-report-cases.json");
 const sealedByCryptoKit = sharedFormatFixture("sealed-report-by-cryptokit.json");
 const EVERY_REFUSAL_OF_A_SEALED_REPORT = ["notSealed", "unknownVersion", "noKey", "otherInvitation", "changed", "invalid", "invitationChanged"];
-const BYTE_COUNT_OF_THE_CLEAR_PART = 89;
-const BYTE_COUNT_OF_A_BUCKET = 16_384;
-const BYTE_COUNT_OF_THE_TAG = 16;
-const BYTES_CHANGED_ONE_BY_ONE_AT_EACH_END = 400;
-const BYTES_BETWEEN_THE_ONES_CHANGED_IN_THE_MIDDLE = 61;
-const OFFSET_OF_THE_INVITATION_ID = 8;
-const OFFSET_AFTER_THE_INVITATION_ID = 24;
 
 function openWith(sealedAsBase64url, ...keysHeld) {
   return openSealedReport(base64urlToBytes(sealedAsBase64url), () => keysHeld.filter((keyHeld) => keyHeld !== null));
@@ -119,14 +113,13 @@ test("a held key that is not written as a kept key is no key", async () => {
 
 test("a change to any one byte of the clear part, the start of the report or its end is refused, and so is one in every stretch between", async () => {
   const bytes = base64urlToBytes(sealed);
-  const isNearAnEnd = (index) => index < BYTES_CHANGED_ONE_BY_ONE_AT_EACH_END || index >= bytes.length - BYTES_CHANGED_ONE_BY_ONE_AT_EACH_END;
-  const placesChanged = Array.from(bytes.keys()).filter((index) => isNearAnEnd(index) || index % BYTES_BETWEEN_THE_ONES_CHANGED_IN_THE_MIDDLE === 0);
+  const placesChanged = placesChangedInASealedReportOf(bytes.length);
   assert.ok(placesChanged.length > 2 * BYTES_CHANGED_ONE_BY_ONE_AT_EACH_END);
   for (const index of placesChanged) {
     const changed = bytes.slice();
     changed[index] ^= 0x01;
-    const isInTheInvitationId = index >= OFFSET_OF_THE_INVITATION_ID && index < OFFSET_AFTER_THE_INVITATION_ID;
-    const keyHeld = isInTheInvitationId ? keptKeyWith({ invitationId: bytesToBase64url(changed.subarray(OFFSET_OF_THE_INVITATION_ID, OFFSET_AFTER_THE_INVITATION_ID)) }) : keptKey;
+    const isInTheInvitationId = index >= START_OF_THE_INVITATION_ID && index < BYTE_COUNT_OF_THE_HEADER;
+    const keyHeld = isInTheInvitationId ? keptKeyWith({ invitationId: bytesToBase64url(changed.subarray(START_OF_THE_INVITATION_ID, BYTE_COUNT_OF_THE_HEADER)) }) : keptKey;
     const { report, refusal } = await openSealedReport(changed, () => [keyHeld]);
     assert.equal(report, null, `byte ${index}`);
     assert.notEqual(refusal, null, `byte ${index}`);

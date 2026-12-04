@@ -7,7 +7,7 @@ enum SessionState: Equatable {
     case gettingReady(Invitation)
     case linkRefused(LinkRefusal, earlierInvitation: Invitation?)
     case rehearsing(Invitation?, startedAt: Date)
-    case inSession(Invitation, startedAt: Date)
+    case inSession(Invitation, startedAt: Date, endsAt: Date)
     case finished(CoreSession.ConcludedSession)
 
     struct TransitionRefused: Error {}
@@ -18,7 +18,7 @@ enum SessionState: Equatable {
         case .invited(let invitation), .gettingReady(let invitation): invitation
         case .linkRefused(_, let earlierInvitation): earlierInvitation
         case .rehearsing(let invitation, _): invitation
-        case .inSession(let invitation, _): invitation
+        case .inSession(let invitation, _, _): invitation
         case .finished(let concluded): concluded.report.invitation
         }
     }
@@ -71,18 +71,22 @@ enum SessionState: Equatable {
     }
 
 #if DEBUG
-    mutating func beginRehearsal(at startedAt: Date) throws {
+    mutating func beginRehearsal(at startedAt: Date, inTheCore begin: (Invitation?) throws -> Void) throws {
+        let invitation: Invitation?
         switch self {
-        case .noInvitation: self = .rehearsing(nil, startedAt: startedAt)
-        case .gettingReady(let invitation): self = .rehearsing(invitation, startedAt: startedAt)
+        case .noInvitation: invitation = nil
+        case .gettingReady(let agreed): invitation = agreed
         case .invited, .linkRefused, .rehearsing, .inSession, .finished: throw TransitionRefused()
         }
+        try begin(invitation)
+        self = .rehearsing(invitation, startedAt: startedAt)
     }
 #endif
 
-    mutating func beginSession(at startedAt: Date) throws {
+    mutating func beginSession(at startedAt: Date, inTheCore begin: (Invitation) throws -> TimeInterval) throws {
         guard case .gettingReady(let invitation) = self else { throw TransitionRefused() }
-        self = .inSession(invitation, startedAt: startedAt)
+        let secondsUntilItsMinutesRunOut = try begin(invitation)
+        self = .inSession(invitation, startedAt: startedAt, endsAt: startedAt.addingTimeInterval(secondsUntilItsMinutesRunOut))
     }
 
     mutating func finish(with concluded: CoreSession.ConcludedSession) throws {

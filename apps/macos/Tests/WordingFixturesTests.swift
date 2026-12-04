@@ -36,6 +36,7 @@ final class WordingFixturesTests: XCTestCase {
         let savedAs: String
         let reportPage: String
         let howItEnded: [String: String]
+        let afterTheSession: [String: String]
         let whoCanOpenIt: String
         let howToSendItByHand: String
         let mail: Mail
@@ -90,6 +91,15 @@ final class WordingFixturesTests: XCTestCase {
         XCTAssertEqual(ReportFiles.fileName(of: .example(title: try invitation().title, startedAt: words.startedAt)), words.savedAs)
         XCTAssertEqual(ReportFiles.fileName(of: .example(title: words.aTitleWithWhatAFileNameCannotHold.title, startedAt: words.startedAt)),
                        words.aTitleWithWhatAFileNameCannotHold.savedAs)
+    }
+
+    func testWhatIsSaidAfterTheSessionIsWhatTheWindowsHostSays() throws {
+        let secondsTheFixtureSaysWereObserved = 140
+        XCTAssertEqual(try wordsOfSendingTheReport().afterTheSession, [
+            "observedAndHowItEnded": CoverageWording.observed(seconds: secondsTheFixtureSaysWereObserved, endedBy: .schedule),
+            "everythingWasCovered": CoverageWording.everythingWasCovered,
+            "notCovered": CoverageWording.notCovered,
+        ])
     }
 
     func testTheMailThatCarriesTheReportIsWordedAsTheWindowsHostWordsIt() throws {

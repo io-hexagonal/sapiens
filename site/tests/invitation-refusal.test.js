@@ -10,12 +10,13 @@ const EVERY_REFUSAL_OF_AN_INVITATION = [
   decodeInvitation("not a payload").refusal,
   decodeInvitation(encodeInvitation(sampleInvitation({ version: 2 }))).refusal,
   decodeInvitation(encodeInvitation(sampleInvitation({ minutes: 4 }))).refusal,
+  { reason: "browserCannotRead", problems: [] },
 ];
 
 test("the refusals tried here are one of each reason", () => {
   assert.deepEqual(
     EVERY_REFUSAL_OF_AN_INVITATION.map((refusal) => refusal.reason),
-    ["missing", "unreadable", "unknownVersion", "invalid"],
+    ["missing", "unreadable", "unknownVersion", "invalid", "browserCannotRead"],
   );
 });
 
@@ -33,6 +34,7 @@ test("a link that lost its invitation is to be opened whole, and a refused invit
   assert.equal(whatToDo[1], whatToDo[0]);
   assert.match(whatToDo[2], /make a new invitation/);
   assert.equal(whatToDo[3], whatToDo[2]);
+  assert.equal(whatToDo[4], "Open the same link in a current browser.");
 });
 
 test("a refused invitation tells the candidate nothing about the format", () => {

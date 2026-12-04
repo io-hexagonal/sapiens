@@ -2,17 +2,28 @@
 import NetworkExtension
 import SystemExtensions
 
-final class NetworkObserverRemoval: NSObject {
+final class NetworkExtensionRemoval: NSObject {
     private var whenDone: ((_ failure: String?) -> Void)?
 
     func remove(then whenDone: @escaping (_ failure: String?) -> Void) {
+        self.whenDone?(Self.askedAgainBeforeMacOSAnswered)
         self.whenDone = whenDone
         let filter = NEFilterManager.shared()
-        filter.loadFromPreferences { _ in
-            filter.removeFromPreferences { _ in
+        filter.loadFromPreferences { failureToLoad in
+            if let failureToLoad { return self.finishOnTheMainQueue(failure: failureToLoad.localizedDescription) }
+            let hasNoFilterToRemove = filter.providerConfiguration == nil
+            if hasNoFilterToRemove { return DispatchQueue.main.async { self.deactivateTheExtension() } }
+            filter.removeFromPreferences { failureToRemove in
+                if let failureToRemove { return self.finishOnTheMainQueue(failure: failureToRemove.localizedDescription) }
                 DispatchQueue.main.async { self.deactivateTheExtension() }
             }
         }
+    }
+
+    private static let askedAgainBeforeMacOSAnswered = "It was asked again before macOS answered."
+
+    private func finishOnTheMainQueue(failure: String) {
+        DispatchQueue.main.async { self.finish(failure: failure) }
     }
 
     private func deactivateTheExtension() {
@@ -23,12 +34,13 @@ final class NetworkObserverRemoval: NSObject {
     }
 
     private func finish(failure: String?) {
+        let whenDone = self.whenDone
+        self.whenDone = nil
         whenDone?(failure)
-        whenDone = nil
     }
 }
 
-extension NetworkObserverRemoval: OSSystemExtensionRequestDelegate {
+extension NetworkExtensionRemoval: OSSystemExtensionRequestDelegate {
     func request(_ request: OSSystemExtensionRequest, actionForReplacingExtension existing: OSSystemExtensionProperties,
                  withExtension ext: OSSystemExtensionProperties) -> OSSystemExtensionRequest.ReplacementAction {
         .cancel

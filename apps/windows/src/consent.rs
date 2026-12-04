@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_domain::{Invitation, ObservationLevel, Policy};
+use sapiens_domain::{Invitation, Policy};
 
-const OBSERVED_AT_EVERY_LEVEL: [&str; 5] = [
+use crate::utc_in_words::time_and_day;
+
+pub const WHAT_IS_OBSERVED: [&str; 4] = [
     "Which apps are running and in use",
     "Windows that hide from screen sharing",
     "Which apps use the microphone",
-    "Which camera and microphone devices are in use, and who provides them",
     "How much you type and click, as counts",
 ];
-const OBSERVED_ONLY_AT_THE_FULL_LEVEL: &str = "Which services apps contact, once you approve it with your password";
 
 pub const WHAT_IS_NEVER_READ: [&str; 5] = [
     "Your screen, or anything in a window",
@@ -23,13 +23,6 @@ pub const CONNECTIONS_ARE_NOT_OBSERVED_ON_WINDOWS: &str =
 
 pub const CAMERAS_AND_SOUND_INPUTS_ARE_NOT_READ_ON_WINDOWS: &str =
     "On Windows, Sapiens does not read camera and microphone devices yet. The report says so.";
-
-pub fn what_is_observed(level: ObservationLevel) -> Vec<&'static str> {
-    match level {
-        ObservationLevel::Standard => OBSERVED_AT_EVERY_LEVEL.to_vec(),
-        ObservationLevel::Full => [&OBSERVED_AT_EVERY_LEVEL[..], &[OBSERVED_ONLY_AT_THE_FULL_LEVEL]].concat(),
-    }
-}
 
 pub fn policy_in_words(policy: Policy) -> &'static str {
     match policy {
@@ -54,10 +47,10 @@ pub fn what_the_candidate_agrees_to(invitation: &Invitation) -> String {
         format!(
             "{}. It starts at {} and can run for {} minutes.",
             invitation.title(),
-            invitation.starts_at().as_str(),
+            time_and_day(invitation.starts_at()),
             invitation.minutes()
         ),
-        format!("What Sapiens observes:\n{}", as_a_list(&what_is_observed(invitation.level()))),
+        format!("What Sapiens observes:\n{}", as_a_list(&WHAT_IS_OBSERVED)),
         format!("What it never reads:\n{}", as_a_list(&WHAT_IS_NEVER_READ)),
         CONNECTIONS_ARE_NOT_OBSERVED_ON_WINDOWS.to_string(),
         CAMERAS_AND_SOUND_INPUTS_ARE_NOT_READ_ON_WINDOWS.to_string(),

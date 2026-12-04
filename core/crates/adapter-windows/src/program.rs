@@ -92,6 +92,12 @@ mod tests {
     }
 
     #[test]
+    fn a_program_that_cannot_be_opened_is_named_by_the_file_the_list_of_processes_gives_for_it() {
+        assert_eq!(name_of_program(None, "Taskmgr.exe"), "Taskmgr");
+        assert_eq!(name_of_program(None, "System"), "System");
+    }
+
+    #[test]
     fn the_folder_of_a_program_is_its_path_without_the_file() {
         assert_eq!(folder_of(r"C:\Tools\helper.exe"), r"C:\Tools");
         assert_eq!(folder_of("helper.exe"), "");

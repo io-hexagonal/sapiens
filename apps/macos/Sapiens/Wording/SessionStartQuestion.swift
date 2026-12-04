@@ -2,7 +2,6 @@
 import Foundation
 
 struct SessionStartQuestion: Equatable, Identifiable {
-    static let startingWithoutTheNetworkObserverIsPossible = "You can also start the session without the network observer."
     private static let withoutTheNetworkObserver = "Start without the network observer?"
     private static let whatTheReportWillSay = "The report will say that network connections were not covered."
     private static let theNetworkObserverIsNotOn = "The network observer is not on, so the report will say that network connections were not covered."
@@ -14,23 +13,21 @@ struct SessionStartQuestion: Equatable, Identifiable {
 
     var id: String { "\(title) \(body)" }
 
-    static func before(_ wording: SessionStartWording, networkObserver: NetworkObserverState) -> SessionStartQuestion? {
-        let isWithoutTheNetworkObserver = isWithoutTheNetworkObserver(at: wording.invitation.level, networkObserver)
-        switch (wording.asksBeforeStarting, isWithoutTheNetworkObserver) {
-        case (false, false):
-            return nil
-        case (false, true):
-            return SessionStartQuestion(title: withoutTheNetworkObserver, body: whatTheReportWillSay, start: "Start without it")
-        case (true, false):
-            return SessionStartQuestion(title: wording.questionBeforeStartingEarly, body: wording.whatToWeighBeforeStarting,
-                                        start: "Start now anyway")
-        case (true, true):
-            return SessionStartQuestion(title: wording.questionBeforeStartingEarly,
-                                        body: "\(wording.whatToWeighBeforeStarting) \(theNetworkObserverIsNotOn)", start: "Start now anyway")
-        }
+    init(title: String, body: String, start: String) {
+        self.title = title
+        self.body = body
+        self.start = start
     }
 
-    static func isWithoutTheNetworkObserver(at level: ObservationLevel, _ networkObserver: NetworkObserverState) -> Bool {
-        level == .full && networkObserver.waitsForTheCandidate
+    init(asking reason: ReasonToAskBeforeStarting, in wording: SessionStartWording) {
+        switch reason {
+        case .theNetworkObserverIsNotOn:
+            self.init(title: Self.withoutTheNetworkObserver, body: Self.whatTheReportWillSay, start: "Start without it")
+        case .theInterviewIsFarAhead:
+            self.init(title: wording.questionBeforeStartingEarly, body: wording.whatToWeighBeforeStarting, start: "Start now anyway")
+        case .theInterviewIsFarAheadAndTheNetworkObserverIsNotOn:
+            self.init(title: wording.questionBeforeStartingEarly,
+                      body: "\(wording.whatToWeighBeforeStarting) \(Self.theNetworkObserverIsNotOn)", start: "Start now anyway")
+        }
     }
 }

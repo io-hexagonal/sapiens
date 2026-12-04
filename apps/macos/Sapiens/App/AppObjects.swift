@@ -5,6 +5,8 @@ final class AppObjects {
     let observation: MacObservation
     let engine: SessionEngine
     let sessionEndAsking: SessionEndAsking
+    let reportNotSavedAsking: ReportNotSavedAsking
+    let quitting: Quitting
     let readiness = Readiness()
     let windowRequests = WindowRequests()
     let actions: AppActions
@@ -19,9 +21,12 @@ final class AppObjects {
         let reports = ReportFiles(folder: ApplicationSupportFolder.url)
         observation = MacObservation(session: session)
         actions = AppActions(reports: reports)
-        engine = SessionEngine(session: session, observation: observation, reports: reports,
+        engine = SessionEngine(session: session, observation: ObservationMacOSMustNotNapThrough(observation), reports: reports,
                                heldInvitation: HeldInvitation(folder: ApplicationSupportFolder.url))
         sessionEndAsking = SessionEndAsking(engine: engine)
+        reportNotSavedAsking = ReportNotSavedAsking(engine: engine)
+        quitting = Quitting(engine: engine, sessionEndAsking: sessionEndAsking, reportNotSavedAsking: reportNotSavedAsking,
+                            bringTheWindowForward: windowRequests.open)
         removal = Removal(applicationSupportFolder: ApplicationSupportFolder.url,
                           networkObserver: { [readiness] in readiness.facts.networkObserver }, mac: MacRemovalSteps())
         move = MoveToApplications(copy: ApplicationsFolderCopy(applicationsFolder: ApplicationsFolderCopy.applicationsFolderOfThisMac),

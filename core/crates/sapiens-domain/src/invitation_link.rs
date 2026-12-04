@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-const APP_LINK_START: &str = "sapiens://invite/";
-const WEB_LINK_START: &str = "https://";
-const JOIN_PAGE: &str = "/join/#";
-
-pub fn link_the_interviewer_sends(site: &str, payload: &str) -> String {
-    format!("{WEB_LINK_START}{site}{JOIN_PAGE}{payload}")
-}
-
-pub fn link_that_opens_the_app(payload: &str) -> String {
-    format!("{APP_LINK_START}{payload}")
-}
+pub const APP_LINK_START: &str = "sapiens://invite/";
+pub const WEB_LINK_START: &str = "https://";
+pub const JOIN_PAGE: &str = "/join/#";
 
 pub fn payload_of(link: &str) -> Option<&str> {
     let payload = link.strip_prefix(APP_LINK_START).or_else(|| payload_after_the_join_page(link))?;
@@ -24,12 +16,6 @@ fn payload_after_the_join_page(link: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_two_forms_are_built_as_the_format_states() {
-        assert_eq!(link_the_interviewer_sends("sapiens.example", "abc"), "https://sapiens.example/join/#abc");
-        assert_eq!(link_that_opens_the_app("abc"), "sapiens://invite/abc");
-    }
 
     #[test]
     fn the_payload_is_read_back_from_either_form() {

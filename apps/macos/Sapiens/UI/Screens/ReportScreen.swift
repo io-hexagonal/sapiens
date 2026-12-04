@@ -6,9 +6,10 @@ struct ReportScreen: View {
     let reportFile: URL?
     let failure: SessionEngine.Failure?
     let hasALinkSetAside: Bool
-    @State var sending = ReportSending.notAskedFor
+    var sending = ReportSending.notAskedFor
 
     @Environment(SessionEngine.self) private var engine
+    @Environment(ReportNotSavedAsking.self) private var question
     @Environment(AppActions.self) private var actions
     @Environment(Removal.self) private var removal
 
@@ -48,6 +49,16 @@ struct ReportScreen: View {
             }
 #endif
         }
+        .sheet(isPresented: isAskedBeforeQuitting) {
+            ReportNotSavedConfirmation(wording: ReportNotSavedWording(invitation: report.invitation),
+                                       saveItElsewhere: { question.saveItElsewhere(askingWhereWith: actions.askWhereToSave(suggestedName:isSealed:)) },
+                                       quitWithoutTheReport: question.quitWithoutTheReport, keepSapiensOpen: question.keepSapiensOpen)
+        }
+        .onDisappear(perform: question.keepSapiensOpen)
+    }
+
+    private var isAskedBeforeQuitting: Binding<Bool> {
+        Binding(get: { question.isAsked }, set: { if !$0 { question.keepSapiensOpen() } })
     }
 
     private var display: String {
@@ -60,16 +71,16 @@ struct ReportScreen: View {
 
     @ViewBuilder private var whatWasNotCovered: some View {
         if report.notCovered.isEmpty {
-            Text("Everything was covered.")
+            Text(verbatim: CoverageWording.everythingWasCovered)
                 .textStyle(.body)
         } else {
-            NotCoveredList(heading: "Not covered", blindSpots: report.notCovered)
+            NotCoveredList(heading: CoverageWording.notCovered, blindSpots: report.notCovered)
         }
     }
 
     private func notSaved(_ failure: SessionEngine.Failure) -> some View {
         VStack(alignment: .leading, spacing: Spacing.unit) {
-            Text("The report could not be saved on this Mac.").textStyle(.body)
+            Text(verbatim: ReportNotSavedWording.onThisMac).textStyle(.body)
             DetailsDisclosure(details: [failure.reason])
         }
     }
@@ -114,11 +125,8 @@ struct ReportScreen: View {
     }
 
     private var sendTheReport: ScreenAction? {
-        guard reportFile != nil, let invitation = report.invitation else { return nil }
-        return ScreenAction("Send the report…") {
-            guard let sealedReport = engine.reportFileSavedAgainIfItIsGone() else { return }
-            sending = actions.openAnEmailDraft(attaching: sealedReport, under: invitation)
-        }
+        guard reportFile != nil, report.invitation != nil else { return nil }
+        return ScreenAction("Send the report…") { engine.sendTheReport(openingADraftWith: actions.openAnEmailDraft(attaching:under:)) }
     }
 
     private var tryAgain: ScreenAction {
@@ -126,10 +134,7 @@ struct ReportScreen: View {
     }
 
     private var saveItElsewhere: ScreenAction {
-        ScreenAction("Save it elsewhere…") {
-            guard let name = engine.nameOfTheReportFile, let file = actions.askWhereToSave(suggestedName: name, isSealed: !isRehearsal) else { return }
-            engine.saveReport(to: file)
-        }
+        ScreenAction(ReportNotSavedWording.saveItElsewhere) { engine.saveTheReportElsewhere(askingWhereWith: actions.askWhereToSave(suggestedName:isSealed:)) }
     }
 }
 

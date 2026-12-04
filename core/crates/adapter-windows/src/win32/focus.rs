@@ -1,27 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_ports::driven::{Focus, Pid};
+use sapiens_ports::driven::Focus;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetGUIThreadInfo, GUITHREADINFO};
 
-use super::windows::thread_and_pid_of;
+use super::processes;
+use super::windows::{pid_of_the_app_shown_in, thread_and_pid_of};
 
 const MILLISECONDS_IN_A_SECOND: u32 = 1000;
 
-pub(crate) fn focus() -> Focus {
-    let Some(milliseconds) = milliseconds_since_the_last_input() else { return Focus::default() };
-    Focus { pid: focused_pid(), seconds_since_the_last_input: milliseconds / MILLISECONDS_IN_A_SECOND }
+pub(crate) fn can_be_read() -> bool {
+    milliseconds_since_the_last_input().is_some()
 }
 
-fn focused_pid() -> Option<Pid> {
+pub(crate) fn focus() -> Focus {
+    let Some(milliseconds) = milliseconds_since_the_last_input() else { return Focus::default() };
+    Focus {
+        app: focused_pid().and_then(processes::app_of),
+        seconds_since_the_last_input: milliseconds / MILLISECONDS_IN_A_SECOND,
+    }
+}
+
+fn focused_pid() -> Option<u32> {
     let in_front = window_in_front()?;
-    let (thread, pid_of_the_window_in_front) = thread_and_pid_of(in_front);
+    let (thread, _) = thread_and_pid_of(in_front);
     let pid = window_that_takes_the_keys_in(thread)
-        .map(|window| thread_and_pid_of(window).1)
+        .map(pid_of_the_app_shown_in)
         .filter(|pid| *pid != 0)
-        .unwrap_or(pid_of_the_window_in_front);
-    (pid != 0).then(|| Pid::from(pid))
+        .unwrap_or_else(|| pid_of_the_app_shown_in(in_front));
+    (pid != 0).then_some(pid)
 }
 
 fn window_in_front() -> Option<HWND> {

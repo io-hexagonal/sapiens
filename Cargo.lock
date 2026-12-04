@@ -505,6 +505,7 @@ dependencies = [
 name = "sapiens-ffi"
 version = "0.1.0"
 dependencies = [
+ "adapter-replay",
  "sapiens-domain",
  "sapiens-ports",
  "serde",
@@ -530,6 +531,7 @@ dependencies = [
  "sapiens-application",
  "sapiens-domain",
  "sapiens-ffi",
+ "sapiens-ports",
  "serde_json",
  "sha2",
 ]

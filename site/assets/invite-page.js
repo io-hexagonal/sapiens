@@ -4,7 +4,7 @@ import { copyLink, copyText } from "./clipboard.js";
 import { startDatePicker } from "./date-picker.js";
 import { listItems } from "./dom.js";
 import { MOST_CHARACTERS_OF_AN_EMAIL_ADDRESS } from "./email-address.js";
-import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, joinLink } from "./invitation.js";
+import { FEWEST_MINUTES, MOST_CHARACTERS_SHOWN, MOST_MINUTES, encodeInvitation, linkTheInterviewerSends } from "./invitation.js";
 import { profileFromAnswers } from "./interviewer-profile.js";
 import { invitationFromAnswers } from "./invitation-form.js";
 import { whereTheKeyIsKeptInWords, whetherTheKeyIsSavedInWords } from "./kept-key-wording.js";
@@ -135,7 +135,7 @@ function showProblems(problems) {
 }
 
 function showMadeInvitation(invitation, keyKeptForItsReport, isKeptInThisBrowser) {
-  const link = joinLink(encodeInvitation(invitation), new URL("../join/", location.href).href);
+  const link = linkTheInterviewerSends(encodeInvitation(invitation), new URL("../join/", location.href).href);
   whatWasMade = { invitation, link, isKeptInThisBrowser };
   joinLinkLine.textContent = link;
   readingKeyLine.textContent = keyKeptForItsReport;

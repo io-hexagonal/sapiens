@@ -2,10 +2,11 @@
 use std::collections::BTreeMap;
 
 use super::focus;
+use crate::environment::Environment;
 use crate::listed::ai_tools::{is_bare_address, service_for_destination};
-use crate::snapshot::{Environment, SecondSnapshot, WindowFact};
+use crate::snapshot::{SecondSnapshot, WindowFact};
 
-const BUSY_FROM_PERCENT_OF_ONE_CORE: f64 = 2.0;
+pub(super) const LEAST_PERCENT_OF_ONE_CORE_TO_BE_BUSY: f64 = 2.0;
 const SHORTEST_USABLE_SIDE_POINTS: f64 = 40.0;
 const SHORTEST_PROMINENT_SIDE_POINTS: f64 = 100.0;
 
@@ -31,7 +32,7 @@ pub(super) struct Sample {
 
 impl Sample {
     pub fn is_busy(&self) -> bool {
-        self.cpu >= BUSY_FROM_PERCENT_OF_ONE_CORE
+        self.cpu >= LEAST_PERCENT_OF_ONE_CORE_TO_BE_BUSY
     }
 
     pub fn is_active(&self) -> bool {

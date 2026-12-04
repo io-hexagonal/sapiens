@@ -3,17 +3,27 @@
 
 mod audio_source;
 mod camera_source;
+mod console_closing;
 mod environment_source;
 mod focus_source;
+mod idle_sleep;
 mod input_source;
+mod launcher;
 mod network_feed;
 mod process_source;
+mod processor_share;
+mod program;
+mod program_file;
+mod programs_of_apps;
+mod signature_in_the_file;
 mod window_source;
 
 #[cfg(any(windows, test))]
 mod firmware;
 #[cfg(any(windows, test))]
-mod program;
+mod key_press;
+#[cfg(any(windows, test))]
+mod window_reading;
 
 #[cfg(not(windows))]
 mod nothing_observed;
@@ -28,8 +38,10 @@ use win32 as machine;
 
 pub use audio_source::WindowsAudioSource;
 pub use camera_source::WindowsCameraSource;
+pub use console_closing::ConsoleClosing;
 pub use environment_source::WindowsEnvironmentSource;
 pub use focus_source::WindowsFocusSource;
+pub use idle_sleep::IdleSleepHeldOff;
 pub use input_source::WindowsInputSource;
 pub use network_feed::WindowsNetworkFeed;
 pub use process_source::WindowsProcessSource;

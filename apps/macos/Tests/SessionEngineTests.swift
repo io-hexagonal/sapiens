@@ -32,11 +32,13 @@ final class SessionEngineTests: XCTestCase {
     private var session: CoreSession!
     private var observation: ObservationThatAnswersEveryOriginAsInstalled!
     private var timeNow = SessionEngineTests.start
+    private var secondsTheClockOfTheMacIsBehind: TimeInterval = 0
     private var engine: SessionEngine!
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         timeNow = Self.start
+        secondsTheClockOfTheMacIsBehind = 0
         engine = makeEngine(savingReportsIn: directory)
     }
 
@@ -50,7 +52,15 @@ final class SessionEngineTests: XCTestCase {
         observation = ObservationThatAnswersEveryOriginAsInstalled(session: session)
         return SessionEngine(session: session, observation: observation,
                              reports: ReportFiles(folder: directory), heldInvitation: HeldInvitation(folder: directory),
-                             now: { [unowned self] in self.timeNow })
+                             now: { [unowned self] in self.timeNow.addingTimeInterval(-self.secondsTheClockOfTheMacIsBehind) },
+                             secondsOnAClockThatIsNeverSetBack: { [unowned self] in self.timeNow.timeIntervalSince1970 })
+    }
+
+    private func makeEngineThatCannotSaveOnThisMac() throws -> SessionEngine {
+        let fileWhereTheFolderShouldBe = directory.appendingPathComponent("occupied")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data().write(to: fileWhereTheFolderShouldBe)
+        return makeEngine(savingReportsIn: fileWhereTheFolderShouldBe)
     }
 
     private func concludeTheSessionBehindTheEnginesBack() throws {
@@ -139,7 +149,7 @@ final class SessionEngineTests: XCTestCase {
     func testASessionBeginsUnderItsInvitationAndEndsWhenTheCandidateEndsIt() throws {
         try getReady(for: .example())
         engine.beginSession()
-        XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start))
+        XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start, endsAt: Self.start.addingTimeInterval(45 * 60)))
         XCTAssertTrue(engine.isSessionRunning)
         XCTAssertEqual(observation.timesStarted, 1)
 
@@ -228,7 +238,7 @@ final class SessionEngineTests: XCTestCase {
         let report = try concludedSession().report
         XCTAssertEqual(observation.appsWhoseOriginWasAsked, ["Helper"])
         XCTAssertEqual(report.session.secondsCovered, 30, "learning an origin did not add a second, and nothing was lost")
-        XCTAssertEqual(report.apps.map(\.name), ["Helper"])
+        XCTAssertEqual(try concludedSession().reportInFull().apps.map(\.name), ["Helper"])
         XCTAssertEqual(report.session.endedAt, "1970-01-01T00:00:30Z")
         XCTAssertNil(engine.failure)
     }
@@ -253,7 +263,7 @@ final class SessionEngineTests: XCTestCase {
                       "the fields are in the order the core writes them, not sorted again: \(text)")
 
         engine.leaveReport()
-        XCTAssertEqual(engine.state, .noInvitation, "an invitation is used once")
+        XCTAssertEqual(engine.state, .noInvitation, "the invitation is let go once its session has a report; its link opens it again")
         XCTAssertNil(engine.reportFile)
         XCTAssertEqual(try Data(contentsOf: file), saved, "the file stays")
     }
@@ -306,7 +316,7 @@ final class SessionEngineTests: XCTestCase {
         engine.leaveReport()
         XCTAssertEqual(engine.state, .gettingReady(.example()))
         engine.beginSession()
-        XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start))
+        XCTAssertEqual(engine.state, .inSession(.example(), startedAt: Self.start, endsAt: Self.start.addingTimeInterval(45 * 60)))
     }
 
     func testObservationStartsAtTheLevelOfTheInvitationAndAtStandardWithNone() throws {
@@ -331,6 +341,36 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(observation.levelsStartedAt, [.standard, .standard, .full, .full])
         engine.endSession()
         XCTAssertEqual(observation.timesStopped, 4)
+    }
+
+    func testABuildWhoseVersionAReportCannotHoldStartsNoSessionAndSaysWhy() throws {
+        engine = SessionEngine(session: CoreSession(writtenBy: ReportWriter(version: "1.0 RC", build: "1")), observation: observation,
+                               reports: ReportFiles(folder: directory), heldInvitation: HeldInvitation(folder: directory), now: { Self.start })
+        try getReady(for: .example())
+        engine.beginSession()
+        XCTAssertEqual(engine.state, .gettingReady(.example()))
+        guard case .sessionNotBegun(let reason) = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+        XCTAssertTrue(reason.hasPrefix("This copy of Sapiens states its version in a way a report cannot hold, so no session can start"), reason)
+        XCTAssertEqual(observation.timesStarted, 0)
+    }
+
+    func testBeginningASessionAfterOneTheCoreRefusedStartsAfreshWithNothingOfTheOneBefore() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        for _ in 0..<5 {
+            _ = try session.observe(.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
+        }
+        try concludeTheSessionBehindTheEnginesBack()
+        engine.endSession()
+        XCTAssertNotNil(engine.failure)
+
+        engine.beginSession()
+        timeNow = Self.start.addingTimeInterval(1)
+        _ = try session.observe(.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
+        engine.endSession()
+        let report = try concludedSession().report
+        XCTAssertEqual(report.session.secondsCovered, 1)
+        XCTAssertFalse(report.notCovered.contains { $0.what == "The evidence rules" }, "\(report.notCovered)")
     }
 
     func testASessionTheCoreCannotConcludeEndsWithoutAReportAndKeepsItsInvitation() throws {
@@ -417,7 +457,7 @@ final class SessionEngineTests: XCTestCase {
 
         timeNow = scheduledStart.addingTimeInterval(-2 * 60 * 60)
         XCTAssertEqual(engine.questionBeforeBeginningASession(networkObserver: .on),
-                       SessionStartQuestion.before(SessionStartWording(invitation: .example(), now: timeNow), networkObserver: .on))
+                       SessionStartQuestion(asking: .theInterviewIsFarAhead, in: SessionStartWording(invitation: .example(), now: timeNow)))
         XCTAssertNotNil(engine.questionBeforeBeginningASession(networkObserver: .on))
 
         timeNow = scheduledStart
@@ -435,6 +475,146 @@ final class SessionEngineTests: XCTestCase {
         engine.endSessionIfItsMinutesHaveRunOut()
         XCTAssertEqual(try concludedSession().report.session.endedBy, .schedule)
         XCTAssertNil(engine.momentTheMinutesRunOut)
+    }
+
+    func testAClockSetBackDuringASessionNeitherLengthensItNorPutsItsEndBeforeItsStart() throws {
+        try getReady(for: .example(minutes: 45))
+        engine.beginSession()
+        secondsTheClockOfTheMacIsBehind = 60 * 60
+
+        timeNow = Self.start.addingTimeInterval(45 * 60 - 1)
+        engine.endSessionIfItsMinutesHaveRunOut()
+        XCTAssertTrue(engine.isSessionRunning, "one second is left")
+
+        timeNow = Self.start.addingTimeInterval(45 * 60)
+        engine.endSessionIfItsMinutesHaveRunOut()
+        let session = try concludedSession().report.session
+        XCTAssertEqual(session.endedBy, .schedule, "its minutes ran out, whatever the clock of the Mac says")
+        XCTAssertEqual(session.startedAt, "1970-01-01T00:00:00Z")
+        XCTAssertEqual(session.endedAt, "1970-01-01T00:45:00Z", "the end is the start plus the time that passed")
+    }
+
+    func testAClockSetForwardDuringASessionDoesNotEndItEarly() throws {
+        try getReady(for: .example(minutes: 45))
+        engine.beginSession()
+        secondsTheClockOfTheMacIsBehind = -60 * 60
+
+        timeNow = Self.start.addingTimeInterval(60)
+        engine.endSessionIfItsMinutesHaveRunOut()
+        XCTAssertTrue(engine.isSessionRunning, "one minute has passed, not an hour and a minute")
+        engine.endSession()
+        XCTAssertEqual(try concludedSession().report.session.endedAt, "1970-01-01T00:01:00Z")
+    }
+
+    func testASecondSessionUnderTheSameInvitationOnTheSameDayKeepsTheReportOfTheFirst() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        engine.endSession()
+        let first = try XCTUnwrap(engine.reportFile)
+        let sealedFirst = try Data(contentsOf: first)
+        engine.leaveReport()
+
+        try getReady(for: .example())
+        timeNow = Self.start.addingTimeInterval(600)
+        engine.beginSession()
+        XCTAssertNil(engine.reportFile, "the report of the session before is not kept beside the one running")
+        _ = try session.observe(SecondSnapshot.quietWithTheNetworkInView(), environment: .withNothingOutOfView())
+        engine.endSession()
+
+        let second = try XCTUnwrap(engine.reportFile)
+        XCTAssertEqual(second.lastPathComponent, "Senior engineer interview 1970-01-01 2.sapiens")
+        XCTAssertEqual(try Data(contentsOf: first), sealedFirst, "the first report is still there, unchanged")
+        XCTAssertEqual(try SealedReportOpening.open(try Data(contentsOf: second), with: .example), try concludedSession().reportAsTheCoreWroteIt,
+                       "the second file holds the second session, sealed anew")
+    }
+
+    func testSendingTheReportSavesItAgainIfItIsGoneBeforeTheDraftIsOpenedAndKeepsWhatCameOfIt() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        engine.endSession()
+        let file = try XCTUnwrap(engine.reportFile)
+        XCTAssertEqual(engine.reportSending, .notAskedFor)
+        try FileManager.default.removeItem(at: file)
+
+        var draftsOpened: [String] = []
+        engine.sendTheReport { sealedReport, invitation in
+            XCTAssertTrue(FileManager.default.fileExists(atPath: sealedReport.path), "the file is there before the draft attaches it")
+            draftsOpened.append("\(sealedReport.lastPathComponent) to \(invitation.interviewerEmail)")
+            return .draftOpened
+        }
+        XCTAssertEqual(draftsOpened, ["\(file.lastPathComponent) to \(Invitation.example().interviewerEmail)"])
+        XCTAssertEqual(engine.reportSending, .draftOpened, "held with the finished session, not by a view")
+
+        engine.sendTheReport { _, _ in .noDraftOnThisMac }
+        XCTAssertEqual(engine.reportSending, .noDraftOnThisMac)
+        engine.leaveReport()
+        XCTAssertEqual(engine.reportSending, .notAskedFor, "what came of sending goes with the report it was about")
+    }
+
+    func testAReportThatCannotBeSavedAgainOpensNoDraft() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        engine.endSession()
+        let folder = try XCTUnwrap(engine.reportFile).deletingLastPathComponent()
+        try FileManager.default.removeItem(at: folder)
+        try Data().write(to: folder)
+        engine.sendTheReport { _, _ in
+            XCTFail("there is no file to attach")
+            return .draftOpened
+        }
+        XCTAssertEqual(engine.reportSending, .notAskedFor)
+        guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+    }
+
+    func testThereIsNoReportToSendOrSaveElsewhereBeforeASessionHasEnded() throws {
+        try getReady(for: .example())
+        engine.beginSession()
+        engine.sendTheReport { _, _ in
+            XCTFail("nothing to send")
+            return .draftOpened
+        }
+        engine.saveTheReportElsewhere { _, _ in
+            XCTFail("nothing to save")
+            return nil
+        }
+        XCTAssertEqual(engine.reportSending, .notAskedFor)
+    }
+
+    func testSavingTheReportElsewhereAsksWhereUnderItsNameAndSavesThereOnlyWhenAPlaceIsChosen() throws {
+        engine = try makeEngineThatCannotSaveOnThisMac()
+        try getReady(for: .example())
+        engine.beginSession()
+        engine.endSession()
+        XCTAssertTrue(engine.holdsTheReportOfASessionThatIsNotSaved)
+
+        var asked: [String] = []
+        engine.saveTheReportElsewhere { suggestedName, isSealed in
+            asked.append("\(suggestedName), sealed: \(isSealed)")
+            return nil
+        }
+        XCTAssertEqual(asked, ["Senior engineer interview 1970-01-01.sapiens, sealed: true"])
+        XCTAssertTrue(engine.holdsTheReportOfASessionThatIsNotSaved, "no place was chosen, so it is still held in memory only")
+
+        let elsewhere = directory.appendingPathComponent("A copy.sapiens")
+        engine.saveTheReportElsewhere { _, _ in elsewhere }
+        XCTAssertEqual(engine.reportFile, elsewhere)
+        XCTAssertFalse(engine.holdsTheReportOfASessionThatIsNotSaved)
+        XCTAssertEqual(try SealedReportOpening.open(try Data(contentsOf: elsewhere), with: .example), try concludedSession().reportAsTheCoreWroteIt)
+    }
+
+    func testARehearsalThatCouldNotBeSavedIsNotAReportToAskAboutBeforeQuitting() throws {
+        engine = try makeEngineThatCannotSaveOnThisMac()
+        engine.beginRehearsal()
+        engine.endSession()
+        guard case .reportNotSaved = engine.failure else { return XCTFail("\(String(describing: engine.failure))") }
+        XCTAssertFalse(engine.holdsTheReportOfASessionThatIsNotSaved, "a rehearsal is never sent")
+
+        var asked: [String] = []
+        engine.saveTheReportElsewhere { suggestedName, isSealed in
+            asked.append("\(suggestedName), sealed: \(isSealed)")
+            return nil
+        }
+        XCTAssertEqual(asked, ["Rehearsal 1970-01-01.sapiens.json, sealed: false"])
     }
 
     func testARehearsalRemembersWhenItStarted() {

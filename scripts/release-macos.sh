@@ -12,14 +12,10 @@ team=$3
 signing_identity=$4
 notary_profile=$5
 
-root=$(cd "$(dirname "$0")/.." && pwd)
-work=$(mktemp -d)
-tree="$work/tree"
+. "$(dirname "$0")/parts-of-a-macos-release.sh"
 archive="$work/Sapiens.xcarchive"
-released="$root/apps/macos/build/release"
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 form_of_the_entitlement_outside_the_app_store="content-filter-provider-systemextension"
-trap 'git -C "$root" worktree remove --force "$tree" 2>/dev/null; rm -rf "$work"' EXIT
 
 profile_for_direct_distribution_of() {
     for profile in "$profiles"/*.provisionprofile; do
@@ -48,16 +44,7 @@ sign_for_direct_distribution() {
     codesign --force --options runtime --timestamp --entitlements "$work/entitlements.plist" --sign "$signing_identity" "$bundle"
 }
 
-git -C "$root" worktree add --quiet --detach "$tree" HEAD
-printf 'DEVELOPMENT_TEAM = %s\nBUNDLE_ID_PREFIX = %s\n' "$team" "$bundle_id_prefix" >"$tree/apps/macos/Config/Signing.local.xcconfig"
-
-(cd "$tree/apps/macos" && xcodegen generate --quiet && xcodebuild -project Sapiens.xcodeproj -scheme Sapiens \
-    -configuration Release -derivedDataPath "$work/derived" -archivePath "$archive" -allowProvisioningUpdates \
-    "SAPIENS_SITE_ADDRESS=$site_address" archive >"$work/archive.log" 2>&1) || {
-    grep -E "error[: ]" "$work/archive.log" | grep -v "invalid-backup" | tail -20
-    echo "error: the Release archive failed." >&2
-    exit 1
-}
+build_for_release_from_a_tree_of_head "DEVELOPMENT_TEAM = $team" archive -archivePath "$archive" -allowProvisioningUpdates
 
 cat >"$work/export.plist" <<EXPORT
 <?xml version="1.0" encoding="UTF-8"?>
@@ -72,15 +59,4 @@ ditto "$archive/Products/Applications/Sapiens.app" "$app"
 extension="$app/Contents/Library/SystemExtensions/$bundle_id_prefix.Sapiens.NetworkExtension.systemextension"
 sign_for_direct_distribution "$extension" "$bundle_id_prefix.Sapiens.NetworkExtension"
 sign_for_direct_distribution "$app" "$bundle_id_prefix.Sapiens"
-codesign --verify --deep --strict "$app"
-
-ditto -c -k --keepParent "$app" "$work/Sapiens.zip"
-xcrun notarytool submit "$work/Sapiens.zip" --keychain-profile "$notary_profile" --wait
-xcrun stapler staple "$app"
-spctl --assess --type execute --verbose=2 "$app"
-
-mkdir -p "$released"
-rm -rf "$released/Sapiens.app" "$released/Sapiens.zip"
-ditto "$app" "$released/Sapiens.app"
-ditto -c -k --keepParent "$released/Sapiens.app" "$released/Sapiens.zip"
-echo "Notarised and stapled: $released/Sapiens.zip"
+notarise_and_hand_over "$app"

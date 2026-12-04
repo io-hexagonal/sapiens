@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_domain::{AiFinding, AppEvidence, EvidenceLine, EvidenceThisSecond, FindingLevel, Usage};
+use sapiens_domain::{AiFinding, AiFindingLevel, AppEvidence, EvidenceLine, EvidenceThisSecond, Usage};
 use serde::{Deserialize, Serialize};
 
 use crate::report_expectations::ReportExpectations;
@@ -63,9 +63,9 @@ impl ExpectedFinding {
     fn describing(finding: Option<&AiFinding>) -> ExpectedFinding {
         match finding.map(|finding| finding.level) {
             None => ExpectedFinding::None,
-            Some(FindingLevel::AiUse) => ExpectedFinding::AiUse,
-            Some(FindingLevel::Suspected) => ExpectedFinding::Suspected,
-            Some(FindingLevel::HiddenAssistant) => ExpectedFinding::HiddenAssistant,
+            Some(AiFindingLevel::AiUse) => ExpectedFinding::AiUse,
+            Some(AiFindingLevel::Suspected) => ExpectedFinding::Suspected,
+            Some(AiFindingLevel::HiddenAssistant) => ExpectedFinding::HiddenAssistant,
         }
     }
 }

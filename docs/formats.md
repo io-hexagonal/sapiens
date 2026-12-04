@@ -61,7 +61,7 @@ When the interviewer makes an invitation, the browser makes a key pair for it on
 | Public | The report key, `reportKey` | The point, uncompressed: the byte `04`, then X and Y, 32 bytes each, big-endian. These 65 bytes as base64url without padding, 87 characters. It is what Web Crypto exports as `raw` and what CryptoKit calls the `x963Representation`. | In the invitation, so in the link the candidate receives. |
 | Private | The reading key | The scalar, 32 bytes, big-endian, as base64url without padding, 43 characters. It is the `d` of the key exported as a JWK, and what CryptoKit calls the `rawRepresentation`. | In the interviewer's browser only. It is in no link that is sent to anyone and in no file the app writes. |
 
-Every reader of an invitation checks that `reportKey` is base64url without padding, decodes to 65 bytes and starts with the byte `04`, and refuses it otherwise. That is all the core can check, because it holds no cryptography. Whether the 65 bytes are a point on the curve is checked by whoever uses the key: the app has CryptoKit read it when the invitation arrives, and refuses the invitation as `invalid` when CryptoKit does not accept it, so that a session never ends with a report that cannot be sealed.
+Every reader of an invitation checks that `reportKey` is base64url without padding, decodes to 65 bytes and starts with the byte `04`, and refuses it otherwise. That is all the core can check, because it holds no cryptography. Whether the 65 bytes are a point on the curve is checked by whoever uses the key: the app has CryptoKit read it when the invitation arrives, and refuses the invitation as `invalid` when CryptoKit does not accept it, and the Windows host has `p256` read it when it reads the link, before it asks the candidate to agree, and refuses the invitation in the words of a link it could not read. Either way a session never ends with a report that cannot be sealed.
 
 A browser cannot use a private scalar without its public point, so wherever the reading key is kept or carried, the invitation's id and the report key are beside it. A fourth part is kept with them: **the invitation's digest**, which is how a reader knows that the invitation inside a report is the one the interviewer made. The four together are **the kept key**, written as one line of text:
 
@@ -200,7 +200,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `session.endedBy` | `schedule` when the time ran out, `candidate` when the candidate ended it. |
 | `session.isRehearsal` | A rehearsal is never sent to anyone and never sealed, and its report carries no finding: the core writes `null` for the `finding` and the `icon` of every app, whatever the rules found while it ran. A rehearsal is a file the candidate can read, and one that listed findings would show a candidate what a session reports before they sit it. A report viewer shows it only as a rehearsal. |
 | `session.secondsCovered` | How many seconds were observed. When the rules were restarted after an error, only the seconds after the last restart: what was seen before then is not in the report, and `notCovered` says so in a line whose `what` is "The evidence rules". |
-| `writtenBy` | Which Sapiens wrote the report, as that Sapiens states it: the `version` and the `build` of the app that ran the session. [Its own section](#which-sapiens-wrote-it) says what it may hold and what it does not show. |
+| `writtenBy` | Which Sapiens wrote the report, as that Sapiens states it: the `version` of the host that ran the session and the `build` that tells two builds of that version apart. [Its own section](#which-sapiens-wrote-it) says what it may hold and what it does not show. |
 | `notCovered` | What could not be seen. `what` names it in a few words; `detail` is one sentence. Empty when everything was in view. A session at the `standard` level, and a rehearsal with no invitation, which runs at that level, does not observe the network: its `Network connections` line says `Not observed at the Standard level.`, a fact of the level rather than a loss. |
 | `apps` | Every app seen, most actively used first, except the parts of the operating system counted in `partsOfTheOperatingSystemLeftOut`. |
 | `apps[].icon` | The app's own icon, or `null`. Only an app with a finding carries one, and only when the host could read it: a program outside any app bundle, such as a command-line tool or a helper run on its own, has none, and the report never puts another image in its place. [Its own section](#the-icon) says what it may hold. |
@@ -215,7 +215,7 @@ A report is what a session produced. The core assembles it and writes it; the ap
 | `services[]` | A name from [the core's list of AI services](../core/fixtures/formats/listed-ai-services.json), exactly as written there. A reader shows each by the service's mark in place of its name, or by a plain mark of its first letter when it has none, and keeps the name as what a screen reader says and what a pointer resting on the mark shows; [Service marks](../site/assets/service-marks/NOTICE.md) says which services have one and where each came from. |
 | `cameraAndMicrophone` | Which camera and microphone devices were in use on the computer during the session, as facts, and the level those facts reach together. It never raises, changes or removes the finding of an app. [Its own section](#camera-and-microphone) says what it holds. Version `1` does not have it, and version `2` has it without its `finding`. |
 | `partsOfTheOperatingSystemLeftOut` | How many apps were left out of `apps` because the host said they are parts of the operating system, they were never in active or passive use, and they did nothing that bears on an AI finding. A whole number from 0 to 4294967295. [How it works](how-it-works.md#the-session-and-its-report) has the rule. |
-| `timeline` | Which app had focus, and when, in seconds from the start of the session. Names apps and nothing inside them. Stretches with no app in focus are left out, and so is the time before the rules were last restarted, which keeps the stretches after it in their place. Every stretch has a length: its `toSecond` is greater than its `fromSecond`. |
+| `timeline` | Which app had focus, and when, in seconds from the start of the session. Names apps and nothing inside them. Stretches with no app in focus are left out, and so are the time before the rules were last restarted and the time nothing was observed, both of which still count, so the stretches after them keep their place and none is joined across them. The last `toSecond` can therefore be more than `secondsCovered`. Every stretch has a length: its `toSecond` is greater than its `fromSecond`. |
 
 ### The three versions
 
@@ -278,7 +278,19 @@ The question to ask is not in the report: a reader writes it from the level, as 
 
 ### Which Sapiens wrote it
 
-The host tells the core its version and its build when it concludes the session, in the `writtenBy` of [the conclude request](architecture.md#two-ways-in), and the core writes them into the report as they were said. The macOS app says its `CFBundleShortVersionString` and its `CFBundleVersion`, and `unknown` for one its bundle does not state. Each is 1 to 40 characters, of letters `A` to `Z` and `a` to `z`, digits, and the marks `.`, `-`, `_` and `+`; every reader refuses anything else, so the statement cannot carry a sentence.
+The host tells the core its version and its build when it concludes the session, in the `writtenBy` of [the conclude request](architecture.md#two-ways-in), and the core writes them into the report as they were said.
+
+- `version` is the version of the host that ran the session, as its maker numbers releases: `0.1.0`.
+- `build` is a build identifier: text that tells two builds of the same `version` of the same host apart, and means nothing else. It is not the name of an operating system and not a second version. Two reports with the same `version` and `build` were written by the same build, if both statements are true.
+
+Neither field says which operating system the host ran on, and the report has no field that does.
+
+| Host | `version` | `build` |
+|---|---|---|
+| The macOS app | Its `CFBundleShortVersionString` | Its `CFBundleVersion`, a number that grows with each build |
+| The Windows host | The version of its crate (`CARGO_PKG_VERSION`) | What `SAPIENS_BUILD` held in the environment when it was compiled |
+
+A host says `unknown` for one it was not given: the macOS app when its bundle does not state it, the Windows host when it was compiled without `SAPIENS_BUILD`. Each is 1 to 40 characters, of letters `A` to `Z` and `a` to `z`, digits, and the marks `.`, `-`, `_` and `+`; every reader refuses anything else, so the statement cannot carry a sentence.
 
 It is a statement and not proof. A report reader shows it as what the app said about itself, and never as a confirmation: an app rebuilt from the source can say any version and build, and the seal does not show which app made a report ([Limitations](limitations.md#what-the-seal-shows-and-what-it-does-not)).
 
@@ -304,7 +316,7 @@ The app saves one file for each session, and the end of its name says what it ho
 | Under an invitation | `<title> <date>.sapiens` | [The sealed report](#the-sealed-report), which is not text and which the candidate cannot read. |
 | A rehearsal, with an invitation or with none | `<title> <date>.sapiens.json` | The JSON above, byte for byte as the core wrote it, which for a rehearsal holds no finding. A rehearsal is never sent, so it is not sealed, and one with no invitation has no key to be sealed to. |
 
-- `<title>` is the invitation's `title`. A rehearsal with no invitation is titled `Rehearsal`. A character a file name cannot hold is replaced with `-`, and a title too long for a file name is cut.
+- `<title>` is the invitation's `title`. A rehearsal with no invitation is titled `Rehearsal`. A character a file name cannot hold is replaced with `-`, and so is a `.` at the start of the title, which would hide the file on macOS; a title too long for a file name is cut.
 - `<date>` is the UTC date the session started: the first ten characters of `session.startedAt`, for example `2026-12-04`.
 
 ### What a reader refuses

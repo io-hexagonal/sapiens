@@ -38,15 +38,8 @@ fn left_aligned(parts: impl ExactSizeIterator<Item = u32>, bits_per_part: usize)
 }
 
 fn value_of(symbol: u8) -> Option<u32> {
-    let value = match symbol {
-        b'A'..=b'Z' => symbol - b'A',
-        b'a'..=b'z' => symbol - b'a' + 26,
-        b'0'..=b'9' => symbol - b'0' + 52,
-        b'-' => 62,
-        b'_' => 63,
-        _ => return None,
-    };
-    Some(u32::from(value))
+    let place_in_the_alphabet = ALPHABET.iter().position(|known| *known == symbol)?;
+    u32::try_from(place_in_the_alphabet).ok()
 }
 
 #[cfg(test)]

@@ -3,47 +3,39 @@ import { createECDH } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { base64urlToBytes, bytesToBase64url } from "../site/assets/base64url.js";
 import { digestOfInvitation } from "../site/assets/reading-key.js";
+import { KEY_AGREEMENT_ON_P256 } from "../site/assets/report-key.js";
+import {
+  BITS_IN_A_BYTE,
+  BYTE_COUNT_OF_A_BUCKET,
+  BYTE_COUNT_OF_A_COORDINATE,
+  BYTE_COUNT_OF_THE_CLEAR_PART,
+  BYTE_COUNT_OF_THE_EPHEMERAL_KEY,
+  BYTE_COUNT_OF_THE_HEADER,
+  BYTE_COUNT_OF_THE_KEY,
+  BYTE_COUNT_OF_THE_NONCE,
+  BYTE_COUNT_OF_THE_STATED_LENGTH,
+  BYTE_COUNT_OF_THE_TAG,
+  BYTES_OF_THE_MARKER,
+  PACKING,
+  START_OF_THE_INVITATION_ID,
+  START_OF_THE_VERSION,
+  VERSION_OF_THE_SEAL,
+  joined,
+  readingKeyAsJwk,
+} from "../site/assets/sealed-report.js";
 
 const FORMATS = new URL("../core/fixtures/formats/", import.meta.url);
 const CASES_FILE = "sealed-report-cases.json";
 const REPORT_FILE = "report.json";
 const NAME_OF_THIS_SCRIPT = "scripts/make-sealed-report-cases.mjs";
 
-const MARKER_OF_A_SEALED_REPORT = new TextEncoder().encode("SAPIENS");
-const VERSION_OF_THE_SEAL = 2;
 const VERSION_OF_THE_SEAL_BEFORE_THIS_ONE = 1;
-const BYTE_COUNT_OF_A_BUCKET = 16_384;
-const BYTE_COUNT_OF_THE_STATED_LENGTH = 4;
-const BYTE_COUNT_OF_THE_VERSION = 1;
-const BYTE_COUNT_OF_AN_INVITATION_ID = 16;
-const START_OF_THE_VERSION = MARKER_OF_A_SEALED_REPORT.length;
-const START_OF_THE_INVITATION_ID = START_OF_THE_VERSION + BYTE_COUNT_OF_THE_VERSION;
-const BYTE_COUNT_OF_THE_HEADER = START_OF_THE_INVITATION_ID + BYTE_COUNT_OF_AN_INVITATION_ID;
-const BYTE_COUNT_OF_THE_EPHEMERAL_KEY = 65;
-const BYTE_COUNT_OF_THE_CLEAR_PART = BYTE_COUNT_OF_THE_HEADER + BYTE_COUNT_OF_THE_EPHEMERAL_KEY;
-const BYTE_COUNT_OF_THE_TAG = 16;
-const BYTE_COUNT_OF_THE_KEY = 32;
-const BYTE_COUNT_OF_THE_NONCE = 12;
 const BYTE_COUNT_OF_A_SCALAR = 32;
-const START_OF_THE_COORDINATES_IN_A_POINT = 1;
-const BYTE_COUNT_OF_A_COORDINATE = 32;
-const START_OF_THE_SECOND_COORDINATE = START_OF_THE_COORDINATES_IN_A_POINT + BYTE_COUNT_OF_A_COORDINATE;
-const KEY_AGREEMENT_ON_P256 = { name: "ECDH", namedCurve: "P-256" };
 
 const FIRST_BYTE_OF_THE_READING_KEY = 0x01;
 const FIRST_BYTE_OF_ANOTHER_READING_KEY = 0x21;
 const FIRST_BYTES_OF_THE_EPHEMERAL_KEYS = [0x41, 0x61, 0x81, 0xa1, 0xc1, 0x31, 0x51, 0x71, 0x91, 0xb1, 0xd1, 0x11, 0x13];
 const ANOTHER_INVITATION = "AAECAwQFBgcICQoLDA0ODw";
-
-function joined(...parts) {
-  const whole = new Uint8Array(parts.reduce((count, part) => count + part.length, 0));
-  let offset = 0;
-  for (const part of parts) {
-    whole.set(part, offset);
-    offset += part.length;
-  }
-  return whole;
-}
 
 function pairCountingFrom(firstByte) {
   const scalar = Uint8Array.from({ length: BYTE_COUNT_OF_A_SCALAR }, (_, index) => firstByte + index);
@@ -53,31 +45,24 @@ function pairCountingFrom(firstByte) {
 }
 
 function privateKeyOf({ scalar, point }) {
-  const jwk = {
-    kty: "EC",
-    crv: "P-256",
-    d: bytesToBase64url(scalar),
-    x: bytesToBase64url(point.slice(START_OF_THE_COORDINATES_IN_A_POINT, START_OF_THE_SECOND_COORDINATE)),
-    y: bytesToBase64url(point.slice(START_OF_THE_SECOND_COORDINATE)),
-  };
-  return crypto.subtle.importKey("jwk", jwk, KEY_AGREEMENT_ON_P256, false, ["deriveBits"]);
+  return crypto.subtle.importKey("jwk", readingKeyAsJwk(bytesToBase64url(scalar), point), KEY_AGREEMENT_ON_P256, false, ["deriveBits"]);
 }
 
 async function packed(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream(PACKING));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 async function sealedPlaintext(plaintext, { invitationId, reportKey, ephemeral }) {
-  const header = joined(MARKER_OF_A_SEALED_REPORT, Uint8Array.of(VERSION_OF_THE_SEAL), base64urlToBytes(invitationId));
+  const header = joined(BYTES_OF_THE_MARKER, Uint8Array.of(VERSION_OF_THE_SEAL), base64urlToBytes(invitationId));
   const clear = joined(header, ephemeral.point);
   const sealedTo = await crypto.subtle.importKey("raw", reportKey, KEY_AGREEMENT_ON_P256, false, []);
-  const agreed = await crypto.subtle.deriveBits({ name: "ECDH", public: sealedTo }, await privateKeyOf(ephemeral), 256);
+  const agreed = await crypto.subtle.deriveBits({ name: "ECDH", public: sealedTo }, await privateKeyOf(ephemeral), BITS_IN_A_BYTE * BYTE_COUNT_OF_A_COORDINATE);
   const material = await crypto.subtle.importKey("raw", agreed, "HKDF", false, ["deriveBits"]);
   const derivation = { name: "HKDF", hash: "SHA-256", salt: joined(ephemeral.point, reportKey), info: header };
-  const keyAndNonce = new Uint8Array(await crypto.subtle.deriveBits(derivation, material, 8 * (BYTE_COUNT_OF_THE_KEY + BYTE_COUNT_OF_THE_NONCE)));
+  const keyAndNonce = new Uint8Array(await crypto.subtle.deriveBits(derivation, material, BITS_IN_A_BYTE * (BYTE_COUNT_OF_THE_KEY + BYTE_COUNT_OF_THE_NONCE)));
   const key = await crypto.subtle.importKey("raw", keyAndNonce.slice(0, BYTE_COUNT_OF_THE_KEY), "AES-GCM", false, ["encrypt"]);
-  const sealing = { name: "AES-GCM", iv: keyAndNonce.slice(BYTE_COUNT_OF_THE_KEY), additionalData: clear, tagLength: 8 * BYTE_COUNT_OF_THE_TAG };
+  const sealing = { name: "AES-GCM", iv: keyAndNonce.slice(BYTE_COUNT_OF_THE_KEY), additionalData: clear, tagLength: BITS_IN_A_BYTE * BYTE_COUNT_OF_THE_TAG };
   return joined(clear, new Uint8Array(await crypto.subtle.encrypt(sealing, key, plaintext)));
 }
 

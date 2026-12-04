@@ -3,15 +3,18 @@ mod invitation_link;
 mod json;
 mod raw;
 
-pub use invitation_link::{
-    invitation_from_link, invitation_link_that_opens_the_app, invitation_link_the_interviewer_sends, LinkRefusal,
-    LinkRefusalReason,
-};
-pub use json::{
-    begin_json, conclude_json, invitation_from_link_json, learn_json, not_covered_by_the_machine_json, observe_json,
-    session_report_document,
-};
-pub use raw::{
-    begin_raw, conclude_raw, free_session_raw, free_string_raw, into_raw, invitation_from_link_raw, learn_raw,
-    not_covered_by_the_machine_raw, observe_raw, restart_rules_raw, SessionHandle,
-};
+pub mod documents {
+    pub use crate::invitation_link::{invitation_from_link, LinkRefusal, LinkRefusalReason};
+    pub use crate::json::session_report_document;
+}
+
+pub mod c_interface {
+    pub use crate::json::{
+        begin_json, conclude_json, invitation_from_link_json, learn_json, not_covered_by_the_machine_json,
+        observe_json, report_writer_json,
+    };
+    pub use crate::raw::{
+        begin_raw, conclude_raw, free_session_raw, free_string_raw, into_raw, invitation_from_link_raw, learn_raw,
+        not_covered_by_the_machine_raw, observe_raw, report_writer_raw, restart_rules_raw, SessionHandle,
+    };
+}

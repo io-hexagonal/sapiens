@@ -2,11 +2,21 @@
 import Foundation
 
 final class NetworkCollector {
-    private var burstByAppSinceLastDrain: [String: ConnectionBurst] = [:]
-    private lazy var registration = NetworkObserverRegistration { [weak self] in self?.addToTheBurstOfItsApp($0) }
+    struct Connections {
+        var byApp: [String: ConnectionBurst] = [:]
+        var ofProgramsThatCouldNotBeNamed: UInt32 = 0
+    }
+
+    private var connectionsSinceLastDrain = Connections()
+    private let pathOfTheProgram: (_ pid: Int32) -> String
+    private lazy var registration = NetworkObserverRegistration { [weak self] in self?.add($0) }
+
+    init(pathOfTheProgram: @escaping (_ pid: Int32) -> String = AppIdentity.path(pid:)) {
+        self.pathOfTheProgram = pathOfTheProgram
+    }
 
     func start() {
-        burstByAppSinceLastDrain = [:]
+        connectionsSinceLastDrain = Connections()
         registration.start()
     }
 
@@ -16,16 +26,19 @@ final class NetworkCollector {
 
     var isReceivingReports: Bool { registration.isRegistered }
 
-    func drainConnections() -> [String: ConnectionBurst] {
-        defer { burstByAppSinceLastDrain = [:] }
-        return burstByAppSinceLastDrain
+    func drainConnections() -> Connections {
+        defer { connectionsSinceLastDrain = Connections() }
+        return connectionsSinceLastDrain
     }
 
-    private func addToTheBurstOfItsApp(_ reported: NetworkObserverRegistration.ReportedConnection) {
-        let extensionSandboxCouldNotReadTheProgram = reported.appPath.isEmpty && reported.pid > 0
-        let path = extensionSandboxCouldNotReadTheProgram ? AppIdentity.path(pid: reported.pid) : reported.appPath
-        let app = AppIdentity.name(forPath: path) ?? reported.signingID
-        burstByAppSinceLastDrain[app, default: ConnectionBurst()].count += 1
-        if !reported.destination.isEmpty { burstByAppSinceLastDrain[app]?.destinations.append(reported.destination) }
+    func add(_ reported: NetworkObserverRegistration.ReportedConnection) {
+        let extensionSandboxCouldNotReadTheProgram = reported.programPath.isEmpty && reported.pid > 0
+        let path = extensionSandboxCouldNotReadTheProgram ? pathOfTheProgram(reported.pid) : reported.programPath
+        guard let app = AppIdentity.name(forPath: path) else {
+            connectionsSinceLastDrain.ofProgramsThatCouldNotBeNamed &+= 1
+            return
+        }
+        connectionsSinceLastDrain.byApp[app, default: ConnectionBurst()].count += 1
+        if !reported.destination.isEmpty { connectionsSinceLastDrain.byApp[app]?.destinations.append(reported.destination) }
     }
 }

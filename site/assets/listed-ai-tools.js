@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-const LISTED_AI_TOOLS = Object.freeze({
+export const LISTED_AI_TOOLS = Object.freeze({
   claude: Object.freeze({ name: "Claude", service: "Anthropic" }),
 });
 

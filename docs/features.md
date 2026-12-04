@@ -53,13 +53,16 @@ The macOS app reads them on macOS 26, with no permission of its own. It lists th
 Next to the evidence, the report lists what Sapiens could not see, because "nothing found" means little when the view was blocked:
 
 - connections cannot be seen, because the invitation is at the Standard level, where they are not observed, or because the network observer is not running;
-- permission to read keyboard focus is missing;
-- permission to read whether windows hide from screen sharing is missing;
+- keyboard focus cannot be read (on macOS, when the permission for it is missing);
+- typing, clicks and scrolling cannot be counted;
+- whether windows hide from screen sharing cannot be read (on macOS, when the permission for it is missing);
 - which sound input each app has cannot be read, or which cameras exist and whether one is in use;
 - who provides a camera in use could not be read, or what an app's sound input is;
 - more than one display is connected;
 - the main display is being mirrored;
 - the system is running inside a virtual machine;
+- connections were made by a program that could not be named, so they are counted for no app;
+- for some time nothing was observed at all, for instance while the computer slept;
 - the evidence rules were restarted after an error, so what they saw before is not in the report.
 
 ## The window

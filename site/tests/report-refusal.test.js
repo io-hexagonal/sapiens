@@ -5,9 +5,11 @@ import { readReport } from "../assets/report.js";
 import { REFUSAL_OF_A_FILE_NOT_OPENED, asksForTheReadingKey, reportRefusalInWords } from "../assets/report-refusal.js";
 import { sampleReport } from "./samples.js";
 import { sharedFormatFixture } from "./shared-fixtures.js";
+import { wordsNeverSaidIn } from "./words-never-said.js";
 
 const EVERY_REFUSAL_OF_A_PLAIN_REPORT = [
   REFUSAL_OF_A_FILE_NOT_OPENED,
+  { reason: "browserCannotRead", problems: [] },
   readReport("not a report").refusal,
   readReport(JSON.stringify(sampleReport({ version: 4 }))).refusal,
   readReport(JSON.stringify(sampleReport({ score: 80 }))).refusal,
@@ -33,7 +35,7 @@ function wordsOfSealed(reason) {
 test("the refusals tried here are one of each reason", () => {
   assert.deepEqual(
     EVERY_REFUSAL_OF_A_PLAIN_REPORT.map((refusal) => refusal.reason),
-    ["fileNotOpened", "unreadable", "unknownVersion", "invalid"],
+    ["fileNotOpened", "browserCannotRead", "unreadable", "unknownVersion", "invalid"],
   );
   assert.deepEqual([...REASONS_A_SEALED_REPORT_IS_REFUSED_FOR].sort(), ["changed", "invalid", "invitationChanged", "noKey", "otherInvitation", "unknownVersion"]);
 });
@@ -48,6 +50,13 @@ test("every refusal of a report, sealed or plain, says what is wrong and what to
 test("a file that could not be opened is told apart from one that is not a report", () => {
   assert.equal(reportRefusalInWords(REFUSAL_OF_A_FILE_NOT_OPENED).whatIsWrong, "This file could not be opened.");
   assert.equal(reportRefusalInWords(readReport("not a report").refusal).whatIsWrong, "This is not a Sapiens report.");
+});
+
+test("a browser that cannot open reports is told apart from a file that is no report, and says which browser to use", () => {
+  const { whatIsWrong, whatToDo } = reportRefusalInWords({ reason: "browserCannotRead", problems: [] });
+  assert.equal(whatIsWrong, "This browser cannot open reports.");
+  assert.match(whatToDo, /a current browser/);
+  assert.doesNotMatch(whatToDo, /candidate/);
 });
 
 test("a sealed report with no key in this browser says so plainly, where the key is, and what it means to have neither", () => {
@@ -120,6 +129,8 @@ test("the reading key is asked for when another key could open the sealed report
 
 test("a refused report is said calmly", () => {
   for (const { name, words } of EVERYTHING_SAID_OF_A_REFUSED_REPORT) {
-    assert.doesNotMatch(`${words.whatIsWrong} ${words.whatToDo}`, /!|suspicious|cheat|verified|warning|tamper|forge/i, name);
+    const said = `${words.whatIsWrong} ${words.whatToDo}`;
+    assert.deepEqual(wordsNeverSaidIn(said), [], name);
+    assert.doesNotMatch(said, /!|tamper|forge/i, name);
   }
 });

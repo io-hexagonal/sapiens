@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::base64url;
 use crate::email_address::EmailAddress;
-use crate::format_version::FormatVersion;
+use crate::invitation_version::InvitationVersion;
 use crate::logo::Logo;
 use crate::observation_level::ObservationLevel;
 use crate::policy::Policy;
@@ -17,11 +17,12 @@ const BYTE_COUNT_OF_AN_INVITATION_ID: usize = 16;
 const MOST_CHARACTERS_SHOWN: usize = 120;
 const FEWEST_MINUTES: u32 = 5;
 const MOST_MINUTES: u32 = 480;
+const SECONDS_IN_A_MINUTE: u64 = 60;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", try_from = "InvitationFields")]
 pub struct Invitation {
-    version: FormatVersion,
+    version: InvitationVersion,
     id: String,
     #[serde(skip_serializing)]
     id_bytes: [u8; BYTE_COUNT_OF_AN_INVITATION_ID],
@@ -40,7 +41,7 @@ pub struct Invitation {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct InvitationFields {
-    version: FormatVersion,
+    version: InvitationVersion,
     id: String,
     company: String,
     #[serde(deserialize_with = "required_nullable")]
@@ -107,6 +108,10 @@ impl Invitation {
 
     pub fn minutes(&self) -> u32 {
         self.minutes
+    }
+
+    pub fn seconds_a_session_lasts(&self) -> u64 {
+        u64::from(self.minutes) * SECONDS_IN_A_MINUTE
     }
 
     pub fn report_key(&self) -> &ReportKey {
@@ -182,6 +187,13 @@ mod tests {
         assert_eq!(invitation.policy(), Policy::NotAllowed);
         let written = serde_json::to_value(&invitation).unwrap();
         assert_eq!(written, serde_json::from_str::<serde_json::Value>(AS_SPECIFIED).unwrap());
+    }
+
+    #[test]
+    fn a_session_lasts_the_minutes_of_its_invitation_in_seconds() {
+        assert_eq!(read(AS_SPECIFIED).unwrap().seconds_a_session_lasts(), 45 * 60);
+        assert_eq!(with("minutes", &5.into()).unwrap().seconds_a_session_lasts(), 300);
+        assert_eq!(with("minutes", &480.into()).unwrap().seconds_a_session_lasts(), 28_800);
     }
 
     #[test]

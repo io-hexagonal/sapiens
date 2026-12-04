@@ -4,10 +4,6 @@ name: Test the site
 on:
   push:
     branches: [main]
-    paths:
-      - "site/**"
-      - "core/fixtures/formats/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:

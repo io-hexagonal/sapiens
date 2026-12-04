@@ -46,7 +46,8 @@ struct GettingReadyScreen: View {
                 }
             }
             TimelineView(.everyMinute) { timeline in
-                Text(verbatim: [SessionStartWording(invitation: invitation, now: timeline.date).howLongItCanRun, whatCanStartWithout]
+                let wording = SessionStartWording(invitation: invitation, now: timeline.date)
+                Text(verbatim: [wording.howLongItCanRun, wording.whatCanStartWithout(networkObserver: readiness.networkObserver)]
                         .compactMap { $0 }.joined(separator: " "))
                     .textStyle(.small)
                     .fixedSize(horizontal: false, vertical: true)
@@ -79,11 +80,6 @@ struct GettingReadyScreen: View {
         case .allowFiltering: readinessChecks.allowFiltering
         case .checkAgain: readinessChecks.checkAgain
         }
-    }
-
-    private var whatCanStartWithout: String? {
-        SessionStartQuestion.isWithoutTheNetworkObserver(at: invitation.level, readiness.networkObserver)
-            ? SessionStartQuestion.startingWithoutTheNetworkObserverIsPossible : nil
     }
 
     private func startSession() {

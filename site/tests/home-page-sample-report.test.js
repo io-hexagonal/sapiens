@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { NOT_COVERED, NOTHING_FOUND } from "../assets/evidence-wording.js";
 import { monogramOf } from "../assets/monogram.js";
 import { readingHelp } from "../assets/reading-help.js";
-import { coverageInWords, durationInWords, summaryOfReport, titleOfReport, useOverTheSessionInWords } from "../assets/report-summary.js";
+import { coverageInWords, durationInWords, summaryOfReport, titleOfReport, usageOverTheSessionInWords } from "../assets/report-summary.js";
 import { servicesInWords } from "../assets/service-marks.js";
 import { sharedFormatFixture, sharedWordingFixture } from "./shared-fixtures.js";
 
@@ -58,7 +58,7 @@ function whatTheReportPageSaysOfTheReportAsSpecified() {
     NOTHING_FOUND,
     appWithAFinding.name,
     monogramOf(appWithAFinding.name),
-    useOverTheSessionInWords(appWithAFinding)[0],
+    usageOverTheSessionInWords(appWithAFinding)[0],
     appWithAFinding.finding.label,
     ...appWithAFinding.finding.evidence.flatMap(({ seen, measure }) => (measure === null ? [seen] : [seen, measure])),
     durationInWords(appWithAFinding.microphoneSeconds),
@@ -94,7 +94,7 @@ test("the sample report says everything the report page says first of the report
     report.notCovered[0].detail,
     NOT_COVERED,
     appWithAFinding.finding.label,
-    useOverTheSessionInWords(appWithAFinding)[0],
+    usageOverTheSessionInWords(appWithAFinding)[0],
     ...appWithAFinding.finding.evidence.map((evidence) => evidence.seen),
     question,
     NOTHING_FOUND,

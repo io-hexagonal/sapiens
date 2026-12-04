@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 mod common;
 
 use common::{installed, window};
 use sapiens_domain::{
-    AppReport, Camera, CameraAndMicrophone, CameraAndMicrophoneLevel, ConnectionBurst, DeclaredDeviceKind,
-    DeviceProvider, EndedBy, Environment, EvidenceJudge, FindingLevel, InputCounts, Invitation, Origin, OriginsWanted,
-    ReportWriter, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature, SoftwareDevices,
-    SoundInput, Usage, UtcTimestamp, WindowFact,
+    AiFindingLevel, AppReport, Camera, CameraAndMicrophone, CameraAndMicrophoneLevel, ConnectionBurst,
+    DeclaredDeviceKind, DeviceProvider, EndedBy, Environment, EvidenceJudge, InputCounts, Invitation, Origin,
+    OriginsWanted, ReportWriter, SecondSnapshot, SessionClosing, SessionOpening, SessionReport, Signature,
+    SoftwareDevices, SoundInput, Usage, UtcTimestamp, WindowFact,
 };
 
 const INVITATION_AS_SPECIFIED: &str = include_str!("../../../fixtures/formats/invitation.json");
@@ -240,7 +241,7 @@ fn a_session_with_nothing_observed_concludes_with_an_empty_report() {
 fn ai_in_the_open_is_within_policy_only_where_the_interviewer_allowed_ai() {
     let within = |policy: &str| {
         let report = session_of(&invited_under(policy), 60, &chatting_in_the_open("Browser"));
-        assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::AiUse);
+        assert_eq!(report.apps[0].finding.as_ref().unwrap().level, AiFindingLevel::AiUse);
         is_within_policy(&report, "Browser")
     };
     assert_eq!(within("notAllowed"), Some(false));
@@ -252,7 +253,7 @@ fn ai_in_the_open_is_within_policy_only_where_the_interviewer_allowed_ai() {
 fn a_hidden_assistant_is_outside_every_policy() {
     for policy in ["notAllowed", "allowedIfDisclosed", "allowed"] {
         let report = session_of(&invited_under(policy), 30, &hiding_an_assistant("Helper"));
-        assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
+        assert_eq!(report.apps[0].finding.as_ref().unwrap().level, AiFindingLevel::HiddenAssistant);
         assert_eq!(is_within_policy(&report, "Helper"), Some(false), "{policy}");
     }
 }
@@ -274,7 +275,7 @@ fn a_rehearsal_under_an_invitation_leaves_out_what_a_session_under_it_would_repo
     let rehearsed = session_of(&rehearsal, 30, &hiding);
     let observed = session_of(&invited_under("notAllowed"), 30, &hiding);
     assert!(rehearsed.session.is_rehearsal);
-    assert_eq!(observed.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
+    assert_eq!(observed.apps[0].finding.as_ref().unwrap().level, AiFindingLevel::HiddenAssistant);
     assert_eq!((&rehearsed.apps[0].finding, &rehearsed.apps[0].icon), (&None, &None));
     assert_eq!(rehearsed.apps[0].microphone_seconds, observed.apps[0].microphone_seconds);
     assert_eq!(rehearsed.not_covered, []);
@@ -384,6 +385,44 @@ fn the_timeline_merges_consecutive_seconds_and_leaves_out_seconds_with_no_app_in
     assert_eq!(report.session.seconds_covered, 75);
 }
 
+fn after_seconds_not_observed(seconds: u32, snapshot: &SecondSnapshot) -> SecondSnapshot {
+    SecondSnapshot { seconds_not_observed_before_this_one: seconds, ..snapshot.clone() }
+}
+
+#[test]
+fn time_not_observed_keeps_its_place_in_the_timeline_so_no_stretch_bridges_it() {
+    let mut judge = EvidenceJudge::new();
+    let anywhere = Environment::with_nothing_out_of_view();
+    observe(&mut judge, 600, &typing_in("Editor"), &anywhere);
+    observe(&mut judge, 1, &after_seconds_not_observed(1800, &typing_in("Editor")), &anywhere);
+    observe(&mut judge, 599, &typing_in("Editor"), &anywhere);
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    let stretches: Vec<(&str, u64, u64)> =
+        report.timeline.iter().map(|stretch| (stretch.app.as_str(), stretch.from_second, stretch.to_second)).collect();
+    assert_eq!(stretches, [("Editor", 0, 600), ("Editor", 2400, 3000)]);
+    assert_eq!(report.session.seconds_covered, 1200, "only the seconds observed are covered");
+}
+
+#[test]
+fn how_long_before_the_end_a_window_hid_counts_the_time_not_observed_since() {
+    let mut judge = EvidenceJudge::new();
+    let anywhere = Environment::with_nothing_out_of_view();
+    observe(&mut judge, 30, &hiding_an_assistant("Helper"), &anywhere);
+    observe(&mut judge, 1, &after_seconds_not_observed(1800, &typing_in("Editor")), &anywhere);
+    observe(&mut judge, 9, &typing_in("Editor"), &anywhere);
+    let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
+    let helper = report.apps.iter().find(|app| app.name == "Helper").unwrap();
+    let last_on_screen = helper
+        .finding
+        .as_ref()
+        .unwrap()
+        .evidence
+        .iter()
+        .find(|line| line.seen == "Windows that screen capture cannot see were last on screen")
+        .and_then(|line| line.measure.clone());
+    assert_eq!(last_on_screen.as_deref(), Some("30m 10s before the end"));
+}
+
 #[test]
 fn what_was_not_covered_at_any_time_is_in_the_report_with_how_long_it_lasted() {
     let two_displays = Environment { display_count: 2, ..Environment::with_nothing_out_of_view() };
@@ -402,24 +441,18 @@ fn windows_said_to_hide_from_capture_are_not_evidence_in_the_seconds_that_could_
     let mut judge = EvidenceJudge::new();
     observe(&mut judge, 120, &hiding_an_assistant("Helper"), &unreadable);
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
-    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::AiUse);
+    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, AiFindingLevel::AiUse);
     assert_eq!(
         what_is_not_covered(&report),
         ["Windows hidden from screen sharing", "Cameras", "A microphone of an app"],
         "the app that hides also listens, and no sound input was listed for it"
     );
-    assert_eq!(
-        report.not_covered[0].detail,
-        "Permission was not given, so whether a window hid from screen sharing could not be read throughout."
-    );
+    assert_eq!(report.not_covered[0].detail, "Whether a window hid from screen sharing could not be read throughout.");
 
     observe(&mut judge, 10, &hiding_an_assistant("Helper"), &Environment::with_nothing_out_of_view());
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
-    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
-    assert_eq!(
-        report.not_covered[0].detail,
-        "Permission was not given, so whether a window hid from screen sharing could not be read for 2m 00s."
-    );
+    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, AiFindingLevel::HiddenAssistant);
+    assert_eq!(report.not_covered[0].detail, "Whether a window hid from screen sharing could not be read for 2m 00s.");
 }
 
 #[test]
@@ -434,7 +467,7 @@ fn evidence_is_withheld_while_an_origin_is_wanted_so_no_finding_is_left_out() {
 
     judge.learn([("Helper".to_string(), installed())]);
     let report = reported(&judge, &invited_under("notAllowed"), on_schedule());
-    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, FindingLevel::HiddenAssistant);
+    assert_eq!(report.apps[0].finding.as_ref().unwrap().level, AiFindingLevel::HiddenAssistant);
 }
 
 #[test]
@@ -555,7 +588,7 @@ fn a_part_of_the_operating_system_that_was_in_active_or_passive_use_or_bears_on_
     assert_eq!(names, ["Finder", "assistantd", "corespeechd"]);
     assert_eq!(report.parts_of_the_operating_system_left_out, 0);
     let assistant = report.apps.iter().find(|app| app.name == "assistantd").unwrap();
-    assert_eq!(assistant.finding.as_ref().unwrap().level, FindingLevel::AiUse);
+    assert_eq!(assistant.finding.as_ref().unwrap().level, AiFindingLevel::AiUse);
 }
 
 #[test]

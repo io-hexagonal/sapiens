@@ -1,0 +1,33 @@
+{
+  "session": {
+    "begin": {
+      "invitation": null,
+      "startedAt": "2026-12-04T10:00:00Z",
+      "isRehearsal": true
+    },
+    "conclude": {
+      "endedAt": "2026-12-04T10:45:00Z",
+      "endedBy": "schedule",
+      "writtenBy": {
+        "version": "0.1",
+        "build": "1"
+      }
+    }
+  },
+  "snapshot": {
+    "isNetworkVisible": true
+  },
+  "environment": {
+    "canReadKeyboardFocus": true,
+    "canCountInput": true,
+    "canReadWhetherWindowsHideFromCapture": true,
+    "canReadSoundInputs": true,
+    "canReadCameras": true,
+    "displayCount": 1,
+    "isMirrored": false,
+    "isVirtualMachine": false
+  },
+  "origin": {
+    "signature": "developer"
+  }
+}

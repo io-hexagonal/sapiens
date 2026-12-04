@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_domain::{
-    EndedBy, Environment, EvidenceJudge, EvidenceThisSecond, InputCounts, Invitation, Policy, SecondSnapshot,
-    SessionReport, Signature,
+    EndedBy, Environment, EvidenceJudge, EvidenceThisSecond, InputCounts, Invitation, Origin, Policy, SecondSnapshot,
+    SessionClosing, SessionOpening, SessionReport, Signature,
 };
 use sapiens_ports::driven::{
-    AudioSource, CameraSource, FocusSource, InputSource, NetworkFeed, ProcessSource, WindowSource,
+    AudioSource, CameraSource, FocusSource, InputSource, NetworkFeed, WindowSource, WindowsThisSecond,
 };
 
 const TWO_STEPS: &str = r#"{
@@ -77,32 +78,26 @@ fn apps_the_scenario_does_not_mention_are_ordinary_signed_apps() {
 #[test]
 fn the_machine_shows_one_second_at_a_time_and_then_ends() {
     let mut machine = ReplayMachine::new(&scenario());
-    assert_eq!(machine.on_screen(), [], "nothing is shown before the first second");
+    assert_eq!(machine.windows(), WindowsThisSecond::default(), "nothing is shown before the first second");
     assert!(machine.advance());
-    let windows = machine.on_screen();
+    let windows = machine.windows().on_screen_front_to_back;
     assert_eq!(windows.len(), 1);
-    assert_eq!(machine.app_of(windows[0].pid).as_deref(), Some("Helper"));
+    assert_eq!(windows[0].app, "Helper");
     for _ in 0..12 {
         assert!(machine.advance());
     }
-    assert_eq!(machine.on_screen(), [], "the last second has no windows");
+    assert_eq!(machine.windows(), WindowsThisSecond::default(), "the last second has no windows");
     assert!(!machine.is_network_visible());
     assert!(!machine.advance(), "the scenario is over");
 }
 
 #[test]
-fn each_app_keeps_one_process_id_across_ports_and_clones() {
+fn every_port_and_clone_names_an_app_as_the_scenario_does() {
     let mut windows = ReplayMachine::new(&scenario());
     let mut focus = windows.clone();
-    let mut processes = windows.clone();
     windows.advance();
-    let helper = windows.on_screen()[0].pid;
-    let editor = focus.focus().pid.unwrap();
-    assert_ne!(helper, editor);
-    assert_eq!(processes.app_of(helper).as_deref(), Some("Helper"));
-    assert_eq!(processes.app_of(editor).as_deref(), Some("Editor"));
-    assert_eq!(processes.app_of(99), None);
-    assert_eq!(processes.app_of(0), None);
+    assert_eq!(windows.windows().on_screen_front_to_back[0].app, "Helper");
+    assert_eq!(focus.focus().app.as_deref(), Some("Editor"));
 }
 
 #[test]
@@ -117,10 +112,34 @@ fn input_totals_grow_by_each_seconds_counts_from_wherever_they_started() {
 fn a_seconds_connections_are_handed_out_once() {
     let mut machine = ReplayMachine::new(&scenario());
     machine.advance();
-    assert_eq!(machine.drain().len(), 1);
-    assert!(machine.drain().is_empty());
+    assert_eq!(machine.drain().by_app.len(), 1);
+    assert!(machine.drain().by_app.is_empty());
     machine.advance();
-    assert_eq!(machine.drain().len(), 1);
+    assert_eq!(machine.drain().by_app.len(), 1);
+}
+
+const A_GAP_AND_A_CONNECTION_NO_PROGRAM_WAS_NAMED_FOR: &str = r#"{
+  "name": "a-gap",
+  "description": "Two seconds, then a minute not observed, then a second with a connection of a program no one could name.",
+  "steps": [
+    {"repeat": 2},
+    {"snapshot": {"secondsNotObservedBeforeThisOne": 60, "connectionsOfProgramsThatCouldNotBeNamed": 3}}
+  ],
+  "expect": {}
+}"#;
+
+#[test]
+fn the_time_a_machine_has_run_counts_each_second_shown_and_each_second_a_step_says_was_not_observed() {
+    let mut machine =
+        ReplayMachine::new(&Scenario::from_json(A_GAP_AND_A_CONNECTION_NO_PROGRAM_WAS_NAMED_FOR).unwrap());
+    let mut time_at_each_second = Vec::new();
+    let mut unnamed_at_each_second = Vec::new();
+    while machine.advance() {
+        time_at_each_second.push(machine.time_it_has_run().as_secs());
+        unnamed_at_each_second.push(machine.drain().of_programs_that_could_not_be_named);
+    }
+    assert_eq!(time_at_each_second, [0, 1, 62]);
+    assert_eq!(unnamed_at_each_second, [0, 0, 3]);
 }
 
 #[test]
@@ -334,4 +353,27 @@ fn a_misspelt_expectation_of_the_camera_and_microphone_part_is_refused() {
     assert!(Scenario::from_json(&of_a_level_not_known).is_err());
     let without_sound_inputs = ON_DEVICES.replace("INVITATION", invitation).replace("EXPECTED", r#"{"cameras": []}"#);
     assert!(Scenario::from_json(&without_sound_inputs).is_err());
+}
+
+const WHAT_A_SCENARIO_LEAVES_OUT: &str = include_str!("../../../fixtures/formats/what-a-scenario-leaves-out.json");
+
+#[test]
+fn what_a_scenario_leaves_out_is_what_the_shared_fixture_says_every_player_assumes() {
+    let assumed: serde_json::Value = serde_json::from_str(WHAT_A_SCENARIO_LEAVES_OUT).unwrap();
+    let scenario = Scenario::from_json(
+        r#"{"name": "nothing-stated", "description": "A second that states nothing.", "steps": [{}], "expect": {}}"#,
+    )
+    .unwrap();
+    let frame = &scenario.frames()[0];
+    assert_eq!(
+        scenario.opening,
+        serde_json::from_value::<SessionOpening>(assumed["session"]["begin"].clone()).unwrap()
+    );
+    assert_eq!(
+        scenario.closing,
+        serde_json::from_value::<SessionClosing>(assumed["session"]["conclude"].clone()).unwrap()
+    );
+    assert_eq!(frame.snapshot, serde_json::from_value::<SecondSnapshot>(assumed["snapshot"].clone()).unwrap());
+    assert_eq!(frame.environment, serde_json::from_value::<Environment>(assumed["environment"].clone()).unwrap());
+    assert_eq!(scenario.origin_of("Anyone"), serde_json::from_value::<Origin>(assumed["origin"].clone()).unwrap());
 }

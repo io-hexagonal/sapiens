@@ -79,6 +79,7 @@ extension View {
         environment(\.glassIsDrawnByTheView, true)
             .environment(PreviewFixtures.engine)
             .environment(SessionEndAsking(engine: PreviewFixtures.engine))
+            .environment(ReportNotSavedAsking(engine: PreviewFixtures.engine))
             .environment(Readiness())
             .environment(AppActions(reports: PreviewFixtures.reports))
             .environment(PreviewFixtures.removal)

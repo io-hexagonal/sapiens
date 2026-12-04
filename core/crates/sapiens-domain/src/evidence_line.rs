@@ -3,8 +3,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use crate::duration_in_words::duration_in_words;
 use crate::required_nullable::required_nullable;
-use crate::wording::short_duration;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", try_from = "EvidenceLineFields")]
@@ -53,7 +53,7 @@ impl EvidenceLine {
     }
 
     pub(crate) fn lasting(self, seconds: u32) -> Self {
-        self.measured(short_duration(seconds))
+        self.measured(duration_in_words(seconds))
     }
 
     pub(crate) fn counted(self, count: u32) -> Self {

@@ -282,7 +282,7 @@ Adapters report facts; the rules decide. Two decisions must be made before V1 is
   - `sample.rs`, `history.rs` and `coverage.rs` grow to carry the seconds and the new kinds.
   - `usage.rs` `privacy_flags`: untouched in V1.
 - Lists: the architecture gives lists one home, `listed_ai_tools`. Recommended: a `listed` module with one file per list (AI tools, face and voice programs, plumbing programs, capture adapters in V2), recorded in `docs/architecture.md` and the listed-services test in the same change (decision 6).
-- V2: a finding kind that is not about AI. `FindingLevel` today is `HiddenAssistant`, `Suspected` and `AiUse`, and `Policy` is AI only.
+- V2: a finding kind that is not about AI. `AiFindingLevel` today is `HiddenAssistant`, `Suspected` and `AiUse`, and `Policy` is AI only.
 
 **Ports (`sapiens-ports/src/driven/mod.rs`)**
 
@@ -306,7 +306,7 @@ Adapters report facts; the rules decide. Two decisions must be made before V1 is
 **Report format**
 
 - **The carrier.** Today an evidence line exists only inside a finding. Recommended: the rules write fact lines into the report outside any finding: a per-app list on `AppOverTheSession` / `AppReport` (microphone devices and their lines) and a session-level "Camera and microphone" list (cameras and their lines). The site renders them and words nothing.
-- **Two versions.** `FormatVersion` knows one version, and the core, the site and both hosts refuse any other. The build waiting at Apple writes version 1. So V1 includes: every reader accepts versions 1 and 2, the site ships that before any app writes version 2, with shared cases for both. The alternative is to hold the new fields for a release where a bump is planned anyway.
+- **Two versions.** `InvitationVersion` knows one version, and the core, the site and both hosts refuse any other. The build waiting at Apple writes version 1. So V1 includes: every reader accepts versions 1 and 2, the site ships that before any app writes version 2, with shared cases for both. The alternative is to hold the new fields for a release where a bump is planned anyway.
 - **Rehearsal.** `AppReport::without_what_was_found` empties the per-app microphone devices; it works on one app row, so the session report's own rehearsal path must empty the session-level camera list.
 - V2 live: invitation version 2 written only when live is asked for, with a `live` field; a frame document sealed with its own marker and padded to one length; a "report so far" use case in `sapiens_core.h`, which today has begin, observe, learn and conclude.
 
@@ -377,7 +377,7 @@ Adapters report facts; the rules decide. Two decisions must be made before V1 is
 *Names and load*
 
 - "Carried the name of a program made to change a face or a voice" / duration. Pair: "Matched by name. This does not show that it was applied to the call, or to anything."
-  - "Active" for this line means the existing measure for a listed AI tool, 10 seconds not idle (`AI_TOOL_NOT_IDLE_HOLD_SECONDS`), or 10 seconds in which that program itself used the microphone. Idle in the tray is nothing.
+  - "Active" for this line means the existing measure for a listed AI tool, 10 seconds not idle (`FEWEST_SECONDS_AN_AI_TOOL_IS_IN_USE_BEFORE_IT_COUNTS`), or 10 seconds in which that program itself used the microphone. Idle in the tray is nothing.
 - Context, only under a finding that exists for another reason: "A program that can pass a camera or microphone to other apps was open" / names
 - V2: "Graphics processor time used by this program: 62%" / 12m
 

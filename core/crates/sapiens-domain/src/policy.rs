@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use serde::{Deserialize, Serialize};
 
-use crate::evidence::FindingLevel;
+use crate::evidence::AiFindingLevel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,11 +12,11 @@ pub enum Policy {
 }
 
 impl Policy {
-    pub fn allows(self, level: FindingLevel) -> bool {
+    pub fn allows(self, level: AiFindingLevel) -> bool {
         match (self, level) {
-            (Policy::AllowedIfDisclosed | Policy::Allowed, FindingLevel::AiUse) => true,
-            (Policy::NotAllowed, FindingLevel::AiUse)
-            | (_, FindingLevel::Suspected | FindingLevel::HiddenAssistant) => false,
+            (Policy::AllowedIfDisclosed | Policy::Allowed, AiFindingLevel::AiUse) => true,
+            (Policy::NotAllowed, AiFindingLevel::AiUse)
+            | (_, AiFindingLevel::Suspected | AiFindingLevel::HiddenAssistant) => false,
         }
     }
 }
@@ -29,16 +29,16 @@ mod tests {
 
     #[test]
     fn ai_in_the_open_is_within_every_policy_that_allows_ai() {
-        assert!(!Policy::NotAllowed.allows(FindingLevel::AiUse));
-        assert!(Policy::AllowedIfDisclosed.allows(FindingLevel::AiUse));
-        assert!(Policy::Allowed.allows(FindingLevel::AiUse));
+        assert!(!Policy::NotAllowed.allows(AiFindingLevel::AiUse));
+        assert!(Policy::AllowedIfDisclosed.allows(AiFindingLevel::AiUse));
+        assert!(Policy::Allowed.allows(AiFindingLevel::AiUse));
     }
 
     #[test]
     fn a_tool_kept_out_of_sight_is_never_within_policy() {
         for policy in EVERY_POLICY {
-            assert!(!policy.allows(FindingLevel::Suspected), "{policy:?}");
-            assert!(!policy.allows(FindingLevel::HiddenAssistant), "{policy:?}");
+            assert!(!policy.allows(AiFindingLevel::Suspected), "{policy:?}");
+            assert!(!policy.allows(AiFindingLevel::HiddenAssistant), "{policy:?}");
         }
     }
 
@@ -46,7 +46,7 @@ mod tests {
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
     struct Placement {
         policy: Policy,
-        level: FindingLevel,
+        level: AiFindingLevel,
         is_within_policy: bool,
     }
 

@@ -34,10 +34,32 @@ final class ReportFilesTests: XCTestCase {
                        [ofTheSession.lastPathComponent])
     }
 
-    func testALaterReportWithTheSameTitleAndDateReplacesTheEarlierOne() throws {
-        _ = try reports.write(Data("earlier".utf8), for: .example())
-        let file = try reports.write(Data("later".utf8), for: .example())
-        XCTAssertEqual(try Data(contentsOf: file), Data("later".utf8))
+    func testALaterReportWithTheSameTitleAndDateIsKeptBesideTheEarlierOneUnderANameOfItsOwn() throws {
+        let earlier = try reports.write(Data("earlier".utf8), for: .example())
+        let later = try reports.write(Data("later".utf8), for: .example())
+        let third = try reports.write(Data("third".utf8), for: .example())
+        XCTAssertEqual([earlier, later, third].map(\.lastPathComponent),
+                       ["Interview 2026-12-04.sapiens", "Interview 2026-12-04 2.sapiens", "Interview 2026-12-04 3.sapiens"])
+        XCTAssertEqual(try Data(contentsOf: earlier), Data("earlier".utf8), "the report of the first session is not lost")
+        XCTAssertEqual(try Data(contentsOf: later), Data("later".utf8))
+
+        try FileManager.default.removeItem(at: earlier)
+        XCTAssertEqual(try reports.write(Data("again".utf8), for: .example()), earlier, "a name that is free again is used")
+    }
+
+    func testALaterRehearsalWithTheSameTitleAndDateReplacesTheEarlierOneBecauseARehearsalIsNeverSent() throws {
+        let earlier = try reports.write(Data("earlier".utf8), for: .example(isRehearsal: true))
+        let later = try reports.write(Data("later".utf8), for: .example(isRehearsal: true))
+        XCTAssertEqual(later, earlier)
+        XCTAssertEqual(try Data(contentsOf: later), Data("later".utf8))
+    }
+
+    func testATitleTooLongForAFileNameStillLeavesRoomForThePlaceAmongReportsOfTheSameName() throws {
+        let longestTitleAnInvitationAllows = String(repeating: "👩‍💻", count: 120)
+        _ = try reports.write(Data("earlier".utf8), for: .example(title: longestTitleAnInvitationAllows))
+        let later = try reports.write(Data("later".utf8), for: .example(title: longestTitleAnInvitationAllows))
+        XCTAssertLessThanOrEqual(later.lastPathComponent.utf8.count, 255)
+        XCTAssertTrue(later.lastPathComponent.hasSuffix(" 2026-12-04 2.sapiens"), later.lastPathComponent)
     }
 
     func testWhatAFileNameCannotHoldIsReplacedInTheTitle() throws {
@@ -47,7 +69,12 @@ final class ReportFilesTests: XCTestCase {
                        "Front-back end- round 2- 2026-12-04.sapiens.json")
         let file = try reports.write(Data("{}".utf8), for: .example(title: "../../outside"))
         XCTAssertEqual(file.deletingLastPathComponent().lastPathComponent, "Reports")
-        XCTAssertEqual(file.lastPathComponent, "..-..-outside 2026-12-04.sapiens")
+        XCTAssertEqual(file.lastPathComponent, "-.-..-outside 2026-12-04.sapiens")
+    }
+
+    func testATitleThatStartsWithADotDoesNotMakeAHiddenFile() {
+        XCTAssertEqual(ReportFiles.fileName(of: .example(title: ".NET developer")), "-NET developer 2026-12-04.sapiens")
+        XCTAssertEqual(ReportFiles.fileName(of: .example(title: "A .NET developer")), "A .NET developer 2026-12-04.sapiens")
     }
 
     func testATitleTooLongForAFileNameIsCutBetweenCharactersAndKeepsItsDateAndEnding() throws {

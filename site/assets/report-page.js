@@ -6,6 +6,7 @@ import { KEEPING, keepKey, keepKeyInPlaceOfTheOneKept, keptKeyOf } from "./kept-
 import { keptKeyInText } from "./reading-key.js";
 import { keptKeyInFile } from "./reading-key-file.js";
 import { readReportBytes } from "./report-bytes.js";
+import { offerAsksFor, startAsks } from "./report-asks.js";
 import { carriesAReport, reportBytesInFragment } from "./report-fragment.js";
 import { REFUSAL_OF_A_FILE_NOT_OPENED, asksForTheReadingKey, reportRefusalInWords } from "./report-refusal.js";
 import { showReport } from "./report-view.js";
@@ -36,6 +37,7 @@ let refusedFileName = null;
 let keysGivenOnThisVisit = [];
 let sealedReportWaitingForItsKey = null;
 
+startAsks();
 showDropZone();
 readWhatTheAddressCarries();
 
@@ -157,7 +159,8 @@ async function readBytes(bytes, source) {
   hide(chooser);
   hide(refusalNotice);
   hide(keyGiven);
-  showReport(reading.report, { isSealed: reading.isSealed, isOpenedWithAnotherKeyThanTheOneKept: isNotTheKeyKeptHere(reading) });
+  const { findingSections } = showReport(reading.report, { isSealed: reading.isSealed, isOpenedWithAnotherKeyThanTheOneKept: isNotTheKeyKeptHere(reading) });
+  offerAsksFor(reading.report, findingSections);
   document.title = `${titleOfReport(reading.report)}. Sapiens`;
   reportPage.querySelector("h1").focus({ preventScroll: true });
   window.scrollTo(0, 0);

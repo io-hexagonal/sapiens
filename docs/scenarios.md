@@ -54,9 +54,9 @@ This is `video-call-with-hidden-toolbar`, shortened a little.
 
 A `snapshot` is one second: the fields of [`SecondSnapshot`](../core/crates/sapiens-domain/src/snapshot.rs), in camelCase. Everything in it defaults to "nothing seen", so a snapshot lists only what happened.
 
-An `environment` is the reading of the machine that goes with the snapshot: the fields of `Environment`, in the same file.
+An `environment` is the reading of the machine that goes with the snapshot: the fields of [`Environment`](../core/crates/sapiens-domain/src/environment.rs).
 
-The coverage facts are the one place where a scenario is shorter than what a host sends. A host must state `isNetworkVisible` and all seven fields of the environment with every second, and the core refuses a request without them. A scenario states only the ones that differ from a machine with everything in view: connections observable, keyboard focus readable, which windows hide from capture readable, microphone devices and cameras readable, one display, no mirroring, no virtual machine. The players fill in the rest before the core sees the step: `adapter-replay` for the two Rust ways, and the Swift scenario test for the third.
+The coverage facts are the one place where a scenario is shorter than what a host sends. A host must state `isNetworkVisible` and all eight fields of the environment with every second, and the core refuses a request without them. A scenario states only the ones that differ from a machine with everything in view: connections observable, keyboard focus readable, which windows hide from capture readable, microphone devices and cameras readable, one display, no mirroring, no virtual machine. The players fill in the rest before the core sees the step: `adapter-replay` for the two Rust ways, and the Swift scenario test for the third. What a scenario leaves out, these facts, the session's beginning and end and the origin of an app it does not describe, is written once, in [`what-a-scenario-leaves-out.json`](../core/fixtures/formats/what-a-scenario-leaves-out.json): the Swift test reads it, and a test of `adapter-replay` holds its own defaults to it.
 
 An expectation checks only what it names:
 
@@ -146,6 +146,7 @@ sh scripts/check.sh                           # all three
 | Scenario | Shows |
 |---|---|
 | `blind-spots-are-reported` | What could not be seen is said |
+| `time-not-observed-and-connections-of-programs-not-named` | Time nothing was observed and connections no program was named for are said, on both ways in, and the timeline keeps that time in its place |
 | `policy-ai-not-allowed` | AI in plain view is outside a policy that does not allow AI |
 | `policy-ai-allowed-if-disclosed` | The same session is within a policy that allows disclosed AI |
 | `policy-ai-allowed` | The same session is within a policy that allows AI |

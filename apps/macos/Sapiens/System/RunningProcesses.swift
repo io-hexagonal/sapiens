@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Darwin
 
-enum RunningPrograms {
+enum RunningProcesses {
     private static let mostProcessesListed = 8192
 
     static func processIDs() -> [pid_t] {

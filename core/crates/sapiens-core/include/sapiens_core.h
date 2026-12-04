@@ -28,6 +28,7 @@ char *sapiens_session_conclude(sapiens_session *session, const uint8_t *request_
 char *sapiens_invitation_from_link(const uint8_t *request_utf8_json, size_t request_byte_count);
 
 char *sapiens_not_covered_by_the_machine(const uint8_t *request_utf8_json, size_t request_byte_count);
+char *sapiens_report_writer(const uint8_t *request_utf8_json, size_t request_byte_count);
 
 void sapiens_string_free(char *reply_or_null);
 

@@ -24,7 +24,7 @@ final class SessionStateTests: XCTestCase {
             .linkRefused(notALink, earlierInvitation: invitation),
             .rehearsing(nil, startedAt: start),
             .rehearsing(invitation, startedAt: start),
-            .inSession(invitation, startedAt: start),
+            .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)),
             .finished(try concluded(under: invitation, isRehearsal: false)),
             .finished(try concluded(under: invitation, isRehearsal: true)),
         ]
@@ -107,13 +107,29 @@ final class SessionStateTests: XCTestCase {
     }
 
     func testASessionCannotBeginBeforeTheCandidateAgrees() throws {
-        let begin: Transition = { try $0.beginSession(at: self.start) }
-        XCTAssertEqual(state(.gettingReady(invitation), after: begin), .inSession(invitation, startedAt: start))
+        let begin: Transition = { try $0.beginSession(at: self.start) { _ in 45 * 60 } }
+        XCTAssertEqual(state(.gettingReady(invitation), after: begin),
+                       .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)))
         assertRefused(begin, from: try everyState { if case .gettingReady = $0 { true } else { false } })
     }
 
+    func testTheCoreIsAskedToBeginOnlyWhatTheStateAllowsAndItsRefusalChangesNothing() throws {
+        var askedOfTheCore: [Invitation] = []
+        let beginInTheCore: (Invitation) throws -> TimeInterval = { askedOfTheCore.append($0); return 45 * 60 }
+        for state in try everyState(except: { if case .gettingReady = $0 { true } else { false } }) {
+            var unchanged = state
+            XCTAssertThrowsError(try unchanged.beginSession(at: start, inTheCore: beginInTheCore))
+        }
+        XCTAssertEqual(askedOfTheCore, [], "the core is not asked to begin from a state that cannot")
+
+        struct Refusal: Error {}
+        var gettingReady = SessionState.gettingReady(invitation)
+        XCTAssertThrowsError(try gettingReady.beginSession(at: start) { _ in throw Refusal() }) { XCTAssertTrue($0 is Refusal) }
+        XCTAssertEqual(gettingReady, .gettingReady(invitation))
+    }
+
     func testARehearsalRemembersWhenItStartedAndBeginsAloneOrWhileGettingReady() throws {
-        let begin: Transition = { try $0.beginRehearsal(at: self.start) }
+        let begin: Transition = { try $0.beginRehearsal(at: self.start) { _ in } }
         XCTAssertEqual(state(.noInvitation, after: begin), .rehearsing(nil, startedAt: start))
         XCTAssertEqual(state(.gettingReady(invitation), after: begin), .rehearsing(invitation, startedAt: start))
         assertRefused(begin, from: try everyState {
@@ -135,7 +151,7 @@ final class SessionStateTests: XCTestCase {
 
     func testWhatEndsWithoutAReportGoesBackToGettingReadyForItsInvitation() throws {
         let end: Transition = { try $0.endWithoutReport() }
-        XCTAssertEqual(state(.inSession(invitation, startedAt: start), after: end), .gettingReady(invitation))
+        XCTAssertEqual(state(.inSession(invitation, startedAt: start, endsAt: start), after: end), .gettingReady(invitation))
         XCTAssertEqual(state(.rehearsing(invitation, startedAt: start), after: end), .gettingReady(invitation))
         XCTAssertEqual(state(.rehearsing(nil, startedAt: start), after: end), .noInvitation)
         assertRefused(end, from: try everyState(except: \.isObserving))

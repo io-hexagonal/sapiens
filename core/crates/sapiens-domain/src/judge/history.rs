@@ -10,9 +10,9 @@ use super::sample::Sample;
 use super::standing::Standing;
 
 const SECONDS_IN_A_MINUTE: usize = 60;
-pub(super) const HISTORY_SECONDS: usize = 120;
+pub(super) const MOST_SECONDS_OF_HISTORY: usize = 120;
 const MOST_DESTINATIONS_SHOWN: usize = 4;
-const TOGETHER_WITHIN_SECONDS: u64 = 300;
+const LONGEST_SECONDS_APART_TO_BE_TOGETHER: u64 = 300;
 
 #[derive(Debug, Default)]
 pub(super) struct History {
@@ -72,14 +72,15 @@ impl History {
     }
 
     pub fn is_forgettable(&self) -> bool {
-        self.samples.len() >= HISTORY_SECONDS
+        self.samples.len() >= MOST_SECONDS_OF_HISTORY
             && !self.bears_on_ai()
             && !self.samples.iter().any(Sample::shows_any_activity)
     }
 
     pub fn push(&mut self, sample: Sample, second: u64) {
-        let was_near =
-            |earlier: Option<u64>| earlier.is_some_and(|at| second.saturating_sub(at) <= TOGETHER_WITHIN_SECONDS);
+        let was_near = |earlier: Option<u64>| {
+            earlier.is_some_and(|at| second.saturating_sub(at) <= LONGEST_SECONDS_APART_TO_BE_TOGETHER)
+        };
         if sample.ai_connections > 0 {
             self.has_hidden_around_ai_contact |= was_near(self.last_hidden_at_second);
             self.last_ai_contact_at_second = Some(second);
@@ -96,7 +97,7 @@ impl History {
         self.bare_address_connections = self.bare_address_connections.saturating_add(sample.bare_address_connections);
         self.ai_connections = self.ai_connections.saturating_add(sample.ai_connections);
         self.samples.push(sample);
-        keep_newest(&mut self.samples, HISTORY_SECONDS);
+        keep_newest(&mut self.samples, MOST_SECONDS_OF_HISTORY);
     }
 
     pub fn remember_destinations(&mut self, destinations: &[String]) {
@@ -150,10 +151,10 @@ mod tests {
     #[test]
     fn a_full_history_drops_its_oldest_second() {
         let mut history = History::default();
-        for second in 0..HISTORY_SECONDS + 5 {
+        for second in 0..MOST_SECONDS_OF_HISTORY + 5 {
             history.push(Sample { keys: u32::try_from(second).unwrap(), ..Sample::default() }, 0);
         }
-        assert_eq!(history.samples.len(), HISTORY_SECONDS);
+        assert_eq!(history.samples.len(), MOST_SECONDS_OF_HISTORY);
         assert_eq!(history.samples[0].keys, 5);
         assert_eq!(history.the_last_minute().len(), SECONDS_IN_A_MINUTE);
         assert_eq!(history.the_last_minute()[0].keys, 65);
@@ -207,19 +208,19 @@ mod tests {
     fn hiding_and_ai_contact_go_together_only_when_close_in_time_in_either_order() {
         let mut ai_first = History::default();
         ai_first.push(contacting_ai(), 0);
-        ai_first.push(hiding(), TOGETHER_WITHIN_SECONDS);
+        ai_first.push(hiding(), LONGEST_SECONDS_APART_TO_BE_TOGETHER);
         assert!(ai_first.has_hidden_around_ai_contact);
 
         let mut hiding_first = History::default();
         hiding_first.push(hiding(), 0);
-        hiding_first.push(contacting_ai(), TOGETHER_WITHIN_SECONDS);
+        hiding_first.push(contacting_ai(), LONGEST_SECONDS_APART_TO_BE_TOGETHER);
         assert!(hiding_first.has_hidden_around_ai_contact);
 
         let mut far_apart = History::default();
         far_apart.push(contacting_ai(), 0);
-        far_apart.push(hiding(), TOGETHER_WITHIN_SECONDS + 1);
-        far_apart.push(Sample::default(), TOGETHER_WITHIN_SECONDS * 2 + 2);
-        far_apart.push(contacting_ai(), TOGETHER_WITHIN_SECONDS * 2 + 3);
+        far_apart.push(hiding(), LONGEST_SECONDS_APART_TO_BE_TOGETHER + 1);
+        far_apart.push(Sample::default(), LONGEST_SECONDS_APART_TO_BE_TOGETHER * 2 + 2);
+        far_apart.push(contacting_ai(), LONGEST_SECONDS_APART_TO_BE_TOGETHER * 2 + 3);
         assert!(!far_apart.has_hidden_around_ai_contact);
 
         let mut same_second = History::default();
@@ -275,7 +276,7 @@ mod tests {
     #[test]
     fn anything_that_bears_on_the_ai_finding_is_kept_for_the_session() {
         let quiet = |mut history: History| {
-            for second in 0..HISTORY_SECONDS as u64 * 2 {
+            for second in 0..MOST_SECONDS_OF_HISTORY as u64 * 2 {
                 history.push(Sample::default(), second + 1);
             }
             history
@@ -307,7 +308,7 @@ mod tests {
     #[test]
     fn nothing_is_forgotten_before_a_full_history_or_while_it_still_shows_something() {
         let mut history = History::default();
-        for second in 0..HISTORY_SECONDS as u64 - 1 {
+        for second in 0..MOST_SECONDS_OF_HISTORY as u64 - 1 {
             history.push(Sample::default(), second);
         }
         assert!(!history.is_forgettable(), "not yet a full history");

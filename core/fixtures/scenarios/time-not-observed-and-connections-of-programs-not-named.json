@@ -1,0 +1,83 @@
+{
+  "name": "time-not-observed-and-connections-of-programs-not-named",
+  "description": "Five seconds in the editor, then a minute in which the computer slept and nothing was observed, then five more seconds in the editor, the first of them with two new connections of programs the host could not name. The report says both, the seconds covered are the ten observed, and the timeline keeps the minute in its place, so the editor's two stretches are not joined across it.",
+  "steps": [
+    {
+      "repeat": 5,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        }
+      }
+    },
+    {
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        },
+        "secondsNotObservedBeforeThisOne": 60,
+        "connectionsOfProgramsThatCouldNotBeNamed": 2
+      }
+    },
+    {
+      "repeat": 4,
+      "snapshot": {
+        "windows": [
+          {
+            "app": "Editor",
+            "width": 1200,
+            "height": 800
+          }
+        ],
+        "focusedApp": "Editor",
+        "input": {
+          "keys": 3
+        }
+      }
+    }
+  ],
+  "expect": {
+    "notCovered": [],
+    "apps": [
+      {
+        "app": "Editor",
+        "finding": "none"
+      }
+    ],
+    "sessionReport": {
+      "secondsCovered": 10,
+      "notCovered": [
+        "Time not observed",
+        "Connections of programs that could not be named"
+      ],
+      "timeline": [
+        {
+          "app": "Editor",
+          "fromSecond": 0,
+          "toSecond": 5
+        },
+        {
+          "app": "Editor",
+          "fromSecond": 65,
+          "toSecond": 70
+        }
+      ]
+    }
+  }
+}

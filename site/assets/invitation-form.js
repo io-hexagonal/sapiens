@@ -18,7 +18,7 @@ const PROBLEM_WITH_EACH_FIELD = {
 
 export function invitationFromAnswers(answers, reportKey, fillWithRandomBytes) {
   const startsAt = new Date(`${answers.date}T${answers.time}`);
-  if (Number.isNaN(startsAt.getTime())) {
+  if (Number.isNaN(startsAt.getTime()) || localDateAndTimeOf(startsAt) !== `${answers.date}T${answers.time}`) {
     return notMade(["startsAt"]);
   }
   const invitation = createInvitation(
@@ -38,6 +38,15 @@ export function invitationFromAnswers(answers, reportKey, fillWithRandomBytes) {
   );
   const fieldsWithAProblem = fieldsThatBreakTheFormat(invitation);
   return fieldsWithAProblem.length === 0 ? { invitation, problems: [] } : notMade(fieldsWithAProblem);
+}
+
+function localDateAndTimeOf(moment) {
+  const date = [String(moment.getFullYear()).padStart(4, "0"), twoDigits(moment.getMonth() + 1), twoDigits(moment.getDate())].join("-");
+  return `${date}T${twoDigits(moment.getHours())}:${twoDigits(moment.getMinutes())}`;
+}
+
+function twoDigits(number) {
+  return String(number).padStart(2, "0");
 }
 
 function notMade(fieldsWithAProblem) {

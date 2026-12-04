@@ -1,61 +1,60 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
+mod common;
+
 use std::cell::Cell;
+use std::collections::BTreeMap;
+use std::time::Duration;
 
-use sapiens_domain::{EndedBy, Invitation};
-use sapiens_windows::session::{run, Clock};
-use sapiens_windows::{consent, report_file, report_mail, report_wording, sealed_report};
+use adapter_windows::{
+    WindowsAudioSource, WindowsCameraSource, WindowsEnvironmentSource, WindowsFocusSource, WindowsInputSource,
+    WindowsNetworkFeed, WindowsProcessSource, WindowsWindowSource,
+};
+use common::{invitation_of, ClockWhoseEveryReadingOfTheMachineTakes};
+use sapiens_application::{JudgeSession, Poller, Ports};
+use sapiens_domain::{
+    ConcludeRefusal, EndedBy, Environment, EvidenceThisSecond, Invitation, Origin, ReportWriter, SecondSnapshot,
+    SessionClosing, SessionOpening, SessionReport,
+};
+use sapiens_ports::driven::ProcessSource;
+use sapiens_ports::driving::EvidenceSession;
+use sapiens_windows::session::{run, time_left_of_the_second, ConcludedSession, SessionRefusal};
+use sapiens_windows::this_build;
 
-const INVITATION: &str = include_str!("../../../core/fixtures/formats/invitation.json");
-const WORDING: &str = include_str!("../../../core/fixtures/wording/invitation.json");
-const WORDING_OF_SENDING_THE_REPORT: &str = include_str!("../../../core/fixtures/wording/report-sending.json");
-const TEN_O_CLOCK_ON_THE_DAY: u64 = 1_796_378_400;
+const BUILD_OF_THE_TESTS: &str = "2026.12.04-tests";
 
-struct ClockThatJumpsASecondEachWait {
-    now: u64,
+fn written_by() -> ReportWriter {
+    this_build::written_by(Some(BUILD_OF_THE_TESTS)).unwrap()
 }
 
-impl Clock for ClockThatJumpsASecondEachWait {
-    fn seconds_since_1970(&self) -> u64 {
-        self.now
-    }
-
-    fn wait_a_second(&mut self) {
-        self.now += 1;
-    }
-}
-
-fn invitation_of(minutes: u32) -> Invitation {
-    let mut fields: serde_json::Value = serde_json::from_str(INVITATION).unwrap();
-    fields["minutes"] = serde_json::json!(minutes);
-    serde_json::from_value(fields).unwrap()
-}
-
-fn invitation_titled(title: &str) -> Invitation {
-    let mut fields: serde_json::Value = serde_json::from_str(INVITATION).unwrap();
-    fields["title"] = serde_json::json!(title);
-    serde_json::from_value(fields).unwrap()
-}
-
-fn report_of(concluded: &sapiens_windows::session::ConcludedSession) -> serde_json::Value {
+fn report_of(concluded: &ConcludedSession) -> serde_json::Value {
     serde_json::from_slice(&concluded.report_as_the_core_wrote_it).unwrap()
+}
+
+fn run_until_its_minutes_run_out(
+    invitation: &Invitation,
+    clock: &mut ClockWhoseEveryReadingOfTheMachineTakes,
+) -> ConcludedSession {
+    run(&mut sapiens_windows::poller(), invitation, written_by(), clock, &mut || false, &mut |_| {}).unwrap()
 }
 
 #[cfg(not(windows))]
 #[test]
 fn a_session_runs_for_the_minutes_of_its_invitation_and_its_report_says_what_was_not_covered() {
     let invitation = invitation_of(5);
-    let mut clock = ClockThatJumpsASecondEachWait { now: TEN_O_CLOCK_ON_THE_DAY };
+    let mut clock = ClockWhoseEveryReadingOfTheMachineTakes::no_time();
     let mut times_shown = 0;
     let mut shown: Vec<sapiens_domain::BlindSpot> = Vec::new();
-    let concluded = run(&mut sapiens_windows::poller(), &invitation, &mut clock, &|| false, &mut |not_covered| {
-        times_shown += 1;
-        shown = not_covered.to_vec();
-    })
-    .unwrap();
+    let concluded =
+        run(&mut sapiens_windows::poller(), &invitation, written_by(), &mut clock, &mut || false, &mut |not_covered| {
+            times_shown += 1;
+            shown = not_covered.to_vec();
+        })
+        .unwrap();
 
-    assert_eq!(concluded.ended_by, EndedBy::Schedule);
-    assert_eq!(concluded.started_at, "2026-12-04T10:00:00Z");
-    assert_eq!(clock.now, sapiens_windows::session::ends_at(&invitation, TEN_O_CLOCK_ON_THE_DAY));
+    assert_eq!(concluded.session.ended_by, EndedBy::Schedule);
+    assert_eq!(concluded.session.started_at.as_str(), "2026-12-04T10:00:00Z");
+    assert_eq!(clock.has_run, Duration::from_secs(invitation.seconds_a_session_lasts()));
     assert_eq!(times_shown, 1, "what is not covered is shown again only when it changes");
     assert!(shown.iter().any(|spot| spot.what == "Network connections"));
 
@@ -66,10 +65,84 @@ fn a_session_runs_for_the_minutes_of_its_invitation_and_its_report_says_what_was
     assert_eq!(report["session"]["isRehearsal"], false);
     assert_eq!(report["session"]["secondsCovered"], 300);
     assert_eq!(report["invitation"], serde_json::to_value(&invitation).unwrap());
-    assert_eq!(report["writtenBy"]["build"], "windows");
     assert!(report["notCovered"].as_array().unwrap().iter().any(|spot| spot["what"] == "Network connections"));
     assert_eq!(report["version"], 3);
     assert_eq!(report["cameraAndMicrophone"]["finding"], serde_json::Value::Null);
+}
+
+#[test]
+fn the_rules_are_shown_every_second_of_the_session_however_long_reading_the_machine_takes() {
+    let invitation = invitation_of(5);
+    let mut clock = ClockWhoseEveryReadingOfTheMachineTakes::taking(Duration::from_millis(150));
+    let concluded = run_until_its_minutes_run_out(&invitation, &mut clock);
+
+    let report = report_of(&concluded);
+    assert_eq!(report["session"]["secondsCovered"], 300, "a second is not a second and the time the reading took");
+    assert_eq!(report["session"]["endedAt"], "2026-12-04T10:05:00Z");
+    assert_eq!(concluded.session.ended_by, EndedBy::Schedule);
+}
+
+#[test]
+fn a_reading_that_takes_longer_than_a_second_is_not_made_up_for_and_the_seconds_it_took_are_reported_not_observed() {
+    let invitation = invitation_of(5);
+    let mut clock = ClockWhoseEveryReadingOfTheMachineTakes::taking(Duration::from_millis(2_300));
+    let concluded = run_until_its_minutes_run_out(&invitation, &mut clock);
+
+    let report = report_of(&concluded);
+    assert_eq!(report["session"]["secondsCovered"], 100, "one reading every third second, on the second");
+    assert_eq!(report["session"]["endedAt"], "2026-12-04T10:05:00Z");
+    let time_not_observed: Vec<&serde_json::Value> =
+        report["notCovered"].as_array().unwrap().iter().filter(|spot| spot["what"] == "Time not observed").collect();
+    assert_eq!(time_not_observed.len(), 1, "{report:#}");
+    assert_eq!(
+        time_not_observed[0]["detail"],
+        "Nothing was observed for 3m 18s of the session, beside the time this report covers.",
+        "the two seconds each of the 99 readings after the first took the place of"
+    );
+}
+
+#[test]
+fn the_wait_before_a_reading_is_what_is_left_of_the_second_the_session_is_in() {
+    assert_eq!(time_left_of_the_second(Duration::ZERO), Duration::from_secs(1));
+    assert_eq!(time_left_of_the_second(Duration::from_millis(1_150)), Duration::from_millis(850));
+    assert_eq!(time_left_of_the_second(Duration::from_millis(7_999)), Duration::from_millis(1));
+    assert_eq!(time_left_of_the_second(Duration::from_secs(8)), Duration::from_secs(1));
+}
+
+#[test]
+fn a_session_ends_in_the_second_its_minutes_run_out_and_not_a_second_before() {
+    let invitation = invitation_of(5);
+    let mut clock = ClockWhoseEveryReadingOfTheMachineTakes::no_time();
+    let seconds_asked_about = Cell::new(0_u64);
+    let concluded = run(
+        &mut sapiens_windows::poller(),
+        &invitation,
+        written_by(),
+        &mut clock,
+        &mut || {
+            seconds_asked_about.set(seconds_asked_about.get() + 1);
+            false
+        },
+        &mut |_| {},
+    )
+    .unwrap();
+    assert_eq!(seconds_asked_about.get(), 300);
+    assert_eq!(concluded.session.ended_by, EndedBy::Schedule);
+}
+
+#[test]
+fn the_report_says_which_build_wrote_it_and_unknown_when_the_host_was_built_without_one() {
+    let invitation = invitation_of(5);
+    let concluded = run_until_its_minutes_run_out(&invitation, &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time());
+    assert_eq!(
+        report_of(&concluded)["writtenBy"],
+        serde_json::json!({"version": env!("CARGO_PKG_VERSION"), "build": BUILD_OF_THE_TESTS})
+    );
+    assert_eq!(
+        serde_json::to_value(this_build::written_by(None).unwrap()).unwrap(),
+        serde_json::json!({"version": env!("CARGO_PKG_VERSION"), "build": "unknown"})
+    );
+    assert!(this_build::written_by(Some("windows build 7")).is_err(), "a build is not free text");
 }
 
 #[cfg(not(windows))]
@@ -77,133 +150,222 @@ fn a_session_runs_for_the_minutes_of_its_invitation_and_its_report_says_what_was
 fn the_report_the_host_seals_is_byte_for_byte_what_the_c_interface_answers_for_the_same_session() {
     const SECONDS_OBSERVED: u64 = 7;
     let invitation = invitation_of(45);
-    let mut clock = ClockThatJumpsASecondEachWait { now: TEN_O_CLOCK_ON_THE_DAY };
+    let mut clock = ClockWhoseEveryReadingOfTheMachineTakes::no_time();
     let seconds_asked_about = Cell::new(0);
-    let ended_after_the_seconds_observed = || {
+    let mut ended_after_the_seconds_observed = || {
         seconds_asked_about.set(seconds_asked_about.get() + 1);
         seconds_asked_about.get() >= SECONDS_OBSERVED
     };
-    let concluded =
-        run(&mut sapiens_windows::poller(), &invitation, &mut clock, &ended_after_the_seconds_observed, &mut |_| {})
-            .unwrap();
+    let concluded = run(
+        &mut sapiens_windows::poller(),
+        &invitation,
+        written_by(),
+        &mut clock,
+        &mut ended_after_the_seconds_observed,
+        &mut |_| {},
+    )
+    .unwrap();
 
     let mut session = sapiens_application::JudgeSession::new();
     let opening =
         serde_json::json!({"invitation": invitation, "startedAt": "2026-12-04T10:00:00Z", "isRehearsal": false});
-    sapiens_ffi::begin_json(&mut session, &opening.to_string());
-    let a_second_with_nothing_in_view = serde_json::json!({
-        "snapshot": {"isNetworkVisible": false},
-        "environment": {"canReadKeyboardFocus": false, "canReadWhetherWindowsHideFromCapture": false,
-                        "canReadSoundInputs": false, "canReadCameras": false, "displayCount": 1, "isMirrored": false, "isVirtualMachine": false},
-    });
+    sapiens_ffi::c_interface::begin_json(&mut session, &opening.to_string());
+    let environment =
+        serde_json::to_value(sapiens_ports::driven::EnvironmentSource::facts(&mut WindowsEnvironmentSource::new()))
+            .unwrap();
+    let a_second_with_nothing_in_view =
+        serde_json::json!({"snapshot": {"isNetworkVisible": false}, "environment": environment});
     for _ in 0..SECONDS_OBSERVED {
-        sapiens_ffi::observe_json(&mut session, &a_second_with_nothing_in_view.to_string());
+        sapiens_ffi::c_interface::observe_json(&mut session, &a_second_with_nothing_in_view.to_string());
     }
     let closing = serde_json::json!({
         "endedAt": "2026-12-04T10:00:07Z",
         "endedBy": "candidate",
-        "writtenBy": {"version": env!("CARGO_PKG_VERSION"), "build": "windows"},
+        "writtenBy": {"version": env!("CARGO_PKG_VERSION"), "build": BUILD_OF_THE_TESTS},
     });
-    let answered = sapiens_ffi::conclude_json(&mut session, &closing.to_string());
+    let answered = sapiens_ffi::c_interface::conclude_json(&mut session, &closing.to_string());
 
     assert!(answered.contains(r#""secondsCovered":7"#), "{answered}");
     assert_eq!(String::from_utf8(concluded.report_as_the_core_wrote_it).unwrap(), answered);
 }
 
 #[test]
-fn a_session_the_candidate_ends_says_so_and_its_report_is_sealed_under_its_invitation() {
+fn a_session_the_candidate_ends_says_so_and_ends_in_the_second_it_was_ended() {
     let invitation = invitation_of(45);
-    let mut clock = ClockThatJumpsASecondEachWait { now: TEN_O_CLOCK_ON_THE_DAY };
+    let mut clock = ClockWhoseEveryReadingOfTheMachineTakes::no_time();
     let seconds_asked_about = Cell::new(0);
-    let ended_after_twenty_seconds = || {
+    let mut ended_after_twenty_seconds = || {
         seconds_asked_about.set(seconds_asked_about.get() + 1);
         seconds_asked_about.get() >= 20
     };
-    let concluded =
-        run(&mut sapiens_windows::poller(), &invitation, &mut clock, &ended_after_twenty_seconds, &mut |_| {}).unwrap();
+    let concluded = run(
+        &mut sapiens_windows::poller(),
+        &invitation,
+        written_by(),
+        &mut clock,
+        &mut ended_after_twenty_seconds,
+        &mut |_| {},
+    )
+    .unwrap();
 
-    assert_eq!(concluded.ended_by, EndedBy::Candidate);
+    assert_eq!(concluded.session.ended_by, EndedBy::Candidate);
     assert_eq!(report_of(&concluded)["session"]["endedBy"], "candidate");
     assert_eq!(report_of(&concluded)["session"]["endedAt"], "2026-12-04T10:00:20Z");
-    let sealed = sealed_report::seal(&concluded.report_as_the_core_wrote_it, &invitation).unwrap();
-    assert_eq!(&sealed[..sealed_report::MARKER_OF_A_SEALED_REPORT.len()], sealed_report::MARKER_OF_A_SEALED_REPORT);
-    assert_eq!(
-        report_file::name(invitation.title(), &concluded.started_at),
-        "Senior engineer interview 2026-12-04.sapiens"
-    );
+    assert_eq!(concluded.session.seconds_covered, 20);
 }
 
-#[test]
-fn what_the_candidate_agrees_to_is_said_in_the_words_the_site_and_the_mac_app_use() {
-    let words: serde_json::Value = serde_json::from_str(WORDING).unwrap();
-    let invitation = invitation_of(45);
-    let listed = |level: sapiens_domain::ObservationLevel| serde_json::json!(consent::what_is_observed(level));
-    assert_eq!(listed(sapiens_domain::ObservationLevel::Standard), words["whatIsObserved"]["standard"]);
-    assert_eq!(listed(sapiens_domain::ObservationLevel::Full), words["whatIsObserved"]["full"]);
-    assert_eq!(serde_json::json!(consent::WHAT_IS_NEVER_READ), words["whatIsNeverRead"]);
-    assert_eq!(consent::how_the_report_travels(&invitation), words["howTheReportTravels"].as_str().unwrap());
-    for (policy, in_words) in words["policyInWords"].as_object().unwrap() {
-        let policy: sapiens_domain::Policy = serde_json::from_value(serde_json::json!(policy)).unwrap();
-        assert_eq!(consent::policy_in_words(policy), in_words.as_str().unwrap());
+struct RulesThatFailOnce {
+    rules: JudgeSession,
+    seconds_shown: u32,
+    second_that_fails: Option<u32>,
+}
+
+impl EvidenceSession for RulesThatFailOnce {
+    fn begin(&mut self, opening: SessionOpening) {
+        self.rules.begin(opening);
     }
-    let agreed_to = consent::what_the_candidate_agrees_to(&invitation);
-    assert!(agreed_to.starts_with("Dana Okafor at Northwind is asking you to run Sapiens."));
-    assert!(agreed_to.contains(consent::CONNECTIONS_ARE_NOT_OBSERVED_ON_WINDOWS));
-    assert!(agreed_to.contains(consent::CAMERAS_AND_SOUND_INPUTS_ARE_NOT_READ_ON_WINDOWS));
-    assert!(agreed_to.contains("Northwind's policy for this interview: AI tools are not allowed."));
+
+    fn restart_rules(&mut self) {
+        self.second_that_fails = None;
+        self.rules.restart_rules();
+    }
+
+    fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
+        self.seconds_shown += 1;
+        assert_ne!(Some(self.seconds_shown), self.second_that_fails, "told to fail on this second");
+        self.rules.observe(snapshot, environment)
+    }
+
+    fn learn(&mut self, origins: Vec<(String, Origin)>) -> EvidenceThisSecond {
+        self.rules.learn(origins)
+    }
+
+    fn conclude(&mut self, closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
+        self.rules.conclude(closing)
+    }
+}
+
+fn ports_reading_processes_with(processes: Box<dyn ProcessSource>) -> Ports {
+    Ports {
+        processes,
+        windows: Box::new(WindowsWindowSource::new()),
+        input: Box::new(WindowsInputSource::new()),
+        audio: Box::new(WindowsAudioSource::new()),
+        cameras: Box::new(WindowsCameraSource::new()),
+        focus: Box::new(WindowsFocusSource::new()),
+        network: Box::new(WindowsNetworkFeed::new()),
+        environment: Box::new(WindowsEnvironmentSource::new()),
+    }
+}
+
+struct ProcessesThatFailToBeReadOnce {
+    readings: u32,
+    reading_that_fails: u32,
+}
+
+impl ProcessSource for ProcessesThatFailToBeReadOnce {
+    fn reset(&mut self) {}
+
+    fn cpu_by_app(&mut self) -> BTreeMap<String, f64> {
+        self.readings += 1;
+        assert_ne!(self.readings, self.reading_that_fails, "told to fail on this reading");
+        BTreeMap::new()
+    }
+
+    fn origin_of(&mut self, _app: &str) -> Origin {
+        Origin::default()
+    }
 }
 
 #[test]
-fn what_the_candidate_is_told_about_the_ended_session_and_its_report_is_what_the_mac_app_says() {
-    let words: serde_json::Value = serde_json::from_str(WORDING_OF_SENDING_THE_REPORT).unwrap();
-    let invitation = invitation_of(45);
-    assert_eq!(words["forTheInvitationIn"], "core/fixtures/formats/invitation.json");
-    assert_eq!(report_wording::how_it_ended(EndedBy::Schedule), words["howItEnded"]["schedule"]);
-    assert_eq!(report_wording::how_it_ended(EndedBy::Candidate), words["howItEnded"]["candidate"]);
-    assert_eq!(report_wording::who_can_open_it(&invitation), words["whoCanOpenIt"].as_str().unwrap());
-    assert_eq!(report_wording::how_to_send_it_by_hand(&invitation), words["howToSendItByHand"].as_str().unwrap());
-    assert_eq!(
-        report_file::name(invitation.title(), words["startedAt"].as_str().unwrap()),
-        words["savedAs"].as_str().unwrap()
-    );
-    let with_what_a_file_name_cannot_hold = &words["aTitleWithWhatAFileNameCannotHold"];
-    assert_eq!(
-        report_file::name(
-            with_what_a_file_name_cannot_hold["title"].as_str().unwrap(),
-            words["startedAt"].as_str().unwrap()
-        ),
-        with_what_a_file_name_cannot_hold["savedAs"].as_str().unwrap()
+fn a_reading_of_the_machine_that_fails_loses_its_second_and_the_session_goes_on_to_its_end() {
+    let processes = ProcessesThatFailToBeReadOnce { readings: 0, reading_that_fails: 120 };
+    let mut poller = Poller::new(Box::new(JudgeSession::new()), ports_reading_processes_with(Box::new(processes)));
+    let concluded = run(
+        &mut poller,
+        &invitation_of(5),
+        written_by(),
+        &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
+        &mut || false,
+        &mut |_| {},
+    )
+    .unwrap();
+
+    let report = report_of(&concluded);
+    assert_eq!(report["session"]["endedAt"], "2026-12-04T10:05:00Z");
+    assert_eq!(report["session"]["secondsCovered"], 299);
+    assert!(
+        report["notCovered"].as_array().unwrap().iter().any(|spot| spot["what"] == "Time not observed"),
+        "{report:#}"
     );
 }
 
-#[test]
-fn the_mail_that_carries_the_report_is_worded_as_the_mac_app_words_it() {
-    let words: serde_json::Value = serde_json::from_str(WORDING_OF_SENDING_THE_REPORT).unwrap();
-    let invitation = invitation_of(45);
-    let saved_as = words["savedAs"].as_str().unwrap();
-    assert_eq!(report_mail::subject(&invitation), words["mail"]["subject"].as_str().unwrap());
-    assert_eq!(
-        report_mail::body(&invitation, saved_as, words["reportPage"].as_str()),
-        words["mail"]["body"].as_str().unwrap()
-    );
-    assert_eq!(
-        report_mail::body(&invitation, saved_as, None),
-        words["mail"]["bodyOfAHostBuiltWithoutTheAddressOfThePage"].as_str().unwrap()
-    );
-    let on_one_line = &words["aTitleIsPutOnOneLine"];
-    assert_eq!(
-        report_mail::subject(&invitation_titled(on_one_line["title"].as_str().unwrap())),
-        on_one_line["subject"].as_str().unwrap()
-    );
+struct RulesThatCannotConclude {
+    rules: JudgeSession,
+}
+
+impl EvidenceSession for RulesThatCannotConclude {
+    fn begin(&mut self, opening: SessionOpening) {
+        self.rules.begin(opening);
+    }
+
+    fn restart_rules(&mut self) {
+        self.rules.restart_rules();
+    }
+
+    fn observe(&mut self, snapshot: &SecondSnapshot, environment: &Environment) -> EvidenceThisSecond {
+        self.rules.observe(snapshot, environment)
+    }
+
+    fn learn(&mut self, origins: Vec<(String, Origin)>) -> EvidenceThisSecond {
+        self.rules.learn(origins)
+    }
+
+    fn conclude(&mut self, _closing: SessionClosing) -> Result<SessionReport, ConcludeRefusal> {
+        panic!("told to fail on every conclusion")
+    }
 }
 
 #[test]
-fn the_mail_draft_is_addressed_to_the_interviewer_and_parts_its_paragraphs_as_mail_does() {
-    let invitation = invitation_of(45);
-    let link = report_mail::draft_link(&invitation, "Interview 2026-12-04.sapiens", None);
-    assert!(link.starts_with(
-        "mailto:dana.okafor@northwind.example?subject=Sapiens%20report%3A%20Senior%20engineer%20interview&body="
-    ));
-    assert!(link.contains("%0D%0A%0D%0A"), "paragraphs are parted by the line endings of mail");
-    assert!(!link.contains(' ') && !link.contains('\n'));
+fn rules_that_fail_again_when_the_session_is_concluded_end_it_without_a_report_and_without_ending_the_host() {
+    let rules = RulesThatCannotConclude { rules: JudgeSession::new() };
+    let mut poller = Poller::new(Box::new(rules), sapiens_windows_ports());
+    let refusal = run(
+        &mut poller,
+        &invitation_of(5),
+        written_by(),
+        &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
+        &mut || true,
+        &mut |_| {},
+    )
+    .unwrap_err();
+    assert!(matches!(refusal, SessionRefusal::NotConcluded(_)), "{refusal:?}");
+}
+
+fn sapiens_windows_ports() -> Ports {
+    ports_reading_processes_with(Box::new(WindowsProcessSource::new()))
+}
+
+#[test]
+fn a_session_whose_rules_fail_goes_on_to_its_end_and_its_report_says_the_rules_restarted() {
+    let ports = sapiens_windows_ports();
+    let rules = RulesThatFailOnce { rules: JudgeSession::new(), seconds_shown: 0, second_that_fails: Some(120) };
+    let mut poller = Poller::new(Box::new(rules), ports);
+    let invitation = invitation_of(5);
+    let mut said_the_rules_restarted = false;
+    let concluded = run(
+        &mut poller,
+        &invitation,
+        written_by(),
+        &mut ClockWhoseEveryReadingOfTheMachineTakes::no_time(),
+        &mut || false,
+        &mut |not_covered| said_the_rules_restarted |= not_covered.iter().any(|spot| spot.what == "The evidence rules"),
+    )
+    .unwrap();
+
+    assert!(said_the_rules_restarted, "the candidate is told while the session runs");
+    let report = report_of(&concluded);
+    assert_eq!(report["session"]["endedBy"], "schedule");
+    assert_eq!(report["session"]["endedAt"], "2026-12-04T10:05:00Z");
+    assert!(report["notCovered"].as_array().unwrap().iter().any(|spot| spot["what"] == "The evidence rules"));
 }

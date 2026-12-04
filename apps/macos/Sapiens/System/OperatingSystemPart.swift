@@ -18,7 +18,7 @@ enum OperatingSystemPart {
     }
 
     private static func isAnAppPeopleOpen(_ root: String) -> Bool {
-        guard root.hasSuffix(".app") else { return false }
+        guard AppIdentity.isRootOfAnAppBundle(root) else { return false }
         let folders = root.split(separator: "/").dropLast().map(String.init)
         let folderOfTheApp = folders.last
         let folderAboveIt = folders.dropLast().last

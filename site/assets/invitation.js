@@ -93,6 +93,14 @@ export function decodeInvitation(payload) {
 }
 
 export async function decodeInvitationTheAppWouldTake(payload) {
+  try {
+    return await decodedAsThisBrowserCan(payload);
+  } catch {
+    return refused("browserCannotRead");
+  }
+}
+
+async function decodedAsThisBrowserCan(payload) {
   const decoded = decodeInvitation(payload);
   if (decoded.invitation === null || (await isAPointOnTheCurve(decoded.invitation.reportKey))) {
     return decoded;
@@ -100,11 +108,11 @@ export async function decodeInvitationTheAppWouldTake(payload) {
   return refused("invalid", ["invitation.reportKey must be a point on the curve P-256."]);
 }
 
-export function joinLink(payload, joinPageAddress) {
+export function linkTheInterviewerSends(payload, joinPageAddress) {
   return `${joinPageAddress}#${payload}`;
 }
 
-export function appLink(payload) {
+export function linkThatOpensTheApp(payload) {
   return `${APP_LINK_START}${payload}`;
 }
 

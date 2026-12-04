@@ -36,18 +36,18 @@ pub struct Surface {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum FindingLevel {
+pub enum AiFindingLevel {
     HiddenAssistant,
     Suspected,
     AiUse,
 }
 
-impl FindingLevel {
+impl AiFindingLevel {
     pub fn label(self) -> &'static str {
         match self {
-            FindingLevel::HiddenAssistant => "Likely hidden AI assistant",
-            FindingLevel::Suspected => "Worth a closer look",
-            FindingLevel::AiUse => "Uses AI services",
+            AiFindingLevel::HiddenAssistant => "Likely hidden AI assistant",
+            AiFindingLevel::Suspected => "Worth a closer look",
+            AiFindingLevel::AiUse => "Uses AI services",
         }
     }
 }
@@ -55,13 +55,13 @@ impl FindingLevel {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiFinding {
-    pub level: FindingLevel,
+    pub level: AiFindingLevel,
     pub label: String,
     pub evidence: Vec<EvidenceLine>,
 }
 
 impl AiFinding {
-    pub(crate) fn new(level: FindingLevel, evidence: Vec<EvidenceLine>) -> Self {
+    pub(crate) fn new(level: AiFindingLevel, evidence: Vec<EvidenceLine>) -> Self {
         AiFinding { level, label: level.label().to_string(), evidence }
     }
 }
@@ -115,20 +115,20 @@ mod tests {
         assert_eq!(Usage::PassiveUse.label(), "In passive use");
         assert_eq!(Usage::Background.label(), "Background activity");
         assert_eq!(Usage::Idle.label(), "Idle");
-        assert_eq!(FindingLevel::HiddenAssistant.label(), "Likely hidden AI assistant");
-        assert_eq!(FindingLevel::Suspected.label(), "Worth a closer look");
-        assert_eq!(FindingLevel::AiUse.label(), "Uses AI services");
+        assert_eq!(AiFindingLevel::HiddenAssistant.label(), "Likely hidden AI assistant");
+        assert_eq!(AiFindingLevel::Suspected.label(), "Worth a closer look");
+        assert_eq!(AiFindingLevel::AiUse.label(), "Uses AI services");
     }
 
     #[test]
     fn levels_order_from_most_to_least_serious() {
-        assert!(FindingLevel::HiddenAssistant < FindingLevel::Suspected);
-        assert!(FindingLevel::Suspected < FindingLevel::AiUse);
+        assert!(AiFindingLevel::HiddenAssistant < AiFindingLevel::Suspected);
+        assert!(AiFindingLevel::Suspected < AiFindingLevel::AiUse);
     }
 
     #[test]
     fn the_wire_names_are_camel_case() {
-        assert_eq!(serde_json::to_string(&FindingLevel::AiUse).unwrap(), "\"aiUse\"");
+        assert_eq!(serde_json::to_string(&AiFindingLevel::AiUse).unwrap(), "\"aiUse\"");
         assert_eq!(serde_json::to_string(&Usage::ActiveUse).unwrap(), "\"activeUse\"");
     }
 }

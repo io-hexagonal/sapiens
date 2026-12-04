@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 use adapter_replay::{ReplayMachine, Scenario};
 use sapiens_application::{JudgeSession, Poller, Ports};
-use sapiens_domain::{ConcludeRefusal, EvidenceThisSecond, FindingLevel, Usage};
+use sapiens_domain::{AiFindingLevel, ConcludeRefusal, EvidenceThisSecond, Usage};
 
 fn poller_for(machine: &ReplayMachine) -> Poller {
     let ports = Ports {
@@ -24,7 +25,7 @@ fn play(scenario: &str, totals_start: u32) -> EvidenceThisSecond {
     poller.begin(scenario.opening.clone());
     let mut report = EvidenceThisSecond::default();
     while machine.advance() {
-        report = poller.tick();
+        report = poller.tick(machine.time_it_has_run());
     }
     report
 }
@@ -64,8 +65,8 @@ fn questions_about_origins_are_answered_within_the_same_tick() {
             .and_then(|app| app.finding.as_ref())
             .map(|finding| finding.level)
     };
-    assert_eq!(level("Overlay"), Some(FindingLevel::HiddenAssistant));
-    assert_eq!(level("engine"), Some(FindingLevel::HiddenAssistant));
+    assert_eq!(level("Overlay"), Some(AiFindingLevel::HiddenAssistant));
+    assert_eq!(level("engine"), Some(AiFindingLevel::HiddenAssistant));
     assert_eq!(level("Terminal"), None);
 }
 
@@ -85,7 +86,7 @@ fn a_session_begun_through_the_poller_is_concluded_with_its_report() {
 
     poller.begin(scenario.opening.clone());
     while machine.advance() {
-        poller.tick();
+        poller.tick(machine.time_it_has_run());
     }
     let report = poller.conclude(scenario.closing.clone()).unwrap();
     assert_eq!(report.session.seconds_covered, 12);

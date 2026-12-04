@@ -41,8 +41,26 @@ step "Core: tests"
 step "Core: tests, optimised build"
 (cargo test --workspace --locked --quiet --release)
 
+words_never_said=$(sed -n 's/^ *"\([^"]*\)",\{0,1\}$/\1/p' core/fixtures/wording/words-never-said.json | paste -sd '|' -)
+if [ -z "$words_never_said" ]; then
+    echo "error: core/fixtures/wording/words-never-said.json lists no word, one to a line, as this check reads it." >&2
+    exit 1
+fi
+
+step "Core and Windows host: what they say uses the product's words"
+banned=$(grep -rnoE '"([^"\\]|\\.)*"' core/crates/sapiens-domain/src apps/windows/src --include='*.rs' \
+    | grep -iE "$words_never_said" || true)
+if [ -n "$banned" ]; then
+    echo "$banned"
+    echo "error: the core and the Windows host never say any of: $(printf '%s' "$words_never_said" | sed 's/|/, /g')." >&2
+    exit 1
+fi
+
 step "Core: the thresholds the documents state are the ones the rules hold"
 sh scripts/check-thresholds-page.sh
+
+step "Core: the limits the formats page states are the ones the code holds"
+sh scripts/check-formats-page.sh
 
 if command -v zoner >/dev/null 2>&1; then
     step "Core: zoner"
@@ -116,7 +134,7 @@ lines_outside_debug_that_match() {
 }
 
 step "App: views and wording reach no finding, which the candidate never sees"
-types_that_hold_findings='SessionReport|AppReport|SessionFinding|AiFinding|FindingLevel|EvidenceThisSecond|AppEvidence|CameraAndMicrophone|CameraAndMicrophoneFinding|CameraAndMicrophoneLevel|SoftwareDevices|ConcludedSession|SessionState'
+types_that_hold_findings='SessionReport|AppReport|ReportedAiFinding|AiFinding|AiFindingLevel|EvidenceThisSecond|AppEvidence|CameraAndMicrophone|CameraAndMicrophoneFinding|CameraAndMicrophoneLevel|SoftwareDevices|ConcludedSession|FinishedReport|SessionState'
 members_that_reach_findings='finding|cameraAndMicrophone|finished|evidenceThisSecond|reportAsTheCoreWroteIt'
 reaching=$(lines_outside_debug_that_match \
     "(^|[^A-Za-z0-9_])($types_that_hold_findings)([^A-Za-z0-9_]|$)|[.]($members_that_reach_findings)([^A-Za-z0-9_]|$)" \
@@ -124,6 +142,22 @@ reaching=$(lines_outside_debug_that_match \
 if [ -n "$reaching" ]; then
     echo "$reaching"
     echo "error: outside #if DEBUG, a file in apps/macos/Sapiens/UI or apps/macos/Sapiens/Wording names the full report, a finding, the camera and microphone part or the session state that holds them. A view is given ReportTheCandidateSees, because the candidate never sees a finding." >&2
+    exit 1
+fi
+
+step "App: what only a Debug build holds is used only inside #if DEBUG"
+types_only_a_debug_build_holds=$(sed -nE 's/^(struct|enum) ([A-Za-z]+)[:<].*/\2/p' apps/macos/Sapiens/Core/CoreTypes+FullReport.swift | paste -sd '|' -)
+if [ -z "$types_only_a_debug_build_holds" ]; then
+    echo "error: apps/macos/Sapiens/Core/CoreTypes+FullReport.swift declares no type this check can read, so it cannot tell what a Release build lacks." >&2
+    exit 1
+fi
+members_only_a_debug_build_holds='observe|learn|reportInFull'
+undebugged=$(lines_outside_debug_that_match \
+    "(^|[^A-Za-z0-9_])($types_only_a_debug_build_holds)([^A-Za-z0-9_]|$)|[.]($members_only_a_debug_build_holds)[(]|[(]json:" \
+    apps/macos/Sapiens | grep -v '^apps/macos/Sapiens/Preview Content/' || true)
+if [ -n "$undebugged" ]; then
+    echo "$undebugged"
+    echo "error: outside #if DEBUG and Preview Content, a file names a type of Core/CoreTypes+FullReport.swift or a call CoreSession holds for Debug builds only, so a Release build would not compile." >&2
     exit 1
 fi
 
@@ -138,7 +172,7 @@ if [ -n "$untokened" ]; then
 fi
 
 step "App: what the app says uses the product's words"
-words_the_app_never_says='dashboard|clock|work session|tracked|tracking|tracker|suspicious|warning|verified|cheating|score|breach'
+words_the_app_never_says="$words_never_said|clock|score"
 banned=$(grep -rnoE '"([^"\\]|\\.)*"' apps/macos/Sapiens/App apps/macos/Sapiens/UI apps/macos/Sapiens/Wording --include='*.swift' \
     | grep -iE "$words_the_app_never_says" || true)
 if [ -n "$banned" ]; then
@@ -167,7 +201,7 @@ fi
 
 step "App: a Release build is refused without the address of the published site"
 for address in "" "http://127.0.0.1:8765" "http://sapiens.example" "https://localhost" "https://localhost:8765/sapiens" \
-        "https://127.0.0.1:8765" "https://[::1]:8765" "https://dev.localhost/sapiens" "https://"; do
+        "https://127.0.0.1:8765" "https://[::1]:8765" "https://dev.localhost/sapiens" "https://" "https://0.0.0.0"; do
     if sh scripts/check-site-address.sh Release "$address" 2>/dev/null; then
         echo "error: scripts/check-site-address.sh accepted \"$address\" for a Release build." >&2
         exit 1

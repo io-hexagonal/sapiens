@@ -37,7 +37,7 @@ extension PreviewFixtures {
     }
 
     private static func machine(displays: UInt32) -> MachineEnvironment {
-        MachineEnvironment(canReadKeyboardFocus: true, canReadWhetherWindowsHideFromCapture: true, canReadSoundInputs: true,
+        MachineEnvironment(canReadKeyboardFocus: true, canCountInput: true, canReadWhetherWindowsHideFromCapture: true, canReadSoundInputs: true,
                            canReadCameras: true, displayCount: displays, isMirrored: false, isVirtualMachine: false)
     }
 

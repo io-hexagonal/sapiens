@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_ports::driven::{ObservedWindow, WindowSource};
+use sapiens_ports::driven::{WindowSource, WindowsThisSecond};
 
 use crate::machine::windows;
 
@@ -13,11 +13,7 @@ impl WindowsWindowSource {
 }
 
 impl WindowSource for WindowsWindowSource {
-    fn on_screen(&mut self) -> Vec<ObservedWindow> {
-        windows::on_screen()
-    }
-
-    fn off_screen_hidden_from_capture(&mut self) -> Vec<ObservedWindow> {
-        windows::off_screen_hidden_from_capture()
+    fn windows(&mut self) -> WindowsThisSecond {
+        windows::this_second()
     }
 }

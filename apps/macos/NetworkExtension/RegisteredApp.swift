@@ -44,12 +44,12 @@ final class RegisteredApp: NSObject, NSXPCListenerDelegate, NetworkExtensionServ
         completion(true)
     }
 
-    func send(signingID: String, appPath: String, pid: Int32, destination: String) {
+    func send(programPath: String, pid: Int32, destination: String) {
         lock.lock()
         let connection = connectionToRegisteredApp
         lock.unlock()
         guard let client = connection?.remoteObjectProxyWithErrorHandler({ _ in }) as? NetworkExtensionClient else { return }
-        client.newConnection(signingID: signingID, appPath: appPath, pid: pid, destination: destination)
+        client.newConnection(programPath: programPath, pid: pid, destination: destination)
     }
 }
 

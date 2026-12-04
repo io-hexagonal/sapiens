@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { titleAsFileName } from "./file-name.js";
 import { keptKeyInText } from "./reading-key.js";
-import { MARKER_OF_A_SEALED_REPORT } from "./sealed-report.js";
+import { MARKER_OF_A_SEALED_REPORT } from "./sealed-report-marker.js";
 import { textOfUtf8 } from "./utf8.js";
 
 const LINE_ENDING = "\r\n";

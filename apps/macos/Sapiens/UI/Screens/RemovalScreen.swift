@@ -32,6 +32,10 @@ struct RemovalScreen: View {
     }
 
     private var actionBar: ActionBar {
+        if progress.canBeTriedAgain {
+            return ActionBar(text: ScreenAction("Back", shortcut: .cancel) { dismiss() },
+                             primary: ScreenAction(RemovalChecklist.tryAgain, shortcut: .none, perform: removal.removeEverything))
+        }
         if hasRemoved { return ActionBar(primary: ScreenAction(AppMenuWording.quit, perform: actions.quit)) }
         return ActionBar(text: ScreenAction("Back", shortcut: .cancel) { dismiss() },
                          primary: ScreenAction("Remove Sapiens", shortcut: .none, perform: removal.removeEverything))

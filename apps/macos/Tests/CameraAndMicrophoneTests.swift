@@ -33,7 +33,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
 
     func testEveryFieldOfASoundInputAndACameraIsUnderstoodAndStatedInTheReportAsAFact() throws {
         let concluded = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView()).concluded
-        let report = concluded.report
+        let report = try concluded.reportInFull()
         XCTAssertEqual(report.version, 3)
         let stated = try XCTUnwrap(report.cameraAndMicrophone)
         XCTAssertEqual(stated.cameras.map(\.seen), [
@@ -65,7 +65,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
 
     func testThePersonRunningSapiensIsShownNoWordOfTheCameraAndMicrophoneLevel() throws {
         let (lastSecond, concluded) = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView())
-        XCTAssertNotNil(concluded.report.cameraAndMicrophone?.finding, "the report the interviewer reads has a level")
+        XCTAssertNotNil(try concluded.reportInFull().cameraAndMicrophone?.finding, "the report the interviewer reads has a level")
         guard case .report(let report, _, _, _) = Screen(state: .finished(concluded), failure: nil, reportFile: nil, linkSetAside: nil) else {
             return XCTFail("the report of a session is not on its screen")
         }
@@ -86,7 +86,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
     func testTheReportOfARehearsalStatesNoCameraAndNoMicrophone() throws {
         let rehearsal = try concluded(after: 20, of: aCallOnDevicesThatProgramsProvide(), environment: .withNothingOutOfView(),
                                       isRehearsal: true).concluded
-        XCTAssertEqual(rehearsal.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: [], finding: nil))
+        XCTAssertEqual(try rehearsal.reportInFull().cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: [], finding: nil))
         let written = String(decoding: rehearsal.reportAsTheCoreWroteIt, as: UTF8.self)
         XCTAssertFalse(written.contains("software camera") || written.contains("Example Audio"), written)
     }
@@ -98,7 +98,7 @@ final class CameraAndMicrophoneTests: XCTestCase {
         let (lastSecond, concluded) = try concluded(after: 20, of: .quietWithTheNetworkInView(), environment: machine)
         XCTAssertEqual(lastSecond.notCovered.map(\.what), ["Which microphone each app used", "Cameras"])
         XCTAssertEqual(concluded.report.notCovered.map(\.what), ["Which microphone each app used", "Cameras"])
-        XCTAssertEqual(concluded.report.cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: [], finding: nil))
+        XCTAssertEqual(try concluded.reportInFull().cameraAndMicrophone, CameraAndMicrophone(cameras: [], soundInputs: [], programsByName: [], finding: nil))
         XCTAssertEqual(try machine.notCoveredByTheMachine().map(\.what), ["Which microphone each app used", "Cameras"])
     }
 
@@ -118,9 +118,9 @@ final class CameraAndMicrophoneTests: XCTestCase {
 
     func testADeviceListThatWasReadSaysSoEvenWhenItIsEmpty() {
         let nothingConnected = CamerasAndSoundInputs.Reading(soundInputs: [], cameras: [])
-        XCTAssertEqual(nothingConnected.whatCanBeRead, CamerasAndSoundInputs.WhatCanBeRead(soundInputs: true, cameras: true))
+        XCTAssertEqual(nothingConnected.whatCanBeRead, CamerasAndSoundInputs.WhatCanBeRead(canReadSoundInputs: true, canReadCameras: true))
         let onlyCameras = CamerasAndSoundInputs.Reading(soundInputs: nil, cameras: [])
-        XCTAssertEqual(onlyCameras.whatCanBeRead, CamerasAndSoundInputs.WhatCanBeRead(soundInputs: false, cameras: true))
+        XCTAssertEqual(onlyCameras.whatCanBeRead, CamerasAndSoundInputs.WhatCanBeRead(canReadSoundInputs: false, canReadCameras: true))
     }
 
     func testAReportOfVersionThreeIsReadWithTheLevelOfItsCameraAndMicrophonePart() throws {

@@ -2,18 +2,23 @@
 use std::collections::BTreeMap;
 
 use crate::blind_spot::BlindSpot;
+use crate::duration_in_words::duration_in_words;
+use crate::environment::Environment;
 use crate::observation_level::ObservationLevel;
-use crate::snapshot::Environment;
-use crate::wording::short_duration;
+use crate::plural::plural_suffix;
+use crate::snapshot::SecondSnapshot;
 
 const NOT_OBSERVED_AT_THE_STANDARD_LEVEL: &str = "Not observed at the Standard level.";
 const THE_RULES: &str = "The evidence rules";
+const TIME_NOT_OBSERVED: &str = "Time not observed";
+const CONNECTIONS_OF_PROGRAMS_NOT_NAMED: &str = "Connections of programs that could not be named";
 pub(super) const CAMERAS: &str = "Cameras";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
     Network,
     KeyboardFocus,
+    Input,
     WindowsHiddenFromCapture,
     SoundInputs,
     Cameras,
@@ -29,6 +34,10 @@ pub(super) struct Coverage {
     seconds_by_kind: BTreeMap<Kind, u32>,
     display_count_in_the_latest_second: u32,
     most_displays_at_once: u32,
+    seconds_not_observed_before_the_latest_second: u32,
+    seconds_not_observed: u32,
+    connections_of_programs_not_named_in_the_latest_second: u32,
+    connections_of_programs_not_named: u32,
 }
 
 impl Coverage {
@@ -40,10 +49,11 @@ impl Coverage {
         Coverage { is_network_left_out_by_the_level: self.is_network_left_out_by_the_level, ..Self::default() }
     }
 
-    pub fn record(&mut self, environment: &Environment, is_network_visible: bool) {
+    pub fn record(&mut self, snapshot: &SecondSnapshot, environment: &Environment) {
         let applies = [
-            (Kind::Network, !is_network_visible),
+            (Kind::Network, !snapshot.is_network_visible),
             (Kind::KeyboardFocus, !environment.can_read_keyboard_focus),
+            (Kind::Input, !environment.can_count_input),
             (Kind::WindowsHiddenFromCapture, !environment.can_read_whether_windows_hide_from_capture),
             (Kind::SoundInputs, !environment.can_read_sound_inputs),
             (Kind::Cameras, !environment.can_read_cameras),
@@ -58,10 +68,58 @@ impl Coverage {
         }
         self.display_count_in_the_latest_second = environment.display_count;
         self.most_displays_at_once = self.most_displays_at_once.max(environment.display_count);
+        self.seconds_not_observed_before_the_latest_second = snapshot.seconds_not_observed_before_this_one;
+        self.seconds_not_observed =
+            self.seconds_not_observed.saturating_add(snapshot.seconds_not_observed_before_this_one);
+        self.connections_of_programs_not_named_in_the_latest_second =
+            snapshot.connections_of_programs_that_could_not_be_named;
+        self.connections_of_programs_not_named = self
+            .connections_of_programs_not_named
+            .saturating_add(snapshot.connections_of_programs_that_could_not_be_named);
     }
 
     pub fn right_now(&self) -> Vec<BlindSpot> {
-        self.in_the_latest_second.iter().map(|kind| self.as_it_stands(*kind)).collect()
+        self.in_the_latest_second
+            .iter()
+            .map(|kind| self.as_it_stands(*kind))
+            .chain(self.time_not_observed_right_now())
+            .chain(self.connections_of_programs_not_named_right_now())
+            .collect()
+    }
+
+    fn time_not_observed_right_now(&self) -> Option<BlindSpot> {
+        let seconds = self.seconds_not_observed_before_the_latest_second;
+        (seconds > 0).then(|| BlindSpot {
+            what: TIME_NOT_OBSERVED.to_string(),
+            detail: format!("Nothing was observed for the {} before this second.", duration_in_words(seconds)),
+        })
+    }
+
+    fn connections_of_programs_not_named_right_now(&self) -> Option<BlindSpot> {
+        let count = self.connections_of_programs_not_named_in_the_latest_second;
+        (count > 0).then(|| BlindSpot {
+            what: CONNECTIONS_OF_PROGRAMS_NOT_NAMED.to_string(),
+            detail: format!("{count} new connection{} this second, counted for no app.", plural_suffix(count)),
+        })
+    }
+
+    fn time_not_observed_over_the_session(&self) -> Option<BlindSpot> {
+        let seconds = self.seconds_not_observed;
+        (seconds > 0).then(|| BlindSpot {
+            what: TIME_NOT_OBSERVED.to_string(),
+            detail: format!(
+                "Nothing was observed for {} of the session, beside the time this report covers.",
+                duration_in_words(seconds)
+            ),
+        })
+    }
+
+    fn connections_of_programs_not_named_over_the_session(&self) -> Option<BlindSpot> {
+        let count = self.connections_of_programs_not_named;
+        (count > 0).then(|| BlindSpot {
+            what: CONNECTIONS_OF_PROGRAMS_NOT_NAMED.to_string(),
+            detail: format!("{count} connection{} over the session, counted for no app.", plural_suffix(count)),
+        })
     }
 
     pub fn over_the_session(&self, seconds_covered: u64) -> Vec<BlindSpot> {
@@ -71,10 +129,12 @@ impl Coverage {
                 let how_long = if u64::from(*seconds) >= seconds_covered {
                     "throughout".to_string()
                 } else {
-                    format!("for {}", short_duration(*seconds))
+                    format!("for {}", duration_in_words(*seconds))
                 };
                 self.as_it_was(*kind, &how_long)
             })
+            .chain(self.time_not_observed_over_the_session())
+            .chain(self.connections_of_programs_not_named_over_the_session())
             .collect()
     }
 
@@ -86,12 +146,13 @@ impl Coverage {
                 "Connections cannot be observed right now, so contact with AI services cannot be seen.".to_string()
             }
             Kind::KeyboardFocus => {
-                "Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."
+                "Keyboard focus cannot be read, so focus moving to a panel or overlay goes unseen.".to_string()
+            }
+            Kind::Input => {
+                "Cannot be counted right now, so an app in use looks as if nothing was typed or clicked in it."
                     .to_string()
             }
-            Kind::WindowsHiddenFromCapture => {
-                "Permission was not given, so whether a window hides from screen sharing cannot be read.".to_string()
-            }
+            Kind::WindowsHiddenFromCapture => "Whether a window hides from screen sharing cannot be read.".to_string(),
             Kind::SoundInputs => "Cannot be read, so a software microphone goes unseen.".to_string(),
             Kind::Cameras => "Which cameras exist and whether one is on cannot be read.".to_string(),
             Kind::MoreDisplays if is_one_more(displays) => "Connected. What it shows cannot be known.".to_string(),
@@ -115,9 +176,13 @@ impl Coverage {
                 "Keyboard focus could not be read {how_long}, so focus moving to a panel or overlay in that time \
                  went unseen."
             ),
-            Kind::WindowsHiddenFromCapture => format!(
-                "Permission was not given, so whether a window hid from screen sharing could not be read {how_long}."
+            Kind::Input => format!(
+                "Could not be counted {how_long}, so apps in use in that time look as if nothing was typed or \
+                 clicked in them."
             ),
+            Kind::WindowsHiddenFromCapture => {
+                format!("Whether a window hid from screen sharing could not be read {how_long}.")
+            }
             Kind::SoundInputs => {
                 format!("Could not be read {how_long}, so a software microphone in that time went unseen.")
             }
@@ -138,14 +203,14 @@ impl Coverage {
 }
 
 pub fn not_covered_by_the_machine(environment: &Environment) -> Vec<BlindSpot> {
-    let with_permissions_given = Environment {
+    let with_focus_input_and_hidden_windows_readable = Environment {
         can_read_keyboard_focus: true,
+        can_count_input: true,
         can_read_whether_windows_hide_from_capture: true,
         ..environment.clone()
     };
-    let is_network_visible = true;
     let mut coverage = Coverage::default();
-    coverage.record(&with_permissions_given, is_network_visible);
+    coverage.record(&SecondSnapshot::quiet_with_the_network_in_view(), &with_focus_input_and_hidden_windows_readable);
     coverage.right_now()
 }
 
@@ -172,7 +237,7 @@ pub(super) fn the_rules_restarted_over_the_session(seconds_before: u64) -> Blind
 fn restarted_into_the_session(seconds_before: u64) -> String {
     format!(
         "Restarted after an error, {} into the session.",
-        short_duration(u32::try_from(seconds_before).unwrap_or(u32::MAX))
+        duration_in_words(u32::try_from(seconds_before).unwrap_or(u32::MAX))
     )
 }
 
@@ -184,6 +249,7 @@ fn name_of(kind: Kind, display_count: u32) -> String {
     match kind {
         Kind::Network => "Network connections".to_string(),
         Kind::KeyboardFocus => "Keyboard focus".to_string(),
+        Kind::Input => "Typing, clicks and scrolling".to_string(),
         Kind::WindowsHiddenFromCapture => "Windows hidden from screen sharing".to_string(),
         Kind::SoundInputs => "Which microphone each app used".to_string(),
         Kind::Cameras => CAMERAS.to_string(),
@@ -205,9 +271,13 @@ mod tests {
     fn after(seconds: u32, environment: &Environment, is_network_visible: bool) -> Coverage {
         let mut coverage = Coverage::default();
         for _ in 0..seconds {
-            coverage.record(environment, is_network_visible);
+            coverage.record(&seen(is_network_visible), environment);
         }
         coverage
+    }
+
+    fn seen(is_network_visible: bool) -> SecondSnapshot {
+        SecondSnapshot { is_network_visible, ..SecondSnapshot::quiet_with_the_network_in_view() }
     }
 
     fn the_only(blind_spots: Vec<BlindSpot>) -> BlindSpot {
@@ -240,15 +310,14 @@ mod tests {
             now(Environment { can_read_keyboard_focus: false, ..base() }, true),
             (
                 "Keyboard focus".into(),
-                "Permission to read keyboard focus is missing, so focus moving to a panel or overlay goes unseen."
-                    .into()
+                "Keyboard focus cannot be read, so focus moving to a panel or overlay goes unseen.".into()
             )
         );
         assert_eq!(
             now(Environment { can_read_whether_windows_hide_from_capture: false, ..base() }, true),
             (
                 "Windows hidden from screen sharing".into(),
-                "Permission was not given, so whether a window hides from screen sharing cannot be read.".into()
+                "Whether a window hides from screen sharing cannot be read.".into()
             )
         );
         assert_eq!(
@@ -281,10 +350,82 @@ mod tests {
             (CAMERAS, "Which cameras exist and whether one is on cannot be read.")
         );
         let mut coverage = after(90, &without_cameras, true);
-        coverage.record(&everything_in_view(), true);
+        coverage.record(&seen(true), &everything_in_view());
         assert_eq!(
             the_only(coverage.over_the_session(91)).detail,
             "Which cameras exist and whether one was on could not be read for 1m 30s."
+        );
+    }
+
+    #[test]
+    fn input_that_cannot_be_counted_is_a_blind_spot_said_live_and_with_how_long_it_lasted() {
+        let uncounted = Environment { can_count_input: false, ..everything_in_view() };
+        let mut coverage = after(75, &uncounted, true);
+        assert_eq!(
+            the_only(coverage.right_now()),
+            BlindSpot {
+                what: "Typing, clicks and scrolling".into(),
+                detail: "Cannot be counted right now, so an app in use looks as if nothing was typed or clicked in it."
+                    .into()
+            }
+        );
+        coverage.record(&seen(true), &everything_in_view());
+        assert_eq!(coverage.right_now(), []);
+        assert_eq!(
+            the_only(coverage.over_the_session(76)).detail,
+            "Could not be counted for 1m 15s, so apps in use in that time look as if nothing was typed or clicked in \
+             them."
+        );
+    }
+
+    #[test]
+    fn seconds_the_host_did_not_observe_are_said_while_they_are_fresh_and_added_up_over_the_session() {
+        let after_a_gap_of = |seconds_not_observed_before_this_one: u32| SecondSnapshot {
+            seconds_not_observed_before_this_one,
+            ..SecondSnapshot::quiet_with_the_network_in_view()
+        };
+        let mut coverage = after(10, &everything_in_view(), true);
+        coverage.record(&after_a_gap_of(65), &everything_in_view());
+        assert_eq!(
+            the_only(coverage.right_now()),
+            BlindSpot {
+                what: "Time not observed".into(),
+                detail: "Nothing was observed for the 1m 05s before this second.".into()
+            }
+        );
+        coverage.record(&after_a_gap_of(0), &everything_in_view());
+        assert_eq!(coverage.right_now(), [], "a gap is said in the second that follows it and not after");
+        coverage.record(&after_a_gap_of(u32::MAX), &everything_in_view());
+        coverage.record(&after_a_gap_of(5), &everything_in_view());
+        assert_eq!(
+            the_only(coverage.over_the_session(14)).detail,
+            "Nothing was observed for 1193046h 28m of the session, beside the time this report covers.",
+            "a host can send anything, and the total does not overflow"
+        );
+    }
+
+    #[test]
+    fn connections_of_programs_the_host_could_not_name_are_counted_for_no_app_and_said() {
+        let with_unnamed = |connections_of_programs_that_could_not_be_named: u32| SecondSnapshot {
+            connections_of_programs_that_could_not_be_named,
+            ..SecondSnapshot::quiet_with_the_network_in_view()
+        };
+        let mut coverage = Coverage::default();
+        coverage.record(&with_unnamed(1), &everything_in_view());
+        assert_eq!(
+            the_only(coverage.right_now()),
+            BlindSpot {
+                what: "Connections of programs that could not be named".into(),
+                detail: "1 new connection this second, counted for no app.".into()
+            }
+        );
+        coverage.record(&with_unnamed(2), &everything_in_view());
+        assert_eq!(the_only(coverage.right_now()).detail, "2 new connections this second, counted for no app.");
+        coverage.record(&with_unnamed(0), &everything_in_view());
+        assert_eq!(coverage.right_now(), []);
+        assert_eq!(
+            the_only(coverage.over_the_session(3)).detail,
+            "3 connections over the session, counted for no app."
         );
     }
 
@@ -308,7 +449,7 @@ mod tests {
     fn a_blind_spot_that_has_passed_is_no_longer_listed_right_now_and_stays_in_the_session() {
         let mut coverage = after(90, &everything_in_view(), false);
         for _ in 0..30 {
-            coverage.record(&everything_in_view(), true);
+            coverage.record(&seen(true), &everything_in_view());
         }
         assert_eq!(coverage.right_now(), []);
         let spot = the_only(coverage.over_the_session(120));
@@ -324,7 +465,7 @@ mod tests {
         let two_displays = Environment { display_count: 2, ..everything_in_view() };
         let all_but_one_second = {
             let mut coverage = after(59, &two_displays, true);
-            coverage.record(&everything_in_view(), true);
+            coverage.record(&seen(true), &everything_in_view());
             coverage
         };
         assert_eq!(
@@ -341,6 +482,7 @@ mod tests {
     fn over_the_session_each_blind_spot_is_told_in_the_past() {
         let everything_out_of_view = Environment {
             can_read_keyboard_focus: false,
+            can_count_input: false,
             can_read_whether_windows_hide_from_capture: false,
             can_read_sound_inputs: false,
             can_read_cameras: false,
@@ -360,8 +502,10 @@ mod tests {
                  that time was not seen.",
                 "Keyboard focus: Keyboard focus could not be read throughout, so focus moving to a panel or overlay \
                  in that time went unseen.",
-                "Windows hidden from screen sharing: Permission was not given, so whether a window hid from screen \
-                 sharing could not be read throughout.",
+                "Typing, clicks and scrolling: Could not be counted throughout, so apps in use in that time look as \
+                 if nothing was typed or clicked in them.",
+                "Windows hidden from screen sharing: Whether a window hid from screen sharing could not be read \
+                 throughout.",
                 "Which microphone each app used: Could not be read throughout, so a software microphone in that \
                  time went unseen.",
                 "Cameras: Which cameras exist and whether one was on could not be read throughout.",
@@ -378,6 +522,7 @@ mod tests {
     ) {
         let everything_out_of_view = Environment {
             can_read_keyboard_focus: false,
+            can_count_input: false,
             can_read_whether_windows_hide_from_capture: false,
             can_read_sound_inputs: false,
             can_read_cameras: false,
@@ -421,7 +566,7 @@ mod tests {
     fn at_the_standard_level_the_network_is_said_to_be_left_out_by_the_level_live_and_over_the_session() {
         let mut coverage = Coverage::at(ObservationLevel::Standard);
         for _ in 0..10 {
-            coverage.record(&everything_in_view(), false);
+            coverage.record(&seen(false), &everything_in_view());
         }
         let live = the_only(coverage.right_now());
         assert_eq!(
@@ -435,10 +580,10 @@ mod tests {
     #[test]
     fn a_restart_still_says_the_network_is_left_out_by_the_standard_level_and_forgets_what_was_seen() {
         let mut before = Coverage::at(ObservationLevel::Standard);
-        before.record(&Environment { display_count: 2, ..everything_in_view() }, false);
+        before.record(&seen(false), &Environment { display_count: 2, ..everything_in_view() });
         let mut after = before.restarted();
         assert_eq!(after.right_now(), []);
-        after.record(&everything_in_view(), false);
+        after.record(&seen(false), &everything_in_view());
         assert_eq!(the_only(after.right_now()).detail, "Not observed at the Standard level.");
     }
 
@@ -446,7 +591,7 @@ mod tests {
     fn at_the_full_level_a_network_out_of_view_is_a_loss_said_with_how_long_it_lasted() {
         let mut coverage = Coverage::at(ObservationLevel::Full);
         for _ in 0..10 {
-            coverage.record(&everything_in_view(), false);
+            coverage.record(&seen(false), &everything_in_view());
         }
         assert_eq!(
             the_only(coverage.over_the_session(10)).detail,
@@ -455,11 +600,13 @@ mod tests {
     }
 
     #[test]
-    fn the_machine_leaves_nothing_uncovered_when_only_permissions_are_missing() {
+    fn the_machine_leaves_nothing_uncovered_when_only_focus_input_and_hidden_windows_cannot_be_read() {
         let without_focus = Environment { can_read_keyboard_focus: false, ..everything_in_view() };
         let without_capture_exclusion =
             Environment { can_read_whether_windows_hide_from_capture: false, ..everything_in_view() };
+        let without_input = Environment { can_count_input: false, ..everything_in_view() };
         assert_eq!(not_covered_by_the_machine(&without_focus), []);
+        assert_eq!(not_covered_by_the_machine(&without_input), []);
         assert_eq!(not_covered_by_the_machine(&without_capture_exclusion), []);
         assert_eq!(not_covered_by_the_machine(&everything_in_view()), []);
     }
@@ -469,21 +616,18 @@ mod tests {
         let unreadable = Environment { can_read_whether_windows_hide_from_capture: false, ..everything_in_view() };
         let mut coverage = after(75, &unreadable, true);
         for _ in 0..45 {
-            coverage.record(&everything_in_view(), true);
+            coverage.record(&seen(true), &everything_in_view());
         }
         assert_eq!(coverage.right_now(), []);
         let spot = the_only(coverage.over_the_session(120));
         assert_eq!(spot.what, "Windows hidden from screen sharing");
-        assert_eq!(
-            spot.detail,
-            "Permission was not given, so whether a window hid from screen sharing could not be read for 1m 15s."
-        );
+        assert_eq!(spot.detail, "Whether a window hid from screen sharing could not be read for 1m 15s.");
     }
 
     #[test]
     fn the_session_names_the_most_displays_that_were_connected_at_once() {
         let mut coverage = after(5, &Environment { display_count: 3, ..everything_in_view() }, true);
-        coverage.record(&Environment { display_count: 2, ..everything_in_view() }, true);
+        coverage.record(&seen(true), &Environment { display_count: 2, ..everything_in_view() });
         assert_eq!(the_only(coverage.right_now()).what, "A second display");
         assert_eq!(the_only(coverage.over_the_session(6)).what, "2 more displays");
     }

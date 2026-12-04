@@ -47,9 +47,9 @@ final class ScreenTests: XCTestCase {
     }
 
     func testASessionShowsWhenItsMinutesRunOutAndWhetherALinkWasSetAside() {
-        XCTAssertEqual(Screen(state: .inSession(invitation, startedAt: start), failure: nil, reportFile: nil, linkSetAside: link),
+        XCTAssertEqual(Screen(state: .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)), failure: nil, reportFile: nil, linkSetAside: link),
                        .session(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60), hasALinkSetAside: true))
-        XCTAssertEqual(Screen(state: .inSession(invitation, startedAt: start), failure: nil, reportFile: nil, linkSetAside: nil),
+        XCTAssertEqual(Screen(state: .inSession(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60)), failure: nil, reportFile: nil, linkSetAside: nil),
                        .session(invitation, startedAt: start, endsAt: start.addingTimeInterval(45 * 60), hasALinkSetAside: false))
     }
 

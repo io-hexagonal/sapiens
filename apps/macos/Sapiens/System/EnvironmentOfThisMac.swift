@@ -2,7 +2,7 @@
 import AppKit
 import ApplicationServices
 
-enum MacEnvironment {
+enum EnvironmentOfThisMac {
     private static let isVirtualMachine: Bool = {
         var value: Int32 = 0
         var size = MemoryLayout<Int32>.size
@@ -11,9 +11,10 @@ enum MacEnvironment {
 
     static func read(devices: CamerasAndSoundInputs.WhatCanBeRead) -> MachineEnvironment {
         MachineEnvironment(canReadKeyboardFocus: AXIsProcessTrusted(),
+                           canCountInput: true,
                            canReadWhetherWindowsHideFromCapture: CGPreflightScreenCaptureAccess(),
-                           canReadSoundInputs: devices.soundInputs,
-                           canReadCameras: devices.cameras,
+                           canReadSoundInputs: devices.canReadSoundInputs,
+                           canReadCameras: devices.canReadCameras,
                            displayCount: UInt32(NSScreen.screens.count),
                            isMirrored: CGDisplayIsInMirrorSet(CGMainDisplayID()) != 0,
                            isVirtualMachine: isVirtualMachine)

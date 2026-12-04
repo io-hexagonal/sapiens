@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use crate::snapshot::SecondSnapshot;
 
-const SECONDS_WITHOUT_INPUT_BEFORE_NO_APP_HAS_FOCUS: u32 = 120;
+const FEWEST_SECONDS_WITHOUT_INPUT_BEFORE_NO_APP_HAS_FOCUS: u32 = 120;
 
 pub(super) fn app_in_focus(snapshot: &SecondSnapshot) -> Option<&str> {
-    let is_anyone_there = snapshot.seconds_since_the_last_input < SECONDS_WITHOUT_INPUT_BEFORE_NO_APP_HAS_FOCUS;
+    let is_anyone_there = snapshot.seconds_since_the_last_input < FEWEST_SECONDS_WITHOUT_INPUT_BEFORE_NO_APP_HAS_FOCUS;
     snapshot.focused_app.as_deref().filter(|_| is_anyone_there)
 }
 

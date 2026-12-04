@@ -34,10 +34,8 @@ enum Screen: Equatable {
             self = .linkRefused(refusal, earlierInvitation: earlierInvitation)
         case .rehearsing(let invitation, let startedAt):
             self = .rehearsal(invitation, startedAt: startedAt)
-        case .inSession(let invitation, let startedAt):
-            self = .session(invitation, startedAt: startedAt,
-                            endsAt: invitation.momentTheMinutesRunOut(startedAt: startedAt),
-                            hasALinkSetAside: hasALinkSetAside)
+        case .inSession(let invitation, let startedAt, let endsAt):
+            self = .session(invitation, startedAt: startedAt, endsAt: endsAt, hasALinkSetAside: hasALinkSetAside)
         case .finished(let concluded):
             let reportFailure = failure.filter { if case .reportNotSaved = $0 { true } else { false } }
             let report = ReportTheCandidateSees(of: concluded)

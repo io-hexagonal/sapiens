@@ -30,45 +30,61 @@ pub enum SealRefusal {
 impl fmt::Display for SealRefusal {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
-            SealRefusal::ReportKeyIsNoPointOnTheCurve => {
-                "The invitation's report key is not a point on the curve, so no report can be sealed to it."
-            }
-            SealRefusal::ReportIsTooLongToState => "The report is too long for its length to be stated in the seal.",
-            SealRefusal::CouldNotBeSealed => "The report could not be sealed.",
+            SealRefusal::ReportKeyIsNoPointOnTheCurve => "report key is no point on the curve",
+            SealRefusal::ReportIsTooLongToState => "report too long for its length to be stated",
+            SealRefusal::CouldNotBeSealed => "not sealed",
         })
     }
 }
 
 impl std::error::Error for SealRefusal {}
 
+#[derive(Debug, Clone)]
+pub struct ReportSealer<'invitation> {
+    invitation: &'invitation Invitation,
+    report_key: PublicKey,
+}
+
+impl<'invitation> ReportSealer<'invitation> {
+    /// # Errors
+    /// Refuses an invitation whose report key is no point on the curve.
+    pub fn of(invitation: &'invitation Invitation) -> Result<Self, SealRefusal> {
+        let report_key = PublicKey::from_sec1_bytes(invitation.report_key().bytes())
+            .map_err(|_| SealRefusal::ReportKeyIsNoPointOnTheCurve)?;
+        Ok(ReportSealer { invitation, report_key })
+    }
+
+    /// # Errors
+    /// Refuses a report that could not be sealed.
+    pub fn seal(&self, report_as_the_core_wrote_it: &[u8]) -> Result<Vec<u8>, SealRefusal> {
+        let ephemeral = EphemeralSecret::generate();
+        let ephemeral_point = ephemeral.public_key().to_sec1_point(false);
+        let header = [MARKER_OF_A_SEALED_REPORT, &[VERSION_OF_THE_SEAL], &self.invitation.id_bytes()].concat();
+        let clear_part = [&header, ephemeral_point.as_bytes()].concat();
+        let salt = [ephemeral_point.as_bytes(), self.invitation.report_key().bytes()].concat();
+
+        let secret = ephemeral.diffie_hellman(&self.report_key);
+        let mut key_and_nonce = [0u8; BYTE_COUNT_OF_THE_KEY + BYTE_COUNT_OF_THE_NONCE];
+        Hkdf::<Sha256>::new(Some(&salt), secret.raw_secret_bytes())
+            .expand(&header, &mut key_and_nonce)
+            .map_err(|_| SealRefusal::CouldNotBeSealed)?;
+        let (key, nonce) = key_and_nonce.split_at(BYTE_COUNT_OF_THE_KEY);
+
+        let packed = miniz_oxide::deflate::compress_to_vec(report_as_the_core_wrote_it, PACKING_LEVEL);
+        let padded = padded(&packed).ok_or(SealRefusal::ReportIsTooLongToState)?;
+        let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| SealRefusal::CouldNotBeSealed)?;
+        let nonce = Nonce::try_from(nonce).map_err(|_| SealRefusal::CouldNotBeSealed)?;
+        let encrypted_and_tag = cipher
+            .encrypt(&nonce, Payload { msg: &padded, aad: &clear_part })
+            .map_err(|_| SealRefusal::CouldNotBeSealed)?;
+        Ok([clear_part, encrypted_and_tag].concat())
+    }
+}
+
 /// # Errors
 /// Refuses an invitation whose report key is no point on the curve, and a report that could not be sealed.
 pub fn seal(report_as_the_core_wrote_it: &[u8], invitation: &Invitation) -> Result<Vec<u8>, SealRefusal> {
-    let report_key_bytes = invitation.report_key().bytes();
-    let report_key =
-        PublicKey::from_sec1_bytes(report_key_bytes).map_err(|_| SealRefusal::ReportKeyIsNoPointOnTheCurve)?;
-
-    let ephemeral = EphemeralSecret::generate();
-    let ephemeral_point = ephemeral.public_key().to_sec1_point(false);
-    let header = [MARKER_OF_A_SEALED_REPORT, &[VERSION_OF_THE_SEAL], &invitation.id_bytes()].concat();
-    let clear_part = [&header, ephemeral_point.as_bytes()].concat();
-    let salt = [ephemeral_point.as_bytes(), report_key_bytes].concat();
-
-    let secret = ephemeral.diffie_hellman(&report_key);
-    let mut key_and_nonce = [0u8; BYTE_COUNT_OF_THE_KEY + BYTE_COUNT_OF_THE_NONCE];
-    Hkdf::<Sha256>::new(Some(&salt), secret.raw_secret_bytes())
-        .expand(&header, &mut key_and_nonce)
-        .map_err(|_| SealRefusal::CouldNotBeSealed)?;
-    let (key, nonce) = key_and_nonce.split_at(BYTE_COUNT_OF_THE_KEY);
-
-    let packed = miniz_oxide::deflate::compress_to_vec(report_as_the_core_wrote_it, PACKING_LEVEL);
-    let padded = padded(&packed).ok_or(SealRefusal::ReportIsTooLongToState)?;
-    let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| SealRefusal::CouldNotBeSealed)?;
-    let nonce = Nonce::try_from(nonce).map_err(|_| SealRefusal::CouldNotBeSealed)?;
-    let encrypted_and_tag = cipher
-        .encrypt(&nonce, Payload { msg: &padded, aad: &clear_part })
-        .map_err(|_| SealRefusal::CouldNotBeSealed)?;
-    Ok([clear_part, encrypted_and_tag].concat())
+    ReportSealer::of(invitation)?.seal(report_as_the_core_wrote_it)
 }
 
 fn padded(packed: &[u8]) -> Option<Vec<u8>> {

@@ -17,6 +17,7 @@ sapiens-ffi.workspace = true
 sha2 = "0.11"
 
 [dev-dependencies]
+sapiens-ports.workspace = true
 serde_json.workspace = true
 
 [lints]

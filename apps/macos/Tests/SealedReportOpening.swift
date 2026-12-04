@@ -9,8 +9,8 @@ enum SealedReportOpening {
 
     private static let byteCountOfTheHeader = 24
     private static let byteCountOfAPoint = 65
-    private static let byteCountOfTheClearPart = byteCountOfTheHeader + byteCountOfAPoint
-    private static let byteCountOfTheTag = 16
+    static let byteCountOfTheClearPart = byteCountOfTheHeader + byteCountOfAPoint
+    static let byteCountOfTheTag = 16
     private static let fewestBytes = byteCountOfTheClearPart + byteCountOfTheTag
     private static let mostBytesOfAReport = 4_194_304
 

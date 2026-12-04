@@ -2,7 +2,7 @@
 import AppKit
 
 struct MacRemovalSteps: RemovalSteps {
-    private let networkObserver = NetworkObserverRemoval()
+    private let networkObserver = NetworkExtensionRemoval()
 
     func removeTheNetworkObserver(then whenDone: @escaping (_ failure: String?) -> Void) {
         networkObserver.remove(then: whenDone)

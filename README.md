@@ -49,7 +49,7 @@ Each finding lists the evidence it rests on, in words, with durations. Sapiens a
 |---|---|
 | Rules and verdicts (the core) | Working, and covered by tests and recorded scenarios |
 | macOS app | Working; the interface is being redesigned |
-| Windows | Written, never run: a console host and the readings of windows, processes, audio, focus and input exist and compile for Windows, but nobody has tried them on a Windows machine, and connections are not read. [Help wanted](docs/porting-to-windows.md) |
+| Windows | Written, never run: a console host and the readings of windows, processes, audio, focus and input exist and compile for Windows, but nobody has tried them on a Windows machine, and connections and camera and microphone devices are not read. [Help wanted](docs/porting-to-windows.md) |
 
 ## Quick start
 

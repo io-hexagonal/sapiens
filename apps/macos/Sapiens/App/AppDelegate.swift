@@ -4,17 +4,6 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let objects = AppObjects()
 
-    private var isPoweringOff = false
-    private var powerOffObserver: NSObjectProtocol?
-
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        powerOffObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            self?.endTheSessionBeforeThePowerGoesOff()
-        }
-    }
-
     func application(_ application: NSApplication, open urls: [URL]) {
         urls.forEach(objects.engine.receive(link:))
         objects.windowRequests.open()
@@ -30,10 +19,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard case .inSession = objects.engine.state, !isPoweringOff else { return .terminateNow }
-        objects.windowRequests.open()
-        objects.sessionEndAsking.askToQuit { quits in sender.reply(toApplicationShouldTerminate: quits) }
-        return .terminateLater
+        switch objects.quitting.reply(isTheMacLoggingOutOrShuttingDown: ReasonSapiensIsAskedToQuit.isTheMacLoggingOutOrShuttingDown,
+                                      later: { quits in sender.reply(toApplicationShouldTerminate: quits) }) {
+        case .now: .terminateNow
+        case .later: .terminateLater
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        objects.engine.endSession()
     }
 
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
@@ -60,10 +54,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func askToEndTheSession() {
         objects.windowRequests.open()
         objects.sessionEndAsking.askToEndNow()
-    }
-
-    private func endTheSessionBeforeThePowerGoesOff() {
-        isPoweringOff = true
-        objects.sessionEndAsking.endTheSession()
     }
 }

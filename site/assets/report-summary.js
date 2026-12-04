@@ -6,8 +6,11 @@ import { FINDING_LEVELS_LEAST_SERIOUS_FIRST, cameraAndMicrophoneFindingOf, camer
 
 const SECONDS_IN_A_MINUTE = 60;
 const SECONDS_IN_AN_HOUR = 3600;
-const SHARE_OF_THE_MINUTES_ASKED_FOR_BELOW_WHICH_A_SESSION_IS_SHORT = 0.5;
+const LEAST_SHARE_OF_THE_MINUTES_ASKED_FOR_NOT_TO_BE_SHORT = 0.5;
 const ONE_INVITATION_CAN_START_SEVERAL_SESSIONS = "One invitation can start more than one session, so check that this is the session you were in.";
+
+const MILLISECONDS_IN_A_SECOND = 1000;
+const THE_END_IS_BEFORE_THE_START = "The end is earlier than the start, so the time on this computer was changed during the session.";
 
 const HOW_THE_SESSION_ENDED = { schedule: "It ended on schedule.", candidate: "The candidate ended it." };
 
@@ -33,7 +36,8 @@ export function coverageInWords(session, place = {}) {
   const start = new Date(session.startedAt);
   const end = new Date(session.endedAt);
   const fromStartToEnd = `${clockTime(start, place)} to ${clockTime(end, place)} (${timeZoneName(start, place)})`;
-  return `${fromStartToEnd}. ${durationInWords(session.secondsCovered)} observed. ${HOW_THE_SESSION_ENDED[session.endedBy]}`;
+  const whatTheTimesShow = endsBeforeItStarted(session) ? `${fromStartToEnd}. ${THE_END_IS_BEFORE_THE_START}` : `${fromStartToEnd}.`;
+  return `${whatTheTimesShow} ${durationInWords(session.secondsCovered)} observed. ${HOW_THE_SESSION_ENDED[session.endedBy]}`;
 }
 
 export function titleOfReport(report) {
@@ -59,7 +63,7 @@ export function howTheSessionDiffersFromTheSchedule(report) {
   const { startsAt, minutes } = report.invitation;
   const scheduledStart = new Date(startsAt);
   const scheduledEnd = endOfSession(scheduledStart, minutes);
-  const ranWithinTheSchedule = new Date(report.session.startedAt) < scheduledEnd && new Date(report.session.endedAt) > scheduledStart;
+  const ranWithinTheSchedule = new Date(report.session.startedAt) < scheduledEnd && endByTheSecondsCoveredWhenTheTimesDisagree(report.session) > scheduledStart;
   if (!ranWithinTheSchedule) {
     return {
       statement: "Not at the scheduled time.",
@@ -67,7 +71,7 @@ export function howTheSessionDiffersFromTheSchedule(report) {
     };
   }
   const secondsAskedFor = minutes * SECONDS_IN_A_MINUTE;
-  if (report.session.secondsCovered < secondsAskedFor * SHARE_OF_THE_MINUTES_ASKED_FOR_BELOW_WHICH_A_SESSION_IS_SHORT) {
+  if (report.session.secondsCovered < secondsAskedFor * LEAST_SHARE_OF_THE_MINUTES_ASKED_FOR_NOT_TO_BE_SHORT) {
     return {
       statement: "Much shorter than scheduled.",
       meaning: `${durationInWords(report.session.secondsCovered)} were observed of the ${minutes} minutes the invitation asked for. ${ONE_INVITATION_CAN_START_SEVERAL_SESSIONS}`,
@@ -102,11 +106,11 @@ export function hasNoFindings(report) {
   return report.apps.every((app) => app.finding === null) && cameraAndMicrophoneFindingOf(report) === null;
 }
 
-export function useInWords(app) {
-  return [...useOverTheSessionInWords(app), useAtTheEndInWords(app)].join(". ");
+export function usageInWords(app) {
+  return [...usageOverTheSessionInWords(app), usageAtTheEndInWords(app)].join(". ");
 }
 
-export function useOverTheSessionInWords(app) {
+export function usageOverTheSessionInWords(app) {
   const timeInEachKindOfUse = app.secondsByUsage
     .filter((entry) => entry.seconds > 0)
     .map((entry) => `${entry.label} for ${durationInWords(entry.seconds)}`);
@@ -114,7 +118,7 @@ export function useOverTheSessionInWords(app) {
   return [...timeInEachKindOfUse, ...timeOnTheMicrophone];
 }
 
-export function useAtTheEndInWords(app) {
+export function usageAtTheEndInWords(app) {
   return `${app.usageAtTheEndLabel} when the session ended`;
 }
 
@@ -172,6 +176,16 @@ export function focusLanes(report) {
 export function stretchesInWords(lane) {
   const stretches = lane.stretches.map((stretch) => `${offsetFromStart(stretch.fromSecond)} to ${offsetFromStart(stretch.toSecond)}`);
   return `${lane.app} was in front from ${stretches.join(", and from ")}.`;
+}
+
+function endsBeforeItStarted(session) {
+  return new Date(session.endedAt) < new Date(session.startedAt);
+}
+
+function endByTheSecondsCoveredWhenTheTimesDisagree(session) {
+  return endsBeforeItStarted(session)
+    ? new Date(new Date(session.startedAt).getTime() + session.secondsCovered * MILLISECONDS_IN_A_SECOND)
+    : new Date(session.endedAt);
 }
 
 function hoursMinutesAndSeconds(seconds) {

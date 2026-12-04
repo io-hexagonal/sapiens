@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use std::collections::BTreeMap;
-
-use sapiens_domain::ConnectionBurst;
-use sapiens_ports::driven::NetworkFeed;
+use sapiens_ports::driven::{Connections, NetworkFeed};
 
 #[derive(Debug, Default)]
 pub struct WindowsNetworkFeed;
@@ -18,7 +15,7 @@ impl NetworkFeed for WindowsNetworkFeed {
         false
     }
 
-    fn drain(&mut self) -> BTreeMap<String, ConnectionBurst> {
-        BTreeMap::new()
+    fn drain(&mut self) -> Connections {
+        Connections::default()
     }
 }

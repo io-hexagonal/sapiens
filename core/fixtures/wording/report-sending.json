@@ -9,10 +9,16 @@
   },
   "whoCanOpenIt": "The report is sealed so that only Dana Okafor can open it. You cannot read it, and a changed file does not open.",
   "howToSendItByHand": "Attach the saved file to an email to dana.okafor@northwind.example yourself.",
+  "afterTheSession": {
+    "observedAndHowItEnded": "2m 20s observed. It ended on schedule.",
+    "everythingWasCovered": "Everything was covered.",
+    "notCovered": "Not covered"
+  },
   "mail": {
     "subject": "Sapiens report: Senior engineer interview",
     "body": "The Sapiens report of my session for Senior engineer interview is attached, as Senior engineer interview 2026-12-04.sapiens. It is sealed so that only you can open it.\n\nTo read it, open the page below in the browser you made the invitation in, and choose the attached file there. In any other browser the page asks for the reading key you saved when you made the invitation.\n\nhttps://sapiens.example/report/",
-    "bodyOfAHostBuiltWithoutTheAddressOfThePage": "The Sapiens report of my session for Senior engineer interview is attached, as Senior engineer interview 2026-12-04.sapiens. It is sealed so that only you can open it.\n\nTo read it, open Sapiens' report page in the browser you made the invitation in, and choose the attached file there. In any other browser the page asks for the reading key you saved when you made the invitation."
+    "bodyOfADraftThatCannotAttachTheFile": "The Sapiens report of my session for Senior engineer interview is the file Senior engineer interview 2026-12-04.sapiens. It is sealed so that only you can open it.\n\nTo read it, open the page below in the browser you made the invitation in, and choose that file there. In any other browser the page asks for the reading key you saved when you made the invitation.\n\nhttps://sapiens.example/report/",
+    "bodyOfAHostBuiltWithoutTheAddressOfThePage": "The Sapiens report of my session for Senior engineer interview is the file Senior engineer interview 2026-12-04.sapiens. It is sealed so that only you can open it.\n\nTo read it, open Sapiens' report page in the browser you made the invitation in, and choose that file there. In any other browser the page asks for the reading key you saved when you made the invitation."
   },
   "aTitleIsPutOnOneLine": {
     "title": "Round 2\r\nBcc: someone@else.example",

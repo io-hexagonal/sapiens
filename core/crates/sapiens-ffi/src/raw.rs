@@ -5,8 +5,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use sapiens_ports::driving::EvidenceSession;
 
 use crate::json::{
-    begin_json, conclude_json, error_json, invitation_from_link_json, learn_json, not_covered_by_the_machine_json,
-    observe_json,
+    begin_json, conclude_json, error_json, error_json_until_the_rules_restart, invitation_from_link_json, learn_json,
+    not_covered_by_the_machine_json, observe_json, report_writer_json,
 };
 
 const REPLY_WHEN_A_REPLY_CONTAINS_A_NUL_BYTE: &CStr = c"{\"error\":\"the reply contained a NUL byte\"}";
@@ -112,6 +112,19 @@ pub unsafe fn not_covered_by_the_machine_raw(request_utf8_json: *const u8, reque
     }
 }
 
+/// # Safety
+/// As for [`invitation_from_link_raw`].
+pub unsafe fn report_writer_raw(request_utf8_json: *const u8, request_byte_count: usize) -> *mut c_char {
+    unsafe {
+        call_without_a_session(
+            request_utf8_json,
+            request_byte_count,
+            report_writer_json,
+            "the report writer could not be checked",
+        )
+    }
+}
+
 unsafe fn call_without_a_session(
     request_utf8_json: *const u8,
     request_byte_count: usize,
@@ -134,7 +147,7 @@ unsafe fn call(
     let reply = match unsafe { handle.as_mut() } {
         None => error_json("the session pointer is null"),
         Some(handle) if handle.has_panicked_since_its_rules_were_restarted => {
-            error_json("an earlier call failed: restart its rules before using it again")
+            error_json_until_the_rules_restart("an earlier call failed: restart its rules before using it again")
         }
         Some(handle) => match unsafe { text_of(request_utf8_json, request_byte_count) } {
             Err(refusal) => error_json(refusal),
@@ -142,7 +155,9 @@ unsafe fn call(
                 let outcome = catch_unwind(AssertUnwindSafe(|| action(handle.session.as_mut(), text)));
                 outcome.unwrap_or_else(|_| {
                     handle.has_panicked_since_its_rules_were_restarted = true;
-                    error_json("the rules failed on this request: restart its rules before using it again")
+                    error_json_until_the_rules_restart(
+                        "the rules failed on this request: restart its rules before using it again",
+                    )
                 })
             }
         },

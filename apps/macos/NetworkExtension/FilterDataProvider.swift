@@ -29,19 +29,14 @@ final class FilterDataProvider: NEFilterDataProvider {
         let nameTheAppAskedFor = flow.remoteHostname
         let ipAddress = (flow.remoteEndpoint as? NWHostEndpoint)?.hostname
         let owner = owners.owner(of: flow.sourceAppAuditToken)
-        RegisteredApp.shared.send(signingID: owner.signingID,
-                            appPath: owner.path,
-                            pid: owner.pid,
-                            destination: nameTheAppAskedFor ?? ipAddress ?? "")
+        RegisteredApp.shared.send(programPath: owner.path, pid: owner.pid, destination: nameTheAppAskedFor ?? ipAddress ?? "")
     }
 }
 
 private struct ConnectionOwner {
-    static let signingIDWhenUnreadableFromTheSandbox = "unknown"
     static let pathWhenUnreadableFromTheSandbox = ""
     static let unidentified = ConnectionOwner(pid: 0)
 
-    var signingID = signingIDWhenUnreadableFromTheSandbox
     var path = pathWhenUnreadableFromTheSandbox
     let pid: Int32
 }
@@ -60,10 +55,7 @@ private final class ConnectionOwnerLookup {
         if let cached = ownerByAuditToken[auditToken] { return cached }
 
         var owner = ConnectionOwner(pid: Self.processID(in: auditToken))
-        if let code = Self.codeOnDisk(of: auditToken) {
-            if let signingID = Self.signingID(of: code) { owner.signingID = signingID }
-            if let path = Self.path(of: code) { owner.path = path }
-        }
+        if let code = Self.codeOnDisk(of: auditToken), let path = Self.path(of: code) { owner.path = path }
         if owner.path.isEmpty, let path = Self.pathFromTheProcessTable(pid: owner.pid) { owner.path = path }
 
         if ownerByAuditToken.count > Self.mostOwnersKept { ownerByAuditToken.removeAll() }
@@ -84,12 +76,6 @@ private final class ConnectionOwnerLookup {
         guard SecCodeCopyGuestWithAttributes(nil, attributes, [], &runningCode) == errSecSuccess, let runningCode,
               SecCodeCopyStaticCode(runningCode, [], &codeOnDisk) == errSecSuccess else { return nil }
         return codeOnDisk
-    }
-
-    private static func signingID(of code: SecStaticCode) -> String? {
-        var information: CFDictionary?
-        guard SecCodeCopySigningInformation(code, [], &information) == errSecSuccess else { return nil }
-        return (information as? [String: Any])?[kSecCodeInfoIdentifier as String] as? String
     }
 
     private static func path(of code: SecStaticCode) -> String? {

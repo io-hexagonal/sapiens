@@ -30,21 +30,22 @@ final class SessionStartWordingTests: XCTestCase {
         }
     }
 
-    func testStartingIsConfirmedOnlyMoreThanAnHourBeforeTheSchedule() {
-        XCTAssertTrue(wording(minutesFromTheStart: -61).asksBeforeStarting)
-        XCTAssertTrue(wording(minutesFromTheStart: -24 * 60).asksBeforeStarting)
-        XCTAssertFalse(wording(minutesFromTheStart: -60).asksBeforeStarting)
-        XCTAssertFalse(wording(minutesFromTheStart: 0).asksBeforeStarting)
-        XCTAssertFalse(wording(minutesFromTheStart: 3 * 60).asksBeforeStarting)
-    }
-
     func testTheConfirmationSaysWhenTheInterviewIsInLocalTimeAndWhatStartingNowCosts() {
         XCTAssertEqual(wording(minutesFromTheStart: -24 * 60).whatToWeighBeforeStarting,
-                       "It is on Friday 4 December at 10:00, your time. An invitation can be used once. If you start now, there will be no session left for the interview.")
+                       "It is on Friday 4 December at 10:00, your time. A session you start now will have ended before the interview. "
+                           + "For the interview you would open the invitation link again and start another.")
     }
 
     func testTheQuestionSaysHowFarAheadTheInterviewIs() {
         XCTAssertEqual(wording(minutesFromTheStart: -3 * 60).questionBeforeStartingEarly, "The interview starts in 3 hours")
         XCTAssertEqual(wording(minutesFromTheStart: -24 * 60).questionBeforeStartingEarly, "The interview starts tomorrow")
+    }
+
+    func testOnlyAtTheFullLevelAnObserverThatWaitsForTheCandidateIsSaidToBeSomethingToStartWithout() {
+        let full = SessionStartWording(invitation: .example(level: .full), now: scheduledStart)
+        XCTAssertEqual(full.whatCanStartWithout(networkObserver: .notSetUp), "You can also start the session without the network observer.")
+        XCTAssertNil(full.whatCanStartWithout(networkObserver: .on))
+        XCTAssertNil(full.whatCanStartWithout(networkObserver: .checking))
+        XCTAssertNil(SessionStartWording(invitation: .example(level: .standard), now: scheduledStart).whatCanStartWithout(networkObserver: .notSetUp))
     }
 }

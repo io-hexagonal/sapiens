@@ -13,13 +13,13 @@ const MOST_SECONDS_THIS_PAGE_COUNTS_EXACTLY = Number.MAX_SAFE_INTEGER;
 const MOST_SECONDS_OF_ONE_APP = 2 ** 32 - 1;
 const MOST_APPS_COUNTED = 2 ** 32 - 1;
 const WAYS_A_SESSION_ENDS = ["schedule", "candidate"];
-const KINDS_OF_USE = ["activeUse", "passiveUse", "background", "idle"];
+const USAGES = ["activeUse", "passiveUse", "background", "idle"];
 const VERSION_OR_BUILD = /^[A-Za-z0-9.+_-]{1,40}$/;
 export const FINDING_LEVELS_LEAST_SERIOUS_FIRST = ["aiUse", "suspected", "hiddenAssistant"];
 export const CAMERA_AND_MICROPHONE_LEVELS_LEAST_SERIOUS_FIRST = ["softwareDeviceUse", "suspected", "alteredCameraOrVoice"];
 export const KINDS_OF_SOFTWARE_DEVICE_STATED = ["camera", "microphone", "cameraAndMicrophone"];
 
-const kindOfUse = oneOf(KINDS_OF_USE);
+const usage = oneOf(USAGES);
 
 const sessionShape = objectWith({
   startedAt: utcTimestamp(),
@@ -55,7 +55,7 @@ const findingShape = objectWith({
 });
 
 const secondsInOneKindOfUseShape = objectWith({
-  usage: kindOfUse,
+  usage,
   label: text(),
   seconds: countOfSeconds(MOST_SECONDS_OF_ONE_APP),
 });
@@ -63,7 +63,7 @@ const secondsInOneKindOfUseShape = objectWith({
 const appShape = objectWith({
   name: text(),
   icon: nullOr(iconDataUrl()),
-  usageAtTheEnd: kindOfUse,
+  usageAtTheEnd: usage,
   usageAtTheEndLabel: text(),
   secondsByUsage: listOf(secondsInOneKindOfUseShape),
   microphoneSeconds: countOfSeconds(MOST_SECONDS_OF_ONE_APP),

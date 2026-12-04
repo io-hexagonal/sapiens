@@ -21,7 +21,7 @@ struct ConnectionBurst: Encodable {
     var destinations: [String] = []
 }
 
-enum DeclaredDeviceKind: String, Encodable {
+enum DeclaredDeviceKind: String, Encodable, CaseIterable {
     case builtIn, external, phone, software, combined, unknown
 }
 
@@ -67,11 +67,14 @@ struct SecondSnapshot: Encodable {
     var soundInputs: [SoundInput] = []
     var cameras: [Camera] = []
     var connections: [String: ConnectionBurst] = [:]
+    var connectionsOfProgramsThatCouldNotBeNamed: UInt32 = 0
+    var secondsNotObservedBeforeThisOne: UInt32 = 0
     var isNetworkVisible: Bool
 }
 
 struct MachineEnvironment: Encodable {
     var canReadKeyboardFocus: Bool
+    var canCountInput: Bool
     var canReadWhetherWindowsHideFromCapture: Bool
     var canReadSoundInputs: Bool
     var canReadCameras: Bool
@@ -80,7 +83,7 @@ struct MachineEnvironment: Encodable {
     var isVirtualMachine: Bool
 }
 
-enum Signature: String, Encodable {
+enum Signature: String, Encodable, CaseIterable {
     case unknown
     case unsigned
     case selfSigned
@@ -97,72 +100,16 @@ struct Origin: Encodable {
     var icon: String?
 }
 
-enum Usage: String, Decodable {
-    case activeUse, passiveUse, background, idle
-}
-
-struct Surface: Decodable, Identifiable {
-    let name: String
-    let isActive: Bool
-    let detail: String
-    var id: String { name }
-}
-
-enum FindingLevel: String, Decodable, CaseIterable {
-    case hiddenAssistant
-    case suspected
-    case aiUse
-
-    var rank: Int { Self.allCases.firstIndex(of: self) ?? Self.allCases.count }
-}
-
-struct AiFinding: Decodable {
-    let level: FindingLevel
-    let label: String
-    let evidence: [EvidenceLine]
-}
-
-struct EvidenceLine: Decodable, Hashable {
-    let seen: String
-    let measure: String?
-    let services: [String]
-}
-
 struct BlindSpot: Decodable, Hashable {
     let what: String
     let detail: String
 }
 
-struct UsageSeconds: Decodable {
-    let usage: Usage
-    let label: String
-    let seconds: Int
-}
-
-struct AppEvidence: Decodable, Identifiable {
-    let name: String
-    let usage: Usage
-    let usageLabel: String
-    let reason: String
-    let flags: [String]
-    let finding: AiFinding?
-    let surfaces: [Surface]
-    let secondsByUsage: [UsageSeconds]
-    let isUserFacing: Bool
-    var id: String { name }
-}
-
-struct EvidenceThisSecond: Decodable {
-    let apps: [AppEvidence]
-    let notCovered: [BlindSpot]
-    let originsWanted: [String]
-}
-
-enum Policy: String, Codable {
+enum Policy: String, Codable, CaseIterable {
     case notAllowed, allowedIfDisclosed, allowed
 }
 
-enum ObservationLevel: String, Codable {
+enum ObservationLevel: String, Codable, CaseIterable {
     case standard, full
 }
 
@@ -197,7 +144,7 @@ struct Invitation: Codable, Equatable {
     }
 }
 
-enum LinkRefusalReason: String, Decodable {
+enum LinkRefusalReason: String, Decodable, CaseIterable {
     case missing, unreadable, unknownVersion, invalid
 }
 
@@ -219,7 +166,7 @@ struct SessionOpening: Codable, Equatable {
     }
 }
 
-enum EndedBy: String, Codable {
+enum EndedBy: String, Codable, CaseIterable {
     case schedule, candidate
 }
 
@@ -240,74 +187,4 @@ struct SessionSummary: Decodable, Equatable {
     let endedBy: EndedBy
     let isRehearsal: Bool
     let secondsCovered: Int
-}
-
-struct SessionFinding: Decodable {
-    let level: FindingLevel
-    let label: String
-    let isWithinPolicy: Bool
-    let evidence: [EvidenceLine]
-}
-
-struct AppReport: Decodable, Identifiable {
-    let name: String
-    let icon: String?
-    let usageAtTheEnd: Usage
-    let usageAtTheEndLabel: String
-    let secondsByUsage: [UsageSeconds]
-    let microphoneSeconds: Int
-    let finding: SessionFinding?
-    var id: String { name }
-}
-
-struct FocusStretch: Decodable, Equatable {
-    let app: String
-    let fromSecond: Int
-    let toSecond: Int
-}
-
-struct DeviceLine: Decodable, Equatable {
-    let seen: String
-    let measure: String?
-    let note: String?
-}
-
-struct LinesOfAnApp: Decodable, Equatable {
-    let app: String
-    let lines: [DeviceLine]
-}
-
-enum CameraAndMicrophoneLevel: String, Decodable {
-    case alteredCameraOrVoice
-    case suspected
-    case softwareDeviceUse
-}
-
-enum SoftwareDevices: String, Decodable {
-    case camera, microphone, cameraAndMicrophone
-}
-
-struct CameraAndMicrophoneFinding: Decodable, Equatable {
-    let level: CameraAndMicrophoneLevel
-    let label: String
-    let softwareDevices: SoftwareDevices
-}
-
-struct CameraAndMicrophone: Decodable, Equatable {
-    let cameras: [DeviceLine]
-    let soundInputs: [LinesOfAnApp]
-    let programsByName: [LinesOfAnApp]
-    let finding: CameraAndMicrophoneFinding?
-}
-
-struct SessionReport: Decodable {
-    let version: Int
-    let invitation: Invitation?
-    let session: SessionSummary
-    let writtenBy: ReportWriter
-    let notCovered: [BlindSpot]
-    let apps: [AppReport]
-    let cameraAndMicrophone: CameraAndMicrophone?
-    let partsOfTheOperatingSystemLeftOut: Int
-    let timeline: [FocusStretch]
 }

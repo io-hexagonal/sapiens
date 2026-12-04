@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod expectations;
+pub mod invitation_links;
 mod machine;
 mod report_expectations;
 mod scenario;

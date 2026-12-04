@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 use std::ffi::CStr;
 use std::path::PathBuf;
 
@@ -46,7 +47,8 @@ fn scenarios() -> Vec<Scenario> {
         .collect()
 }
 
-type SessionCall = unsafe extern "C" fn(*mut sapiens_ffi::SessionHandle, *const u8, usize) -> *mut std::ffi::c_char;
+type SessionCall =
+    unsafe extern "C" fn(*mut sapiens_ffi::c_interface::SessionHandle, *const u8, usize) -> *mut std::ffi::c_char;
 
 unsafe fn take_text(pointer: *mut std::ffi::c_char) -> String {
     let text = unsafe { CStr::from_ptr(pointer) }.to_str().unwrap().to_owned();
@@ -60,7 +62,7 @@ unsafe fn take(pointer: *mut std::ffi::c_char) -> serde_json::Value {
 
 unsafe fn reply_to(
     call: SessionCall,
-    session: *mut sapiens_ffi::SessionHandle,
+    session: *mut sapiens_ffi::c_interface::SessionHandle,
     request: &serde_json::Value,
 ) -> serde_json::Value {
     let bytes = serde_json::to_vec(request).unwrap();
@@ -69,7 +71,7 @@ unsafe fn reply_to(
 
 unsafe fn ask(
     call: SessionCall,
-    session: *mut sapiens_ffi::SessionHandle,
+    session: *mut sapiens_ffi::c_interface::SessionHandle,
     request: &serde_json::Value,
     answer_named: &str,
 ) -> serde_json::Value {
@@ -130,7 +132,7 @@ fn through_the_ports(scenario: &Scenario) -> Outcome {
     poller.begin(scenario.opening.clone());
     let mut last_second = EvidenceThisSecond::default();
     while machine.advance() {
-        last_second = poller.tick();
+        last_second = poller.tick(machine.time_it_has_run());
     }
     let concluded = poller.conclude(scenario.closing.clone()).unwrap();
     Outcome { last_second, concluded }
@@ -168,7 +170,7 @@ fn the_reply_to_conclude_is_the_report_itself_in_the_bytes_the_core_writes_a_rep
         let native = through_the_ports(&scenario);
         assert_eq!(
             foreign.report_as_the_core_wrote_it,
-            sapiens_ffi::session_report_document(&native.concluded).unwrap(),
+            sapiens_ffi::documents::session_report_document(&native.concluded).unwrap(),
             "{}",
             scenario.name
         );
@@ -431,7 +433,7 @@ fn begin_and_conclude_refuse_unknown_fields_and_null_pointers_through_the_c_inte
 fn an_invitation_is_read_from_its_link_through_the_c_interface() {
     let scenario = scenarios().into_iter().find(|scenario| scenario.name == "policy-ai-allowed").unwrap();
     let invitation = scenario.opening.invitation().unwrap();
-    let link = sapiens_ffi::invitation_link_that_opens_the_app(invitation);
+    let link = adapter_replay::invitation_links::link_that_opens_the_app(invitation).unwrap();
     let read = |request: &serde_json::Value| {
         let bytes = serde_json::to_vec(request).unwrap();
         unsafe { take(sapiens_invitation_from_link(bytes.as_ptr(), bytes.len())) }
@@ -445,7 +447,7 @@ fn an_invitation_is_read_from_its_link_through_the_c_interface() {
 #[test]
 fn what_the_machine_leaves_uncovered_is_read_through_the_c_interface() {
     let environment = serde_json::json!({
-        "canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 1,
+        "canReadKeyboardFocus": true, "canCountInput": true, "canReadWhetherWindowsHideFromCapture": false, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 1,
         "isMirrored": true, "isVirtualMachine": false
     });
     let bytes = serde_json::to_vec(&serde_json::json!({"environment": environment})).unwrap();

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::ffi::c_void;
 
-use sapiens_domain::Signature;
 use windows::core::{HRESULT, PCWSTR};
 use windows::Win32::Foundation::{CERT_E_UNTRUSTEDROOT, HWND, TRUST_E_NOSIGNATURE};
 use windows::Win32::Security::WinTrust::{
@@ -10,27 +9,9 @@ use windows::Win32::Security::WinTrust::{
     WTD_UI_NONE,
 };
 
+use crate::signature_in_the_file::SignatureInTheFile;
+
 use super::text::wide;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum SignatureInTheFile {
-    OfATrustedDeveloper,
-    OfNobodyWindowsTrusts,
-    Missing,
-    NotTold,
-}
-
-impl SignatureInTheFile {
-    pub fn as_the_rules_name_it(self, may_be_signed_outside_its_own_file: bool) -> Signature {
-        match self {
-            SignatureInTheFile::OfATrustedDeveloper => Signature::Developer,
-            SignatureInTheFile::OfNobodyWindowsTrusts => Signature::SelfSigned,
-            SignatureInTheFile::Missing if may_be_signed_outside_its_own_file => Signature::Unknown,
-            SignatureInTheFile::Missing => Signature::Unsigned,
-            SignatureInTheFile::NotTold => Signature::Unknown,
-        }
-    }
-}
 
 pub(super) fn in_the_file(path: &str) -> SignatureInTheFile {
     let path = wide(path);

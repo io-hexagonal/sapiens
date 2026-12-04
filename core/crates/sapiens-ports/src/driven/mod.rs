@@ -1,30 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use std::collections::BTreeMap;
 
-use sapiens_domain::{Camera, ConnectionBurst, Environment, InputCounts, Origin, SoundInput};
+use sapiens_domain::{Camera, ConnectionBurst, Environment, InputCounts, Origin, SoundInput, WindowFact};
 
-pub type Pid = i64;
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ObservedWindow {
-    pub pid: Pid,
-    pub owner_name: String,
-    pub width: f64,
-    pub height: f64,
-    pub alpha: f64,
-    pub is_normal_level: bool,
-    pub is_hidden_from_capture: bool,
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WindowsThisSecond {
+    pub on_screen_front_to_back: Vec<WindowFact>,
+    pub apps_of_off_screen_windows_hidden_from_capture: Vec<String>,
 }
 
 pub trait WindowSource {
-    fn on_screen(&mut self) -> Vec<ObservedWindow>;
-    fn off_screen_hidden_from_capture(&mut self) -> Vec<ObservedWindow>;
+    fn windows(&mut self) -> WindowsThisSecond;
 }
 
 pub trait ProcessSource {
     fn reset(&mut self);
     fn cpu_by_app(&mut self) -> BTreeMap<String, f64>;
-    fn app_of(&mut self, pid: Pid) -> Option<String>;
     fn origin_of(&mut self, app: &str) -> Origin;
 }
 
@@ -64,9 +55,9 @@ pub trait CameraSource {
     fn cameras(&mut self) -> Vec<Camera>;
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Focus {
-    pub pid: Option<Pid>,
+    pub app: Option<String>,
     pub seconds_since_the_last_input: u32,
 }
 
@@ -74,9 +65,15 @@ pub trait FocusSource {
     fn focus(&mut self) -> Focus;
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Connections {
+    pub by_app: BTreeMap<String, ConnectionBurst>,
+    pub of_programs_that_could_not_be_named: u32,
+}
+
 pub trait NetworkFeed {
     fn is_network_visible(&mut self) -> bool;
-    fn drain(&mut self) -> BTreeMap<String, ConnectionBurst>;
+    fn drain(&mut self) -> Connections;
 }
 
 pub trait EnvironmentSource {

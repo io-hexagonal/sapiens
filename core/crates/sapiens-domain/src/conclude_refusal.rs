@@ -7,6 +7,7 @@ use crate::session_evidence::OriginsWanted;
 pub enum ConcludeRefusal {
     NotBegun,
     OriginsWanted(OriginsWanted),
+    RulesFailedAgain,
 }
 
 impl From<OriginsWanted> for ConcludeRefusal {
@@ -20,6 +21,9 @@ impl fmt::Display for ConcludeRefusal {
         match self {
             ConcludeRefusal::NotBegun => formatter.write_str("no session was begun, so there is none to conclude"),
             ConcludeRefusal::OriginsWanted(wanted) => write!(formatter, "{wanted}. Answer with learn, then conclude"),
+            ConcludeRefusal::RulesFailedAgain => {
+                formatter.write_str("the rules failed again after they were restarted, so the session has no report")
+            }
         }
     }
 }

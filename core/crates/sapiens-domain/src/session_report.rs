@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::blind_spot::BlindSpot;
 use crate::camera_and_microphone::{CameraAndMicrophone, CameraAndMicrophoneFields};
-use crate::evidence::{AiFinding, FindingLevel, Usage, UsageSeconds};
+use crate::evidence::{AiFinding, AiFindingLevel, Usage, UsageSeconds};
 use crate::evidence_line::EvidenceLine;
 use crate::focus_stretch::FocusStretch;
 use crate::icon::Icon;
@@ -233,7 +233,7 @@ pub struct AppReport {
     pub seconds_by_usage: Vec<UsageSeconds>,
     pub microphone_seconds: u32,
     #[serde(deserialize_with = "required_nullable")]
-    pub finding: Option<SessionFinding>,
+    pub finding: Option<ReportedAiFinding>,
 }
 
 impl AppReport {
@@ -245,7 +245,7 @@ impl AppReport {
             usage_at_the_end_label: app.usage_at_the_end.label().to_string(),
             seconds_by_usage: UsageSeconds::of_each_usage(&app.seconds_by_usage),
             microphone_seconds: app.microphone_seconds,
-            finding: app.finding.map(|finding| SessionFinding::of(finding, policy)),
+            finding: app.finding.map(|finding| ReportedAiFinding::of(finding, policy)),
         }
     }
 
@@ -256,16 +256,16 @@ impl AppReport {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SessionFinding {
-    pub level: FindingLevel,
+pub struct ReportedAiFinding {
+    pub level: AiFindingLevel,
     pub label: String,
     pub is_within_policy: bool,
     pub evidence: Vec<EvidenceLine>,
 }
 
-impl SessionFinding {
+impl ReportedAiFinding {
     fn of(finding: AiFinding, policy: Option<Policy>) -> Self {
-        SessionFinding {
+        ReportedAiFinding {
             level: finding.level,
             label: finding.label,
             is_within_policy: is_within(policy, finding.level),
@@ -274,7 +274,7 @@ impl SessionFinding {
     }
 }
 
-fn is_within(policy: Option<Policy>, level: FindingLevel) -> bool {
+fn is_within(policy: Option<Policy>, level: AiFindingLevel) -> bool {
     policy.is_some_and(|policy| policy.allows(level))
 }
 

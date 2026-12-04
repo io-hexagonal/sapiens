@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { copyOfTemplate, fillSlots, showImageOrHide } from "./dom.js";
-import { NO_PICTURE_AND_NO_SOUND_READ, NOT_COVERED, NOTHING_FOUND, PILL_STYLE_OF_LEVEL } from "./evidence-wording.js";
+import { evidenceLine, writePill } from "./evidence-view.js";
+import { NO_PICTURE_AND_NO_SOUND_READ, NOT_COVERED, NOTHING_FOUND } from "./evidence-wording.js";
 import { listedAiTool, nameAsShown } from "./listed-ai-tools.js";
-import { listingOffer, listingRequestLink } from "./listing-request.js";
 import { monogramOf } from "./monogram.js";
 import { readingHelp, readingHelpOfCameraAndMicrophone } from "./reading-help.js";
 import { cameraAndMicrophoneFindingOf } from "./report.js";
-import { repositoryAddressOfPagesSite } from "./repository.js";
 import {
   appsWithAFinding,
   appsWithoutAFinding,
@@ -23,18 +22,10 @@ import {
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
-  useInWords,
+  usageInWords,
   writtenByInWords,
 } from "./report-summary.js";
-import { markOfService, servicesInWords } from "./service-marks.js";
-
-let hasAskedForAStar = false;
-let isListingOffered = false;
-
-for (const control of document.querySelectorAll("[data-closes-the-asks]")) {
-  control.addEventListener("click", () => document.getElementById("asks").close());
-}
-document.getElementById("star-on-github").addEventListener("click", offerListingAfterAStarOrClose);
+import { markOfService } from "./service-marks.js";
 
 export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneKept }) {
   const page = document.getElementById("report");
@@ -58,14 +49,11 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   document.getElementById("schedule-difference").hidden = difference === null;
   showImageOrHide(document.getElementById("company-logo"), report.invitation?.logo ?? null);
   document.getElementById("rehearsal-notice").hidden = !report.session.isRehearsal;
-  offerListing(report);
-  document.getElementById("observed").replaceChildren(
-    ...scheduleRows(report),
-    coverageRow(report),
-    ...report.notCovered.map(notCoveredRow),
+  const findingSections = [
     ...findings.map((app) => findingSection(app, report)),
     ...(cameraAndMicrophoneFinding === null ? [] : [cameraAndMicrophoneFindingSection(cameraAndMicrophoneFinding, report)]),
-  );
+  ];
+  document.getElementById("observed").replaceChildren(...scheduleRows(report), coverageRow(report), ...report.notCovered.map(notCoveredRow), ...findingSections);
   const deviceGroups = cameraAndMicrophoneFinding === null ? cameraAndMicrophoneGroups(report) : [];
   document.getElementById("camera-and-microphone-groups").replaceChildren(...deviceGroups.map(deviceGroup));
   document.getElementById("camera-and-microphone").hidden = deviceGroups.length === 0;
@@ -78,51 +66,7 @@ export function showReport(report, { isSealed, isOpenedWithAnotherKeyThanTheOneK
   document.getElementById("focus-lanes").replaceChildren(...lanes.map(focusLaneRow));
   document.getElementById("focus").hidden = lanes.length === 0;
   page.hidden = false;
-}
-
-function askForAStarOnceAFindingIsOpened(finding) {
-  const repository = repositoryAddressOfPagesSite(location);
-  if (repository === null) {
-    return;
-  }
-  finding.addEventListener("toggle", () => {
-    if (finding.open && !hasAskedForAStar) {
-      hasAskedForAStar = true;
-      document.getElementById("star-on-github").href = repository;
-      showInTheAsks("star");
-      document.getElementById("asks").showModal();
-    }
-  });
-}
-
-function offerListingAfterAStarOrClose() {
-  if (isListingOffered) {
-    showInTheAsks("listing-after-a-star");
-    document.getElementById("listing-heading").focus();
-  } else {
-    document.getElementById("asks").close();
-  }
-}
-
-function showInTheAsks(idOfTheAsk) {
-  for (const ask of document.querySelectorAll("#asks > section")) {
-    ask.hidden = ask.id !== idOfTheAsk;
-  }
-}
-
-function offerListing(report) {
-  isListingOffered = !report.session.isRehearsal && report.invitation !== null;
-  document.getElementById("listing").hidden = !isListingOffered;
-  if (!isListingOffered) {
-    return;
-  }
-  const { company, interviewer } = report.invitation;
-  for (const words of document.querySelectorAll("[data-listing-offer]")) {
-    words.textContent = listingOffer(company);
-  }
-  for (const link of document.querySelectorAll("[data-asks-to-be-listed]")) {
-    link.href = listingRequestLink({ company, interviewer });
-  }
+  return { findingSections };
 }
 
 function scheduleRows(report) {
@@ -157,21 +101,19 @@ function observedRow(textBySlot) {
 function findingSection(app, report) {
   const section = copyOfTemplate("finding");
   const help = readingHelp({ appName: nameAsShown(app.name), finding: app.finding, policy: report.invitation.policy });
-  fillSlots(section, { name: nameAsShown(app.name), use: useInWords(app), pill: app.finding.label, ...help });
-  section.querySelector(".pill").classList.add(PILL_STYLE_OF_LEVEL[app.finding.level]);
+  fillSlots(section, { name: nameAsShown(app.name), use: usageInWords(app), ...help });
+  writePill(section.querySelector(".pill"), app.finding);
   section.querySelector(".app-icon-place").replaceWith(appIcon(app));
-  section.querySelector(".ledger").replaceChildren(...app.finding.evidence.map(evidenceRow));
-  askForAStarOnceAFindingIsOpened(section);
+  section.querySelector(".ledger").replaceChildren(...app.finding.evidence.map(evidenceLine));
   return section;
 }
 
 function cameraAndMicrophoneFindingSection(finding, report) {
   const section = copyOfTemplate("camera-and-microphone-finding");
   const { question, worthKnowing } = readingHelpOfCameraAndMicrophone(finding);
-  fillSlots(section, { use: NO_PICTURE_AND_NO_SOUND_READ, pill: finding.label, question, "worth-knowing": worthKnowing });
-  section.querySelector(".pill").classList.add(PILL_STYLE_OF_LEVEL[finding.level]);
+  fillSlots(section, { use: NO_PICTURE_AND_NO_SOUND_READ, question, "worth-knowing": worthKnowing });
+  writePill(section.querySelector(".pill"), finding);
   section.querySelector(".ledger").replaceChildren(...cameraAndMicrophoneLines(report).map(deviceLineWithItsGroupRow));
-  askForAStarOnceAFindingIsOpened(section);
   return section;
 }
 
@@ -206,35 +148,6 @@ function markOfTheMakerOf(nameOfTheApp) {
   return tool === null ? null : markOfService(tool.service).file;
 }
 
-function evidenceRow(evidence) {
-  const row = copyOfTemplate("evidence");
-  fillSlots(row, { seen: evidence.seen, measure: evidence.measure ?? "" });
-  if (evidence.services.length > 0) {
-    row.querySelector(".measure").replaceWith(servicesMeasure(evidence.services));
-  }
-  return row;
-}
-
-function servicesMeasure(services) {
-  const measure = copyOfTemplate("services");
-  measure.setAttribute("aria-label", servicesInWords(services));
-  measure.replaceChildren(...services.map((name) => serviceMark(markOfService(name))));
-  return measure;
-}
-
-function serviceMark({ name, file, monogram }) {
-  if (file === null) {
-    const plainMark = copyOfTemplate("plain-service-mark");
-    plainMark.title = name;
-    plainMark.textContent = monogram;
-    return plainMark;
-  }
-  const mark = copyOfTemplate("service-mark");
-  mark.src = new URL(file, import.meta.url).href;
-  mark.title = name;
-  return mark;
-}
-
 function deviceGroup({ of, lines }) {
   const group = copyOfTemplate("device-group");
   fillSlots(group, { of });
@@ -250,7 +163,7 @@ function deviceLineRow(line) {
 
 function appWithNothingFoundRow(app) {
   const row = copyOfTemplate("app-with-nothing-found");
-  fillSlots(row, { name: nameAsShown(app.name), use: useInWords(app) });
+  fillSlots(row, { name: nameAsShown(app.name), use: usageInWords(app) });
   return row;
 }
 

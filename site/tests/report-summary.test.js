@@ -18,9 +18,9 @@ import {
   stretchesInWords,
   summaryOfReport,
   titleOfReport,
-  useAtTheEndInWords,
-  useInWords,
-  useOverTheSessionInWords,
+  usageAtTheEndInWords,
+  usageInWords,
+  usageOverTheSessionInWords,
   writtenByInWords,
 } from "../assets/report-summary.js";
 import { readFileSync } from "node:fs";
@@ -29,6 +29,7 @@ import { OTHER_SOFTWARE_DEVICES } from "../assets/reading-help.js";
 import { NO_CAMERA_OR_MICROPHONE_LINE, sampleApp, sampleFinding, sampleInvitation, sampleReport, sampleSession } from "./samples.js";
 import { sharedFormatFixture, sharedWordingFixture } from "./shared-fixtures.js";
 import { wordsNeverSaidOfDevicesIn } from "./words-never-said-of-devices.js";
+import { wordsNeverSaidIn } from "./words-never-said.js";
 
 const IN_LONDON = { locale: "en-GB", timeZone: "Europe/London" };
 
@@ -100,8 +101,8 @@ test("the parts of the operating system left out are said as a count, and not at
 });
 
 test("an app's use over the session is the time in each kind of use, then the time it used the microphone", () => {
-  assert.deepEqual(useOverTheSessionInWords(sampleApp()), ["Background activity for 31m 00s", "Used the microphone for 30m 02s"]);
-  assert.deepEqual(useOverTheSessionInWords(sampleApp({ microphoneSeconds: 0 })), ["Background activity for 31m 00s"]);
+  assert.deepEqual(usageOverTheSessionInWords(sampleApp()), ["Background activity for 31m 00s", "Used the microphone for 30m 02s"]);
+  assert.deepEqual(usageOverTheSessionInWords(sampleApp({ microphoneSeconds: 0 })), ["Background activity for 31m 00s"]);
 });
 
 test("how an app stood at the end is said as the end and never as its use over the session", () => {
@@ -114,21 +115,21 @@ test("how an app stood at the end is said as the end and never as its use over t
     ],
     microphoneSeconds: 0,
   });
-  assert.equal(useAtTheEndInWords(activeThenQuiet), "Idle when the session ended");
-  assert.equal(useInWords(activeThenQuiet), "In active use for 40m 00s. Idle for 2m 00s. Idle when the session ended");
+  assert.equal(usageAtTheEndInWords(activeThenQuiet), "Idle when the session ended");
+  assert.equal(usageInWords(activeThenQuiet), "In active use for 40m 00s. Idle for 2m 00s. Idle when the session ended");
 });
 
 test("an app's use is its use over the session followed by how it stood at the end", () => {
   assert.equal(
-    useInWords(sampleApp()),
+    usageInWords(sampleApp()),
     "Background activity for 31m 00s. Used the microphone for 30m 02s. Background activity when the session ended",
   );
 });
 
 test("a kind of use with no seconds is not said, and an app with none has only how it stood at the end", () => {
   const entry = { usage: "passiveUse", label: "In passive use", seconds: 0 };
-  assert.deepEqual(useOverTheSessionInWords(sampleApp({ secondsByUsage: [entry], microphoneSeconds: 0 })), []);
-  assert.equal(useInWords(sampleApp({ secondsByUsage: [], microphoneSeconds: 0 })), "Background activity when the session ended");
+  assert.deepEqual(usageOverTheSessionInWords(sampleApp({ secondsByUsage: [entry], microphoneSeconds: 0 })), []);
+  assert.equal(usageInWords(sampleApp({ secondsByUsage: [], microphoneSeconds: 0 })), "Background activity when the session ended");
 });
 
 test("each app that had focus gets one lane, in order of first focus, with its stretches as shares of the session", () => {
@@ -243,6 +244,22 @@ test("a session no part of which ran within the scheduled time is said to be out
   }
 });
 
+test("a session that ends before it started is said so beside its times, and is not refused", () => {
+  const endingBeforeItStarted = sampleSession({ startedAt: "2026-12-04T10:30:00Z", endedAt: "2026-12-04T10:05:00Z", secondsCovered: 2700 });
+  assert.equal(
+    coverageInWords(endingBeforeItStarted, IN_LONDON),
+    "10:30 to 10:05 (GMT). The end is earlier than the start, so the time on this computer was changed during the session. 45m 00s observed. It ended on schedule.",
+  );
+  assert.doesNotMatch(coverageInWords(sampleSession({ startedAt: "2026-12-04T10:30:00Z", endedAt: "2026-12-04T10:30:00Z" }), IN_LONDON), /earlier than the start/);
+});
+
+test("a session that ends before it started is held to the schedule by its start and the seconds it covered", () => {
+  const startedInTheScheduleByAClockSetBack = sampleSession({ startedAt: "2026-12-04T10:30:00Z", endedAt: "2026-12-04T09:55:00Z", secondsCovered: 2700 });
+  assert.equal(howTheSessionDiffersFromTheSchedule(sampleReport({ session: startedInTheScheduleByAClockSetBack })), null);
+  const theDayBefore = sampleSession({ startedAt: "2026-12-03T10:30:00Z", endedAt: "2026-12-03T10:05:00Z", secondsCovered: 2700 });
+  assert.equal(howTheSessionDiffersFromTheSchedule(sampleReport({ session: theDayBefore })).statement, "Not at the scheduled time.");
+});
+
 test("a session observed for less than half the minutes asked for is said to be much shorter, with both lengths", () => {
   const short = sampleSession({ endedAt: "2026-12-04T10:07:11Z", endedBy: "candidate", secondsCovered: 300 });
   const difference = howTheSessionDiffersFromTheSchedule(sampleReport({ session: short }));
@@ -265,7 +282,8 @@ test("nothing said of the seal or the writer uses a word that reads as proof", (
     .flatMap(({ statement, meaning }) => [statement, meaning])
     .concat(writtenByInWords(sampleReport()));
   for (const sentence of everythingSaid) {
-    assert.doesNotMatch(sentence, /verified|proof|proves|genuine|authentic|trusted|suspicious|cheat/i);
+    assert.deepEqual(wordsNeverSaidIn(sentence), [], sentence);
+    assert.doesNotMatch(sentence, /proof|proves|genuine|authentic|trusted/i);
   }
 });
 

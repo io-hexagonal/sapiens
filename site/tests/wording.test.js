@@ -4,9 +4,10 @@ import { test } from "node:test";
 import { WHAT_IS_NEVER_READ, whatIsObserved } from "../assets/observation.js";
 import { suggestedWording } from "../assets/wording.js";
 import { sampleInvitation } from "./samples.js";
+import { wordsNeverSaidIn } from "./words-never-said.js";
 
 const LINK = "https://example.org/join/#PAYLOAD";
-const WORDS_SAPIENS_NEVER_USES = /clock in|work session|suspicious|cheat|verified|!/i;
+const WORDS_THE_WORDING_NEVER_USES = /clock in|!/i;
 
 test("the wording names the company, the interview, the interviewer and the link", () => {
   const wording = suggestedWording(sampleInvitation(), LINK);
@@ -42,7 +43,9 @@ test("the wording says what to do when the candidate would rather not use it", (
 });
 
 test("the wording stays calm and uses none of the words Sapiens avoids", () => {
-  assert.doesNotMatch(suggestedWording(sampleInvitation(), LINK), WORDS_SAPIENS_NEVER_USES);
+  const wording = suggestedWording(sampleInvitation(), LINK);
+  assert.deepEqual(wordsNeverSaidIn(wording), []);
+  assert.doesNotMatch(wording, WORDS_THE_WORDING_NEVER_USES);
 });
 
 test("the wording of a full invitation says that the services apps contact are observed", () => {

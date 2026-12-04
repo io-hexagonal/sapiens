@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { howTheReportTravels } from "./consent.js";
 import { fillSlots, fillWithEmphasis, listItems, show, showImageOrHide } from "./dom.js";
-import { appLink, decodeInvitationTheAppWouldTake, payloadFromFragment } from "./invitation.js";
+import { decodeInvitationTheAppWouldTake, linkThatOpensTheApp, payloadFromFragment } from "./invitation.js";
 import { invitationRefusalInWords } from "./invitation-refusal.js";
 import { sessionTimeInWords } from "./local-time.js";
 import { WHAT_IS_NEVER_READ, whatIsObserved } from "./observation.js";
@@ -31,7 +31,7 @@ function showInvitation(invitation) {
   fillWithEmphasis(document.getElementById("policy"), policyWithEmphasis(invitation.policy));
   showImageOrHide(document.getElementById("company-logo"), invitation.logo);
   showWhatIsObservedAndNeverRead(whatIsObserved(invitation.level), WHAT_IS_NEVER_READ);
-  document.getElementById("open-in-app").href = appLink(payload);
+  document.getElementById("open-in-app").href = linkThatOpensTheApp(payload);
   linkToTheDownloadWhenItsAddressIsKnown();
   show(page);
 }

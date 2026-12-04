@@ -787,7 +787,7 @@ Commits are made only when the owner asks. A wave over about 25 changed files, d
 | DRY-3 foundation D6 against D14 | Accepted: no placement on S7 |
 | DRY-4 duplicated getting-ready lines | Accepted, in a different form: the core returns only the machine's conditions; permissions and level have their own rows, so there is no forecast and no filtering of English |
 | DRY-5 refusal fixture | Accepted: `invitation-cases.json` extended |
-| DRY-6 a parallel level enum | Accepted: `StatusLabel.Kind.finding(FindingLevel)` |
+| DRY-6 a parallel level enum | Accepted: `StatusLabel.Kind.finding(AiFindingLevel)` |
 | ARCH-1 `Reading/` breaks the table | Accepted: `Screen` lives in `App/`; the table names the value types `Wording/` may read |
 | ARCH-2 value types in the test target | Accepted: `ReadinessFacts`, `NetworkObserverState`, `NetworkExtensionFacts` in their own files |
 | ARCH-3 first-second blind spots | Accepted: `EvidenceMonitor.notCoveredInTheFirstSecond` |

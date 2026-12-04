@@ -19,9 +19,10 @@ struct SapiensApp: App {
     var body: some Scene {
         Window("Sapiens", id: WindowRequests.idOfTheSessionWindow) {
             SessionWindow(screen: screen, readiness: objects.readiness.facts, coverage: objects.observation.coverage,
-                          moving: objects.move.progress)
+                          moving: objects.move.progress, sending: objects.engine.reportSending)
                 .environment(objects.engine)
                 .environment(objects.sessionEndAsking)
+                .environment(objects.reportNotSavedAsking)
                 .environment(objects.readiness)
                 .environment(objects.actions)
                 .environment(objects.removal)

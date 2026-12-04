@@ -7,10 +7,11 @@ use crate::camera_and_microphone::{
     SoftwareDevices,
 };
 use crate::device_facts::{Camera, DeclaredDeviceKind, DeviceProvider, SoundInput};
+use crate::duration_in_words::duration_in_words;
+use crate::environment::Environment;
 use crate::listed::face_and_voice_programs::is_named_as_a_program_made_to_change_a_face_or_a_voice;
 use crate::session_evidence::DevicesOverTheSession;
-use crate::snapshot::{Environment, SecondSnapshot};
-use crate::wording::short_duration;
+use crate::snapshot::SecondSnapshot;
 
 use super::coverage::CAMERAS;
 
@@ -347,7 +348,7 @@ impl DevicesSeen {
                 what: "Whether a software camera was on".to_string(),
                 detail: format!(
                     "Could not be read for {}. {WHAT_ELSE_IS_A_SOFTWARE_CAMERA}",
-                    short_duration(seconds_not_known)
+                    duration_in_words(seconds_not_known)
                 ),
             });
         }
@@ -356,13 +357,13 @@ impl DevicesSeen {
                 what: "Whether a camera was on".to_string(),
                 detail: format!(
                     "Could not be read for {}.",
-                    short_duration(self.seconds_the_use_of_another_camera_was_not_known)
+                    duration_in_words(self.seconds_the_use_of_another_camera_was_not_known)
                 ),
             });
         }
         for (kind, seconds) in stated(&self.seconds_by_camera_in_use) {
             let DeviceKind::NotKnown(not_read) = kind else { continue };
-            let how_long = short_duration(seconds);
+            let how_long = duration_in_words(seconds);
             let detail = match not_read {
                 NotRead::WhoProvidesIt => format!(
                     "Who makes it could not be read for {how_long}, so whether it is a software camera is not known."
@@ -385,7 +386,7 @@ impl DevicesSeen {
                 what: "A microphone of an app".to_string(),
                 detail: format!(
                     "What it is could not be read for {}, so whether it is a software microphone is not known.",
-                    short_duration(seconds)
+                    duration_in_words(seconds)
                 ),
             });
         }

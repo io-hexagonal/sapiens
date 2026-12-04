@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 mod common;
 
 use common::{reply_read_then_freed, value};
@@ -7,9 +8,9 @@ use sapiens_domain::{
     BlindSpot, ConcludeRefusal, EndedBy, Environment, EvidenceThisSecond, Origin, Policy, SecondSnapshot,
     SessionClosing, SessionOpening, SessionReport, Signature,
 };
-use sapiens_ffi::{
+use sapiens_ffi::c_interface::{
     begin_json, begin_raw, conclude_json, conclude_raw, free_session_raw, free_string_raw, into_raw, learn_json,
-    learn_raw, observe_json, observe_raw, restart_rules_raw,
+    learn_raw, observe_json, observe_raw, report_writer_json, report_writer_raw, restart_rules_raw,
 };
 use sapiens_ports::driving::EvidenceSession;
 
@@ -67,7 +68,7 @@ const REPORT_OF_AN_EMPTY_REHEARSAL: &str = r#"{"version": 1, "invitation": null,
     "notCovered": [], "apps": [], "partsOfTheOperatingSystemLeftOut": 0, "timeline": []}"#;
 
 const A_QUIET_SECOND: &str = r#"{"snapshot": {"isNetworkVisible": true},
-    "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 1,
+    "environment": {"canReadKeyboardFocus": true, "canCountInput": true, "canReadWhetherWindowsHideFromCapture": true, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 1,
                     "isMirrored": false, "isVirtualMachine": false}}"#;
 
 const CONCLUDE: &str =
@@ -83,7 +84,7 @@ fn observe_decodes_the_snapshot_and_wraps_the_evidence_of_this_second() {
     let reply = observe_json(
         &mut session,
         r#"{"snapshot": {"focusedApp": "Editor", "input": {"keys": 4}, "isNetworkVisible": false},
-            "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": false,
+            "environment": {"canReadKeyboardFocus": true, "canCountInput": true, "canReadWhetherWindowsHideFromCapture": false,
                             "canReadSoundInputs": true, "canReadCameras": true,
                             "displayCount": 2, "isMirrored": false, "isVirtualMachine": false}}"#,
     );
@@ -103,6 +104,7 @@ fn observe_refuses_a_request_that_leaves_out_a_coverage_fact_and_observes_nothin
         "/snapshot/isNetworkVisible",
         "/environment",
         "/environment/canReadKeyboardFocus",
+        "/environment/canCountInput",
         "/environment/canReadWhetherWindowsHideFromCapture",
         "/environment/canReadSoundInputs",
         "/environment/canReadCameras",
@@ -130,6 +132,7 @@ fn a_misspelt_top_level_field_is_an_error_not_a_silent_default() {
     let mut session = Recorder::default();
     let reply = observe_json(&mut session, r#"{"snapshots": {}}"#);
     assert!(value(&reply)["error"].as_str().unwrap().contains("not valid"));
+    assert!(value(&reply).get("rulesMustRestart").is_none(), "a refused request needs no restart of the rules");
     assert_eq!(session.observed.len(), 0);
 }
 
@@ -170,6 +173,16 @@ fn begin_decodes_the_invitation_and_the_start_and_answers_with_the_opening_it_ac
     assert_eq!(reply["opening"]["startedAt"], "2026-12-04T10:02:11Z");
     assert_eq!(reply["opening"]["isRehearsal"], false);
     assert_eq!(reply["opening"]["invitation"], value(&invitation()));
+    assert_eq!(
+        reply["secondsUntilItsMinutesRunOut"],
+        45 * 60,
+        "the invitation's 45 minutes, which only the core counts"
+    );
+    assert_eq!(
+        reply["level"],
+        value(&invitation())["level"],
+        "the level the rules observe at, which is the invitation's"
+    );
     let begun = &session.begun[0];
     assert_eq!(begun.invitation().unwrap().policy(), Policy::AllowedIfDisclosed);
     assert_eq!(begun.started_at().as_str(), "2026-12-04T10:02:11Z");
@@ -182,6 +195,8 @@ fn begin_accepts_a_rehearsal_with_no_invitation() {
     let reply =
         begin_json(&mut session, r#"{"invitation": null, "startedAt": "2026-12-03T18:00:00Z", "isRehearsal": true}"#);
     assert_eq!(value(&reply)["opening"]["invitation"], serde_json::Value::Null);
+    assert_eq!(value(&reply)["secondsUntilItsMinutesRunOut"], serde_json::Value::Null, "a rehearsal has no schedule");
+    assert_eq!(value(&reply)["level"], "standard", "the level of a rehearsal with no invitation is the core's to say");
     assert!(session.begun[0].is_rehearsal());
 }
 
@@ -292,15 +307,15 @@ fn a_panic_inside_the_rules_becomes_an_error_and_the_session_stays_closed_until_
     let handle = into_raw(Box::new(Recorder { panics_on_observe: true, ..Recorder::default() }));
     let request = A_QUIET_SECOND.as_bytes();
     unsafe {
-        assert!(reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["error"]
-            .as_str()
-            .unwrap()
-            .contains("restart its rules"));
+        let failed = reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()));
+        assert!(failed["error"].as_str().unwrap().contains("restart its rules"));
+        assert_eq!(failed["rulesMustRestart"], true, "a host tells this refusal apart without reading its words");
         let origins = br#"{"origins": {}}"#;
-        assert!(
-            reply_read_then_freed(learn_raw(handle, origins.as_ptr(), origins.len()))["error"].is_string(),
-            "stays closed"
-        );
+        let closed = reply_read_then_freed(learn_raw(handle, origins.as_ptr(), origins.len()));
+        assert!(closed["error"].is_string(), "stays closed");
+        assert_eq!(closed["rulesMustRestart"], true);
+        let refused = reply_read_then_freed(learn_raw(handle, std::ptr::null(), 0));
+        assert_eq!(refused["rulesMustRestart"], true, "while closed, every call says so");
         restart_rules_raw(handle);
         assert!(
             reply_read_then_freed(observe_raw(handle, request.as_ptr(), request.len()))["evidenceThisSecond"]
@@ -390,5 +405,26 @@ fn restarting_the_rules_after_a_failure_opens_the_session_again_and_keeps_what_i
             "still begun"
         );
         free_session_raw(handle);
+    }
+}
+
+#[test]
+fn the_report_writer_is_answered_as_accepted_or_refused_before_any_session_needs_it() {
+    let accepted = value(&report_writer_json(r#"{"writtenBy": {"version": "0.1", "build": "6"}}"#));
+    assert_eq!(accepted, serde_json::json!({"writtenBy": {"version": "0.1", "build": "6"}}));
+    for refused in [
+        r#"{"writtenBy": {"version": "1.0 RC", "build": "6"}}"#,
+        r#"{"writtenBy": {"version": "0.1", "build": "6 (beta)"}}"#,
+        r#"{"writtenBy": {"version": "0.1", "build": ""}}"#,
+        r#"{"writtenBy": {"version": "0.1"}}"#,
+        r#"{"version": "0.1", "build": "6"}"#,
+    ] {
+        let reply = value(&report_writer_json(refused));
+        assert!(reply["error"].as_str().unwrap().contains("the report writer request is not valid"), "{refused}");
+    }
+    let request = r#"{"writtenBy": {"version": "0.1", "build": "6"}}"#;
+    unsafe {
+        assert_eq!(reply_read_then_freed(report_writer_raw(request.as_ptr(), request.len())), accepted);
+        assert!(reply_read_then_freed(report_writer_raw(std::ptr::null(), 0))["error"].is_string());
     }
 }

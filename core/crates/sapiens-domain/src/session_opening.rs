@@ -55,6 +55,14 @@ impl SessionOpening {
         self.is_rehearsal
     }
 
+    pub fn seconds_until_its_minutes_run_out(&self) -> Option<u64> {
+        self.invitation.as_ref().filter(|_| !self.is_rehearsal).map(Invitation::seconds_a_session_lasts)
+    }
+
+    pub fn have_its_minutes_run_out(&self, seconds_since_it_started: u64) -> bool {
+        self.seconds_until_its_minutes_run_out().is_some_and(|seconds| seconds_since_it_started >= seconds)
+    }
+
     pub fn level(&self) -> ObservationLevel {
         self.invitation.as_ref().map_or(ObservationLevel::Standard, Invitation::level)
     }
@@ -107,6 +115,24 @@ mod tests {
         let full = INVITATION.replace("\"level\": \"standard\"", "\"level\": \"full\"");
         assert_eq!(read(&full, true).unwrap().level(), ObservationLevel::Full);
         assert_eq!(read("null", true).unwrap().level(), ObservationLevel::Standard);
+    }
+
+    #[test]
+    fn the_minutes_of_a_session_run_out_at_the_second_that_completes_them_and_not_one_before() {
+        let opening = read(INVITATION, false).unwrap();
+        assert_eq!(opening.seconds_until_its_minutes_run_out(), Some(45 * 60));
+        assert!(!opening.have_its_minutes_run_out(0));
+        assert!(!opening.have_its_minutes_run_out(45 * 60 - 1));
+        assert!(opening.have_its_minutes_run_out(45 * 60));
+        assert!(opening.have_its_minutes_run_out(u64::MAX));
+    }
+
+    #[test]
+    fn the_minutes_of_a_rehearsal_never_run_out() {
+        for rehearsal in [read(INVITATION, true).unwrap(), read("null", true).unwrap()] {
+            assert_eq!(rehearsal.seconds_until_its_minutes_run_out(), None);
+            assert!(!rehearsal.have_its_minutes_run_out(u64::MAX));
+        }
     }
 
     #[test]

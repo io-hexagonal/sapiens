@@ -26,6 +26,15 @@ final class Removal {
         var copy = Copy.notKept
         var isUnderway = false
         var whatStayed: [Leftover] = []
+
+        var canBeTriedAgain: Bool {
+            whatStayed.contains { leftover in
+                switch leftover {
+                case .networkObserver, .applicationSupportFolder: true
+                case .app: false
+                }
+            }
+        }
     }
 
     var isAsked = false
@@ -35,12 +44,21 @@ final class Removal {
     @ObservationIgnored private let applicationSupportFolder: URL
     @ObservationIgnored private let networkObserver: () -> NetworkObserverState
     @ObservationIgnored private let mac: RemovalSteps
+    @ObservationIgnored private let afterSeconds: (TimeInterval, @escaping () -> Void) -> Void
+    @ObservationIgnored private var timesTheNetworkObserverWasAskedToGo = 0
 
-    init(applicationSupportFolder: URL, networkObserver: @escaping () -> NetworkObserverState, mac: RemovalSteps) {
+    static let longestSecondsToWaitForMacOSToTakeTheNetworkObserverOff: TimeInterval = 180
+    static let macOSDidNotAnswer = "macOS did not answer in time. It may still be asking for your password or your approval."
+
+    init(applicationSupportFolder: URL, networkObserver: @escaping () -> NetworkObserverState, mac: RemovalSteps,
+         afterSeconds: @escaping (TimeInterval, @escaping () -> Void) -> Void = { seconds, work in
+             DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+         }) {
         reports = ReportFiles(folder: applicationSupportFolder)
         self.applicationSupportFolder = applicationSupportFolder
         self.networkObserver = networkObserver
         self.mac = mac
+        self.afterSeconds = afterSeconds
     }
 
     func ask() {
@@ -58,32 +76,47 @@ final class Removal {
     }
 
     func removeEverything() {
+        guard !progress.isUnderway else { return }
         progress.isUnderway = true
         progress.whatStayed = []
-        removeTheNetworkObserverIfItIsThere { [self] in
-            removeTheApplicationSupportFolder()
+        removeTheNetworkObserverIfItIsThere { [self] failure in
+            if let failure { return stop(leaving: .networkObserver(reason: failure)) }
+            if let failure = removeTheApplicationSupportFolder() { return stop(leaving: .applicationSupportFolder(reason: failure)) }
             mac.moveTheAppToTheBin { [self] failure in
-                if let failure { progress.whatStayed.append(.app(reason: failure)) }
+                if let failure { return stop(leaving: .app(reason: failure)) }
                 progress.isUnderway = false
-                if progress.whatStayed.isEmpty { mac.quit() }
+                mac.quit()
             }
         }
     }
 
-    private func removeTheNetworkObserverIfItIsThere(then whenDone: @escaping () -> Void) {
-        guard progress.hasTheNetworkObserver else { return whenDone() }
-        mac.removeTheNetworkObserver { [self] failure in
-            if let failure { progress.whatStayed.append(.networkObserver(reason: failure)) }
-            whenDone()
-        }
+    private func stop(leaving leftover: Leftover) {
+        progress.whatStayed = [leftover]
+        progress.isUnderway = false
     }
 
-    private func removeTheApplicationSupportFolder() {
-        guard FileManager.default.fileExists(atPath: applicationSupportFolder.path) else { return }
+    private func removeTheNetworkObserverIfItIsThere(then whenDone: @escaping (_ failure: String?) -> Void) {
+        guard progress.hasTheNetworkObserver else { return whenDone(nil) }
+        timesTheNetworkObserverWasAskedToGo += 1
+        let thisTime = timesTheNetworkObserverWasAskedToGo
+        var isAnswered = false
+        let answerOnce = { [self] (failure: String?) in
+            guard !isAnswered, thisTime == timesTheNetworkObserverWasAskedToGo else { return }
+            isAnswered = true
+            if failure == nil { progress.hasTheNetworkObserver = false }
+            whenDone(failure)
+        }
+        mac.removeTheNetworkObserver(then: answerOnce)
+        afterSeconds(Self.longestSecondsToWaitForMacOSToTakeTheNetworkObserverOff) { answerOnce(Self.macOSDidNotAnswer) }
+    }
+
+    private func removeTheApplicationSupportFolder() -> String? {
+        guard FileManager.default.fileExists(atPath: applicationSupportFolder.path) else { return nil }
         do {
             try FileManager.default.removeItem(at: applicationSupportFolder)
+            return nil
         } catch {
-            progress.whatStayed.append(.applicationSupportFolder(reason: error.localizedDescription))
+            return error.localizedDescription
         }
     }
 

@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-use sapiens_domain::{EndedBy, Invitation};
+use sapiens_domain::{duration_in_words, EndedBy, Invitation, SessionSummary};
+
+pub const EVERYTHING_WAS_COVERED: &str = "Everything was covered.";
+pub const NOT_COVERED: &str = "Not covered";
 
 pub fn how_it_ended(ended_by: EndedBy) -> &'static str {
     match ended_by {
         EndedBy::Schedule => "It ended on schedule.",
         EndedBy::Candidate => "You ended it.",
     }
+}
+
+pub fn observed_and_how_it_ended(session: &SessionSummary) -> String {
+    let seconds_covered = u32::try_from(session.seconds_covered).unwrap_or(u32::MAX);
+    format!("{} observed. {}", duration_in_words(seconds_covered), how_it_ended(session.ended_by))
 }
 
 pub fn who_can_open_it(invitation: &Invitation) -> String {

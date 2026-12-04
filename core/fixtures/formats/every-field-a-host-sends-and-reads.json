@@ -1,0 +1,235 @@
+{
+  "beginReply": {
+    "level": "standard",
+    "opening": {
+      "invitation": {
+        "company": "Northwind",
+        "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+        "interviewer": "Dana Okafor",
+        "interviewerEmail": "dana.okafor@northwind.example",
+        "level": "standard",
+        "logo": null,
+        "minutes": 45,
+        "policy": "notAllowed",
+        "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+        "startsAt": "2026-12-04T10:00:00Z",
+        "title": "Senior engineer interview",
+        "version": 1
+      },
+      "isRehearsal": false,
+      "startedAt": "2026-12-04T10:02:11Z"
+    },
+    "secondsUntilItsMinutesRunOut": 2700
+  },
+  "everyValueOfEachEnum": {
+    "AiFindingLevel": [
+      "hiddenAssistant",
+      "suspected",
+      "aiUse"
+    ],
+    "CameraAndMicrophoneLevel": [
+      "alteredCameraOrVoice",
+      "suspected",
+      "softwareDeviceUse"
+    ],
+    "DeclaredDeviceKind": [
+      "builtIn",
+      "external",
+      "phone",
+      "software",
+      "combined",
+      "unknown"
+    ],
+    "EndedBy": [
+      "schedule",
+      "candidate"
+    ],
+    "LinkRefusalReason": [
+      "missing",
+      "unreadable",
+      "unknownVersion",
+      "invalid"
+    ],
+    "ObservationLevel": [
+      "standard",
+      "full"
+    ],
+    "Policy": [
+      "notAllowed",
+      "allowedIfDisclosed",
+      "allowed"
+    ],
+    "Signature": [
+      "unknown",
+      "unsigned",
+      "selfSigned",
+      "developer"
+    ],
+    "SoftwareDevices": [
+      "camera",
+      "microphone",
+      "cameraAndMicrophone"
+    ],
+    "Usage": [
+      "activeUse",
+      "passiveUse",
+      "background",
+      "idle"
+    ]
+  },
+  "evidenceThisSecond": {
+    "apps": [
+      {
+        "finding": {
+          "evidence": [
+            {
+              "measure": "12s",
+              "seen": "Had windows that screen capture cannot see",
+              "services": []
+            }
+          ],
+          "label": "Worth a closer look",
+          "level": "suspected"
+        },
+        "flags": [
+          "Hidden from screen capture"
+        ],
+        "isUserFacing": true,
+        "name": "Editor",
+        "reason": "Has keyboard focus",
+        "secondsByUsage": [
+          {
+            "label": "In active use",
+            "seconds": 12,
+            "usage": "activeUse"
+          }
+        ],
+        "surfaces": [
+          {
+            "detail": "1280 by 720",
+            "isActive": true,
+            "name": "Window"
+          }
+        ],
+        "usage": "activeUse",
+        "usageLabel": "In active use"
+      }
+    ],
+    "notCovered": [
+      {
+        "detail": "Connected. What it shows cannot be known.",
+        "what": "A second display"
+      }
+    ],
+    "originsWanted": [
+      "Editor"
+    ]
+  },
+  "invitationFromLinkReply": {
+    "invitation": {
+      "company": "Northwind",
+      "id": "q3J8m0Yw2bq1sVfXkT9cUA",
+      "interviewer": "Dana Okafor",
+      "interviewerEmail": "dana.okafor@northwind.example",
+      "level": "standard",
+      "logo": null,
+      "minutes": 45,
+      "policy": "notAllowed",
+      "reportKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+      "startsAt": "2026-12-04T10:00:00Z",
+      "title": "Senior engineer interview",
+      "version": 1
+    },
+    "secondsASessionLasts": 2700
+  },
+  "learn": {
+    "origins": {
+      "Editor": {
+        "hasNameTwin": true,
+        "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+        "isInUnusualPlace": true,
+        "isPartOfTheOperatingSystem": true,
+        "launcher": "Terminal",
+        "location": "/Applications/Editor.app",
+        "signature": "developer"
+      }
+    }
+  },
+  "observe": {
+    "environment": {
+      "canCountInput": true,
+      "canReadCameras": true,
+      "canReadKeyboardFocus": true,
+      "canReadSoundInputs": true,
+      "canReadWhetherWindowsHideFromCapture": true,
+      "displayCount": 2,
+      "isMirrored": true,
+      "isVirtualMachine": true
+    },
+    "snapshot": {
+      "appsOfOffScreenWindowsHiddenFromCapture": [
+        "Helper"
+      ],
+      "cameras": [
+        {
+          "declaredKind": "builtIn",
+          "isInUse": true,
+          "provider": {
+            "identifier": "com.example.driver",
+            "isPartOfTheOperatingSystem": true,
+            "maker": "Example Audio"
+          }
+        }
+      ],
+      "connections": {
+        "Editor": {
+          "count": 2,
+          "destinations": [
+            "api.example.com"
+          ]
+        }
+      },
+      "connectionsOfProgramsThatCouldNotBeNamed": 1,
+      "cpuByApp": {
+        "Editor": 12.5
+      },
+      "focusedApp": "Editor",
+      "input": {
+        "clicks": 2,
+        "keys": 4,
+        "scrolls": 1
+      },
+      "isNetworkVisible": true,
+      "microphoneApps": [
+        "Meeting"
+      ],
+      "playingApps": [
+        "Meeting"
+      ],
+      "secondsNotObservedBeforeThisOne": 2,
+      "secondsSinceTheLastInput": 3,
+      "soundInputs": [
+        {
+          "app": "Meeting",
+          "declaredKind": "software",
+          "isAlsoASoundOutputOfTheApp": true,
+          "provider": {
+            "identifier": "com.example.driver",
+            "isPartOfTheOperatingSystem": true,
+            "maker": "Example Audio"
+          }
+        }
+      ],
+      "windows": [
+        {
+          "alpha": 0.5,
+          "app": "Editor",
+          "height": 720.0,
+          "isHiddenFromCapture": true,
+          "isNormalLevel": false,
+          "width": 1280.0
+        }
+      ]
+    }
+  }
+}

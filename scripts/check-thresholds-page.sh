@@ -50,27 +50,34 @@ text_says() {
 }
 
 row_says 'Use is judged over' "$(threshold history SECONDS_IN_A_MINUTE) seconds"
-row_says 'History kept second by second' "$(threshold history HISTORY_SECONDS) seconds"
-row_says 'No app has focus from' "$(threshold focus SECONDS_WITHOUT_INPUT_BEFORE_NO_APP_HAS_FOCUS) seconds without input"
-row_says 'Busy' "$(threshold sample BUSY_FROM_PERCENT_OF_ONE_CORE)% of one core"
-row_says 'Working' "$(threshold usage BUSY_SECONDS_TO_BE_WORKING) busy seconds"
+row_says 'History kept second by second' "$(threshold history MOST_SECONDS_OF_HISTORY) seconds"
+row_says 'No app has focus from' "$(threshold focus FEWEST_SECONDS_WITHOUT_INPUT_BEFORE_NO_APP_HAS_FOCUS) seconds without input"
+row_says 'Busy' "$(threshold sample LEAST_PERCENT_OF_ONE_CORE_TO_BE_BUSY)% of one core"
+row_says 'Working' "$(threshold usage FEWEST_BUSY_SECONDS_TO_BE_WORKING) busy seconds"
 row_says 'A window is "usable" from' "$(threshold sample SHORTEST_USABLE_SIDE_POINTS) points"
 row_says 'A floating window is "prominent" from' "$(threshold sample SHORTEST_PROMINENT_SIDE_POINTS) points"
-row_says 'Hiding counts after' "$(threshold ai HIDING_HOLD_SECONDS) seconds"
-row_says 'Listening counts after' "$(threshold ai LISTENING_HOLD_SECONDS) seconds"
-row_says 'An AI tool known by its name counts once it has been in use (not idle) for' "$(threshold ai AI_TOOL_NOT_IDLE_HOLD_SECONDS) seconds"
-row_says 'Reacting counts after the flag has shown for' "$(threshold ai REACTION_HOLD_SECONDS) seconds"
-row_says 'Hiding while following counts after' "$(threshold ai HIDING_WHILE_FOLLOWING_HOLD_SECONDS) seconds"
-row_says 'Hiding and AI use are "together" within' "$(($(threshold history TOGETHER_WITHIN_SECONDS) / SECONDS_IN_A_MINUTE)) minutes"
-row_says 'A reaction needs' "$(threshold reaction ENOUGH_SECONDS_OF_EACH_KIND) seconds of each kind"
-row_says 'A reaction needs' "$(threshold reaction ENOUGH_ANSWERED_BURSTS) answered bursts"
+row_says 'Hiding counts after' "$(threshold ai FEWEST_SECONDS_HIDING_BEFORE_IT_COUNTS) seconds"
+row_says 'Listening counts after' "$(threshold ai FEWEST_SECONDS_LISTENING_BEFORE_IT_COUNTS) seconds"
+row_says 'An AI tool known by its name counts once it has been in use (not idle) for' "$(threshold ai FEWEST_SECONDS_AN_AI_TOOL_IS_IN_USE_BEFORE_IT_COUNTS) seconds"
+row_says 'Reacting counts after the flag has shown for' "$(threshold ai FEWEST_SECONDS_REACTING_BEFORE_IT_COUNTS) seconds"
+row_says 'Hiding while following counts after' "$(threshold ai FEWEST_SECONDS_HIDING_WHILE_FOLLOWING_BEFORE_IT_COUNTS) seconds"
+row_says 'Hiding and AI use are "together" within' "$(($(threshold history LONGEST_SECONDS_APART_TO_BE_TOGETHER) / SECONDS_IN_A_MINUTE)) minutes"
+row_says 'A reaction needs' "$(threshold reaction FEWEST_SECONDS_OF_EACH_KIND) seconds of each kind"
+row_says 'A reaction needs' "$(threshold reaction FEWEST_ANSWERED_BURSTS) answered bursts"
 row_says 'A reaction needs' "$(as_a_percentage "$(threshold reaction LEAST_ACTIVE_SHARE_AFTER_INPUT)") of following seconds"
 row_says 'A reaction needs' "$(threshold reaction LEAST_RATIO_TO_THE_SHARE_OTHERWISE) times the baseline"
 row_says '"Just after" input means within' "$(threshold reaction SECONDS_JUST_AFTER_INPUT) seconds"
-row_says 'Evidence says how long ago hidden windows were last on screen after' "$(threshold ai A_WHILE_AGO_SECONDS) seconds"
+row_says 'Evidence says how long ago hidden windows were last on screen after' "$(threshold ai LONGEST_SECONDS_SINCE_IT_HID_LEFT_UNSAID) seconds"
 row_says 'Recent destinations shown per app' "$(threshold history MOST_DESTINATIONS_SHOWN)"
 row_says 'A camera or a sound input is stated once it was in use for' "$(threshold devices SHORTEST_STATED_DEVICE_SECONDS) seconds"
-text_says "was in use (not idle) for $(threshold ai AI_TOOL_NOT_IDLE_HOLD_SECONDS) seconds or more"
-text_says "\"Together\" is within $(threshold history TOGETHER_WITHIN_SECONDS) seconds"
+text_says "was in use (not idle) for $(threshold ai FEWEST_SECONDS_AN_AI_TOOL_IS_IN_USE_BEFORE_IT_COUNTS) seconds or more"
+text_says "\"Together\" is within $(threshold history LONGEST_SECONDS_APART_TO_BE_TOGETHER) seconds"
+
+programs_listed=$(sed -n 's/^const PROGRAMS_MADE_TO_CHANGE_A_FACE_OR_A_VOICE: &\[&str\] = &\["\([^"]*\)"\];$/\1/p' core/crates/sapiens-domain/src/listed/face_and_voice_programs.rs)
+if [ -z "$programs_listed" ]; then
+    echo "error: listed/face_and_voice_programs.rs no longer lists one program made to change a face or a voice, which $page names as the only one." >&2
+    exit 1
+fi
+text_says "It holds $programs_listed, and no other"
 
 exit "$failed"

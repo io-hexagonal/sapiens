@@ -20,7 +20,7 @@ final class CoreSessionTests: XCTestCase {
     }
 
     private func environmentWithEveryFieldSet() -> MachineEnvironment {
-        MachineEnvironment(canReadKeyboardFocus: false, canReadWhetherWindowsHideFromCapture: true, canReadSoundInputs: true,
+        MachineEnvironment(canReadKeyboardFocus: false, canCountInput: true, canReadWhetherWindowsHideFromCapture: true, canReadSoundInputs: true,
                            canReadCameras: true, displayCount: 2, isMirrored: true,
                            isVirtualMachine: true)
     }
@@ -147,11 +147,11 @@ final class CoreSessionTests: XCTestCase {
         let session = CoreSession(writtenBy: .example)
         let sent = Invitation.example(policy: .allowedIfDisclosed, level: .full)
         let began = try session.begin(invitation: sent, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)
-        XCTAssertEqual(began, SessionOpening(invitation: sent, startedAt: "1970-01-01T00:00:00Z", isRehearsal: false))
+        XCTAssertEqual(began.opening, SessionOpening(invitation: sent, startedAt: "1970-01-01T00:00:00Z", isRehearsal: false))
 
         _ = try evidenceOfTheLastSecond(afterSeconds: 12, answeringOriginsWith: originWithEveryFieldSet(), in: session)
         let concluded = try session.conclude(endedAt: Date(timeIntervalSince1970: 2700), endedBy: .schedule)
-        let report = concluded.report
+        let report = try concluded.reportInFull()
 
         XCTAssertEqual(report.version, 3)
         XCTAssertEqual(report.invitation, sent)
@@ -168,7 +168,7 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(report.apps.first?.name, "Editor", "most actively used first")
 
         let helper = try XCTUnwrap(report.apps.first { $0.name == "Helper" })
-        XCTAssertEqual(helper.id, "Helper")
+        XCTAssertEqual(helper.name, "Helper")
         XCTAssertEqual(helper.icon, Self.iconOfOnePixel, "an app with a finding carries its icon")
         XCTAssertEqual(helper.usageAtTheEnd, .passiveUse)
         XCTAssertEqual(helper.usageAtTheEndLabel, "In passive use")
@@ -219,7 +219,7 @@ final class CoreSessionTests: XCTestCase {
         let observe = Data(#"""
             {"snapshot": {"windows": [{"app": "Browser", "width": 1200, "height": 800}], "focusedApp": "Browser",
                           "connections": {"Browser": {"count": 1, "destinations": ["chatgpt.com"]}}, "isNetworkVisible": true},
-             "environment": {"canReadKeyboardFocus": true, "canReadWhetherWindowsHideFromCapture": true, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 2,
+             "environment": {"canReadKeyboardFocus": true, "canCountInput": true, "canReadWhetherWindowsHideFromCapture": true, "canReadSoundInputs": true, "canReadCameras": true, "displayCount": 2,
                              "isMirrored": false, "isVirtualMachine": false}}
             """#.utf8)
         let learn = Data(#"{"origins": {"Browser": {"signature": "developer"}}}"#.utf8)
@@ -262,8 +262,8 @@ final class CoreSessionTests: XCTestCase {
             let concluded = try self.reportOfAChatSiteInTheOpen(under: .example(policy: policy, level: level))
             XCTAssertEqual(concluded.report.invitation?.policy, policy)
             XCTAssertEqual(concluded.report.invitation?.level, level)
-            XCTAssertEqual(concluded.report.apps.first?.finding?.level, .aiUse)
-            return concluded.report.apps.first?.finding?.isWithinPolicy
+            XCTAssertEqual(try concluded.reportInFull().apps.first?.finding?.level, .aiUse)
+            return try concluded.reportInFull().apps.first?.finding?.isWithinPolicy
         }
         XCTAssertEqual(try isWithinPolicy(.notAllowed, .standard), false)
         XCTAssertEqual(try isWithinPolicy(.allowedIfDisclosed, .full), true)
@@ -278,12 +278,12 @@ final class CoreSessionTests: XCTestCase {
     }
 
     func testTheReportOfARehearsalLeavesOutWhatASessionWouldReportSoRehearsingShowsNoFinding() throws {
-        XCTAssertEqual(try reportOfAChatSiteInTheOpen(under: .example()).report.apps.first?.finding?.level, .aiUse)
+        XCTAssertEqual(try reportOfAChatSiteInTheOpen(under: .example()).reportInFull().apps.first?.finding?.level, .aiUse)
         for invitation in [nil, Invitation.example()] {
             let rehearsal = try reportOfAChatSiteInTheOpen(under: invitation, isRehearsal: true)
-            XCTAssertEqual(rehearsal.report.apps.map(\.name), ["Browser"])
-            XCTAssertNil(rehearsal.report.apps.first?.finding)
-            XCTAssertNil(rehearsal.report.apps.first?.icon)
+            XCTAssertEqual(try rehearsal.reportInFull().apps.map(\.name), ["Browser"])
+            XCTAssertNil(try rehearsal.reportInFull().apps.first?.finding)
+            XCTAssertNil(try rehearsal.reportInFull().apps.first?.icon)
             let written = String(decoding: rehearsal.reportAsTheCoreWroteIt, as: UTF8.self)
             XCTAssertFalse(written.contains("Contacted listed AI services") || written.contains("aiUse"), written)
         }
@@ -365,6 +365,44 @@ final class CoreSessionTests: XCTestCase {
         XCTAssertEqual(evidence.apps.first { $0.name == "Helper" }?.finding?.level, .hiddenAssistant)
     }
 
+    func testBeginningASessionSaysAfterHowManySecondsItsMinutesRunOutAndARehearsalHasNone() throws {
+        let session = CoreSession(writtenBy: .example)
+        let invitation = Invitation.example()
+        let begun = try session.begin(invitation: invitation, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)
+        XCTAssertEqual(begun.secondsUntilItsMinutesRunOut, Int(invitation.minutes) * 60)
+        let rehearsal = try session.begin(invitation: invitation, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: true)
+        XCTAssertNil(rehearsal.secondsUntilItsMinutesRunOut)
+    }
+
+    func testABuildWhoseVersionAReportCannotHoldIsRefusedBeforeTheSessionBegins() {
+        for writer in [ReportWriter(version: "1.0 RC", build: "6"), ReportWriter(version: "0.1", build: "6 (beta)"), ReportWriter(version: "", build: "1")] {
+            let session = CoreSession(writtenBy: writer)
+            XCTAssertThrowsError(try session.begin(invitation: .example(), startedAt: Date(timeIntervalSince1970: 0), isRehearsal: false)) { error in
+                guard case CoreCall.Failure.refused(let reason) = error else { return XCTFail("\(error)") }
+                XCTAssertTrue(reason.hasPrefix("This copy of Sapiens states its version in a way a report cannot hold"), reason)
+            }
+            XCTAssertThrowsError(try session.conclude(endedAt: Date(timeIntervalSince1970: 60), endedBy: .candidate), "nothing was begun")
+        }
+    }
+
+    func testARefusalThatAsksForTheRulesToRestartIsToldApartFromAnyOther() {
+        let untilTheRulesRestart = CoreCall.Reply(bytes: Data(#"{"error": "an earlier call failed", "rulesMustRestart": true}"#.utf8))
+        XCTAssertThrowsError(try untilTheRulesRestart.read(CoreSession.Begun.self)) { error in
+            guard case CoreCall.Failure.refusedUntilTheRulesRestart("an earlier call failed") = error else { return XCTFail("\(error)") }
+        }
+        let refused = CoreCall.Reply(bytes: Data(#"{"error": "the begin request is not valid"}"#.utf8))
+        XCTAssertThrowsError(try refused.read(CoreSession.Begun.self)) { error in
+            guard case CoreCall.Failure.refused("the begin request is not valid") = error else { return XCTFail("\(error)") }
+        }
+    }
+
+    func testTheLevelARehearsalWithNoInvitationIsObservedAtIsTheCores() throws {
+        let session = CoreSession(writtenBy: .example)
+        XCTAssertEqual(try session.begin(invitation: nil, startedAt: Date(timeIntervalSince1970: 0), isRehearsal: true).level, .standard)
+        XCTAssertEqual(try session.begin(invitation: .example(level: .full), startedAt: Date(timeIntervalSince1970: 0), isRehearsal: true).level,
+                       .full)
+    }
+
     func testRestartingTheRulesKeepsTheSessionAndSaysWhatWasLost() throws {
         let session = CoreSession(writtenBy: .example)
         let invitation = Invitation.example()
@@ -414,11 +452,6 @@ final class CoreSessionTests: XCTestCase {
         let earlier = InputTotals(keys: 100, clicks: 5, scrolls: 7)
         let delta = InputTotals(keys: 103, clicks: 9, scrolls: 2).since(earlier)
         XCTAssertEqual([delta.keys, delta.clicks, delta.scrolls], [3, 4, 0])
-    }
-
-    func testLevelsRankFromMostToLeastSerious() {
-        XCTAssertEqual(FindingLevel.allCases.map(\.rank), [0, 1, 2])
-        XCTAssertLessThan(FindingLevel.hiddenAssistant.rank, FindingLevel.aiUse.rank)
     }
 
     func testTheCoreReportsItsVersion() {

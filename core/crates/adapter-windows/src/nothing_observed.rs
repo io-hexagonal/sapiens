@@ -1,46 +1,52 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pub(crate) mod processes {
-    use std::collections::BTreeMap;
+    use crate::process_source::RunningProcess;
+    use crate::program::{name_of_program, FoldersOfThisMachine};
+    use crate::signature_in_the_file::SignatureInTheFile;
 
-    use sapiens_domain::Origin;
-
-    #[derive(Debug)]
-    pub(crate) struct Processes;
-
-    impl Processes {
-        pub fn new() -> Self {
-            Processes
-        }
-
-        #[expect(clippy::unused_self, reason = "the same method reads the machine on Windows, where it uses self")]
-        pub fn reset(&mut self) {}
-
-        #[expect(clippy::unused_self, reason = "the same method reads the machine on Windows, where it uses self")]
-        pub fn cpu_by_app(&mut self) -> BTreeMap<String, f64> {
-            BTreeMap::new()
-        }
-
-        #[expect(clippy::unused_self, reason = "the same method reads the machine on Windows, where it uses self")]
-        pub fn origin_of(&mut self, _app: &str) -> Origin {
-            Origin::default()
-        }
+    pub(crate) fn running_processes() -> Vec<RunningProcess> {
+        Vec::new()
     }
 
-    pub(crate) fn app_of(_pid: u32) -> Option<String> {
+    pub(crate) fn pid_of_the_shell() -> Option<u32> {
         None
+    }
+
+    pub(crate) fn folders_of_this_machine() -> FoldersOfThisMachine {
+        FoldersOfThisMachine::default()
+    }
+
+    pub(crate) fn signature_in_the_file_at(_path: &str) -> SignatureInTheFile {
+        SignatureInTheFile::NotTold
+    }
+
+    pub(crate) fn app_name_at(path: &str) -> String {
+        name_of_program(None, path)
     }
 }
 
 pub(crate) mod windows {
-    use sapiens_ports::driven::ObservedWindow;
+    use sapiens_ports::driven::WindowsThisSecond;
 
-    pub(crate) fn on_screen() -> Vec<ObservedWindow> {
-        Vec::new()
+    pub(crate) fn this_second() -> WindowsThisSecond {
+        WindowsThisSecond::default()
+    }
+}
+
+pub(crate) mod console {
+    pub(crate) fn start_watching() {}
+
+    pub(crate) fn was_asked() -> bool {
+        false
     }
 
-    pub(crate) fn off_screen_hidden_from_capture() -> Vec<ObservedWindow> {
-        Vec::new()
-    }
+    pub(crate) fn let_it_close() {}
+}
+
+pub(crate) mod power {
+    pub(crate) fn hold_off_idle_sleep() {}
+
+    pub(crate) fn let_the_machine_sleep_when_idle() {}
 }
 
 pub(crate) mod audio {
@@ -78,6 +84,7 @@ pub(crate) mod environment {
             can_read_whether_windows_hide_from_capture: false,
             can_read_sound_inputs: false,
             can_read_cameras: false,
+            can_count_input: false,
             ..Environment::with_nothing_out_of_view()
         }
     }

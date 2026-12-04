@@ -2,16 +2,15 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
+use std::time::Duration;
 
-use sapiens_domain::{Camera, ConnectionBurst, Environment, Origin};
+use sapiens_domain::{Camera, Environment, Origin};
 use sapiens_ports::driven::{
-    AudioActivity, AudioSource, CameraSource, EnvironmentSource, Focus, FocusSource, InputSource, InputTotals,
-    NetworkFeed, ObservedWindow, Pid, ProcessSource, WindowSource,
+    AudioActivity, AudioSource, CameraSource, Connections, EnvironmentSource, Focus, FocusSource, InputSource,
+    InputTotals, NetworkFeed, ProcessSource, WindowSource, WindowsThisSecond,
 };
 
 use crate::scenario::{origin_as_told, Frame, Scenario};
-
-const FIRST_PROCESS_ID: usize = 1;
 
 #[derive(Clone)]
 #[expect(missing_debug_implementations, reason = "its state is every frame of a scenario, which nothing prints")]
@@ -23,38 +22,14 @@ struct State {
     origins: BTreeMap<String, Origin>,
     frames: Vec<Frame>,
     second_shown: Option<usize>,
-    apps_in_order_first_seen: Vec<String>,
     totals: InputTotals,
+    seconds_it_has_run: u64,
     has_drained_this_second: bool,
 }
 
 impl State {
     fn frame(&self) -> Option<&Frame> {
         self.second_shown.and_then(|second| self.frames.get(second))
-    }
-
-    fn pid_of(&mut self, app: &str) -> Pid {
-        let place = self.apps_in_order_first_seen.iter().position(|known| known == app).unwrap_or_else(|| {
-            self.apps_in_order_first_seen.push(app.to_string());
-            self.apps_in_order_first_seen.len() - 1
-        });
-        Pid::try_from(place + FIRST_PROCESS_ID).unwrap_or(Pid::MAX)
-    }
-
-    fn place_of(pid: Pid) -> Option<usize> {
-        usize::try_from(pid).ok()?.checked_sub(FIRST_PROCESS_ID)
-    }
-}
-
-fn window_known_only_by_its_app(pid: Pid) -> ObservedWindow {
-    ObservedWindow {
-        pid,
-        owner_name: String::new(),
-        width: 400.0,
-        height: 300.0,
-        alpha: 1.0,
-        is_normal_level: false,
-        is_hidden_from_capture: true,
     }
 }
 
@@ -64,8 +39,8 @@ impl ReplayMachine {
             origins: scenario.origins.clone(),
             frames: scenario.frames(),
             second_shown: None,
-            apps_in_order_first_seen: Vec::new(),
             totals: InputTotals::default(),
+            seconds_it_has_run: 0,
             has_drained_this_second: false,
         };
         ReplayMachine { state: Rc::new(RefCell::new(state)) }
@@ -77,6 +52,10 @@ impl ReplayMachine {
         if next >= state.frames.len() {
             return false;
         }
+        if next > 0 {
+            let seconds_not_observed = u64::from(state.frames[next].snapshot.seconds_not_observed_before_this_one);
+            state.seconds_it_has_run = state.seconds_it_has_run.saturating_add(seconds_not_observed).saturating_add(1);
+        }
         state.second_shown = Some(next);
         state.has_drained_this_second = false;
         let input = state.frames[next].snapshot.input;
@@ -84,6 +63,10 @@ impl ReplayMachine {
         state.totals.clicks = state.totals.clicks.saturating_add(input.clicks);
         state.totals.scrolls = state.totals.scrolls.saturating_add(input.scrolls);
         true
+    }
+
+    pub fn time_it_has_run(&self) -> Duration {
+        Duration::from_secs(self.state.borrow().seconds_it_has_run)
     }
 
     #[must_use]
@@ -94,30 +77,15 @@ impl ReplayMachine {
 }
 
 impl WindowSource for ReplayMachine {
-    fn on_screen(&mut self) -> Vec<ObservedWindow> {
-        let mut state = self.state.borrow_mut();
-        let windows = state.frame().map(|frame| frame.snapshot.windows.clone()).unwrap_or_default();
-        windows
-            .into_iter()
-            .map(|window| ObservedWindow {
-                pid: state.pid_of(&window.app),
-                owner_name: String::new(),
-                width: window.width,
-                height: window.height,
-                alpha: window.alpha,
-                is_normal_level: window.is_normal_level,
-                is_hidden_from_capture: window.is_hidden_from_capture,
-            })
-            .collect()
-    }
-
-    fn off_screen_hidden_from_capture(&mut self) -> Vec<ObservedWindow> {
-        let mut state = self.state.borrow_mut();
-        let apps = state
-            .frame()
-            .map(|frame| frame.snapshot.apps_of_off_screen_windows_hidden_from_capture.clone())
-            .unwrap_or_default();
-        apps.into_iter().map(|app| window_known_only_by_its_app(state.pid_of(&app))).collect()
+    fn windows(&mut self) -> WindowsThisSecond {
+        let state = self.state.borrow();
+        let Some(snapshot) = state.frame().map(|frame| &frame.snapshot) else { return WindowsThisSecond::default() };
+        WindowsThisSecond {
+            on_screen_front_to_back: snapshot.windows.clone(),
+            apps_of_off_screen_windows_hidden_from_capture: snapshot
+                .apps_of_off_screen_windows_hidden_from_capture
+                .clone(),
+        }
     }
 }
 
@@ -126,10 +94,6 @@ impl ProcessSource for ReplayMachine {
 
     fn cpu_by_app(&mut self) -> BTreeMap<String, f64> {
         self.state.borrow().frame().map(|frame| frame.snapshot.cpu_by_app.clone()).unwrap_or_default()
-    }
-
-    fn app_of(&mut self, pid: Pid) -> Option<String> {
-        self.state.borrow().apps_in_order_first_seen.get(State::place_of(pid)?).cloned()
     }
 
     fn origin_of(&mut self, app: &str) -> Origin {
@@ -165,11 +129,9 @@ impl CameraSource for ReplayMachine {
 
 impl FocusSource for ReplayMachine {
     fn focus(&mut self) -> Focus {
-        let mut state = self.state.borrow_mut();
+        let state = self.state.borrow();
         let Some(snapshot) = state.frame().map(|frame| &frame.snapshot) else { return Focus::default() };
-        let seconds_since_the_last_input = snapshot.seconds_since_the_last_input;
-        let focused_app = snapshot.focused_app.clone();
-        Focus { pid: focused_app.map(|app| state.pid_of(&app)), seconds_since_the_last_input }
+        Focus { app: snapshot.focused_app.clone(), seconds_since_the_last_input: snapshot.seconds_since_the_last_input }
     }
 }
 
@@ -178,13 +140,19 @@ impl NetworkFeed for ReplayMachine {
         self.state.borrow().frame().is_none_or(|frame| frame.snapshot.is_network_visible)
     }
 
-    fn drain(&mut self) -> BTreeMap<String, ConnectionBurst> {
+    fn drain(&mut self) -> Connections {
         let mut state = self.state.borrow_mut();
         if state.has_drained_this_second {
-            return BTreeMap::new();
+            return Connections::default();
         }
         state.has_drained_this_second = true;
-        state.frame().map(|frame| frame.snapshot.connections.clone()).unwrap_or_default()
+        state
+            .frame()
+            .map(|frame| Connections {
+                by_app: frame.snapshot.connections.clone(),
+                of_programs_that_could_not_be_named: frame.snapshot.connections_of_programs_that_could_not_be_named,
+            })
+            .unwrap_or_default()
     }
 }
 

@@ -4,29 +4,29 @@ import { BYTE_COUNT_OF_AN_INVITATION_ID } from "./invitation.js";
 import { digestOfInvitation, partsOfKeptKey } from "./reading-key.js";
 import { BYTE_COUNT_OF_A_REPORT_KEY, KEY_AGREEMENT_ON_P256 } from "./report-key.js";
 import { readReport } from "./report.js";
+import { MARKER_OF_A_SEALED_REPORT } from "./sealed-report-marker.js";
 import { textOfUtf8 } from "./utf8.js";
 
-export const MARKER_OF_A_SEALED_REPORT = "SAPIENS";
-const BYTES_OF_THE_MARKER = Array.from(MARKER_OF_A_SEALED_REPORT, (letter) => letter.charCodeAt(0));
-const VERSION_OF_THE_SEAL = 2;
+export const BYTES_OF_THE_MARKER = Uint8Array.from(MARKER_OF_A_SEALED_REPORT, (letter) => letter.charCodeAt(0));
+export const VERSION_OF_THE_SEAL = 2;
 const BYTE_COUNT_OF_THE_VERSION = 1;
-const START_OF_THE_VERSION = BYTES_OF_THE_MARKER.length;
-const START_OF_THE_INVITATION_ID = START_OF_THE_VERSION + BYTE_COUNT_OF_THE_VERSION;
-const BYTE_COUNT_OF_THE_HEADER = START_OF_THE_INVITATION_ID + BYTE_COUNT_OF_AN_INVITATION_ID;
-const BYTE_COUNT_OF_THE_EPHEMERAL_KEY = BYTE_COUNT_OF_A_REPORT_KEY;
+export const START_OF_THE_VERSION = BYTES_OF_THE_MARKER.length;
+export const START_OF_THE_INVITATION_ID = START_OF_THE_VERSION + BYTE_COUNT_OF_THE_VERSION;
+export const BYTE_COUNT_OF_THE_HEADER = START_OF_THE_INVITATION_ID + BYTE_COUNT_OF_AN_INVITATION_ID;
+export const BYTE_COUNT_OF_THE_EPHEMERAL_KEY = BYTE_COUNT_OF_A_REPORT_KEY;
 const START_OF_THE_COORDINATES_IN_A_POINT = 1;
-const BYTE_COUNT_OF_A_COORDINATE = 32;
+export const BYTE_COUNT_OF_A_COORDINATE = 32;
 const START_OF_THE_SECOND_COORDINATE = START_OF_THE_COORDINATES_IN_A_POINT + BYTE_COUNT_OF_A_COORDINATE;
-const BYTE_COUNT_OF_THE_CLEAR_PART = BYTE_COUNT_OF_THE_HEADER + BYTE_COUNT_OF_THE_EPHEMERAL_KEY;
-const BYTE_COUNT_OF_THE_TAG = 16;
-const BYTE_COUNT_OF_THE_STATED_LENGTH = 4;
-const BYTE_COUNT_OF_A_BUCKET = 16_384;
+export const BYTE_COUNT_OF_THE_CLEAR_PART = BYTE_COUNT_OF_THE_HEADER + BYTE_COUNT_OF_THE_EPHEMERAL_KEY;
+export const BYTE_COUNT_OF_THE_TAG = 16;
+export const BYTE_COUNT_OF_THE_STATED_LENGTH = 4;
+export const BYTE_COUNT_OF_A_BUCKET = 16_384;
 const FEWEST_BYTES_OF_A_SEALED_REPORT = BYTE_COUNT_OF_THE_CLEAR_PART + BYTE_COUNT_OF_THE_TAG;
-const BYTE_COUNT_OF_THE_KEY = 32;
-const BYTE_COUNT_OF_THE_NONCE = 12;
-const BITS_IN_A_BYTE = 8;
+export const BYTE_COUNT_OF_THE_KEY = 32;
+export const BYTE_COUNT_OF_THE_NONCE = 12;
+export const BITS_IN_A_BYTE = 8;
 const MOST_BYTES_OF_AN_UNPACKED_REPORT = 4_194_304;
-const PACKING = "deflate-raw";
+export const PACKING = "deflate-raw";
 
 const PROBLEM_WITH_WHAT_WAS_SEALED = {
   notPadded: "What was sealed is not padded to a whole number of buckets with the length of the report stated in front.",
@@ -128,7 +128,7 @@ async function openedWith({ readingKey, reportKey }, sealed) {
   }
 }
 
-function readingKeyAsJwk(readingKey, reportPoint) {
+export function readingKeyAsJwk(readingKey, reportPoint) {
   return {
     kty: "EC",
     crv: "P-256",
@@ -157,10 +157,13 @@ async function unpacked(packed) {
   return unpackedSoFar.subarray(0, byteCount);
 }
 
-function joined(first, second) {
-  const whole = new Uint8Array(first.length + second.length);
-  whole.set(first);
-  whole.set(second, first.length);
+export function joined(...parts) {
+  const whole = new Uint8Array(parts.reduce((byteCount, part) => byteCount + part.length, 0));
+  let byteCount = 0;
+  for (const part of parts) {
+    whole.set(part, byteCount);
+    byteCount += part.length;
+  }
   return whole;
 }
 

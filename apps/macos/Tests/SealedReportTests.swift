@@ -20,8 +20,8 @@ final class SealedReportTests: XCTestCase {
         let sealed: String
     }
 
-    private static let byteCountOfTheClearPart = 89
-    private static let byteCountOfTheTag = 16
+    private static let byteCountOfTheClearPart = SealedReportOpening.byteCountOfTheClearPart
+    private static let byteCountOfTheTag = SealedReportOpening.byteCountOfTheTag
     private static let keptKeyOfAnotherPairUnderTheSameInvitation = "another key held under the same invitation"
 
     private func sharedCases() throws -> SharedCases {
@@ -87,7 +87,7 @@ final class SealedReportTests: XCTestCase {
         XCTAssertEqual(sealed[7], 2)
         XCTAssertEqual(sealed[8..<24], Data(base64url: Invitation.example().id))
         XCTAssertEqual(sealed[24], 4, "the ephemeral key is an uncompressed point")
-        XCTAssertEqual(sealed.count, Self.byteCountOfTheClearPart + 16_384 + Self.byteCountOfTheTag)
+        XCTAssertEqual(sealed.count, Self.byteCountOfTheClearPart + SealedReport.byteCountOfABucket + Self.byteCountOfTheTag)
     }
 
     func testWhatIsSealedIsTheLengthOfThePackedReportThePackedReportAndZerosToAWholeBucket() throws {
@@ -118,7 +118,7 @@ final class SealedReportTests: XCTestCase {
         let withALargeIcon = try JSONSerialization.data(withJSONObject: withAnIconOfFiveThousandBytes)
 
         let lengths = try [withAFinding, withNoFinding, withALargeIcon].map { try SealedReport(sealing: $0, under: .example()).bytes.count }
-        XCTAssertEqual(Set(lengths), [Self.byteCountOfTheClearPart + 16_384 + Self.byteCountOfTheTag])
+        XCTAssertEqual(Set(lengths), [Self.byteCountOfTheClearPart + SealedReport.byteCountOfABucket + Self.byteCountOfTheTag])
     }
 
     func testItCannotBeOpenedWithAnotherKeyOrWithNone() throws {

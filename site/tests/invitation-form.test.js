@@ -22,6 +22,14 @@ function answers(changes = {}) {
   };
 }
 
+function restoreTimeZone(timeZone) {
+  if (timeZone === undefined) {
+    delete process.env.TZ;
+  } else {
+    process.env.TZ = timeZone;
+  }
+}
+
 function problemsWith(changes) {
   const { invitation, problems } = invitationFromAnswers(answers(changes), REPORT_KEY);
   assert.equal(invitation, null);
@@ -83,6 +91,36 @@ test("a day or a time that does not exist is a problem with both answers", () =>
   assert.deepEqual(problemsWith({ date: "" }), [problem]);
   assert.deepEqual(problemsWith({ time: "25:00" }), [problem]);
   assert.deepEqual(problemsWith({ date: "+275760-12-04" }), [problem]);
+});
+
+test("a day the month does not have is a problem, and is not moved into the next month", () => {
+  const problem = { answers: ["date", "time"], message: "Date and start time need a day and a time that exist." };
+  assert.deepEqual(problemsWith({ date: "2026-02-30" }), [problem]);
+  assert.deepEqual(problemsWith({ date: "2027-02-29" }), [problem]);
+  assert.equal(invitationFromAnswers(answers({ date: "2028-02-29" }), REPORT_KEY).invitation.startsAt.slice(5, 10), "02-29");
+});
+
+test("a time the clocks skip on the chosen day is a problem, and is not moved by an hour", () => {
+  const timeZoneOfTheTests = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    const problem = { answers: ["date", "time"], message: "Date and start time need a day and a time that exist." };
+    assert.deepEqual(problemsWith({ date: "2027-03-14", time: "02:30" }), [problem]);
+    assert.equal(invitationFromAnswers(answers({ date: "2027-03-14", time: "01:30" }), REPORT_KEY).invitation.startsAt, "2027-03-14T06:30:00Z");
+    assert.equal(invitationFromAnswers(answers({ date: "2027-03-14", time: "03:30" }), REPORT_KEY).invitation.startsAt, "2027-03-14T07:30:00Z");
+  } finally {
+    restoreTimeZone(timeZoneOfTheTests);
+  }
+});
+
+test("a time the clocks repeat on the chosen day is taken as the first of the two", () => {
+  const timeZoneOfTheTests = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    assert.equal(invitationFromAnswers(answers({ date: "2027-11-07", time: "01:30" }), REPORT_KEY).invitation.startsAt, "2027-11-07T05:30:00Z");
+  } finally {
+    restoreTimeZone(timeZoneOfTheTests);
+  }
 });
 
 test("a policy that was not chosen is a problem, because there is no default", () => {

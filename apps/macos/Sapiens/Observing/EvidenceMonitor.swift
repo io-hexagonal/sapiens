@@ -4,6 +4,8 @@ import Observation
 
 @Observable
 final class EvidenceMonitor {
+    private static let secondsBetweenObservations: TimeInterval = 1
+
     private(set) var coverage = LiveCoverage()
 
     @ObservationIgnored private let focus: FocusCollector
@@ -12,18 +14,24 @@ final class EvidenceMonitor {
     @ObservationIgnored private let session: CoreSession
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastTotals = InputTotals.read()
+    @ObservationIgnored private var secondsNotObserved = SecondsNotObserved()
+    @ObservationIgnored private let secondsOnAClockThatIsNeverSetBack: () -> TimeInterval
 
-    init(session: CoreSession, focus: FocusCollector, network: NetworkCollector) {
+    init(session: CoreSession, focus: FocusCollector, network: NetworkCollector,
+         secondsOnAClockThatIsNeverSetBack: @escaping () -> TimeInterval = ClockThatIsNeverSetBack.secondsCountedWhileTheMacSleepsToo) {
         self.session = session
         self.focus = focus
         self.network = network
+        self.secondsOnAClockThatIsNeverSetBack = secondsOnAClockThatIsNeverSetBack
     }
 
     func start() {
         coverage.forgetTheFirstSecond()
         processes.reset()
         lastTotals = InputTotals.read()
-        timer = Timer.repeating(every: 1) { [weak self] in self?.observeOneSecond() }
+        secondsNotObserved = SecondsNotObserved()
+        secondsNotObserved.aSecondWasObserved(atSecondsOnTheClock: secondsOnAClockThatIsNeverSetBack())
+        timer = Timer.repeating(every: Self.secondsBetweenObservations) { [weak self] in self?.observeOneSecond() }
     }
 
     func stop() {
@@ -33,16 +41,18 @@ final class EvidenceMonitor {
     }
 
     private func observeOneSecond() {
-        let audio = AudioActivity.read()
+        let secondsOnTheClock = secondsOnAClockThatIsNeverSetBack()
+        let audio = AudioActivity.read(naming: processes.app(pid:))
         let devices = CamerasAndSoundInputs.read(audio: audio)
-        let snapshot = readSnapshot(audio: audio, devices: devices)
+        var snapshot = readSnapshot(audio: audio, devices: devices)
+        snapshot.secondsNotObservedBeforeThisOne = secondsNotObserved.before(aSecondObservedAtSecondsOnTheClock: secondsOnTheClock)
         do {
-            let evidence = try session.learnOrigins(wantedIn: session.observe(snapshot, environment: MacEnvironment.read(devices: devices.whatCanBeRead)),
-                                                    from: processes.origin(of:))
-            coverage.record(notCoveredThisSecond: evidence.notCovered)
+            let notCovered = try session.whatIsNotCovered(observing: snapshot, environment: EnvironmentOfThisMac.read(devices: devices.whatCanBeRead),
+                                                          learningOriginsFrom: processes.origin(of:))
+            secondsNotObserved.aSecondWasObserved(atSecondsOnTheClock: secondsOnTheClock)
+            coverage.record(notCoveredThisSecond: notCovered)
         } catch {
-            NSLog("Sapiens: the evidence rules failed and were restarted: \(error)")
-            session.restartRules()
+            NSLog("Sapiens: a second could not be shown to the evidence rules: \(error)")
         }
     }
 
@@ -50,14 +60,16 @@ final class EvidenceMonitor {
         try session.learnTheOriginsWantedNow(from: processes.origin(of:))
     }
 
-    private func readSnapshot(audio: AudioActivity.Reading, devices: CamerasAndSoundInputs.Reading) -> SecondSnapshot {
+    private func readSnapshot(audio: AudioActivity, devices: CamerasAndSoundInputs.Reading) -> SecondSnapshot {
         var snapshot = SecondSnapshot(isNetworkVisible: network.isReceivingReports)
         snapshot.cpuByApp = processes.cpuPercentOfOneCoreByAppSinceLastCall().filter { $0.value.isExpressibleInJSON }
-        snapshot.windows = WindowList.onScreenWithoutTheMenuBarAndDock().map { window in
-            WindowFact(app: appName(of: window), width: window.bounds.width, height: window.bounds.height,
-                       alpha: window.alpha, isNormalLevel: window.isNormalLevel, isHiddenFromCapture: window.isHiddenFromCapture)
+        snapshot.windows = WindowList.onScreenWithoutTheMenuBarAndDock().compactMap { window in
+            processes.app(pid: window.pid).map { app in
+                WindowFact(app: app, width: window.bounds.width, height: window.bounds.height,
+                           alpha: window.alpha, isNormalLevel: window.isNormalLevel, isHiddenFromCapture: window.isHiddenFromCapture)
+            }
         }.filter(\.isExpressibleInJSON)
-        snapshot.appsOfOffScreenWindowsHiddenFromCapture = WindowList.offScreenHiddenFromCapture().map(appName)
+        snapshot.appsOfOffScreenWindowsHiddenFromCapture = WindowList.offScreenHiddenFromCapture().compactMap { processes.app(pid: $0.pid) }
 
         let totals = InputTotals.read()
         snapshot.input = totals.since(lastTotals)
@@ -70,11 +82,9 @@ final class EvidenceMonitor {
         snapshot.soundInputs = devices.soundInputs ?? []
         snapshot.cameras = devices.cameras ?? []
 
-        snapshot.connections = network.drainConnections()
+        let connections = network.drainConnections()
+        snapshot.connections = connections.byApp
+        snapshot.connectionsOfProgramsThatCouldNotBeNamed = connections.ofProgramsThatCouldNotBeNamed
         return snapshot
-    }
-
-    private func appName(of window: WindowList.Window) -> String {
-        processes.app(pid: window.pid) ?? window.ownerName
     }
 }

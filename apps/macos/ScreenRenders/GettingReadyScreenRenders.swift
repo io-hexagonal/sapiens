@@ -86,8 +86,9 @@ final class GettingReadyScreenRenders: XCTestCase {
             (.awaitingApproval, farAhead, "getting-ready-start-early-without-the-network-observer"),
         ]
         for (networkObserver, wording, name) in questions {
-            let question = try XCTUnwrap(SessionStartQuestion.before(wording, networkObserver: networkObserver))
-            try ScreenRendering.render(StartSessionConfirmation(question: question), named: name)
+            let reason = try XCTUnwrap(ReasonToAskBeforeStarting.aSession(of: wording.invitation, at: wording.now,
+                                                                          networkObserver: networkObserver))
+            try ScreenRendering.render(StartSessionConfirmation(question: SessionStartQuestion(asking: reason, in: wording)), named: name)
         }
     }
 }

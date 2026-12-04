@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { textToBase64url } from "../assets/base64url.js";
 import {
-  appLink,
+  linkThatOpensTheApp,
   createInvitation,
   decodeInvitation,
   decodeInvitationTheAppWouldTake,
   encodeInvitation,
   fieldsThatBreakTheFormat,
   invitationAsItsLinkCarriesIt,
-  joinLink,
+  linkTheInterviewerSends,
   payloadFromFragment,
   problemsWithInvitation,
   utcTimestampToTheSecond,
@@ -214,11 +214,11 @@ test("a readable payload that breaks the format is refused with its problems", (
 });
 
 test("the link to send puts the payload after the # of the join page", () => {
-  assert.equal(joinLink("PAYLOAD", "https://example.org/sapiens/join/"), "https://example.org/sapiens/join/#PAYLOAD");
+  assert.equal(linkTheInterviewerSends("PAYLOAD", "https://example.org/sapiens/join/"), "https://example.org/sapiens/join/#PAYLOAD");
 });
 
 test("the link that opens the app is sapiens://invite/ followed by the payload", () => {
-  assert.equal(appLink("PAYLOAD"), "sapiens://invite/PAYLOAD");
+  assert.equal(linkThatOpensTheApp("PAYLOAD"), "sapiens://invite/PAYLOAD");
 });
 
 test("the payload is what follows the # of the address", () => {
@@ -281,6 +281,19 @@ test("the join page refuses an invitation whose report key is no point on the cu
 test("the join page refuses what the format refuses for the same reason", async () => {
   assert.equal((await decodeInvitationTheAppWouldTake("")).refusal.reason, "missing");
   assert.equal((await decodeInvitationTheAppWouldTake(textToBase64url("not json"))).refusal.reason, "unreadable");
+});
+
+test("in a browser that lacks what reading an invitation needs, the join page refuses it in words and nothing is thrown", async () => {
+  const wellFormed = String.prototype.isWellFormed;
+  try {
+    delete String.prototype.isWellFormed;
+    const { invitation, refusal } = await decodeInvitationTheAppWouldTake(encodeInvitation(sampleInvitation()));
+    assert.equal(invitation, null);
+    assert.deepEqual(refusal, { reason: "browserCannotRead", problems: [] });
+  } finally {
+    String.prototype.isWellFormed = wellFormed;
+  }
+  assert.equal((await decodeInvitationTheAppWouldTake(encodeInvitation(sampleInvitation()))).refusal, null);
 });
 
 test("an invitation as its link carries it is its JSON with the fields in the order of the specification, whatever order they are held in", () => {

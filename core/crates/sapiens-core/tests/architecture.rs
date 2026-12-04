@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -114,6 +115,36 @@ fn the_inner_crates_do_not_read_from_the_machine() {
             }
         }
     }
+}
+
+#[test]
+fn the_windows_host_takes_the_two_documents_from_the_json_adapter_and_never_its_c_interface() {
+    let mut sources = Vec::new();
+    collect_sources(&workspace_root().join("apps/windows/src"), &mut sources);
+    assert!(!sources.is_empty(), "the Windows host has no sources to check");
+    for source in sources {
+        let text = std::fs::read_to_string(&source).unwrap();
+        for (number, line) in text.lines().enumerate() {
+            let names_only_the_documents =
+                line.matches("sapiens_ffi").count() == line.matches("sapiens_ffi::documents").count();
+            assert!(
+                names_only_the_documents,
+                "{}:{}: a Rust host may use sapiens_ffi::documents and nothing else of the JSON adapter",
+                source.display(),
+                number + 1
+            );
+        }
+    }
+}
+
+#[test]
+fn the_c_interface_hands_out_only_the_session_that_outlives_its_rules() {
+    let mut sources = Vec::new();
+    collect_sources(&workspace_root().join("core/crates/sapiens-core/src"), &mut sources);
+    let text: String = sources.iter().map(|source| std::fs::read_to_string(source).unwrap()).collect();
+    assert!(!text.contains("JudgeSession"), "the C interface takes its session from session_for_a_host");
+    assert_eq!(text.matches("into_raw(").count(), 1, "one place makes a session for the C interface");
+    assert!(text.contains("into_raw(session_for_a_host())"), "and it makes it with session_for_a_host");
 }
 
 #[test]

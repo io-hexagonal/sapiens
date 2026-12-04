@@ -4,8 +4,17 @@ import { openSealedReport } from "./sealed-report.js";
 import { textOfUtf8 } from "./utf8.js";
 
 const REFUSAL_OF_BYTES_WITH_NO_SEAL = "notSealed";
+const REFUSAL_OF_A_BROWSER_THAT_CANNOT_READ_REPORTS = Object.freeze({ reason: "browserCannotRead", problems: Object.freeze([]) });
 
 export async function readReportBytes(bytes, keptKeysHeldFor) {
+  try {
+    return await readAsThisBrowserCan(bytes, keptKeysHeldFor);
+  } catch {
+    return { report: null, refusal: REFUSAL_OF_A_BROWSER_THAT_CANNOT_READ_REPORTS, isSealed: false, keptKey: null };
+  }
+}
+
+async function readAsThisBrowserCan(bytes, keptKeysHeldFor) {
   if (bytes === null) {
     return { ...REFUSAL_OF_AN_UNREADABLE_REPORT, isSealed: false, keptKey: null };
   }

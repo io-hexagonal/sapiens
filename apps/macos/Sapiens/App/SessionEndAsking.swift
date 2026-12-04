@@ -12,7 +12,7 @@ final class SessionEndAsking {
     private(set) var occasion: Occasion?
 
     @ObservationIgnored private let engine: SessionEngine
-    @ObservationIgnored private var replyToQuitting: ((_ quits: Bool) -> Void)?
+    @ObservationIgnored private var replyToQuitting = PendingQuitReply()
 
     init(engine: SessionEngine) {
         self.engine = engine
@@ -23,10 +23,9 @@ final class SessionEndAsking {
         occasion = .endingNow
     }
 
-    func askToQuit(reply: @escaping (_ quits: Bool) -> Void) {
-        replyToQuitting?(false)
+    func askToQuit(reply: @escaping (_ isTheSessionEnded: Bool) -> Void) {
+        replyToQuitting.replace(with: reply)
         occasion = .quitting
-        replyToQuitting = reply
     }
 
     func endTheSession() {
@@ -43,10 +42,8 @@ final class SessionEndAsking {
         putAwayTheQuestion()?(false)
     }
 
-    private func putAwayTheQuestion() -> ((_ quits: Bool) -> Void)? {
-        let reply = replyToQuitting
+    private func putAwayTheQuestion() -> ((_ isTheSessionEnded: Bool) -> Void)? {
         occasion = nil
-        replyToQuitting = nil
-        return reply
+        return replyToQuitting.take()
     }
 }

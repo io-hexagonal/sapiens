@@ -70,6 +70,32 @@ test("bytes that are neither sealed nor UTF-8, and no bytes at all, are refused 
   assert.deepEqual(await readReportBytes(null, holdingNoKey), UNREADABLE);
 });
 
+test("in a browser that lacks what opening a report needs, the report is refused in words and nothing is thrown", async () => {
+  const unpacking = globalThis.DecompressionStream;
+  const wellFormed = String.prototype.isWellFormed;
+  try {
+    delete globalThis.DecompressionStream;
+    const sealedReading = await readReportBytes(base64urlToBytes(sealed), () => [keptKey]);
+    assert.deepEqual(sealedReading, { report: null, refusal: { reason: "browserCannotRead", problems: [] }, isSealed: false, keptKey: null });
+    globalThis.DecompressionStream = unpacking;
+    delete String.prototype.isWellFormed;
+    const plainReading = await readReportBytes(bytesOf(TEXT_OF_THE_REPORT_AS_SPECIFIED), holdingNoKey);
+    assert.equal(plainReading.report, null);
+    assert.equal(plainReading.refusal.reason, "browserCannotRead");
+  } finally {
+    globalThis.DecompressionStream = unpacking;
+    String.prototype.isWellFormed = wellFormed;
+  }
+  assert.equal((await readReportBytes(base64urlToBytes(sealed), () => [keptKey])).refusal, null);
+});
+
+test("a reader of kept keys that fails refuses the report in words", async () => {
+  const reading = await readReportBytes(base64urlToBytes(sealed), () => {
+    throw new TypeError("storage is not there");
+  });
+  assert.equal(reading.refusal.reason, "browserCannotRead");
+});
+
 test("a sealed report cut shorter than one can be is refused as no report, and never shown", async () => {
   const cut = cases.find((one) => one.case === "cut one byte shorter than a sealed report can be");
   assert.deepEqual(await readReportBytes(base64urlToBytes(cut.sealed), () => [cut.keptKey]), UNREADABLE);

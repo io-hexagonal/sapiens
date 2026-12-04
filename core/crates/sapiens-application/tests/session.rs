@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 use sapiens_application::JudgeSession;
 use sapiens_domain::{
     ConcludeRefusal, EndedBy, Environment, Origin, OriginsWanted, ReportWriter, SecondSnapshot, SessionClosing,
@@ -144,4 +145,17 @@ fn a_refused_conclusion_leaves_the_session_running_until_the_origin_is_learned()
 
     session.learn(vec![("Helper".to_string(), installed())]);
     assert_eq!(session.conclude(on_schedule()).unwrap().session.seconds_covered, 30);
+}
+
+#[test]
+fn a_session_whose_clock_went_back_is_still_concluded_with_the_times_the_host_stated() {
+    let mut session = JudgeSession::new();
+    session.begin(invited_under("notAllowed"));
+    observe(&mut session, 5, &a_window_of("Editor"));
+    let before_it_started =
+        SessionClosing { ended_at: at("2026-12-04T10:00:00Z"), ended_by: EndedBy::Candidate, written_by: written_by() };
+    let report = session.conclude(before_it_started).unwrap();
+    assert_eq!(report.session.started_at.as_str(), "2026-12-04T10:02:11Z");
+    assert_eq!(report.session.ended_at.as_str(), "2026-12-04T10:00:00Z");
+    assert_eq!(report.session.seconds_covered, 5, "a report with odd times is worth more than no report");
 }

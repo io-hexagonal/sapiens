@@ -3,8 +3,8 @@ use super::input::InputSecond;
 use super::sample::Sample;
 
 const SECONDS_JUST_AFTER_INPUT: usize = 3;
-const ENOUGH_ANSWERED_BURSTS: u32 = 4;
-const ENOUGH_SECONDS_OF_EACH_KIND: u32 = 15;
+const FEWEST_ANSWERED_BURSTS: u32 = 4;
+const FEWEST_SECONDS_OF_EACH_KIND: u32 = 15;
 const LEAST_ACTIVE_SHARE_AFTER_INPUT: f64 = 0.5;
 const LEAST_RATIO_TO_THE_SHARE_OTHERWISE: f64 = 3.0;
 
@@ -58,8 +58,8 @@ pub(super) fn describe(app: &str, samples: &[Sample], input: &[InputSecond]) -> 
     }
 
     let is_comparable =
-        after_input.seconds >= ENOUGH_SECONDS_OF_EACH_KIND && otherwise.seconds >= ENOUGH_SECONDS_OF_EACH_KIND;
-    if !is_comparable || answered_bursts < ENOUGH_ANSWERED_BURSTS {
+        after_input.seconds >= FEWEST_SECONDS_OF_EACH_KIND && otherwise.seconds >= FEWEST_SECONDS_OF_EACH_KIND;
+    if !is_comparable || answered_bursts < FEWEST_ANSWERED_BURSTS {
         return None;
     }
     let (rate, baseline) = (after_input.rate(), otherwise.rate());

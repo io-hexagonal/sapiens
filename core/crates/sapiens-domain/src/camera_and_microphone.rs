@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use serde::{Deserialize, Serialize};
 
+use crate::duration_in_words::duration_in_words;
 use crate::field_of_a_later_version::FieldOfALaterVersion;
 use crate::report_version::ReportVersion;
 use crate::required_nullable::required_nullable;
-use crate::wording::short_duration;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CameraAndMicrophone {
@@ -133,7 +133,7 @@ impl DeviceLine {
     }
 
     pub(crate) fn lasting(self, seconds: u32) -> Self {
-        DeviceLine { measure: Some(short_duration(seconds)), ..self }
+        DeviceLine { measure: Some(duration_in_words(seconds)), ..self }
     }
 
     pub(crate) fn noting(self, note: &str) -> Self {

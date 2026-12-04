@@ -4,34 +4,52 @@ import Security
 
 enum CodeSignature {
     private static let requirementOfApplesOwnCode = "anchor apple"
+    private static let requirementOfADeveloperIdentity = "anchor apple generic"
+    private static let answerWhenTheCertificateIsNotTrusted = OSStatus(CSSMERR_TP_NOT_TRUSTED)
+    private static let checkingTheCodeAndNotEveryResourceOfABundle = SecCSFlags(rawValue: kSecCSDoNotValidateResources)
 
     static func read(root: String) -> Signature {
-        guard let facts = signingInformation(root: root, SecCSFlags(rawValue: kSecCSSigningInformation)) else { return .unknown }
+        guard let code = code(root: root),
+              let facts = signingInformation(of: code, SecCSFlags(rawValue: kSecCSSigningInformation)) else { return .unknown }
         guard facts[kSecCodeInfoIdentifier as String] is String else { return .unsigned }
         let flags = facts[kSecCodeInfoFlags as String] as? UInt32 ?? 0
         let isAdHoc = flags & SecCodeSignatureFlags.adhoc.rawValue != 0
-        return isAdHoc ? .selfSigned : .developer
+        if isAdHoc { return .selfSigned }
+        guard let answer = answer(checking: code, against: requirementOfADeveloperIdentity) else { return .unknown }
+        return signature(whenTheCheckForADeveloperIdentityAnswers: answer)
+    }
+
+    static func signature(whenTheCheckForADeveloperIdentityAnswers answer: OSStatus) -> Signature {
+        switch answer {
+        case errSecSuccess: .developer
+        case errSecCSReqFailed, answerWhenTheCertificateIsNotTrusted: .selfSigned
+        default: .unknown
+        }
     }
 
     static func identifier(root: String) -> String? {
-        signingInformation(root: root, [])?[kSecCodeInfoIdentifier as String] as? String
-    }
-
-    private static func signingInformation(root: String, _ flags: SecCSFlags) -> [String: Any]? {
-        var code: SecStaticCode?
-        var info: CFDictionary?
-        guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: root) as CFURL, [], &code) == errSecSuccess, let code,
-              SecCodeCopySigningInformation(code, flags, &info) == errSecSuccess else { return nil }
-        return info as? [String: Any]
+        code(root: root).flatMap { signingInformation(of: $0, []) }?[kSecCodeInfoIdentifier as String] as? String
     }
 
     static func isSignedByApple(root: String) -> Bool {
+        code(root: root).flatMap { answer(checking: $0, against: requirementOfApplesOwnCode) } == errSecSuccess
+    }
+
+    private static func code(root: String) -> SecStaticCode? {
         var code: SecStaticCode?
-        var requirement: SecRequirement?
-        guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: root) as CFURL, [], &code) == errSecSuccess, let code,
-              SecRequirementCreateWithString(requirementOfApplesOwnCode as CFString, [], &requirement) == errSecSuccess,
-              let requirement else { return false }
-        let checkingTheCodeAndNotEveryResourceOfABundle = SecCSFlags(rawValue: kSecCSDoNotValidateResources)
-        return SecStaticCodeCheckValidity(code, checkingTheCodeAndNotEveryResourceOfABundle, requirement) == errSecSuccess
+        guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: root) as CFURL, [], &code) == errSecSuccess else { return nil }
+        return code
+    }
+
+    private static func signingInformation(of code: SecStaticCode, _ flags: SecCSFlags) -> [String: Any]? {
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(code, flags, &info) == errSecSuccess else { return nil }
+        return info as? [String: Any]
+    }
+
+    private static func answer(checking code: SecStaticCode, against requirement: String) -> OSStatus? {
+        var compiled: SecRequirement?
+        guard SecRequirementCreateWithString(requirement as CFString, [], &compiled) == errSecSuccess, let compiled else { return nil }
+        return SecStaticCodeCheckValidity(code, checkingTheCodeAndNotEveryResourceOfABundle, compiled)
     }
 }

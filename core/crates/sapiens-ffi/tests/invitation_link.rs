@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "a test that cannot go on fails there and then")]
 mod common;
 
 use common::{reply_read_then_freed, value};
 
+use adapter_replay::invitation_links::{link_that_opens_the_app, link_the_interviewer_sends};
 use sapiens_domain::{base64url, Invitation};
-use sapiens_ffi::{
-    invitation_from_link, invitation_from_link_json, invitation_from_link_raw, invitation_link_that_opens_the_app,
-    invitation_link_the_interviewer_sends, LinkRefusalReason,
-};
+use sapiens_ffi::c_interface::{invitation_from_link_json, invitation_from_link_raw};
+use sapiens_ffi::documents::{invitation_from_link, LinkRefusalReason};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -60,7 +60,7 @@ fn reason_on_the_wire(reason: LinkRefusalReason) -> String {
 
 #[test]
 fn the_payload_is_the_invitation_as_utf8_json_in_base64url_without_padding() {
-    let link = invitation_link_that_opens_the_app(&invitation());
+    let link = link_that_opens_the_app(&invitation()).unwrap();
     let payload = link.strip_prefix("sapiens://invite/").unwrap();
     assert!(!payload.contains(['=', '+', '/']), "{payload}");
     let json = String::from_utf8(base64url::decode(payload).unwrap()).unwrap();
@@ -69,10 +69,10 @@ fn the_payload_is_the_invitation_as_utf8_json_in_base64url_without_padding() {
 
 #[test]
 fn an_invitation_survives_the_trip_through_either_form_of_the_link() {
-    let from_the_interviewer = invitation_link_the_interviewer_sends("sapiens.example", &invitation());
+    let from_the_interviewer = link_the_interviewer_sends("sapiens.example", &invitation()).unwrap();
     assert!(from_the_interviewer.starts_with("https://sapiens.example/join/#"), "{from_the_interviewer}");
     assert_eq!(invitation_from_link(&from_the_interviewer), Ok(invitation()));
-    assert_eq!(invitation_from_link(&invitation_link_that_opens_the_app(&invitation())), Ok(invitation()));
+    assert_eq!(invitation_from_link(&link_that_opens_the_app(&invitation()).unwrap()), Ok(invitation()));
 }
 
 #[test]
@@ -125,8 +125,14 @@ fn a_payload_that_is_not_a_valid_invitation_is_refused_with_its_problem() {
 
 #[test]
 fn the_json_call_answers_with_the_invitation_its_refusal_or_an_error() {
-    let request = serde_json::json!({"link": invitation_link_that_opens_the_app(&invitation())}).to_string();
-    assert_eq!(value(&invitation_from_link_json(&request))["invitation"], value(INVITATION));
+    let request = serde_json::json!({"link": link_that_opens_the_app(&invitation()).unwrap()}).to_string();
+    let answered = value(&invitation_from_link_json(&request));
+    assert_eq!(answered["invitation"], value(INVITATION));
+    assert_eq!(
+        answered["secondsASessionLasts"],
+        value(INVITATION)["minutes"].as_u64().unwrap() * 60,
+        "how long a session under it lasts, which only the core counts"
+    );
 
     let not_a_link = value(&invitation_from_link_json(r#"{"link": "https://example.com"}"#));
     assert_eq!(
@@ -139,7 +145,7 @@ fn the_json_call_answers_with_the_invitation_its_refusal_or_an_error() {
 
 #[test]
 fn the_raw_call_reads_a_link_and_answers_bad_pointers_and_bytes_with_an_error() {
-    let request = serde_json::json!({"link": invitation_link_that_opens_the_app(&invitation())}).to_string();
+    let request = serde_json::json!({"link": link_that_opens_the_app(&invitation()).unwrap()}).to_string();
     let not_utf8 = [0xff_u8, 0xfe];
     unsafe {
         assert_eq!(
