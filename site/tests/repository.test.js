@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
-import { FOLDERS_OF_THIS_SITE, NAME_OF_THE_APP_IN_A_RELEASE, REPOSITORY_OF_THE_APP, downloadAddressOfTheApp, repositoryAddressOfPagesSite } from "../assets/repository.js";
+import { FOLDERS_OF_THIS_SITE, NAME_OF_THE_APP_IN_A_RELEASE, REPOSITORY_OF_THE_APP, downloadAddressOfTheApp, repositoryAddressOfPagesSite, repositoryOfTheAppFor } from "../assets/repository.js";
 
 const SITE = new URL("../", import.meta.url);
 const FOLDERS_THAT_ARE_NOT_PUBLISHED = ["tests"];
@@ -25,6 +25,13 @@ test("a site whose repository cannot be told from its address leads to the app i
   assert.equal(downloadAddressOfTheApp({ hostname: "example.github.io", pathname: "/" }), latestReleaseOfTheApp);
   assert.equal(downloadAddressOfTheApp({ hostname: "sapiens.hexagonal.io", pathname: "/join/" }), latestReleaseOfTheApp);
   assert.equal(downloadAddressOfTheApp({ hostname: "localhost", pathname: "/join/index.html" }), latestReleaseOfTheApp);
+});
+
+test("the star is asked for the repository of a project site on GitHub Pages, and anywhere else for the app's own", () => {
+  assert.equal(repositoryOfTheAppFor({ hostname: "example.github.io", pathname: "/sapiens/report/" }), "https://github.com/example/sapiens");
+  assert.equal(repositoryOfTheAppFor({ hostname: "sapiens.hexagonal.io", pathname: "/report/" }), REPOSITORY_OF_THE_APP);
+  assert.equal(repositoryOfTheAppFor({ hostname: "localhost", pathname: "/report/index.html" }), REPOSITORY_OF_THE_APP);
+  assert.equal(REPOSITORY_OF_THE_APP, "https://github.com/io-hexagonal/sapiens");
 });
 
 test("a folder of the site is never taken for the name of a repository", () => {

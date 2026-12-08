@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { listingOffer, listingRequestLink } from "./listing-request.js";
-import { repositoryAddressOfPagesSite } from "./repository.js";
+import { repositoryOfTheAppFor } from "./repository.js";
 
 let hasAskedForAStar = false;
 let isListingOffered = false;
@@ -20,10 +20,7 @@ export function offerAsksFor(report, findingSections) {
 }
 
 function askForAStarOnceAFindingIsOpened(finding) {
-  const repository = repositoryAddressOfPagesSite(location);
-  if (repository === null) {
-    return;
-  }
+  const repository = repositoryOfTheAppFor(location);
   finding.addEventListener("toggle", () => {
     if (finding.open && !hasAskedForAStar) {
       hasAskedForAStar = true;

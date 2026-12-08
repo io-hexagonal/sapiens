@@ -5,8 +5,11 @@ export const REPOSITORY_OF_THE_APP = "https://github.com/io-hexagonal/sapiens";
 export const NAME_OF_THE_APP_IN_A_RELEASE = "Sapiens.zip";
 
 export function downloadAddressOfTheApp(address) {
-  const repository = repositoryAddressOfPagesSite(address) ?? REPOSITORY_OF_THE_APP;
-  return `${repository}/releases/latest/download/${NAME_OF_THE_APP_IN_A_RELEASE}`;
+  return `${repositoryOfTheAppFor(address)}/releases/latest/download/${NAME_OF_THE_APP_IN_A_RELEASE}`;
+}
+
+export function repositoryOfTheAppFor(address) {
+  return repositoryAddressOfPagesSite(address) ?? REPOSITORY_OF_THE_APP;
 }
 
 export function repositoryAddressOfPagesSite({ hostname, pathname }) {
