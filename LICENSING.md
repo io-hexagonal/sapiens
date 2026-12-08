@@ -26,9 +26,7 @@ This covers the whole repository: the core, the adapters and the apps.
 
 If you want to put Sapiens inside a product you do not publish under the AGPL (a closed-source app, a hosted service with private changes, an SDK you license to others), you need a commercial licence instead. It replaces the AGPL's conditions with ordinary commercial terms.
 
-To ask about one, contact the maintainers.
-
-<!-- BEFORE PUBLISHING: replace the line above with the address commercial enquiries should go to. -->
+To ask about one, write to [hello@hexagonal.io](mailto:hello@hexagonal.io).
 
 ## Which one do I need?
 

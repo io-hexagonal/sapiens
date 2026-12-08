@@ -43,6 +43,4 @@ If Sapiens flagged something it should not have, that is a bug of the most impor
 
 ## Security
 
-Please do not open a public issue for a vulnerability. Contact the maintainers privately first.
-
-<!-- BEFORE PUBLISHING: add the address security reports should go to. -->
+Please do not open a public issue for a vulnerability. Write to [hello@hexagonal.io](mailto:hello@hexagonal.io) first.
