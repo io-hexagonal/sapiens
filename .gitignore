@@ -5,6 +5,7 @@ target/
 *.xcodeproj/
 
 apps/macos/Config/Signing.local.xcconfig
+apps/macos/Config/Release.local
 
 .zoner_cache/
 mutants.out*/

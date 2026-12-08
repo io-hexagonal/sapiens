@@ -36,5 +36,5 @@ notarise_and_hand_over() {
     rm -rf "$released/Sapiens.app" "$released/$name_in_a_release"
     ditto "$signed_app" "$released/Sapiens.app"
     ditto -c -k --keepParent "$released/Sapiens.app" "$released/$name_in_a_release"
-    echo "Notarised and stapled: $released/$name_in_a_release. Upload it to the release under that name, which the join page downloads."
+    echo "Notarised and stapled: $released/$name_in_a_release."
 }

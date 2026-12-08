@@ -100,6 +100,36 @@ xcodebuild -project Sapiens.xcodeproj -scheme Sapiens -configuration Release -de
 
 Without `SAPIENS_SITE_ADDRESS` that build stops at its first phase and says why ([The site's address](#the-sites-address)).
 
+### Releasing
+
+One command builds what candidates download, from the commit that is checked out:
+
+```sh
+sh scripts/release.sh
+```
+
+It builds the Release configuration in a separate tree of `HEAD`, so nothing uncommitted reaches a release, signs the app and its network extension with a Developer ID, has Apple notarise it, staples the ticket, and asks Gatekeeper whether it would open. The result is `apps/macos/build/release/Sapiens.zip`, with the app beside it, and the script prints its version, its commit and its SHA-256. Nothing is published.
+
+```sh
+sh scripts/release.sh publish
+```
+
+does the same and then makes the GitHub release `v<MARKETING_VERSION>` with that file, through `gh`. Before it builds, it refuses when tracked files have changes that are not committed, when `HEAD` is not on `origin/main`, and when that version is already released; raise `MARKETING_VERSION` for both targets in `apps/macos/project.yml` for a new one. After it has released, it asks for the address the join page leads to without signing in, and fails when the answer is not 200, which is what a private repository gives ([The site](site.md#how-the-code-is-laid-out)).
+
+Both read five lines from `apps/macos/Config/Release.local`, which git ignores:
+
+```
+SITE_ADDRESS = https://sapiens.example
+BUNDLE_ID_PREFIX = com.yourname
+TEAM = ABCDE12345
+SIGNING_IDENTITY = <the SHA-1 of your Developer ID Application certificate, from "security find-identity -v -p codesigning">
+NOTARY_PROFILE = <the name you gave "xcrun notarytool store-credentials">
+```
+
+The signing identity is the certificate's SHA-1 and not its name, because a keychain can hold two certificates of one name and `codesign` then refuses to choose. The team needs a Developer ID provisioning profile for the app and one for the extension, with the network extension capability; Xcode fetches them while the script runs.
+
+`scripts/release.sh` gives those lines to `scripts/release-macos.sh`, which does the work. `scripts/release-macos-without-network-observer.sh` takes the same values without the team, and makes an app with no network extension, for a team that has no such profile.
+
 ### Looking at every screen
 
 Each screen of the app can be drawn to a PNG, one file for each screen and state, with the fixtures in `apps/macos/Sapiens/Preview Content/`. The tests in `apps/macos/ScreenRenders` do it when `SAPIENS_RENDER_SCREENS` names a folder, and skip otherwise:
@@ -171,6 +201,7 @@ Nobody has run it on Windows yet. See [Porting to Windows](porting-to-windows.md
 | `target/` | Rust build output |
 | `target/apple/libsapiens_core.a` | The core, as the macOS app links it |
 | `apps/macos/build/` | Xcode build output |
+| `apps/macos/build/release/` | The signed and notarised app of the last `scripts/release.sh`, and `Sapiens.zip`, the file a release carries |
 | `~/Library/Application Support/Sapiens/Reports/` | The report of each session run under an invitation, sealed, one `.sapiens` file each |
 | `~/Library/Application Support/Sapiens/Rehearsals/` | The report of each rehearsal, one `.sapiens.json` file each, not sealed and with no finding in it |
 | `~/Library/Application Support/Sapiens/Held invitation.json` | The invitation the candidate agreed to, until its session ends or it is declined |
