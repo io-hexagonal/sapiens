@@ -24,6 +24,7 @@ if git diff --cached --quiet; then
     echo "The published site already matches site/."
     exit 0
 fi
-git commit --quiet -m "Publish the site as of $(git -C "$root" rev-parse --short HEAD)"
+git -c "user.name=$(git -C "$root" config user.name)" -c "user.email=$(git -C "$root" config user.email)" \
+    commit --quiet -m "Publish the site as of $(git -C "$root" rev-parse --short HEAD)"
 git push --quiet origin main
 echo "Published. GitHub Pages takes a minute to serve it."

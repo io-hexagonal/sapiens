@@ -131,7 +131,7 @@ Then open `http://localhost:8000/`.
 
 ## Publishing
 
-`sh scripts/publish-site.sh` publishes `site/` to the repository the site is served from, after running the site tests. [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes nothing: it runs the site tests on every push to `main`, whatever the push changes, because the tests also read the core's fixtures and some of its sources.
+`sh scripts/publish-site.sh` publishes `site/` to the repository the site is served from, after running the site tests. It commits there under the name and address this repository's git configuration gives, whatever the Mac's own configuration says, so the published repository carries no other address. [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes nothing: it runs the site tests on every push to `main`, whatever the push changes, because the tests also read the core's fixtures and some of its sources.
 
 **A release needs the site on a host of its own.** Published as a project site, at `<owner>.github.io/<repository>/`, the pages share their origin with every other Pages site of the same owner, and a script on any of them could read every reading key kept in the browser. That is acceptable while Sapiens is being built and not for interviews that matter. Before a release, give the Pages site a custom domain in the repository's settings, so that the reading keys belong to an origin nothing else is served from, and build the app with that address ([Building](building.md#the-sites-address)).
 
