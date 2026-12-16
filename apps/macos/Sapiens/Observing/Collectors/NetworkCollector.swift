@@ -10,12 +10,15 @@ final class NetworkCollector {
     private var connectionsSinceLastDrain = Connections()
     private let pathOfTheProgram: (_ pid: Int32) -> String
     private let nameInTheProcessTable: (_ pid: Int32) -> String?
+    private let isTheFilterOn: () -> Bool
     private lazy var registration = NetworkObserverRegistration { [weak self] in self?.add($0) }
 
     init(pathOfTheProgram: @escaping (_ pid: Int32) -> String = RunningProcesses.path(pid:),
-         nameInTheProcessTable: @escaping (_ pid: Int32) -> String? = RunningProcesses.nameInTheProcessTable(pid:)) {
+         nameInTheProcessTable: @escaping (_ pid: Int32) -> String? = RunningProcesses.nameInTheProcessTable(pid:),
+         isTheFilterOn: @escaping () -> Bool) {
         self.pathOfTheProgram = pathOfTheProgram
         self.nameInTheProcessTable = nameInTheProcessTable
+        self.isTheFilterOn = isTheFilterOn
     }
 
     func start() {
@@ -27,7 +30,13 @@ final class NetworkCollector {
         registration.stop()
     }
 
-    var isReceivingReports: Bool { registration.isRegistered }
+    var isReceivingReports: Bool {
+        Self.areConnectionsReported(isRegisteredWithTheExtension: registration.isRegistered, isTheFilterOn: isTheFilterOn())
+    }
+
+    static func areConnectionsReported(isRegisteredWithTheExtension: Bool, isTheFilterOn: Bool) -> Bool {
+        isRegisteredWithTheExtension && isTheFilterOn
+    }
 
     func drainConnections() -> Connections {
         defer { connectionsSinceLastDrain = Connections() }

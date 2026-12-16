@@ -11,7 +11,19 @@ final class NetworkCollectorTests: XCTestCase {
 
     private func collector() -> NetworkCollector {
         NetworkCollector(pathOfTheProgram: { [self] pid in pid == pidOfAProcessThatIsStillRunning ? pathOfTheProgramOfTheProcessStillRunning : "" },
-                         nameInTheProcessTable: { [self] pid in pid == pidOfAProcessWhosePathCannotBeRead ? "Browser" : nil })
+                         nameInTheProcessTable: { [self] pid in pid == pidOfAProcessWhosePathCannotBeRead ? "Browser" : nil },
+                         isTheFilterOn: { true })
+    }
+
+    func testConnectionsAreReportedOnlyWhileTheExtensionAnswersAndTheFilterIsOn() {
+        XCTAssertTrue(NetworkCollector.areConnectionsReported(isRegisteredWithTheExtension: true, isTheFilterOn: true))
+        XCTAssertFalse(NetworkCollector.areConnectionsReported(isRegisteredWithTheExtension: true, isTheFilterOn: false),
+                       "an extension that answers while its filter is off is shown no connection, so none is in view")
+        XCTAssertFalse(NetworkCollector.areConnectionsReported(isRegisteredWithTheExtension: false, isTheFilterOn: true))
+    }
+
+    func testACollectorThatHasNotStartedReceivesNoReports() {
+        XCTAssertFalse(collector().isReceivingReports)
     }
 
     func testAConnectionIsCountedForTheAppItsProgramBelongsTo() {
