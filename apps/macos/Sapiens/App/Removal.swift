@@ -23,6 +23,7 @@ final class Removal {
     struct Progress: Equatable {
         var hasReports = false
         var hasTheNetworkObserver = false
+        var isTheNetworkObserverOutOfReach = false
         var copy = Copy.notKept
         var isUnderway = false
         var whatStayed: [Leftover] = []
@@ -62,7 +63,9 @@ final class Removal {
     }
 
     func ask() {
-        progress = Progress(hasReports: reports.hasAny, hasTheNetworkObserver: Self.isInstalled(networkObserver()))
+        let networkObserver = networkObserver()
+        progress = Progress(hasReports: reports.hasAny, hasTheNetworkObserver: Self.isInstalled(networkObserver),
+                            isTheNetworkObserverOutOfReach: Self.isOutOfReach(networkObserver))
         isAsked = true
     }
 
@@ -120,10 +123,19 @@ final class Removal {
         }
     }
 
+    private static func isOutOfReach(_ networkObserver: NetworkObserverState) -> Bool {
+        switch networkObserver {
+        case .cannotBeSetUp(.notInApplications), .cannotBeSetUp(.inAReadOnlyPlace): true
+        default: false
+        }
+    }
+
     private static func isInstalled(_ networkObserver: NetworkObserverState) -> Bool {
         switch networkObserver {
-        case .notSetUp, .cannotBeSetUp: false
-        case .checking, .awaitingApproval, .awaitingFilterConsent, .on, .extensionSwitchedOff, .filterSwitchedOff, .refused, .awaitingRestart: true
+        case .notSetUp, .cannotBeSetUp(.notInThisBuild), .cannotBeSetUp(.notInApplications), .cannotBeSetUp(.inAReadOnlyPlace),
+             .cannotBeSetUp(.notPermittedOnThisMac): false
+        case .checking, .awaitingApproval, .awaitingFilterConsent, .on, .extensionSwitchedOff, .filterSwitchedOff, .refused, .awaitingRestart,
+             .cannotBeSetUp(.unexpected): true
         }
     }
 }

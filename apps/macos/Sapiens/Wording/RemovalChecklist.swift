@@ -27,6 +27,8 @@ enum RemovalChecklist {
     static let whatWaitsForTheNetworkObserver = "Your reports and Sapiens stay on this Mac until it is gone."
     static let whatWaitsForTheFolder = "Sapiens stays on this Mac until it is gone."
 
+    static let whereTheNetworkObserverIsRemoved = "This copy cannot remove it. If you set it up, remove Sapiens from the copy in your Applications folder."
+
     private static let listsMacOSKeepsSapiensIn = [
         Row(mark: .toDo, subject: "Accessibility",
             reason: "macOS keeps Sapiens in this list. Remove it in \(SystemSettingsPath.accessibility).", state: .said("Yours to remove")),
@@ -50,6 +52,9 @@ enum RemovalChecklist {
         if progress.hasTheNetworkObserver {
             rows.append(Row(mark: .toDo, subject: "Network observer", reason: "macOS may ask for your password.",
                             state: .said("Will be removed")))
+        }
+        if progress.isTheNetworkObserverOutOfReach {
+            rows.append(Row(mark: .toDo, subject: "Network observer", reason: whereTheNetworkObserverIsRemoved, state: .said("Stays")))
         }
         if progress.hasReports {
             rows.append(Row(mark: .toDo, subject: "Reports and rehearsals", reason: "With everything else Sapiens kept on this Mac.",

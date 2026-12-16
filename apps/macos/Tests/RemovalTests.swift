@@ -100,6 +100,28 @@ final class RemovalTests: XCTestCase {
         XCTAssertEqual(mac.whatWasAsked, ["app, after the folder", "quit"])
     }
 
+    func testACopyOutsideApplicationsSaysTheNetworkObserverStaysAndWhereItIsRemoved() {
+        for obstacle in [NetworkObserverObstacle.notInApplications, .inAReadOnlyPlace] {
+            networkObserver = .cannotBeSetUp(obstacle)
+            removal.ask()
+            let row = RemovalChecklist.rows(of: removal.progress).first { $0.subject == "Network observer" }
+            XCTAssertEqual(row?.reason, RemovalChecklist.whereTheNetworkObserverIsRemoved, "\(obstacle)")
+            XCTAssertEqual(row?.state, .said("Stays"), "\(obstacle)")
+            XCTAssertFalse(removal.progress.hasTheNetworkObserver, "\(obstacle)")
+        }
+        networkObserver = .on
+        removal.ask()
+        XCTAssertFalse(removal.progress.isTheNetworkObserverOutOfReach)
+    }
+
+    func testANetworkObserverWhoseSettingUpFailedForAReasonNotKnownIsStillAskedToBeRemoved() {
+        networkObserver = .cannotBeSetUp(.unexpected(domain: "NEFilterErrorDomain", code: 6))
+        removal.ask()
+        removal.removeEverything()
+        XCTAssertEqual(mac.whatWasAsked, ["network observer", "app, after the folder", "quit"],
+                       "the extension may be installed although the filter could not be set up")
+    }
+
     func testANetworkObserverThatCouldNotBeTakenOffLeavesTheReportsAndTheAppSoRemovingCanBeTriedAgain() throws {
         let report = try reports.write(Data("report".utf8), for: .example())
         mac.failureOfTheNetworkObserver = "refused"
